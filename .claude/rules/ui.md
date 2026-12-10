@@ -22,6 +22,7 @@ M3_UI_SCRIPT="2:Return,3:Down,3.2:Down,3.4:Down,3.6:Down,3.8:Down,4:Return" ... 
 M3_ROMS_DROP="2:$PWD/roms/dayto2pe.zip" ...                     # (first start's ROMs screen) those files dropped at 2 s
 M3_UI_SHOTS_PREPARE=12 ...                                       # (first start) a picture of the PREPARE screen at 12 s (shots/prepare.png)
 build/cab603 --controllers; M3_LOG_PAD=1 build/cab603 ...               # pads and wheels
+M3_LOG_PAD=1 tools/dev/vwheel.py --press "3-4:steer=0.5,5-6:gas,7:up" -- build/cab603 --save S --size 960x540 --unthrottled --frames 1200   # a virtual wheel ("cabinet:" lines; bindings jaxis0-@Cab603 virtual wheel...; the keyboard may be a joystick too)
 build/cab603_headless --logo out/logo.png --save out/s --no-sound --out out/lg
 build/cab603_headless --data data/scudplus --logo out/scud_logo.png --save out/scs --no-sound --out out/lg   # Scud's (tile layers, frame 4300)
 mkdir -p out/cp && build/cab603_headless --course-pictures out/cp      # Scud's five course photos + lit cards (course<N>.png, _card; 8 s)

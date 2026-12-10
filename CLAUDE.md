@@ -82,7 +82,7 @@ MIT (holder "robotdevl1").
 | `src/ui/`, `src/main.cpp` | menus, settings (`save/settings.ini`), controls, logo, `course_pictures.*` (Scud's course photos for our select), `prepare.*` (the PREPARE screen's jobs: logos, dome, Scud packs), `state_dump.*` (F10: `<save>/dumps/`, TECHNICAL 9b3); `build/cab603` the window |
 | `src/tools/` | `build/cab603_headless` (no window; `--gpu` pictures), `press.h` scripted inputs, `drive.h` test autopilot (both binaries `--drive F`) |
 | `tools/romtool.py` | zips -> `data/<set>/` (`romsets.json` from MAME by `tools/dev/mame_romsets.py`); the program's own: `src/board/romset_import.*`, `cab603_headless --import ROOT [ZIP|DIR...]`, byte-equal |
-| `tools/dev/` | `fn.py` (one routine + callers), `vpad.py` (uinput pad for Supermodel; TECHNICAL 5d), `program_map.csv`, `scud_course.py`, `crom_touch.py`, `jit_exact.sh`, `mem_matrix.sh`, `check_regions.py`, `check_sharing.py` (`docs/SHARING.md`) |
+| `tools/dev/` | `fn.py` (one routine + callers), `vpad.py` (uinput pad for Supermodel; TECHNICAL 5d), `vwheel.py` (uinput wheel for our window; TECHNICAL 9b4), `program_map.csv`, `scud_course.py`, `crom_touch.py`, `jit_exact.sh`, `mem_matrix.sh`, `check_regions.py`, `check_sharing.py` (`docs/SHARING.md`) |
 | `tools/mame/` | MAME Lua: `shots.lua`, `testmenu.lua`, `drive_replay.lua`, `link_single.lua`, `trace.lua`, sound probes |
 | `tools/build_windows.sh`, `tools/windows/` | the Windows build (toolchain file, manifest; TECHNICAL 16) |
 | `tools/build_ubuntu24.sh`, `tools/package/` | portable Linux package -> `dist/` (no game data by default, checked; `--with-data` holds this machine's: never shared) |

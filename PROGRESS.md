@@ -50,9 +50,10 @@ is used), plus our own:
   (rebinding), GAME (the arcade's operator settings, kept in the EEPROM:
   difficulty, game mode, laps, country, vocal, attract sound, free play,
   wheel force, beginner course) and NETWORK.
-- **Controls**: keyboard, pads, wheels; the 4-speed shifter, VIEW, START
-  (on a pad: a short press is START, a long press the pause menu); force
-  feedback from the drive board's program, as rumble.
+- **Controls**: keyboard, pads, wheels (their own dead zone and steering
+  range); the 4-speed shifter, VIEW, START (on a pad: a short press is
+  START, a long press the pause menu). Not yet: force feedback from the
+  drive board's program (a wheel's force, a pad's rumble): planned.
 - **Sound**: the two SCSP chips (68000) and the DSB2 MPEG music and voice
   board.
 - **Scud Race Plus** (ours): see stage 11.
@@ -84,8 +85,8 @@ is used), plus our own:
    what it misses. A GCC build of the same C for profiling, developers only,
    never shared. Target: full speed on the 780M PC and on this laptop.
 6. **Controls**: keys, pads, wheels, shifter, VIEW, START short/long,
-   rebinding, rumble from the drive board (its commands from the I/O
-   board's output port; MAME only loads its Z80 ROM).
+   rebinding. The drive board's force feedback was left out (its commands
+   are recorded; MAME only loads its Z80 ROM) and is open below.
 7. **Front end**: SegaBass-style menu; logo with white outline from the ROM;
    background (ours); menu music from the ROM; OPTIONS incl. the EEPROM's
    operator settings.
@@ -114,6 +115,9 @@ courses raced in Daytona 2 with their pits, the reverse courses, the special
 cars and their START actions: TECHNICAL 15).
 
 Open:
+- **Force feedback** (a wheel's force, a pad's rumble) from the drive
+  board: not built; a plan is being made. Wheels were tested only with a
+  virtual one (`tools/dev/vwheel.py`), never a real wheel.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.
 - The pit's mending (how much a stop repairs) not measured.

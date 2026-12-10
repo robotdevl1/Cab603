@@ -1751,8 +1751,43 @@ Defaults: arrows, A / Z shift, V view, F5-F8 views, 1 start, 5 coin, F2 /
 F3; pad: left stick, RT / LT pedals, RB / LB shift, Y view, Start, Back
 coin. `cab603 --controllers` lists what is connected; `M3_LOG_PAD=1 cab603` prints
 each joystick axis / button / hat as it moves, for a wheel's numbers.
-Not yet: the drive board's force feedback as rumble, START short / long
+Not yet: the drive board's force feedback (9b4 "Wheels"), START short / long
 on a pad (with the pause menu), a rebinding screen (stage 7).
+
+### 9b4. Wheels: their own dead zone, steering range, bound to their device (2026-12-10)
+
+Checked only with a virtual wheel (`tools/dev/vwheel.py`, uinput), never a
+real one. A wheel is a joystick SDL does not map as a gamepad (most wheels
+on Linux); its inputs are `jaxisN-`/`+` (steering), `jaxisN~-` (a pedal
+resting at the top, as most wheels' pedals: 255 at rest, 0 pressed),
+`jbuttonN`, `jhatN...`.
+
+- **Bound to their device.** A joystick binding now carries the device's
+  SDL name: `jaxis0-@Cab603 virtual wheel` (`Controls::joystick_moved`
+  adds it; `Source::device`; the menu shows the input without it). Before,
+  `jaxisN` was read from every joystick, and on this laptop the keyboard (a
+  Ducky One 3) shows as a 10-axis joystick whose axes rest at one end: it
+  held steering full left and both pedals down. A binding without `@`
+  (older settings) still reads every joystick. A device's name can differ
+  between Linux and Windows: bind again after moving the settings.
+- **Settings > Controls, "Wheel and stick"**: Wheel dead zone (0 by default;
+  `wheel_dead_zone`), Wheel turn for full lock (`wheel_range`, 20-100 % of
+  the wheel's turn each way; a 900-degree wheel at 30 %: 135 degrees), Stick
+  dead zone (`dead_zone`, 15, gamepad sticks only). Steering from a wheel:
+  `min(1, (|x| - dead) / (1 - dead) / range)`.
+- **Labels**: the font has no minus sign or bar arrows ("Axis 0 ?"); now
+  "Axis 0 -", "Axis 0 +", "Axis 2 pedal". The column is "PAD OR WHEEL".
+- `M3_LOG_PAD=1` also prints what the cabinet gets when it changes:
+  `cabinet: steer 80 gas 00 brake 00 gear 1` (steer 0x80 the middle).
+- Test (2026-12-10, the window, SINGLE EEPROM): bound in settings.ini,
+  steer 0.5 / -1 / 0.02 gave 0xC0 / 0x01 / 0x83; gas full / half 0xFF /
+  0x7B; brake 0xFF; paddles 1-2-3-2, the H shifter's 4 straight to 4. With
+  dead 10 and range 50: 0.05 / 0.25 / 0.6 / -0.3 gave 0x80 / 0xAA / 0xFF /
+  0x48, as the formula. Bound through the menu (UI script, wheel moved):
+  `jaxis0-`, `jaxis0+`, `jaxis2~-`, `jaxis3~-`, each with `@` the device;
+  the two settings stepped and saved. Not checked: a real wheel's feel, a
+  wheel SDL maps as a gamepad (it would use the stick dead zone), force
+  feedback (none yet).
 
 ### 9b2. The pad's Start held on the selects
 
