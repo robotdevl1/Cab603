@@ -1098,7 +1098,10 @@ found out what the games themselves do, on our board, against Supermodel.
   it), and after that node walks the shadow node at the body's matrix with
   its y row flattened, under the same parent (so in the player car's own
   viewport). Works on PE, BotE (same node found) and the grafted Scud
-  courses (PE's cars). Seen: PE race frames 4300-7000 (chase views: the
+  courses (PE's cars). **Off by default since 2026-12-10** (maintainer:
+  its hard-edged box under the bumper looked wrong next to the soft dark
+  patch already under the car; Settings > Car shadow or headless
+  `--car-shadow` turns it on). Seen: PE race frames 4300-7000 (chase views: the
   shadow under the car; bumper / in-car views: nothing out of place), Scud
   MEDIUM 4000 / 4600, BotE 4000 / 4600, the window at 4300. Off
   (`--no-car-shadow`, Settings > Car shadow) the picture is the same as
