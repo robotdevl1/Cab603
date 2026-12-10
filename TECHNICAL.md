@@ -5141,8 +5141,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   bridge. No AI car took a pit (all 40 cars' flag over a BD race).
   SUPER BEGINNER: none (dummy zone, as before). Tool and program
   byte-equal on all five courses.
-- **Not checked**: that the work mends the car (Daytona's own routine
-  runs; no damage measured before / after); linked play (each cabinet
+- **Not checked**: (mending since measured: "The pit mends the car"
+  below); linked play (each cabinet
   makes the same graft); the window and the 780M PC; boxes other than 0
   (another car's box, linked). **Seen**: on EXPERT part of the lane's
   ground blue (the packs are recorded along the racing line; ground seen
@@ -5239,6 +5239,31 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   Daytona's own attract demo (the crash on the oval, ~frame 11400 of a
   12000-frame run) draws a car stripped to frame, wheels and driver, the
   same "kart". Not a graft or renderer fault; not compared with MAME.
+
+### The pit mends the car (2026-12-10; Daytona's own and Scud's four lanes)
+- **The player's damage** (not the AI's +0x352, TECHNICAL 15 "What the
+  smoke is"): the stage, car +0xC8 of 0x501080, is set by 0x41918 from
+  bytes **0x19814D / 0x19814E / 0x19814F**: 0 when the first two are 0,
+  else 2 if 0x19814F >= 4, else 1. 0x8725C recomputes 0x19814D and
+  0x19814E each frame as levels 0 / 1 / 2 (any of 11 per-part bytes at
+  0x19800E, resp. 0x198092, >= 30 / >= 70). The player's +0x352 grows
+  with contact too, but the pit leaves it (62 before and after).
+- **The repair** (`M3_NO_JIT=1 M3_RAM_WATCH=19814d,3`): 0x86DD8 at the
+  end of PIT WORK zeroes the whole damage block 0x198000-0x19815B, refills
+  the byte table at 0x1980A8 (0..0xA4), then copies the car model's
+  vertex records back from their originals (the dents undone).
+- **Measured** (headless `--drive 3000`, the gas held; the drive line now
+  prints `dmg` (+0x352), `stage` and the three bytes): the autopilot's
+  contact gave 02 02 00 (stage 1) before each pit; at the end of PIT WORK
+  (phase 2 -> 4) 00 00 00, stage 0, on Daytona's BEGINNER (frame 5525),
+  Scud BEGINNER DAY 6150, MEDIUM 8275, BEGINNER NIGHT 7325, EXPERT 7825
+  (`--scud-course N`). Routes (`M3_DRIVE_VIA`, `_FROM`): Daytona's in
+  "Daytona's pit" above; BD `172,330;186,262;186,200;188,150` 5500; MEDIUM
+  `-63,340;-50,302;-36,290;-28,281;-15,265` 6000 (the scenery recorder's,
+  `dome.cpp`; a straight line at the bar hits the fork's wall); BN
+  `-88,320;-112,290;-136,265;-136,250` 4000; EXPERT
+  `-351,30;-365,-10;-392,-40;-396,-100` 6700. Stage 2 before a pit not
+  tried (the same clear covers it).
 
 ### Daytona's pit lane on the final lap (bug 20, 2026-12-09; Scud's courses)
 - **The report** (the maintainer, 780M PC): on **Scud's** courses (seen on

@@ -125,7 +125,6 @@ Open:
   (`tools/dev/vwheel.py`). A real pad's rumble is still to be tried.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.
-- The pit's mending (how much a stop repairs) not measured.
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,
   the hit's slowing x0.5, the sounds' level, the shell's reach); bugs 13 and
   14's lit board (blink, or solid); the spark light; the attract's fence;

@@ -210,3 +210,6 @@ scudplus,code,0x36020,lap_board_message,checked,"BEGINNER NIGHT's LED board over
 scudplus,ram,0x1e02e0,model_node_table,checked,"words: culling node of model id 0x396 + n (filled at boot by 0x16B4); the board's 32 from 0x37A06, 10 words apart: entry 16 dark board, 17 START, 18 LAPS TO GO, 19 FINAL LAP, 20 GOAL, 21-30 digits 0-9, 31 blank"
 scudplus-drive,code,0x0f01,drive_centring_cmd,checked,"drive board Z80: commands 0x10-0x1F; entry cmd&7 (4 bytes) of the block at (set at 0x0239-0x0250: 0x1950 + 0x20 x DIP1 bits 2-5 inverted) copied to RAM 0xE280; bytes 2, 3 later sent as 0xFD, 0xFC (TECHNICAL 9c5)"
 scudplus-drive,data,0x1950,drive_centring_table,checked,"16 blocks of 8 entries x 4 bytes; byte 3 (0xFC data) 0x0C-0x7C: bit 2 set, centring strength bits 3-6; byte 2 (0xFD) not known (TECHNICAL 9c5)"
+dayto2pe,code,0x41918,player_damage_stage,checked,"player car +0xC8 = 0 if bytes 0x19814D + 0x19814E are 0, else 2 if 0x19814F >= 4, else 1 (TECHNICAL 15 The pit mends the car)"
+dayto2pe,code,0x8725c,player_damage_levels,checked,"each frame: 0x19814D / 0x19814E = 0/1/2 from 11 part bytes at 0x19800E / 0x198092 (>= 30 / >= 70)"
+dayto2pe,code,0x86dd8,pit_repair,checked,"end of PIT WORK: zeroes 0x198000-0x19815B (the player's damage), byte table 0x1980A8 = 0..0xA4, car model vertex records copied back from their originals"
