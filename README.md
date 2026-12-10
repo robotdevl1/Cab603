@@ -53,7 +53,7 @@ translated program code. Do not share the ROMs or the files made from them.
 > type, laps, difficulty, free play, region, announcer: Mitsuyoshi or Dennis in any region). Controls: keyboard, pads and wheels, the
 > 4-speed lever and the four views, changed in the menu (a wheel: its own
 > dead zone and how far it turns for full lock, under Controls). **Force
-> feedback** from the cabinet's own drive board program, run on your machine:
+> feedback** from the cabinet's own drive board program (each game's own), run on your machine:
 > a wheel is centred, pulled in the turns, shaken on the kerbs and kicked in
 > crashes; gamepads rumble on the kerbs and in crashes (Controls > Force
 > feedback: strength, 70 % by default, or off; gamepad rumble; reverse the

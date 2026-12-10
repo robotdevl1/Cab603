@@ -119,7 +119,8 @@ Open:
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); not yet
   felt on a real wheel (its direction, the spring's steadiness, the
-  shaker's strength) or a real pad; Scud Race Plus's board not yet. Wheels were tested only with a
+  shaker's strength) or a real pad; Scud Race Plus's board runs its own
+  program the same way (TECHNICAL 9c5). Wheels were tested only with a
   virtual one (`tools/dev/vwheel.py`), never a real wheel.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.

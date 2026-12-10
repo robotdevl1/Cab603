@@ -23,7 +23,7 @@ M3_ROMS_DROP="2:$PWD/roms/dayto2pe.zip" ...                     # (first start's
 M3_UI_SHOTS_PREPARE=12 ...                                       # (first start) a picture of the PREPARE screen at 12 s (shots/prepare.png)
 build/cab603 --controllers; M3_LOG_PAD=1 build/cab603 ...               # pads and wheels
 M3_LOG_PAD=1 tools/dev/vwheel.py --press "3-4:steer=0.5,5-6:gas,7:up" -- build/cab603 --save S --size 960x540 --unthrottled --frames 1200   # a virtual wheel ("cabinet:" lines; bindings jaxis0-@Cab603 virtual wheel...; the keyboard may be a joystick too)
-M3_LOG_FORCE=1 tools/dev/vwheel.py --ff F --press "28:coin,30:start,52-120:gas,68-71:steer=-0.5" -- build/cab603 --save S --frames 4800 --no-menu   # force feedback (TECHNICAL 9c4): F logs SDL's uploads; coin / start / accel bound to the wheel too (jbutton11, jbutton9, jaxis2~-): a --press script resets the analog inputs every frame
+SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_LOG_FORCE=1 tools/dev/vwheel.py --ff F --press "28:coin,30:start,52-120:gas,68-71:steer=-0.5" -- build/cab603 --save S --frames 4800 --no-menu --size 960x540   # force feedback (TECHNICAL 9c4, 9c5; Scud: game = scudplus in S); the SDL variable: a window without focus gets no joystick events: F logs SDL's uploads; coin / start / accel bound to the wheel too (jbutton11, jbutton9, jaxis2~-): a --press script resets the analog inputs every frame
 build/cab603_headless --logo out/logo.png --save out/s --no-sound --out out/lg
 build/cab603_headless --data data/scudplus --logo out/scud_logo.png --save out/scs --no-sound --out out/lg   # Scud's (tile layers, frame 4300)
 mkdir -p out/cp && build/cab603_headless --course-pictures out/cp      # Scud's five course photos + lit cards (course<N>.png, _card; 8 s)

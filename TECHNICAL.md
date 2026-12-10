@@ -1947,17 +1947,20 @@ at a fixed wheel; build line in its head) and a race's log
   spring (slope +2 a step), 0x10-0x17 a softer one (0x17 and 0x08 the
   normal), both writing 0xFC = 0x00; 0x2X the gain; 0x3X the shaker (below);
   **0x4X** 0xFC = 0xFC and 0xFD = 0x10, the torque near 0x7C whatever the
-  wheel: the **driver's own centring** at 15 / 15 takes over; 0x50-0x57 and
+  wheel: the program stops its spring and 0xFC turns the **driver's
+  centring off**, a free wheel (first read here as the driver's centring
+  at full; corrected from Scud's program: 9c5); 0x50-0x57 and
   0x60-0x67 a **constant push** right (0x6B down to 0x5D) / left (0x95 up to
   0xA3), the spring off; 0x58-0x5F / 0x68-0x6F the same with a **jolt** first
   (down to 0x00 / up to 0xFF over a few ms); 0x70-0x8F nothing seen;
   0x90-0xAF the **motor off** (0xFF) for ~3 frames. The race alternates
   0x60 / 0x64 every 8 frames on a kerb (a wheel's surface word 0x8020....).
-- **The driver's sub-registers (0xFC)**: data with bit 3 set writes
-  sub-register `data & 7` with `data >> 4`. 0x30-0x3F write 0-3 (last 3):
+- **The driver's sub-registers (0xFC)**: data with bit 2 clear and bit 3
+  set writes shaker sub-register `data & 3` with `data >> 4`; bit 2 set is
+  the centring (9c5). 0x30-0x3F write 0-3 (last 3):
   0x30 all zero (shaker off); 0x31-0x3F pairs (0-1, 2-3) of 0x0E/0x10/0x12
   and 0x0A-0x12 (3 x 5 levels); the race uses 0x3B (0x12, 0x0A) and 0x3F
-  (0x12, 0x12). Sub-register 4 is the driver's centring (0xFC: 15). What
+  (0x12, 0x12). Daytona's program never turns the driver's centring on. What
   the shaker's bytes mean is **a guess**: the second byte as strength
   (/0x12), the two as times on and off in 2 ms ticks (0x3B: 18 Hz).
 - **0xFD**: 0x66 at boot, 0x10 with 0x4X, else 0x00; not known.
@@ -1982,8 +1985,8 @@ at a fixed wheel; build line in its head) and a race's log
   Needs constant force, else it is left to rumble. Effects made once and
   updated when they change by 1/256 or more: **constant**
   (SDL_HAPTIC_STEERING_AXIS) = torque x gain x strength; **spring** =
-  the driver's centring x gain x strength (the 0x4X commands: the selects,
-  crashes); **sine** = shaker x gain x strength x 0.5, its period from the
+  the driver's centring x gain x strength (Scud's race; never in Daytona,
+  whose spring is the program's torque: 9c5); **sine** = shaker x gain x strength x 0.5, its period from the
   decoded rate. Device gain 100, autocentre 0 (the program's spring
   replaces it).
 - **Direction**: our + (push right) goes out as a positive level. SDL's
@@ -2006,10 +2009,55 @@ at a fixed wheel; build line in its head) and a race's log
   +0.53, upload constant +10261 (0.53 x 0.8 x 0.7); steer 0.3 (0xA6) -0.5,
   -10261; a crash's jolt -16389; the kerb's sine 5067-9121 at 55 ms; the
   spring 22937 (1.0 x 0.7) on the selects; all stopped and erased at
-  quit. `M3_LOG_FORCE=1` prints the device, the levels, rumble and stops.
+  quit (the spring on the selects was the old 0xFC reading: 9c5).
+  `M3_LOG_FORCE=1` prints the device, the levels, rumble and stops.
   Not checked: a real wheel (direction, whether the frame-late spring
   oscillates: then an SDL spring for the 0x0X / 0x1X springs instead), a
   real pad's rumble, Windows (DirectInput through SDL).
+
+### 9c5. Scud Race Plus's drive board; the driver's centring read again (2026-12-10; force feedback plan step 6)
+
+Scud's drive program (`data/scudplus/drive_prog.bin`, not Daytona's: other
+bytes) runs on the same board model unchanged: the same CTC set-up (0x07 /
+0xFA, counter 0x57 / 4, the NMI at 500 Hz), the same handshake (0xCF down
+to **0xCC at frame 590**), the same motor ports; port 0x2D written too
+(0xFF, 0xFE, 0xFC: Supermodel calls it a deluxe cabinet's clutch / lamps;
+ignored). The game's commands: 0xCB, 0xC1 at boot, 0xC2 / 0xC4 at the coin,
+0x73 and 0xC7 at the race, 0x90 (motor off) round the start, then 0x1X,
+0x2X, 0x4X, 0x5X / 0x6X; 0x9C at the start line.
+
+- **Its commands** (`drive_probe data/scudplus`, as 9c3): 0x00-0x0F the
+  program's wobbles, as Daytona's, but with **no spring of the program's
+  own**: the torque stays at 0x7E whatever the wheel. 0x10-0x1F set the
+  motor driver's own centring: 0xFD and 0xFC from a table (below); 0x17
+  is entry 7 of 8, the race's normal. 0x2X gain, 0x3X shaker, 0x4X free
+  wheel, 0x5X / 0x6X pushes as Daytona's (0x58-0x5F / 0x68-0x6F without
+  Daytona's jolt), 0x9X motor off, 0xAX as 0x48-0x4F.
+- **The centring table** (the program at 0x0F01: entry `cmd & 7` of a
+  block at 0x1950 + 0x20 x DIP 1's bits 2-5 inverted; our DIP 1 0xCF, as
+  Supermodel's, gives block 12 at 0x1AD0; four bytes an entry, the last
+  two to 0xFD and 0xFC). Over all 16 blocks the 0xFC values run 0x0C to
+  0x7C in steps of 8: bit 2 set, **strength in bits 3-6** (1-15), bit 7
+  never set. So the only 0xFC with bit 7, **0xFC** itself (written by the
+  0x4X commands in both programs), is the **centring off**, as Supermodel
+  reads it. Our first reading (data's top nibble, bit 3 the marker) made
+  0xFC full strength and missed every value with bit 3 clear (0x34, 0x44,
+  ...): wrong, corrected in `DriveBoard` (`centre`). Daytona's program
+  writes no centring value at all (its 0xFC data: the shaker's 0x08-0xAA,
+  0x00 with its springs, 0xFC), so in Daytona the 0x4X commands (selects,
+  crashes) now give a free wheel, not a full spring.
+- **0xFD**: the table's other byte, 0x1B-0x2F then 0x48-0x4D as the
+  centring grows (a value with a range bit?); 0x10 with 0x4X. Not known
+  (Supermodel: unsure); not used.
+- **A race** (`M3_PRINT_DRIVE=1 --data data/scudplus --drive 3000`): the
+  centring 5 / 15 at 0xC7, 10-12 / 15 as 0x15-0x17 come, 0 on 0x47, 7-9
+  with 0x11-0x14; the pushes against the turn (the autopilot steering
+  right, 0x63: torque -0.21, push left).
+- **The window** (`vwheel.py --ff`, `game = scudplus`): steering left, a
+  push right (+570); steering right, the centring off and a push left
+  growing to -5398; the spring 6080-14593 (0.33-0.8 x gain 0.8 x 70 %).
+  The test needs `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1` with `--size`:
+  SDL drops a joystick's events while the window has no focus.
 
 ## 10. The front end (stage 7; `src/ui/`, `src/main.cpp`)
 
