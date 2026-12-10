@@ -1,0 +1,6122 @@
+# TECHNICAL.md: findings
+
+Every finding with where it came from. Our own words; MAME 0.289 source
+(`ref/mame-src`) unless said otherwise. Model 3 findings shared with Step
+1.0 are in `../SegaBassNative/TECHNICAL.md` (ours); here, what is new or
+different for Daytona USA 2 and Scud Race Plus.
+
+## 1. The ROM sets (MAME 0.289 `-verifyroms`, `model3.cpp` ROM_START)
+
+All checked 2026-12-02 against the installed MAME 0.289: `dayto2pe`,
+`daytona2` and `scudplus` (with `scud`) are **good**; `segabill.zip`
+(`epr-18022.ic2`, CRC 0ca70f80, the billboard's Z80 program, a light-up
+sign on the cabinet) is needed only because MAME refuses a set without it.
+Our port does not use it.
+
+| Zip | MAME set | Driver config / init | Notes |
+|---|---|---|---|
+| `dayto2pe.zip` (47 files) | `dayto2pe` "Daytona USA 2: Power Edition", a **parent** set | `daytona2` (= `model3_21_5881` + `dsb2_config`), `init_dayto2pe` | 315-5881 key `29222cc4` |
+| `daytona2.zip` | `daytona2` "Daytona USA 2: Battle on the Edge (Revision A)", parent | same config, `init_daytona2` | 315-5881 key `29250e16` |
+| `scudplus.zip` | `scudplus` "Scud Race Plus / Sega Super GT Plus - Twin/DX (Revision A)", clone of `scud` | `scud` config (Step 1.5), `init_scudplus` | |
+| `scud.zip` | `scud` (parent of `scudplus`) | | its program chips `epr-19731..19734` are MAME's `scudau` (Australia), so MAME calls `scud` itself bad; `scudplus` uses only its shared chips |
+
+### 1a. `dayto2pe` chips (region `user1` is 0x8800000 bytes, 64-bit big-endian)
+
+| Chips | user1 offset | Load | What |
+|---|---|---|---|
+| epr-21178..21181 (.17-.20, 2 MB each) | 0x000000 | `ROM_LOAD64_WORD_SWAP`: .20 +0, .19 +2, .18 +4, .17 +6 | CROM: the fixed program, 8 MB |
+| mpr-21182..21185 (.1-.4, 4 MB) | 0x0800000 | same interleave, .4 +0 ... .1 +6 | CROM0 (16 MB) |
+| mpr-21186..21189 (.5-.8) | 0x2800000 | same | CROM1 |
+| mpr-21190..21193 (.9-.12) | 0x4800000 | same | CROM2 |
+| mpr-21194..21197 (.13-.16) | 0x6800000 | same | CROM3 |
+| mpr-21198..21205 (.26-.33, 4 MB) | user3 (32 MB) | `ROM_LOAD_VROM` (16-bit, 8-way: .27 +0, .26 +2, .29 +4, .28 +6, .31 +8, .30 +A, .33 +C, .32 +E) then `interleave_vroms()` | VROM part 1 (textures) |
+| mpr-21206..21213 (.34-.41) | user4 (32 MB) | same pattern | VROM part 2 |
+| epr-21325.21 (128 KB) | audiocpu | 16-bit word swap | 68000 sound program |
+| mpr-21285.22, 21287.24, 21286.23, 21288.25 (4 MB) | samples at 0, 4, 8, C MB | 16-bit word swap | SCSP samples (16 MB) |
+| epr-20886.ic2 (128 KB) | `dsb2:mpegcpu` | 16-bit word swap | DSB2's 68000 program (**same chip as `daytona2`'s**) |
+| mpr-20887..20890 (.ic18-.ic24, 4 MB) | `dsb2:mpeg` at 0, 4, 8, C MB | plain | MPEG music and voice (16 MB; **same as `daytona2`'s**) |
+| epr-20985.bin (64 KB) | `drivebd` | plain | the drive board's Z80 program (force feedback; also in `daytona2`) |
+
+`daytona2` has the same layout with its own chips: CROM epr-20861a..20864a;
+CROM0 / CROM1 are four **8 MB** chips each (mpr-20845..20852), CROM2 / CROM3
+4 MB (mpr-20853..20860); VROM mpr-20870..20885; sound epr-20865.21 and
+mpr-20866..20869. The two games share the DSB2 and drive board chips.
+
+### 1b. `data/<set>/` (made by `tools/romtool.py` or the program, 16; checked against MAME)
+
+`tools/romsets.json` holds each set's chips (name, CRC-32, size) and where
+and how MAME loads them, read from `model3.cpp` by
+`tools/dev/mame_romsets.py` (facts about the boards; no ROM data). The load
+methods as (bytes per group, reversed, bytes skipped after each group):
+`ROM_LOAD` (1, no, 0), `ROM_LOAD16_WORD_SWAP` (2, yes, 0),
+`ROM_LOAD64_WORD_SWAP` (2, yes, 6), `ROM_LOAD_VROM` (2, no, 14). `ROM_COPY`
+copies within a region (Scud Plus: CROM0's first 6 MB under its 2 MB
+program). `romtool.py` finds the chips by CRC in any zips given and rebuilds
+MAME's regions **in their as-loaded byte order** (before MAME swaps big-endian
+regions to the host's order), so `user1`, `samples` and the 68000 programs
+are **big-endian bytes**. Unloaded parts are zero (MAME clears regions up to
+4 MB; larger ones are freshly allocated memory, also zero in practice: the
+gaps compared equal).
+
+| File | Size | What |
+|---|---|---|
+| `crom.bin` | 8 MB | `user1` 0-8 MB = CPU `0xFF800000-0xFFFFFFFF` |
+| `crom_bank.bin` | 128 MB | `user1` from 8 MB: bank n (0-15) at n x 8 MB; the windows `0xFF000000` and (Daytona 2) `0xC3000000` show one bank. Daytona 2: CROM0-3 at banks 0, 4, 8, 12 (16 MB in Power Edition, so banks 2-3, 6-7, ... are zero; 32 MB for CROM0/1 in Battle on the Edge); Scud Plus: CROM0-3 at banks 0, 2, 4, 6 |
+| `vrom.bin` | 64 MB | MAME's `m_vrom` (the Real3D's VROM) as little-endian 32-bit words: 16-bit words alternate eight from `user3` and eight from `user4`, each pair swapped. Daytona 2 fills all 64 MB; Scud Plus (16 MB parts) only the upper 32 MB, the rest zero (as MAME) |
+| `snd_prog.bin`, `snd_samples.bin` | 512 KB, 16 / 12 MB | sound 68000 program, SCSP samples (big-endian) |
+| `dsb_prog.bin`, `dsb_mpeg.bin` | 128 KB, 16 / 8 MB | music board: DSB2 68000 program (big-endian) or DSB1 Z80 program; MPEG audio |
+| `drive_prog.bin` | 64 KB | drive board Z80 program |
+| `romset.json` | | the set, board (step, CPU MHz, music board, 315-5881 key), chip CRCs, each file's size and CRC-32 |
+
+**Checked (2026-12-02)** with `tools/dev/check_regions.py`: MAME 0.289 runs
+each set with `tools/mame/region_samples.lua`, which samples 50,000 bytes
+of every region; all 400,000 per set equal ours (`dayto2pe`, `daytona2`,
+`scudplus`), and the VROM interleave equals MAME's loop on 200,000 groups.
+MAME's Lua `region:read_u8(off)` gives the as-loaded byte order (`read_u32(0)`
+of `user1` = the first four bytes of `crom.bin` as a big-endian word);
+`read_u64` fails on values of 2^63 and over ("misrepresented in lua").
+
+Seen in the data: the reset code at `0xFFF00100` (`crom.bin` + 0x700100,
+`unidasm -arch powerpc`) loads "SEGA" / "M3" signatures into r29 / r30 in
+both games; **Daytona 2** then uses the MPC106's configuration ports
+`0xFEC00CF8` / `0xFEE00CFC`, **Scud Plus** the MPC105's `0xF0800CF8` /
+`0xF0C00CF8` (as MAME's `init_model3_20` / `init_model3_15`). The sound
+68000 (both): SP 0x2000, PC 0x600120 (as in Bass). The DSB2's 68000: SP
+0xF0FFFE, PC 0x500. Scud Plus's CPU: 100 MHz on a 66 MHz bus
+(`add_cpu_100mhz`).
+
+## 2. The board, Step 2.1 (`model3.cpp`)
+
+- `model3_21`: `add_cpu_166mhz` (PowerPC 603ev at 166 MHz; Step 1.0 is
+  66 MHz), the base devices; `model3_21_5881` adds the 315-5881 security
+  chip; `daytona2` adds the **DSB2** (Digital Sound Board 2: its own 68000
+  and an MPEG audio decoder).
+- `init_model3_20` (used by both Daytona inits): `interleave_vroms()`;
+  banked CROM window at `0xFF000000-0xFF7FFFFF`; Real3D DMA at
+  `0xC2000000-0xC20000FF`; **MPC106** config address `0xFEC00000`, data
+  `0xFEE00000`, registers `0xF8FFF000`.
+- `init_dayto2pe` / `init_daytona2` add a **second banked ROM window**:
+  reads at `0xC3000000-0xC37FFFFF`, bank set by writing the top byte at
+  `0xC3800000` (`daytona2_rombank_w`): bank = `(~byte) & 0xF`, base =
+  user1 + 0x800000 + bank * 0x800000; the same write also moves the
+  `0xFF000000` window. MAME's patches for both games are commented out: the
+  games run unpatched.
+- Memory map (`model3_10_mem` and the Step 2 additions): work RAM
+  `0x00000000-0x007FFFFF`; Real3D status `0x84000000`, command `0x88000000`,
+  display list `0x8E000000`, polygon RAM `0x98000000`; comm board
+  `0xC0000000-0xC003FFFF` (`m3comm`); I/O 315-5649 `0xF0040000`; sound UART
+  `0xF0080000`; backup SRAM `0xF00C0000`; system registers `0xF0100000`; RTC
+  `0xF0140000`; 315-5881's RAM `0xF0180000-0xF019FFFF` and its registers
+  `0xF01A0000`; tile generator: character RAM `0xF1000000`, tilemaps
+  `0xF10F8000`, palette `0xF1100000`, video registers `0xF1180000`; fixed ROM
+  `0xFF800000-0xFFFFFFFF`. **Checked in stage 2**: from power-on through the
+  attract, a coin, START and the course and car select, `cab603_headless`
+  reports no access outside these devices.
+- The 315-5881 reads its source through `crypt_read_callback`: word `addr`
+  is at `0xF0180000 + 4 * addr` (every other 32-bit word of that RAM is
+  unused).
+
+### 2a. Our board (`src/board/model3.*`, stage 2)
+
+Started from SegaBassNative's Step 1.0 board (ours); what Step 2.1 changed:
+
+- **What a set needs** comes from `data/<set>/romset.json`
+  (`m3::Config::load`): `step` ("2.1" -> 0x21), `cpu_mhz`, `key_5881`,
+  `rombank2`, `music`. One board class serves all steps.
+- **CPU speed**: 166 MHz, bus 66 MHz. Time base = bus / 4, so one tick per
+  10 instructions (`tb_divider = round(cpu / (bus / 4))`; MAME's
+  `m_tb_divisor` comes out the same). `cycles_per_line` = cpu_hz / (57.52 Hz
+  * 424 lines) = 6806. The boot screen measures the clock and reads
+  **66.399 MHz** (MAME 66.400).
+- **CPU version**: Step 2.x has an IBM 603R ("Goldeneye", MAME
+  `PPC_MODEL_603R`, PVR `0x00071202`); the boot screen shows "MPU VER.0007
+  REV.1202" as in MAME. Step 1.x keeps the 603e value.
+- **SPR 268/269 writes** (the read-only time base): the boot ROM writes 0
+  to 268 at `0xFFF0306C`; MAME ignores it, so do we (no log).
+- **MPC106** (Step 2.x) at the addresses above; the Real3D answers PCI
+  device 13 with ID `0x178611DB` (Step 1.x: `0x16C311DB`).
+- **JTAG ASIC IDs** differ per step (`JtagTap::load_ids`, MAME
+  `tap_set_asic_ids`).
+- **Real3D DMA** at `0xC2000000` (MAME `real3d_dma_r/w`): source, dest, a
+  length word that starts the copy, a busy bit that clears after
+  `cpu_hz / 20000` cycles, IRQ bit; byte-swap unless bit 7 of the endian
+  register. Step 1.x keeps the 53C810 at `0xF9000000` instead.
+- **315-5881** (`src/board/sega5881.*`, adapted from MAME's
+  `315-5881_crypt.cpp`, BSD-3, credits in the file and `THIRD_PARTY.md`):
+  registers at `0xF01A0000` as 16-bit lanes of 64-bit words (lane 0 ready,
+  0x10 address low, 0x12 address high, 0x18 subkey, 0x1C decrypt). Its input
+  is the RAM at `0xF0180000` (word n at `+4n`). Used from the first attract
+  frames on (~40 reads per frame).
+- **Second ROM bank** (`rombank2`): reads at `0xC3000000`, written at
+  `0xC3800000`; also moves `0xFF000000`.
+- **Sound board**: Daytona's 16 MB sample ROM banks through bit 0x20 of the
+  68000's control word (`SoundBoard::set_ctrl`: windows at +2/+6 MB with
+  the bit, +8/+10 MB without; ROMs of 8 MB keep 2/6 MB). Not listened to
+  yet (stage 4).
+- **The RTC** with a fixed start date (`--rtc`, test runs) runs on emulated
+  time **to the instruction** (`cpu.cycles / cpu_hz` at each read). The
+  boot times the CPU against the RTC's seconds: with the RTC stepped per
+  frame it read 65.794 MHz, and with no advance at all the boot never got
+  past the system screen (it waits for the seconds to change).
+
+### 2b. The boot, as `cab603_headless` sees it (frames at 57.52 Hz)
+
+- 0-170: boot ROM, header line; RAM tests, JTAG scans of the Real3D.
+- ~170-200: the system screen: MPU / PCIB/MC versions, clock, COMMUNICATION
+  BOARD : DOWNLOADED, BACKUP RAM OK, RTC OK (as MAME).
+- ~200-500: GAME ASSIGNMENTS (LINK ID SINGLE etc.).
+- ~600 on: the attract, 3D frames and Real3D DMA every frame; SEGA
+  PRESENTS, THE HEAT IS..., INSERT COIN(S). A coin then START gives COURSE
+  SELECT (a 10 s count, course chosen) then CAR SELECT: the I/O board's
+  coin, START and the default analog values work.
+- **LINK ID MASTER** (a new EEPROM) without a comm board: the game says
+  "NETWORK BOARD NOT PRESENT", restarts, and its second pass ran a JTAG scan
+  with a negative length (`0x14A44`, r6 = -3) that walked memory past 8 MB:
+  a sign of a broken state, not a hardware need. With the comm board
+  modelled, MASTER shows THIS IS MASTER CONTROLLER and waits for linked
+  cabinets as in MAME (checked, 1500 frames). **A new EEPROM must
+  be set to SINGLE** (open: by the front end through the TEST menu, or a
+  known-good EEPROM image made on the player's machine; stage 7).
+- The headless counter of 3D frames counts display-list ends (transfers to
+  `0x88......`), ~1.8 per video frame: the game ends several DMA batches per
+  frame (as Bass does, SegaBassNative's notes); the scene is built once per
+  video frame. Not a fault.
+
+### 2c. The comm board (`src/board/comm.*`; MAME `m3comm.cpp`, BSD-3, MetalliC)
+
+At `0xC0000000-0xC003FFFF` on Step 1.5 and later:
+- `+0x00000-0x0FFFF`: comm RAM, one 64 KB bank of 128 KB (bank chosen by
+  the board's 68000, `commbank` bit 0); MAME stores it with byte addresses
+  `^3` for the 68000's side, we keep the host's order.
+- `+0x10000-0x101FF`: 16-bit registers, one in the upper half of each 32-bit
+  word (register = byte offset / 2, MAME's numbering), byte-swapped. Read:
+  0x00 = 1 (the host waits for non-zero, then writes 0), 0x10 / 0x18 = 5
+  (receive / send status), 0x82 = 0xA0, 0x88 / 0x8A = status words. Write:
+  0x40-0x46 receive / send offset and size (two byte writes each), 0x88
+  status 0 (releases the 68000, raises its IRQ 2), 0x8A status 1, 0xC0 the
+  68000's reset (0 = hold).
+- `+0x20000-0x3FFFF`: the 68000's 64 KB RAM, one 16-bit word in the upper
+  half of each 32-bit word, byte-swapped.
+- The boot tests the comm RAM (`0x55555555` at `0xC0000000`, pc `0x47BC`)
+  and with SINGLE downloads 2182 words of 68000 program, then shows
+  DOWNLOADED; the 68000 stays in reset. With no board it shows NO DEVICE.
+- The 68000 itself is not run (stage 10 decision, with the maintainer): no
+  emulator links Daytona 2 that way (MAME's link is debug hacks, Supermodel's
+  real-68000 board stalls on these games). Our board does the 68000's part
+  directly (**simulated board**, `CommBoard::link`), as found below.
+
+### 2d. What the game asks of the comm board for link play (stage 10, PE)
+
+Found with `M3_LOG_COMM=1` (register traffic, comm RAM access sites; ours)
+and `tools/dev/fn.py` on a MASTER (`M3_EEPROM_POKE=18=1`) and SLAVE (`=2`)
+boot; `M3_LINK_SIM=1` turns the simulated board on without a network.
+- **Mailbox** (0x18698-0x18710): the host writes `0x8000 | cmd << 12 | arg`
+  to reg 0x88 (twice, 0x12EA4), waits for bit 0 of reg 0 (0x12EC8, then
+  writes it back clear), then polls reg 0x88 until bit 15 is clear; the
+  answer's low 12 bits are the result (0 = good).
+- **Self-test** (0x18714, at frame ~220 after the game's settings screen):
+  board off, reg 0x88 = 0x8000, board on (reg 0xC0 = 0xFFFF), wait; then
+  cmd 3,0; comm RAM test (0x12EE4, 0x5555/0xAAAA over 64 KB); cmd 1,0; cmd
+  2,0; cmd 3,1; RAM test; cmd 1,1; cmd 3,0; cmd 0,0. Cmd 3 = which comm RAM
+  bank the host sees (seen from the order; answering 0 to all passes).
+- **Parameters** left in the 68000's RAM before the start (68000 bytes):
+  +0x400 role (0 MASTER, 1 SLAVE), +0x402 0x3EF0, +0x404 0x0350 = the size
+  of one cabinet's block.
+- **Init**: cmd 7 (`0xF000`). Then each frame (0x93EC4-0x93F88) the host
+  reads reg 0x88 and reg 0x8A. **Reg 0x8A bits 13-15 = phase**: 0 linking
+  (the low byte of reg 0x88 must change every frame, else after 28 frames
+  NETWORK error), 1 linked (a ~285-frame count, NETWORK CHECKING shown),
+  other = error. Then **bits 0-4 = own number (1 = master)** -> 0x10062B,
+  **bits 5-9 = cabinets** -> 0x10062A (both <= 18).
+- **Running** (0x94C90, from 0x96F34 every frame): reg 0x8A's phase must
+  stay 1 and the halfword at **comm RAM +4** (host order; 8 bytes read by
+  0x921C8) must change at least every 2 checks; otherwise 0x737B5C = 0xFF
+  and the game restarts (0x94128 -> 0x544C, about 1 s later).
+- **Data** (0x94D34 sends, 0x94DC8 receives): blocks of 0x350 bytes.
+  **Every cabinet writes its own at 0x100** (from `*0x100634`: +0, a
+  0x18-byte header at +4, data from +0x64, its length at header +0x42).
+  It reads **`count` blocks from 0x450** (`*0x100638`): slot j (1..count)
+  at 0x100 + j * 0x350 holds cabinet `((own - 1 - j) mod count) + 1`
+  (0x18664), i.e. the ring order, the one before first, and **the last
+  is its own block come round again** (without it both cabinets wait on
+  "other car selecting" for ever). The word at +0x70 is read before and
+  after copying a block, and the copy is repeated if it changed (a guard
+  against the board writing meanwhile). The bank stays 0 after the
+  self-test; the header words +0, +2, +6 are not needed.
+- **CAR NUMBER is record +19** (stored as the number - 1; found by poking:
+  +19 = 2 shows 3). Linked cabinets with the same number stop on an
+  error line ("SAME CAR NUMBER").
+- A lone MASTER answered this way (one cabinet) goes through the course,
+  car and AT/MT selects (MIX course offered) and then waits on "please
+  wait" for the others.
+
+## 3. MAME as the reference (`dayto2pe`)
+
+- **The first boot hangs on purpose**: a new EEPROM has GAME ASSIGNMENTS >
+  **LINK ID = MASTER**, so the game shows the assignments and **THIS IS MASTER
+  CONTROLLER** and waits for linked cabinets indefinitely (90 s seen,
+  `ref/mame-snap/pe-master`). Matters for us twice: our port must start
+  single (stage 2, 7), and link play (stage 10) is this same state with real
+  peers.
+- `tools/mame/link_single.lua` sets LINK ID to SINGLE through the TEST menu
+  and leaves it; the result is kept in `ref/mame-nv-single/` (EEPROM 128
+  bytes, backup SRAM 128 KB). Reference runs use a **copy** of it.
+- The TEST menu: **IN0 "Service Mode" (0x04) is TEST** (enter, choose),
+  **IN0 "Service 1" (0x08) is SERVICE** (move the arrow down, wrapping).
+  After it opens, the menu reads no input for ~300 frames. LINK ID cycles
+  MASTER > SLAVE > LIVE > SINGLE; with SINGLE, CAR NUMBER is hidden. COUNTRY
+  is shown in GAME ASSIGNMENTS but the arrow skips it (set elsewhere: to
+  find).
+- The system screen after the restart: "MODEL3 SYSTEM PROGRAM FOR SEGA AM
+  R&D DEPT.#2 VER.2.0a", MPU VER.0007 REV.1202, PCIB/MC VER.0002 REV.0057,
+  "MPU PROCESSOR CLOCK : 66.400 MHZ / MPU BUS CLOCK : 66.400 MHZ" (as MAME
+  reports it; the CPU is configured at 166 MHz), "COMMUNICATION BOARD :
+  DOWNLOADED.", BACKUP RAM OK, RTC OK.
+- **MAME runs are not repeatable frame for frame**: the RTC reads the host's
+  time. Scripts wait for what is on the screen (`testmenu.lua`,
+  `link_single.lua`: `screen:pixel(x, y)`), not for fixed frames.
+- `ioport field:set_value()` holds until changed. Several presses of the
+  same input must be OR-ed before one `set_value` per frame (fixed in
+  `shots.lua`; SegaBassNative's copy has the bug: each idle press undid an
+  active one, so only the last press of an input worked).
+- **The attract** (`ref/mame-snap/pe2`, SINGLE NVRAM, a snapshot every 300
+  frames, 150 s at ~34% of real speed): frame ~600 the flagman intro; ~900
+  SEGA PRESENTS; ~1500-3600 a race demo (crash, cockpit view); ~4200 the SEGA
+  logo; ~4500 **the title** (DAYTONA USA 2 POWER EDITION); ~4800-7500 a
+  play demo with Japanese hint text (COUNTRY JAPAN); ~7800-8700 the RANKING
+  tables (ADVANCED, with "REVERSE"). MAME draws some panels of the hint text
+  as grey boxes: MAME's fault (its stencil bit order, TECHNICAL.md 5).
+- Speed: the 2D boot screens ~80-100% of real time, the 3D attract ~34% on
+  this laptop: long captures go in the background.
+
+## 4. The headless tool (`build/cab603_headless`, `src/tools/headless.cpp`)
+
+```
+build/cab603_headless [--data data/dayto2pe] [--save DIR] [--frames N]
+                  [--shot-every N] [--shot F,...] [--out out/headless]
+                  [--press FROM-UNTIL:NAME,...] [--rtc EPOCH] [--no-sound] [--wav FILE]
+                  [--trace FROM:COUNT] [--log-io] [--dump-ram FILE]
+                  [--break PC[:rN>HEX]] [--watch PC[:rN>HEX]]
+```
+- `--save DIR`: `eeprom.bin` (128 bytes, the same format as MAME's
+  `nvram/dayto2pe/eeprom`) and `backup.bin` (128 KB), read at start, written
+  at the end. Start runs from MAME's SINGLE EEPROM:
+  `mkdir -p out/s && cp ref/mame-nv-single/dayto2pe/eeprom out/s/eeprom.bin`.
+- Shots are the 2D layers only (`TileGen::draw_all`) unless `--gpu [WxH]`:
+  then the Vulkan renderer draws 2D + 3D into its own image (no window,
+  nothing on the desktop); `--wide` for widescreen.
+- `--dump-3d` writes `fNNNNN.pic` with each shot: the Real3D memories
+  (culling, display list, polygon RAM, both texture sheets) and the tile
+  generator's. `--from-3d F.pic --gpu` draws that frame again in under a
+  second, without running the game: the way to work on the renderer.
+  `.pic` files hold game data: local only, never shared.
+- `--variants`: with each GPU shot also every viewport alone (`_vpN`) and
+  one with back faces kept (`_nocull`); prints per viewport the priority,
+  rectangle, triangle counts and view-space depth range.
+- Renderer debug switches (environment): `M3_ONLY_VP=n`, `M3_NO_CULL`,
+  `M3_FULL_LIGHT`, `M3_SKIP_TEX=hex,..` (leave out polygons by our `tex0`),
+  `M3_DUMP_VP=n` (print viewport n's culling nodes and polygon headers),
+  `M3_CLEAR_MAGENTA` (where nothing is drawn), `M3_NO_LAYERS` (3D alone),
+  `M3_NEAR=z`, `M3_DEPTH_STRICT`, `M3_NO_FOG`, `M3_SUN_MAME`.
+  Tile layers: `M3_LAYERS=1` with `--from-3d` also writes each layer alone
+  (`_layerN`; `M3_LAYERS=2/3/5` = draw_one's debug bits + 1: ignore the
+  enable, the stencil, transparency), `M3_MASK_MAME` (MAME's stencil bit
+  order), `M3_PRINT_SCROLL`.
+- `--pc-hist F`: from frame F, where the CPU is at each run slice's end
+  (the 16 commonest PCs; section 7).
+- `--wav FILE`: the mixed sound (sound board + DSB2, 44.1 kHz stereo).
+  `M3_LOG_DSB` prints the DSB2's play / stop commands; the summary has a
+  DSB2 line (serial bytes, plays, stops, MPEG frames, the last stream).
+- `--break` stops at PC (optionally when register N >= HEX) and prints the
+  registers; `--watch` prints them each time (up to 40) and goes on. With
+  `--dump-ram` the RAM can then be read (big-endian), e.g. to walk the stack
+  (back chain at `0(r1)`, saved LR at `4(back)`). Quote the argument: `>` is
+  the shell's.
+- The summary lists unmapped 64 KB pages with the first address and PC.
+- Speed: see sections 7 and 8 (the recompiler is on unless `M3_NO_JIT`).
+- `recompiler:` line in the summary: the share of instructions run
+  translated, blocks asked / ready / dropped, invalidations, blocks from the
+  cache, compile seconds, and why the rest ran in the interpreter (after a
+  stop, untranslated, cold = not compiled yet, no room before the slice's
+  end or DEC).
+
+**Study tools that keep answers short** (2026-12-02): `tools/dev/fn.py
+ADDR` runs a game to a frame once (RAM kept in `out/ram/`), prints one
+routine (at most 0x400 bytes, via MAME's `unidasm`) and every relative
+`b`/`bl` to it; `tools/dev/crom_touch.py` sums up `M3_CROM_LOG`'s pages by
+frame range; `tools/dev/program_map.csv` keeps what is known of the
+programs (addresses, our notes, status guess / seen / checked). The
+procedures are skills in `.claude/skills/` (`study-routine`,
+`check-exact`, `mame-reference`); commands by area in `.claude/rules/`.
+
+## 5. The picture (stage 3; `src/video/scene.*`, `vk_renderer.*`, `src/main.cpp`)
+
+SegaBassNative's renderer (its TECHNICAL.md 8 has the Real3D formats, from
+MAME, and its own findings) with what Step 1.5+ / Daytona 2 needs:
+
+#### Step-dependent formats
+
+- **Step-dependent formats** (MAME `draw_block`, `render_one`): culling
+  nodes are two words longer from Step 1.5 (word offset 0, not 2); vertex
+  positions are **13.11** fixed point from Step 1.5 (17.7 on Step 1.0).
+  `Real3D::step` carries the board's step to the walker. Without these the
+  attract showed no 3D at all.
+
+#### The near plane at 0.001
+
+- **The near plane at 0.001** (was 1.0): Daytona 2's cockpit view puts the
+  dashboard, wheel and pillars 0.07-0.4 units from the eye; with 1.0 they
+  were clipped and the car's outer shell showed black from inside. Found
+  with `--variants` (two viewports of ~1000 triangles drew nothing; their
+  depth range was -0.40..0.07) and `M3_NEAR`.
+
+#### The frustum
+
+- **The frustum: the clip planes' tangents, not half their angles**
+  (2026-12-02; `Walker::viewport`). Viewport words 12-19 are the four
+  side planes' normals (x or y, z); the side's tangent at unit depth is
+  their ratio (w12/w13, w16/-w17, w14/w15, w18/-w19), and words 8-9 hold
+  the same as 1/(left+right) and 1/(top+bottom) (10-11: the centre; not
+  always 0.5: see "Off-centre frustums" below). MAME takes atan2 of each normal and then the
+  tangent of half that angle; for the 40-degree full-screen views (tangent
+  0.839 x 0.650) that drew all 3D 15% too wide and 9% too tall (narrow
+  viewports barely change). Found from the course select's red corners
+  (model 0x72e40b: four brackets around the origin, +-7.5 x 12.5, at x
+  -22.1 / +21.7 for BEGINNER / MIX, depth 36): MAME and we put them
+  1.19x too far from the screen's centre, off their cards; with the
+  tangents they frame each card, and the attract's 3D wheel and pedals
+  (TECHNICAL 11) sit in their 2D frames, the race's 3D rev dial on its
+  2D dial and the 3D course map under its panel. Supermodel reads words
+  8-11 to the same frustum. Every 3D picture is wider-angled than before.
+
+#### Off-centre frustums
+
+- **Off-centre frustums** (2026-12-09, the maintainer's report: AT/MT's
+  AUTOMATIC badge doubled, "AUTOMATIC TIC"; `SceneViewport::cx`). The
+  car select's and AT/MT's sub-rectangle viewports (each car, each
+  plate: TECHNICAL 11 "Car select and AT/MT select spread") have unequal
+  left and right tangents: AT/MT's 324-wide viewports at x 0 / 172 have
+  l 0.42 r 0.68 / l 0.68 r 0.42, word 11 = 0.383 / 0.617 = l / (l + r),
+  the place across the viewport straight ahead of the eye; car select's
+  268-wide ones l 0.23 r 0.68 (0.254), the 368-wide l 0.68 r 0.57; while a
+  car slides in, l or r even goes negative. We had drawn every viewport
+  centred, so AT/MT's plates sat 37 px nearer the middle than their 2D
+  labels and the red frame (a full-screen viewport, centred: it agreed
+  with the labels), the plate's own "TIC" showing beside the label. Now
+  the clip x is shifted by (l - r) / (l + r) (the vertex shader's x shift;
+  the HUD spread's measures and the mirror's flip take it too): AT/MT's
+  labels sit on their plates at 4:3 and 16:9; the car select's side
+  plates and cars move out from the middle (EASY's plate centre 134 -> 68).
+  Top and bottom were equal in every viewport of a 4200-frame run (PE and a
+  Scud course) and all race viewports centred: races unchanged. MAME has
+  the same fault (its label landed on the plate only because it applies
+  the stale line scroll -22 doubled, below).
+  - How it was found: MAME's snapshot (`ref/mame-snap/atmt`) had the label
+    on the plate; ours 44 px left. Layer 1's line table there still held
+    -22 from the car select (`M3_PRINT_LINES` now prints the word with
+    "(off)" when bit 15 is clear), but AT/MT's register has line scroll
+    off (0x80000000; car select 0x80008000), and Supermodel honours the
+    bit: not the line scroll. `M3_PRINT_SPREAD` gave the plates' and the
+    frame's x, `M3_PRINT_FRUSTUM` the tangents.
+
+#### Back faces are culled only on opaque polygons
+
+- **Back faces are culled only on opaque polygons** (MAME's rule,
+  `header[6] & 0x800000`): the cockpit's windscreen glass (translucent) is
+  seen from its back; culled, it was missing.
+
+#### Culling node word 0 bit 0x80 resets the rotation
+
+- **Culling node word 0 bit 0x80 resets the rotation**: after the node's
+  own transform, the rotation goes back to the viewport's coordinate system,
+  keeping position and per-axis scale (in our row-vector stack: the 3x3
+  part becomes the diagonal of its row lengths). Daytona 2's hint panels
+  and cockpit camera nodes use it; it moved the panels and made the cockpit
+  shots match MAME's. Understood from Supermodel's New3D (read only, our
+  own code); MAME lacks it.
+
+#### Culling node word 2 bit 15: a texture offset
+
+- **Culling node word 2 bit 15: a texture offset** for everything below
+  the node (x cells bits 7-12, y cells bits 0-4, page flip bit 14, in
+  32-texel cells, wrapping), and **word 0 bits 0x300 both set: node not
+  drawn**. From the same reading of Supermodel; not yet seen to change a
+  Daytona 2 picture. Not done from that reading: word 1 model scale (only
+  renormalises lighting normals there; ours normalises anyway), LOD
+  selection by distance and blending (we draw the first LOD, as MAME).
+  **A LOD table's entries are models only when the node's child pointer
+  has bit 24**; without it they are culling nodes to walk (Supermodel
+  reads it so; found 2026-12-05 on Scud's MEDIUM, 13 such tables there,
+  TECHNICAL 15 "MEDIUM's face"). Of a node table we walk the first entry
+  with bit 24 (the nearest level in use), else the last. Before, every
+  entry was drawn as a model, so those subtrees were lost.
+- Checked with `cab603_headless --gpu` against MAME's snapshots
+  (`ref/mame-snap/pe2`), frame for frame through the attract: the race
+  demo (grid, cones, the red car, INTERNATIONAL SPEEDWAY, the crash with
+  smoke, the fire), the cockpit views (dashboard, gauges, wheel, glove,
+  windscreen reflection), the SEGA logo, the title, the play demo, the
+  RANKING tables. Ours draws the smoke and some billboards MAME shows as
+  grey squares or blank.
+
+#### The tile generator's stencil (per-line column mask at `0xF7000`)
+
+- **The tile generator's stencil (per-line column mask at `0xF7000`):
+  bit 15 is the leftmost 32-pixel column, bit 0 the rightmost.** MAME has
+  it the other way round (bit 0 = left; its comment cites Daytona 2's attract
+  as the test), and so did our copy. Found on the play demo's hint panel
+  (TIPS TO WIN): text cut at x 128-159, a stray bracket, grey boxes where
+  the HANDLE and BRAKE/ACCEL boxes go (MAME the same). Layer by layer
+  (`M3_LAYERS`) both layers were complete; the text rows' mask `8011` read
+  from bit 15 gives the text layer columns 1-10 and 12-14, exactly the
+  sentence and its bracket, and the border rows' `fff1` gives the frame
+  layer columns 0-11, exactly the frame. Checked the other way too
+  (`M3_MASK_MAME`): MAME's order breaks COURSE SELECT ("COU  E SELECT", as
+  our stage 2 shots had it), CAR SELECT, the race HUD's lap counter and the
+  "/40" under the position; ours draws all of them whole. Scud Race Plus
+  (Step 1.5) agrees: its attract's AM2 badge fits our order exactly and is
+  lost in MAME's (TECHNICAL 14). SegaBassNative
+  (Step 1.0) has MAME's order: to check there.
+- A race played by script (`--press 700:coin,800:start,1000-1010:gas,
+  1300-1310:gas,1500-1510:gas,1700-4200:gas`): COURSE SELECT, CAR SELECT,
+  the AT/MT choice, GENTLEMEN START YOUR ENGINES, the rolling start (AUTO
+  DRIVE), BEGINNER with the HUD (speed, tachometer, position, lap times,
+  map, CONDITION), lap 2, BEST LAP, TIME EXTENSION, the car into the wall
+  (no steering). Not compared with MAME frame by frame yet.
+
+#### Texture filtering at a texture's edge
+
+- **Texture filtering at a texture's edge** (the maintainer's 780M PC report: a
+  vertical seam in the beginner course's sky, `out/sky`, frame 3300): the
+  sky is panels side by side, and our bilinear filter (texel centres on
+  whole numbers, neighbours wrapped round the texture) drew the last
+  half-texel of each panel from the texture's other edge: a one-pixel
+  line, and the clouds half a texel off across the join. Now (`model.frag`)
+  texel centres are at +0.5, and the filter blends across a texture's U
+  (V) edge only when the polygon header's word 3 bit 7 (bit 6) is set;
+  else a pixel in the straddling pair takes the nearer texel on its own
+  side (Supermodel's reading, read only: repeat/mirror against
+  repeat-clamp/mirror-clamp; MAME reads bit 7 as colour modulation too,
+  which is kept). Flags bits 13/14 in `SceneVertex`. The line is gone and
+  the clouds go on across; checked on a race, car select, rolling start
+  and the play demo (no new seams).
+
+#### Open
+
+- **Open**: MAME's windscreen reflection is stronger than ours. Why
+  (2026-12-05): the glass (format 0, translucency 16/32, translucency mode
+  0) is drawn by MAME at its texels' 1-bit alpha only (its textured
+  translucent path ignores the polygon's translucency), so MAME's glass
+  is opaque; Supermodel blends it at the polygon's 16/32 as we do. Kept.
+
+#### Contour depth
+
+- **Contour depth** (2026-12-05; the maintainer's report: in the attract, near
+  the end, cars drawn in front of a stand or fence near the camera). At
+  attract frames ~3690-3760 the camera looks through a wire fence past a
+  pillar at two cars; the cars covered both. The fence and pillar (vp 1,
+  1.2 units away) are contour polygons whose translucency mode uses the
+  texture's alpha, so they went to our translucent pass, which writes no
+  depth; the cars (vp 3, same priority, 12.9 units) drawn after them won.
+  MAME's contour drawing writes depth for every pixel passing the alpha
+  test, wherever the polygon is queued. Now each viewport's translucent
+  contour triangles are drawn first with a pipeline that blends and
+  writes depth (`pipe_alpha_z`; `vk_renderer.cpp`), the other translucent
+  ones after as before. Seen: wires over the cars, the pillar in front.
+  24 frames (PE, BotE, Scud attract / selects / races) pixel-identical.
+
+#### Depth ties
+
+- **Depth ties** (2026-12-05; the maintainer's report: the tutorial after the
+  first attract, "TIPS TO WIN", shows no gas / brake in its red and green
+  bars). The panel's frame is tile layer 1; inside it everything is 3D in
+  a priority-3 viewport: a grey box (model 0x409ddc, node 0x05cf1c, colour
+  3f3f3f) and the two bars (0x3fa4ec green, 0x3fa503 red; their y scale is
+  the pedal), all at z -22. The display list holds the bars **before** the
+  box; with our ">=" depth test the later box won the tie and hid them.
+  A strict ">" (`M3_DEPTH_STRICT`) shows the bars but loses the player's
+  car's damage scratches, drawn after the body in the same model at the
+  same depth (no "layered" bit, header word 6 bit 3, on either). So: ties
+  go to the later polygon inside a model and to the earlier model between
+  models: each viewport's opaque models are uploaded last to first, each
+  model's polygons in their own order (`vk_renderer.cpp`;
+  `inst_opaque_at` for the backdrop's second draw). Neither MAME (its
+  "<=" tie rule; its tile layers broken there) nor Supermodel (">=") was
+  seen to show the bars; the game's own order says the bars go on top.
+  Seen: the green bar follows the demo's gas (frames 4500-6000). 31
+  frames (PE, BotE, Scud) pixel-identical.
+
+#### Decals: the 4-bit formats under contour
+
+- **Decals: the 4-bit formats under contour** (2026-12-05; the maintainer's
+  report "the AI cars' textures miss some detail"). The AI cars' sponsor
+  names (Vantage Ground, Kenny's Burgers, Evangeline...) were scrambled
+  or missing, the wrong name on the wrong car, in the attract and races.
+  Found by the attract at frame 1850 against MAME (frame for frame) and
+  the maintainer's video of another port (as a picture): texture RAM held the
+  names right (page 1 from (128, 768): one 4-bit picture per nibble of
+  each texel), so the decoding was wrong. The decals are contour
+  (alpha-tested, header word 6 bit 31) polygons in formats 1-4. Our
+  reading, checked against Supermodel's (read only): formats 1-4 take
+  one byte of the texel, a luminance and an alpha nibble (1 low byte,
+  luminance low; 2 low byte, alpha low; 3 high byte, luminance low; 4
+  high byte, alpha low: 2 was MAME's copy of 1); **with contour only
+  the luminance nibble counts, 15 being see-through** (the other nibble
+  is another decal, so its "alpha" cut the wrong shapes). Two more
+  fields make the colours: **header word 6's top byte 2 inverts the
+  texture** (Supermodel's reading; the decals' black-on-white names come
+  out white on clear), and **contour polygons are always tinted by the
+  polygon's colour** (MAME's contour path does so; others only with word
+  3 bit 7, kept), which makes "Vantage Ground" blue, "Kenny's Burgers"
+  yellow, as in the video. Supermodel tints every textured polygon:
+  **the default since 2026-12-05 (the maintainer's choice after the
+  comparisons below); `--mame-tint` (cab603, cab603_headless) gives MAME's rule**.
+  Tried, it greyed the grandstand's fence, which MAME draws light, and
+  the extinguisher spray (MAME draws no spray to compare: a grey
+  square). Side by side: `out/tint_compare.png` (local);
+  20 more frames (PE, BotE, Scud: selects unchanged; races: the
+  fences, stands, some road and the spray darker) in `out/tint/`. `model.frag` `decode`, flag bit
+  26 (inverted); `scene.cpp`. Checked: 19 pictures (PE attract and race,
+  BotE and Scud races) against the last commit: only the AI cars'
+  decals change; BotE / Scud race frames unchanged or by a car's decal.
+
+`build/cab603` (src/main.cpp, ours): the game in an SDL3 window with the
+renderer, sound, the player's controls (section 9; F9 widescreen, F11
+fullscreen, F12 picture, Esc quit are fixed), `--save DIR`, `--frames`,
+`--press`, `--shot-at`, `--controllers`. Widescreen on by default. No menu
+yet (stage 7).
+
+#### Translucent polygons after every viewport's opaque ones
+
+- **Translucent polygons after every viewport's opaque ones** (2026-12-08;
+  the maintainer's bug 9: in the tutorial after the attract, the driver's arms
+  and the black cabin floor drawn over the player's rear glass, not
+  behind it). `M3_PICK` on the glass (`out/g9`, attract frame 4800): the
+  glass (model 0x0e1ce, texture 0x109014, 16/32 translucent, depth 2.9)
+  is in viewport 9 with the body; the driver (depth 4.2) is in viewport
+  10, the same priority. We drew each viewport's opaque then translucent
+  polygons before the next viewport, so the driver came after the glass,
+  which writes no depth, and covered it. Supermodel (`New3D.cpp`, read
+  only) draws a priority's opaque polygons of every viewport, then its
+  translucent ones. Ours now does the same in three passes per priority
+  (`vk_renderer.cpp`): every viewport's opaque, then every viewport's
+  translucent contour polygons (they write depth, "Contour depth"), then
+  the other translucent ones; within a pass the viewports in their order.
+  Checked against the build before on 19 frames (PE attract / tutorial /
+  race start, BotE race, Scud races; `magick compare -fuzz 3%`): changes
+  only where a translucent polygon lay over a later viewport's opaque one:
+  PE's cabins behind the glass, and BotE's dome trees (viewport 4, depth
+  286) now in front of a cliff (viewport 6, depth 367) that was painted
+  over them before. The attract's cockpit frame 3000 is pixel-identical.
+
+#### Translucency layers
+
+- **Translucency layers** (2026-12-08; the maintainer's report after bug 9: the
+  player car's black floor still shows through the rear window at times).
+  Seen headless (PE tutorial `out/g9` 4950 / 5850 / 6300 / 7200, Scud
+  MEDIUM race 6116): a black patch inside the rear glass. `M3_PICK` there
+  (attract 6300, 239,260): the glass (tex0 0x109014, depth 2.9), the
+  cabin floor (0x1002cb, 5.2) and between them at 5.1 **the game's own
+  shadow under the car** (72 vertices, tex0 0x1ec812, translucent dark):
+  the shadow lies just above the cabin floor, so seen through the glass
+  it blackened the floor.
+- **Why the board does not show it** (Supermodel `New3D.cpp`,
+  `R3DFrameBuffers.cpp`, `R3DShaderCommon.h`, read only): translucent
+  polygons go to one of two layers by polygon header word 6 bit 17
+  ("translucency pattern select"); each layer is drawn with depth test and
+  depth writes on and no blending, so in a layer only the nearest
+  translucent polygon of a pixel is kept; the two layers are then laid
+  over the opaque picture. The glass and the shadow both have the bit
+  (word 6 0x006b8000, 0x047f8781): the glass hides the shadow.
+- **Ours** (`scene.cpp` flags bit 29 = that bit, translucent only;
+  `vk_renderer.cpp`): each viewport's translucent triangles go contour /
+  layer 0 / layer 1; per priority, after the opaque pass, the contour pass
+  and layer 0 (blended as before), layer 1 is drawn twice: depth only
+  (`pipe_alpha_depth`, every viewport's of the priority), then its colour
+  with the usual blending pipeline, whose depth test (>=) now passes only
+  the nearest (`invariant gl_Position` in `model.vert` so both passes
+  agree). Layer 0 keeps blending every polygon (the board keeps its
+  nearest too, but a second depth pass would need the opaque depth again;
+  not needed so far). `M3_TRANS_LAYERS=0` (debug): as before.
+- **Checked** (headless, rule off / on, `magick compare -fuzz 2%`): the
+  patches gone (tutorial 4950-7200, MEDIUM 6116), the cabin seen grey
+  through the glass; other changes under 0.2% of a picture (PE attract /
+  races: the player car's glass, skid marks); Scud's own frames (pack runs
+  c0 / c2 / c4) and MEDIUM's grafted race 6514-6619 unchanged or nearly.
+  The window starts and runs. Not checked: the 780M PC.
+
+#### The AI cars' windows
+
+- **The AI cars' windows** (2026-12-08; the maintainer's bug 8: the AI cars' rear
+  windows look opaque, no reflection, where the player's are glass). Not a
+  fault of ours: the game draws the AI cars with models of their own (the
+  program picks one per car by distance, car +0x108; not a Real3D LOD
+  table: `M3_PRINT_LOD`), and even the nearest (e.g. VROM 0x13cf42, 1296
+  vertices) has plain windows: untextured polygons, colour 997f7f,
+  translucency 26/32, header word 6 0x006a8000 (0x006b8000 unlit, the far
+  models 0x2bf734 ..), over a dark cabin and opaque dark struts (191919).
+  The player's car has its glass as a model of its own (PE 0x0e1ce, BotE
+  0x017b48): texture 0x109014 (page 1, 128 x 128 at x 640, y 0; the same
+  in PE and BotE races), white, 16/32, header word 6 0x04428420, specular
+  (shininess 1, coefficient 38). As the maintainer asked, ours draws the AI
+  glass as the player's (`scene.cpp`, Step 2.x boards only): that texture,
+  translucency and shine; the AI models have no texture coordinates there,
+  so the texture is laid flat in model space, 70 texels a unit
+  (`AI_GLASS_TEXELS`), across x and z for the rear and front windows and
+  along z and y for the side ones, centred on model 0x13cf42's windows so
+  no window crosses the texture's wrap. `M3_AI_GLASS=0`: the original.
+  Seen at 4x (attract frame 6750's white car side on, the race start's
+  blue car from behind): the sky reflection on the rear and side glass,
+  the cabin faintly behind. Not compared with an arcade.
+
+### 5a. The window's two threads (`src/main.cpp`)
+
+#### The game thread
+
+- **The game thread** runs board frames at 57.52 Hz (sleeping when ahead,
+  dropping time when 0.25 s behind), copies the keyboard's inputs in (the
+  `--press` script over them), builds the 3D scene when a display list has
+  ended (into a pooled `shared_ptr<Scene>`, reused once nobody holds it),
+  queues the sound, copies the texture sheets (8 MB) under a lock when the
+  game changed them (111 times in a 3000-frame race), copies the tile
+  memories (`TileMem`, 1.2 MB) and publishes through a triple buffer.
+
+#### The main thread
+
+- **The main thread** polls events and keys, takes the newest frame (none
+  new: waits 1 ms), draws the tile layers from the copy
+  (`TileGen::draw(TileSrc, ...)`), and has the renderer draw and present
+  (`VkRenderer::draw(scene, sheet0, sheet1, changed, ui)`).
+
+#### The tile layers, faster
+
+- **The tile layers, faster** (pixel-identical: 21 race frames and four
+  2D-heavy attract frames compared with the old drawing): the palette made
+  into an RGBA table once per draw, each 8-pixel tile's word and pattern
+  row fetched once, rows with an empty stencil skipped. ~8 ms -> ~2.2 ms a
+  picture at 960x540 on this laptop.
+
+#### Measured
+
+- **Measured** (this laptop, 2 cores / 4 threads, a 3000-frame scripted
+  race at 960x540): one thread 85%; two threads 84-90%: the game thread is
+  the limit (board ~14 ms a frame with sound, scene ~3 ms, against 17.4).
+  Headless, one thread: 127% with sound, 139% without (`--press` race).
+  The board's time is the PowerPC interpreter: stage 5.
+
+#### Profiling
+
+- **Profiling** (no perf here): gprof from `build-prof/` (CLAUDE.md), and
+  `cab603_headless --insn-hist FRAME` (the PC every 1009 instructions run, by
+  256-byte block). A race runs ~790k PowerPC instructions a frame after
+  the poll skip; ~88% of the time is the interpreter (fetch, `step`,
+  `tick`). The game reads the RTC often: `localtime_r` on every read was
+  2.6%; now worked out once per second (race headless 139% -> 152%,
+  no sound).
+- The interpreter loop: `tick(1)` inline (no division), fetch through the
+  last page used (checked against the page table), debug hooks behind one
+  flag, the last poll-loop verdict cached: 152% -> 155% only. Checked
+  exact: PC file and RAM equal with and without the poll skip and against
+  the previous build (1200 frames). Most of the cost is decoding and
+  dispatching each instruction (~12 ns each here): the next big step is
+  pre-decoded blocks or the recompiler.
+- `cab603 --unthrottled`: game frames as fast as they run (tests).
+
+### 5b. Motion smoothing (stage 8; `scene_between` in `src/video/scene.cpp`, `src/main.cpp`)
+
+The board makes 57.52 pictures a second; screens refresh at 60, 120, 144 Hz.
+
+#### Each model drawn is an instance
+
+- **Each model drawn is an instance** (`Scene::instances`): a key (the
+  viewport's address and priority, the culling node holding the model, the
+  model's address), its model-to-view matrix, its vertex ranges. Between
+  consecutive scenes the keys match almost wholly (race: 1912 of 1936,
+  1816 of 1836; attract 26/26, 107/107): the game keeps its culling nodes
+  in place from frame to frame, so the node address identifies an object.
+  A key drawn more than once is matched to the nearest untaken instance
+  of that key in the earlier scene (view-space translation, up to 64
+  looked at; was: in turn, which slid Scud BEGINNER DAY's bridge lamps
+  across the road, TECHNICAL 15 "The bridge lamps").
+
+#### A picture a fraction t from scene A to B
+
+- **A picture a fraction t from scene A to B**: each instance of B found in
+  A has its vertices (already in view space) moved by inverse(M_B) *
+  lerp(M_A, M_B, t) (row vectors); new instances stay as in B. Lighting,
+  colours, textures and the viewports are B's. A jump (translation changed
+  by over 35% of its distance from the eye) is not moved; when over half a
+  viewport's matched instances jump (a camera cut) the whole viewport is
+  drawn as B.
+
+#### A part that only turned too far
+
+- **A part that only turned too far** (the 3x3 part changed by over 35%,
+  the translation not: the tyres, which spin up to ~250 degrees a frame at
+  race speed, about their own x axis, their place steady on the car) keeps
+  B's rotation and still has its place moved (lerp of the translation).
+  Before 2026-12-02 these were drawn as B while their car was drawn part
+  way: the tyre sat up to a frame's motion off its car, over the body's sill
+  (the maintainer's report: "wheels drew in front of the car body in parts").
+  Found with `M3_SMOOTH_T=0.5` against the binary before, attract race
+  frame 2060 (`M3_PRINT_SMOOTH` counts them: 11-31 a race frame, ~1.5% of
+  instances; the player car's four tyres among them). The tyre's doubled
+  lower edge is the game's (in the plain frames too). The plain (unsmoothed)
+  attract race was compared with MAME snapshots every 10-20 frames, 1350-3600
+  (`ref/mame-snap/wh*`): the cars' wheels and bodies agree everywhere (the
+  close-up's black wheel well above the tyre is in MAME too). That attract
+  ran frame for frame with ours there (same frame numbers), unlike race runs.
+  Duplicate keys matched in turn were checked against the nearest of the
+  same key over the attract: no wrong match that escapes the jump test. Checked with `cab603_headless`
+  `M3_SMOOTH_T` (debug: shots drawn that fraction from the scene before):
+  t=0 draws the frame before (differences only at sub-pixel edges, the 2D
+  and the tyres' spin), t=0.5 in between, no cracks between a car's parts.
+
+#### Shards in the road
+
+- **Shards in the road: new instances placed by the camera's motion
+  (fixed 2026-12-04)**: the maintainer saw thin pieces of road flicker out for a
+  moment (see-through), first in Scud Race Plus on the 780M PC, then on Scud's
+  courses in Daytona 2. Cause: an instance **new** in a scene (no key match
+  in the one before: a road section come into the list, a pack sample
+  switched, a level of detail) or **jumped** was drawn at the new frame's
+  place while its matched neighbours were drawn part way, so the road
+  parted for one refresh. Reproduced headless on Scud's MEDIUM in Daytona 2
+  (`--scud-course 1 --drive 2900`, `M3_SMOOTH_T=0.5`, shots every 20
+  frames 4000-5200): blue bars of sky across the road at 4160, 4940, 5060
+  (up to 2% of the picture). Fix (`scene_between`): for still scenery
+  inv(M_B) * M_A is the camera's motion, the same for every instance of a
+  viewport whatever its own matrix; the commonest one among a viewport's
+  matched instances (sampled ~32, tolerance 2e-3; used only when over half
+  agree) gives each new or jumped instance its place in the frame before
+  (M_B * K), and it is then moved part way like the rest. With it those
+  frames are whole. A moving object that is new lags only a fraction of its
+  own frame's motion. Scud Race Plus's own race (EXPERT start, 3400-4400):
+  only the torches' fire differs (animated, new instances each frame);
+  there were no road gaps in that stretch either way. `M3_PRINT_SMOOTH`
+  counts the placed (4-264 a frame on MEDIUM); `M3_SMOOTH_NO_PLACE`
+  (debug) draws them as before. Not seen in the window (smoothing is off
+  with `--unthrottled`); the maintainer checks on the 780M PC.
+
+#### When
+
+- **When** (the window, `Settings::smooth`, "Smooth motion", on by
+  default; off with `--unthrottled` and `M3_NO_SMOOTH`, debug): the picture
+  thread keeps the last three different scenes with the time each was
+  handed over, draws at every refresh (FIFO present), and shows the moment
+  one frame (1/57.52 s) before now, between the two scenes either side of
+  it. The 2D layers are drawn only when a new frame comes. Measured
+  (`M3_PRINT_SMOOTH_T`, debug; this laptop at 60 Hz, attract race, 1145
+  presents): the shown game time per present against 16.7 ms had sd 6.3 ms
+  without smoothing (the 57.5/60 beat: a repeated or skipped frame) and
+  3.0 ms with it (the draw-time clock itself jitters ~2.3 ms). Timing by
+  the arcade's clock instead (the time a frame was due) was worse here
+  (the board runs up to 90 ms behind it on this laptop during the boot's
+  compiling) unless 35-60 ms late. The cost: about a frame of delay; the
+  board's speed unchanged (same late frames with it on or off).
+- Not checked: a 120/144 Hz screen (none here), the 780M PC.
+
+### 5c. A modern look, kept close to the arcade (Settings; `model.frag`)
+
+The maintainer's 780M PC report asked for better lighting and a more HD picture,
+"not crazy". Each step is a Settings choice beside the arcade's look.
+
+#### Lighting: Enhanced
+
+- **Lighting: Enhanced** (`Settings::lighting` 1, the default;
+  `RenderSettings::lighting`, `M3_LIGHTING=0|1` debug). Before (Arcade,
+  0): the sun's diffuse light worked out at the vertices and interpolated,
+  no specular, as MAME draws it. Enhanced: the same light per pixel from
+  the interpolated normal (`SceneVertex::normal`, view space; rotated too
+  by motion smoothing), and the **Real3D's own specular highlight**,
+  which MAME lacks and our walker ignored. The polygon header holds it
+  (fields as Supermodel's New3D reads them, read only, our own code):
+  word 0 bit 7 turns it on (the same bit makes fixed shading's value
+  unsigned, as we already had), word 0 bits 26-31 the coefficient
+  (/63), word 6 bits 5-6 the shininess. Smooth-shaded polygons: max(N.L,
+  0) to the power 8/16/32/64 times 1.6/1.6/2.4/3.2 by shininess;
+  flat: the sun reflected about the face, its z (towards the eye); times
+  the coefficient and the sun's intensity, added to the colour (on
+  translucent polygons it raises the alpha too: glass shows the shine).
+  Flags bits 15-25 in `SceneVertex` (specular, shininess, coefficient,
+  lit by the sun, smooth). The diffuse light keeps our clamps (N.L >= 0;
+  light at most 1). Seen: the cars' roofs, sides and headlights and the
+  windscreens catch the sun (car select, rolling start, race, attract);
+  track and scenery unchanged (no specular asked). Not compared with the
+  real cabinet.
+
+#### Textures: Smooth
+
+- **Textures: Smooth** (`Settings::texture_filter` 1, the default;
+  `M3_TEX_FILTER=0|1` debug). The arcade's filter is bilinear only, with
+  no mipmaps (as MAME): far away, a pixel covers many texels, so the
+  crowds, fences, grass and road stripes shimmer and break into dots.
+  Mipmaps do not fit here: the sheets hold raw 16-bit texels whose format
+  (and wrap/mirror) only the polygon says. So the shader measures the
+  pixel's footprint in texels (`dFdx`/`dFdy` of the texel coordinates)
+  and, past 1.25 texels, averages point samples spread over it (as many
+  as its sides are long, at most 8 a side and 16 in all: a box filter),
+  colours weighted by alpha; alpha-tested polygons keep the alpha test on
+  the pixel's own bilinear sample. Seen (race, `out/lt` crops): the crowd
+  less noisy, the fence wires joined, grass smooth; cars and near
+  textures unchanged. Bilinear samples in the footprint looked the same
+  and cost 4x. Timed (`cab603_headless` `M3_DRAW_REPEAT=N`, debug: N draws
+  with read back; this laptop's HD 620, 1920x1080, race): 15.9 ms a
+  picture arcade, 20.8 ms smooth (bilinear samples: 33.8); enhanced
+  lighting +0.7 ms.
+
+#### Textures: Sharp
+
+- **Textures: Sharp** (`texture_filter` 2, `M3_TEX_FILTER=2`): Smooth, and
+  where a texel covers 2 pixels or more (close cars, decals, the 3D HUD
+  boards: at 1080p most near things) the texture upscaled in the shader:
+  a Catmull-Rom bicubic over the 4x4 texels round the point (the 4 corner
+  taps dropped, weights under 0.5%, each row renormalised), held within
+  the nearest 2x2's range (no dark/bright rings), blended in from 2 to 3
+  pixels a texel. Taps past an edge the polygon does not blend across are
+  clamped to the nearer texel's own repeat (as the bilinear's rule): no
+  seams (sky panels checked, `out/sky` f02400). Seen (`out/at3` f03300,
+  `out/lt` f02000, `out/sky`, 1080p): the 41 on the car, Tinvalley and the
+  sponsor decals, the POSITION digits crisper; no change far away. Gain
+  mild: the art is painted and soft-edged, the steps of its edges stay.
+  Cost on the HD 620, 1080p, 4x: 16.8 -> 32.1 ms (car select), 25.3 ->
+  44.7 (race): the fetches themselves (the code untaken costs nothing;
+  wrapping once a row/column instead of a tap gained nothing). Hence an
+  option, not the default.
+  **Tried, dropped**: an xBR level-1 pass (pixel-art corner cuts) on top:
+  on this art it speckles soft outlines (the 41's shadow) and blots the
+  road. **Not done, judged not worth it**: AI upscaling (ESRGAN-like) of
+  decoded textures: nothing may ship, so it would run on the player's
+  machine (a net, its weights, seconds a sheet), on textures the game
+  uploads while it runs, decoded per polygon format into a stored RGBA
+  copy (4 pages of 2048x2048 at 2x: 256 MB) beside the raw sheets.
+
+#### Anti-aliasing
+
+- **Anti-aliasing** (`Settings::msaa` 1/2/4/8, default 4;
+  `RenderSettings::msaa`, `M3_MSAA=N` debug). The game's pass (layers, 3D,
+  menus over the game) draws into a multisampled colour target, averaged
+  into the picture at the pass's end (dynamic rendering's resolve), with
+  a multisampled depth buffer; its pipelines are built at that sample
+  count and built again when it changes (`set_output`; the menu's
+  background pass stays single-sampled). The count is the most the GPU
+  allows for colour and depth up to the one asked for. The 2D layers are
+  unchanged (each pixel's samples alike). Alpha-tested polygons
+  (fences, flags) are smoothed by **alpha to coverage** (opaque pipeline,
+  multisampled only): the test against 0.97 becomes a coverage ramp about
+  a pixel wide around it (`fwidth` of the alpha), the share of samples
+  drawn; translucent ones keep the plain test. The fence wires soften a
+  little (`out/lt` c7); no cost measured. Timed (as above, with smooth textures): off 20.6
+  ms, 4x 26.0, 8x 37.5 a 1080p picture on the HD 620. Seen: the cars'
+  outlines and the roll cage smooth; the HUD as before. Checked in the
+  window: 2x from the settings file, then 4x/8x/off from the menu.
+
+#### The headless tool's pictures
+
+- **The headless tool's pictures** use `RenderSettings`' defaults: the
+  enhanced look and 4x. `M3_LIGHTING=0 M3_TEX_FILTER=0 M3_MSAA=1` draws the
+  arcade's (the look before stage 8's 5c, for comparisons with old shots).
+
+### 5d. Lighting study (2026-12-07; the lighting plan Step 0)
+
+The maintainer asked for darker tunnels and indoors, shadows and better cars. Step 0
+found out what the games themselves do, on our board, against Supermodel.
+
+#### Supermodel's picture can be captured
+
+- **Supermodel's picture can be captured** (the window reads back black
+  under GNOME Wayland): run it on a private rootful X server, `Xwayland :7
+  -geometry 496x384 &`, then `DISPLAY=:7 WAYLAND_DISPLAY= SDL_VIDEODRIVER=x11
+  ./supermodel ROMs/scudplus.zip -no-sound -no-dsb` and `magick import
+  -display :7 -window root shot.png`. Our copy: `ref/supermodel/` (the
+  binary, Config, Assets; ROMs links to `roms/`; never committed). Quit
+  with SIGINT (`timeout -s INT`) or it saves no NVRAM. **SINGLE NVRAM**:
+  Supermodel's `.nv` is a block file ("93C46" block: 64 words of EEPROM
+  first, the same byte order as ours, at byte 131 of a fresh scudplus.nv;
+  then "Backup RAM"); `ref/supermodel/scudplus-single.nv` is a fresh one
+  with `ref/nv-ours/scudplus-single.bin` put in at 131: copy it to
+  `NVRAM/scudplus.nv` before a run. No inputs (no keys are sent): only the
+  attract, which runs in the same order as ours (SB, the Colosseum, the
+  night race ~frames 7500-9600 / ~130-150 s in, rankings, title). For
+  races the maintainer allowed a virtual pad (uinput): `tools/dev/vpad.py`, next
+  bullet (it runs Supermodel in headless gamescope instead of Xwayland).
+  Supermodel's default pad mapping: steering JOY1_XAXIS, gas JOY1_UP, brake
+  JOY1_DOWN, START button 9, COIN button 10; our copy now has gas / brake on
+  JOY1_YAXIS_NEG / _POS (analog) and no dead zones.
+
+#### Driving Supermodel's races
+
+- **Driving Supermodel's races** (2026-12-07; `tools/dev/vpad.py`, its
+  header has the recipe). A uinput game pad of ours (plain ioctls; X / Y
+  axes, 12 buttons from BTN_TRIGGER = SDL's button 0) with a timeline like
+  `--press`; Supermodel runs inside `gamescope --backend headless` and
+  pictures are `gamescopectl screenshot` (all current; GPU GL). Found on
+  the way: (a) grabs of Supermodel on a rootful Xwayland are **stale** with
+  the GPU's GL (8-9 of 20 grabs at 2/s differ, with or without vsync; pairs
+  of shots 4-11 s apart came out identical) and llvmpipe runs it at ~1/3
+  speed with half-drawn grabs; (b) Supermodel's UI inputs (screenshot, save
+  / load state) do not fire from pad buttons (nothing written; game inputs
+  on the same pad work), so no save states; (c) **Supermodel runs at 60 Hz
+  unless `-true-hz`** (its race timer ran 4.3% ahead of ours, with or
+  without `-no-vsync`); (d) its start-up varies by ~0.4 s a run: the clock
+  starts at its "Extra Hardware:" line (stdout line-buffered), after which
+  two runs agree to 0.03 s; (e) for the same presses its race starts ~17
+  frames later than ours (timer 01"81-01"84 against our 02"11 at frame
+  3000), so the steering, not the presses, is shifted (`--steer-shift 17`);
+  (f) Scud's course-select gas press confirms with 1 s (the earlier "it
+  does not confirm" was a stale grab). **Replaying our autopilot's lap**
+  (`M3_DRIVE_LOG=FILE` on `cab603_headless --drive`: the wheel each frame)
+  matches Supermodel for ~10 s of MEDIUM at full gas (frame 3500: 10"54 /
+  10"88, then it leaves the road) and ~20 s at part throttle (`a1=A0` ours,
+  `gas=0.627` on JOY1_YAXIS_NEG; frame 4000, then a wall; at that pace the
+  time runs out before the checkpoint): open loop, the hall (~44 s in) is
+  not reached. First matched pair, MEDIUM frame 3000 (the temple start,
+  496x384, rows 60-310 grey mean): ours 63.5, Supermodel 66.4.
+
+#### Viewport light along a course
+
+- **Viewport light along a course** (`M3_PRINT_VPL=1`: every viewport's
+  sun, intensity, ambient, fog and spotlight words; with `--make-scenery
+  N`). Scud's intensity is 1.0 everywhere. MEDIUM's scenery ambient is
+  0.502, 0.55-0.80 in a few places (not the indoor ones: 0.502 in the hall).
+  **The cars' viewports (0x80015C..0x800244) keep ambient 0.6** (0.671 in
+  one place), on BEGINNER NIGHT 0.6 throughout: **Scud does not darken its
+  cars in tunnels or indoors**; darker cars there would be ours to add.
+
+#### MEDIUM's hall
+
+- **MEDIUM's hall** (the round carved hall; pack samples ~2880-3200):
+  most sections are in 0x8003A0 (186-219 of them), the turning light
+  ("pulsing light" in 15). Drawing Scud's own frames with every viewport
+  given the steady 0x80032C's light (`M3_VP_LIGHT_FROM=80032c`, debug) =
+  the graft's one light per sample: **no change** (top of the picture 61.9
+  -> 62.0, 64.6 -> 64.6, 60.3 -> 57.3). So the pack's light choice is not
+  why the graft's hall looks bright (the lighting plan's first guess was
+  wrong). Comparing the graft's frames with Scud's at the "same" sample
+  does not work: the cameras differ (Daytona's chase camera, the car's
+  heading; sample 1959 is in the tunnel for Scud and past it for the
+  graft), so place-by-place brightness swings both ways; over 15 places
+  the lit/full-light ratio averages ~0.88 in both.
+
+#### Supermodel's light rules we lack
+
+- **Supermodel's light rules we lack** (its New3D shader, read only):
+  (a) the light (sun x N.L + ambient) is capped at 1 only on Step 1.0
+  boards: Step 1.5+ "drive brightness beyond 100%"; (b) on Step 1.5,
+  polygons without lighting (header word 6 bit 16) are multiplied by 1.5,
+  or with fixed shading by 1 + fixed shade + ambient. Tried as a debug
+  switch (`M3_SM_LIGHT=1`; now the default for Step 1.5, next bullet): **Scud's night race comes close to Supermodel's**
+  (attract frame 8000 against Supermodel's ~140 s: sky blue, road teal,
+  buildings lit; ours was dull grey-green; Supermodel's road still a
+  little brighter). MEDIUM's hall gets brighter with it (65.5 -> 79.3), so
+  in Supermodel the arcade's hall is bright too. **The maintainer's decision
+  (2026-12-07): follow Supermodel; the hall stays bright** (the designers'
+  intent). (a) would also apply to Daytona 2
+  (Step 2.1): not yet compared with Supermodel's Daytona.
+
+#### Step 1.5+ light, made real
+
+- **Step 1.5+ light, made real** (2026-12-07, the lighting plan Step 1;
+  `scene.cpp` polygon walk, `model.frag` `light()`): for memories of a
+  Step 1.5 board (Scud itself and Scud's packs drawn in Daytona: the pack
+  keeps `step` 0x15) the light (sun x N.L + ambient) is no longer capped at
+  1, per vertex and per pixel (vertex flag bit 27 tells the shader), and
+  polygons without lighting are x1.5 (fixed shading: x(1 + fixed shade +
+  ambient)), as Supermodel's New3D does (read, our own code). Daytona's own
+  (Step 2.1: PE, BotE's dome, PE's cars on the graft) unchanged: identical
+  pictures. `M3_SM_LIGHT=0` the old light, `=2` Step 2.x too (PE attract
+  frame: grey 122.5 -> 123.5; not yet compared with Supermodel's Daytona).
+  Checked against Supermodel's attract (`vpad.py` shots every 60 frames,
+  no inputs; its attract keeps our timeline within ~50 frames): night race
+  (ours f8500 / its f8510, rows 60-310 grey) **old 48, new 71, Supermodel
+  75**; the airport (f9000 / f9050) **old 109, new 154, Supermodel 152**:
+  the sky and road colours now agree; our planes a little whiter than
+  Supermodel's. Grafted (enhanced light): MEDIUM's temple start 55 -> 63,
+  its cliffs 132 -> 148, BEGINNER NIGHT 64 -> 100 and 59 -> 84. Not
+  checked: Scud's own MEDIUM against `vpad.py`'s matched start; the
+  window on the 780M PC. Also read there: Supermodel lets the sun's N.L go
+  negative when a Mars mode word bit (0x40000) is set ("not used by
+  Daytona"); not done by us.
+
+#### The spotlight
+
+- **The spotlight** (viewport words 0x1D-0x21; colour index word 0x20
+  bits 11-13, 0 = off; MAME's notes, Supermodel draws it): Scud sets
+  colour 6 (yellow) in 4-frame bursts (MEDIUM 5 bursts a lap, BEGINNER
+  NIGHT 11), a 20-pixel ellipse, extent 200; size and place are set all
+  the time with the colour off. PE sets colour 6 in a 110x57 viewport
+  (0x8000AE) with sizes 0x14-0x7F growing (a flash). Small effects.
+
+#### The spotlight drawn
+
+- **The spotlight drawn** (2026-12-07, the lighting plan Step 1; `scene.cpp`
+  viewport words, `vk_renderer.cpp` push constants (now 112 bytes),
+  `model.frag` `spotlight()`; our code from MAME's word notes and
+  Supermodel's rule, read only). The words: 0x1E / 0x1D the centre x / y
+  (low 16 bits, signed 13.3, screen pixels from the top left) and the size
+  (high 16 bits; the radius is 2047 / size pixels, so size 20 = ~102 px);
+  0x21 the start depth's reciprocal (0x4E6E6B28 = 1e9: from the eye), 0x1F
+  the extent; 0x20 bits 11-13 the colour (one bit each of R, G, B; 0 off).
+  Per pixel: lobe = 1 - |(pixel - centre) / radius|^2 (0 outside), times 1
+  to start + extent, beyond it 1 / (1 + beyond / (1 + extent))^2; colour x
+  lobe is added to the light of lit polygons (sun or fixed shading: new
+  vertex flag bit 28) in both lighting modes, capped at 1 unless the
+  polygon's light is uncapped (Step 1.5, bit 27). The ellipse goes through
+  the viewport's own 4:3 scale (kx, ky) about its centre, so it stays on
+  the same thing in widescreen. **What the games use it for**: Scud's
+  bursts are the **wall-scrape sparks** (yellow, extent 200, placed on the
+  sparks; BEGINNER NIGHT pack run: 11 bursts, frames 3896-8095), and PE
+  does the same in its own races (extent 200 at the sparks); PE's race
+  also sets it during the start count (centre ~244,204, sizes 0x1C-0x7F
+  pulsing, extent 2000; hardly visible behind the count's digits). Seen:
+  Scud BEGINNER NIGHT frame 3897 (the wall and road yellow round the
+  sparks, widescreen too); PE race frames 4000-4100 (count) and 4380 (a
+  scrape): small changes only (54x63 px at 4380). Spot-on-fog (0x20 bits
+  8-10) not drawn (Supermodel: only for ECA). Cost: none measured (17.09
+  against 17.02 ms, 1920x1080). `M3_NO_SPOT=1` not drawn (debug);
+  `M3_PRINT_VPL` in a pack run now prints `frame N` lines between frames.
+  Not checked: against Supermodel's picture of the same burst.
+
+#### The player's car shadow
+
+- **The player's car shadow** (2026-12-07, the lighting plan 3a; `scene.cpp`
+  `Walker::block`, `scene_car_shadow`). Found first: **Daytona already
+  draws a shadow under every AI car** (PE: per car a depth-2 display-list
+  node, e.g. 0x800EF6, with child culling node **0x3216A** (model 0x305C00,
+  60 translucent textured vertices) at the matrix-table entry 5 after the
+  car body's; that matrix is the body's with its **y row x 0.100** exactly,
+  same translation) and **none under the player's car** (car 0: body node
+  0x800E92 mat 118, wheels mats 114-117, its children 119-121, the tyre
+  spray 0x800EBA; no shadow node, no hidden node; MAME's pictures show none
+  either). 0x3216A's dark rectangle shows well under AI cars in the chase
+  view. So 3a is: the player's car gets the same. The walk learns the
+  shadow node and flatness from the AI cars' shadow nodes (rows x and z
+  unit, y row 0.05-0.2 long, child a culling node; kept across frames, per
+  VROM), finds the player's body as the rigid depth-2 display-list node at
+  car 0's place (`Scene::player_car`: car block 0x501080 +0x1C..+0x24, now
+  and a picture ago, filled when `cfg.step >= 0x20`; `.pic` snapshots lack
+  it), and after that node walks the shadow node at the body's matrix with
+  its y row flattened, under the same parent (so in the player car's own
+  viewport). Works on PE, BotE (same node found) and the grafted Scud
+  courses (PE's cars). Seen: PE race frames 4300-7000 (chase views: the
+  shadow under the car; bumper / in-car views: nothing out of place), Scud
+  MEDIUM 4000 / 4600, BotE 4000 / 4600, the window at 4300. Off
+  (`--no-car-shadow`, Settings > Car shadow) the picture is the same as
+  before to the pixel. Cost: one 60-vertex model (not measured). Not done:
+  softer edges or fading with height (the AI cars' shadows have neither;
+  kept alike). Scud Race itself (step 1.5) left as it is.
+  `M3_PRINT_SHADOW=1` prints the shadow nodes met (and every rigid car-like
+  depth-2 node, `body dl`, with its place).
+  **Bug 13 (2026-12-07): a see-through dark square with tyre smoke.** The
+  tyre smoke's puffs are rigid depth-2 display-list nodes placed at the
+  car (6-vertex camera-facing quads, models 0x398xxx in their own viewport,
+  e.g. vp 9 on Scud MEDIUM), so the body test took the first puff: the
+  shadow was drawn flattened at the puff's billboard matrix (a dark square
+  facing the screen) and the real body then got none. Found with
+  `M3_PICK` (a 60-vertex instance with the puff's matrix, y row x 0.1, in
+  the smoke's viewport). Fix: the shadow is drawn (and counted done) only
+  when the node's subtree made at least 600 vertices (a body: ~2000-6000;
+  a puff: 6). Checked: `.pic` Scud MEDIUM 6480 with the car place forced
+  onto a puff (`M3_PLAYER_CAR=x,y,z`, headless `--from-3d` only: a `.pic`
+  lacks car 0's place) now the same as shadow off to the pixel; onto the
+  body, the shadow under the car with the smoke over it (the smoke's
+  viewport is drawn after the cars'); PE live race 4200-4540 unchanged to
+  the pixel. Not seen in the window.
+
+#### Light along the track
+
+- **Light along the track** (2026-12-07, the lighting plan 2a;
+  `light_bake.*`, `DomePack::probes` / `probe_at`, `scene.cpp`
+  `probe_scales`, `model.frag`). Cars on Scud's courses darken in the
+  mansion hall, the temple, tunnels and under bridges. **The bake**
+  (`make_scenery_pack`, Scud courses 0-3; pack version 13): the pack's
+  still scenery as world triangles (`pack_triangles`: the walk with an
+  identity camera, no back-face culling; moving instances, the backdrop
+  0x41620-0x41820 and the sea left out; see-through polygons only if
+  cut-out). Most instances are moving (MEDIUM: 56,292 of 62,003), so a
+  course is only 40-130 k still triangles (the 1.3-6.7 M "all at once" counts
+  the moving ones). A median-split box tree; per sample 5 probes across the
+  road (the run's line, +-6, +-12 units square to its way: the run keeps
+  one line, the road is up to ~40 wide; at f6500 the player's car was 17
+  from the line), each 1 unit over the road found by a ray down (the
+  camera is ~2 over it: the recorded view is low). A side probe a wall
+  separates from the middle, off the course, or >4 in height from the
+  middle is not used. Per probe: **sky** = share of 64 cosine-weighted
+  rays up that escape within 600 (a ray meeting a self-lit polygon counts
+  as light), **sun** = share of 8 rays in a ~2 degree cone round the
+  recorded sun (pack `lights` 0-2, pointing at the sun: up is the side the
+  sun is on, +y) escaping within 500 (beyond, far hills ~1000-1400 away
+  blocked every sun ray). Smoothed over +-4 samples of a lane. Time: 2.2-2.7
+  s a course on 4 threads (the pack run ~45 s). **Not SB** (course 4): a
+  room, sky 0 everywhere, its cars would be dark all the time. **Use**:
+  in any viewport below priority 3 with a Scud pack (cars are walked in
+  their own viewports, not the course's), a display-list node at depth 2
+  with a matrix (a car's body, wheels, shadow) looks up the probes at its
+  world place (16-unit grid; two nearest within 6 in height, blended);
+  everything below it takes `open = min(1, sky / 0.5)` (an open road sees
+  about half the sky: banks, walls), sun x `open + (1 - open) * sun`,
+  ambient x `0.35 + 0.65 * open`. Sun blocking counts only where the sky is
+  hidden too: on EXPERT the low sun is behind walls on open sunlit roads,
+  and a dark car on a lit road looked wrong (scenery sun shadows are 2b).
+  Arcade lighting: the vertex light scaled on the CPU; Enhanced: a new
+  vertex attribute (`SceneVertex::probe`, location 7) scales the sun,
+  ambient and specular in `light()`. Self-lit polygons (tail lights) and
+  the spotlight untouched. Elsewhere the scales are 1 (exactly the old
+  arithmetic: PE, BotE, Scud itself unchanged). Setting "Baked light"
+  (on), `--no-baked-light`. Seen (headless, `.pic` frames, off/on): MEDIUM
+  hall and temple cars darker, canyon unchanged; BEGINNER DAY and NIGHT
+  slightly darker in the glass tube and under covers; EXPERT darker under
+  its bridge only. Cost: none measured (1920x1080 MEDIUM hall: 21-25 ms
+  either way, run to run noise). **The hall** (the maintainer asked to include it
+  and compare): contact sheet A now / B cars only / C cars + hall moderate
+  / D cars + hall strong (`M3_PROBE_SCENERY=1|2` scales the pack's lit
+  (2: and self-lit) polygons by the camera's middle probe, `M3_PROBE_FLOOR`
+  the floor): the maintainer to choose; B is the default meanwhile. Debug:
+  `M3_PRINT_BAKE=1|2|3` (summary / probes every 500 / what covers),
+  `M3_PRINT_PROBE=1` (each car node's light, misses with the nearest
+  probe), `M3_BAKE_UP`.
+
+#### Flame light
+
+- **Flame light** (2026-12-07, the maintainer's idea: if cars darken in the
+  hall, the flames should light them and their surroundings; first a proof
+  of concept, now **Settings > Flame light**, on by default,
+  `settings.ini` `flame_light`, headless `--no-flame-light`). **The flames**: Scud MEDIUM's are pack
+  objects of nodes 0x34C3E-0x34D74 / 0x35008-0x3512A (TECHNICAL 15 "flames
+  come on late"); `pack_flames` (on load) walks each with an identity camera
+  and keeps the middle of what it draws, one light per place (a flame steps
+  through its nodes where it stands): **41 places**, 16 in the start hall
+  (wall torches ~16 over the road, braziers higher) and 25 round the temple;
+  their places match the drawn flames' (`M3_PICK`). **Drawing**: per
+  viewport below the HUD with a Scud pack, the nearest (to the eye, within
+  150) flames go into `Scene::point_lights` in view space (the course's
+  camera in `draw_dome`, a car's parent at its node; viewports with the
+  same camera share one list: 7 viewports x 16 overflowed a 64-light
+  buffer and the course got none); a uniform buffer (binding 2, 256 lights)
+  and push constant `lights` (first, count; the block now 128 bytes);
+  `model.frag` `point_lights()` adds to every lit polygon (flag 28) warm
+  light (1, 0.55, 0.22) x power x (1 - d / r)^2 x facing (wrapped 0.3),
+  each flame flickering on its own (three sine waves). Smoothing copies the
+  frame's lights. Tuned on pictures: r 18 / power 1.2 hardly showed (x10
+  needed); **r 40, power 2.5** (`M3_FLAME_R`, `M3_FLAME_I`) gives warm pools
+  and a car lighting up as it passes a torch; r 50 / 3 a warmer arcade.
+  With `M3_PROBE_SCENERY=1` (the hall's own darkening, by the camera's
+  probe) it is the "moody" hall. **Seen** (live runs, every 10 frames,
+  temple 5560-5760 and hall 6380-6580; `out/l2a/strip_*.png`): the temple
+  works well; the hall from its entrance to the START arch (no flames
+  there) is near black; tyre smoke stays bright white in the dark (smoke
+  is self-lit); `M3_PROBE_FLOOR` hardly changes the hall (its light is
+  mostly the sun term, scaled by the sun seen, 0 there). **Cost** (HD 620,
+  temple frame, 1920x1080): 20.5 ms off, 46 ms with all 25 lights, **26.6
+  ms with the 8 nearest** (`M3_FLAME_MAX`, default 8; picture 3.9% RMSE
+  from 25), 24.7 with 4. Arcade and Enhanced lighting both take it.
+  Not done: lights for other courses (only MEDIUM has flames), the
+  darkening by place rather than the camera's one probe (2b), smoke.
+
+#### Baked light on the scenery
+
+- **Baked light on the scenery** (lighting 2b, done 2026-12-07): per
+  polygon vertex of each still pack instance, sun and sky seen, stored in
+  the pack (version 14: `DomePack::vlight` / `vlight_first`, 4 slots of 2
+  bytes a polygon; instances + 1 offsets; moving instances, backdrop and
+  sea get none). The walk counts polygons (`Walker::poly_n`, at the same
+  place in `model_polys` whether baking or drawing, before any polygon is
+  skipped) so draw and bake agree; `pack_polys` gives world places + face
+  normal per polygon; `draw_dome` points each instance at its values.
+  **The bake** (`bake_scenery` in `light_bake.cpp`, after the probes, same
+  tree): from each vertex 0.05 off the front face, 16 cosine-weighted rays
+  about the face normal (a fixed fan per normal, so vertices shared by
+  polygons of one plane agree: no seams; sky seen, a self-lit polygon met
+  counts as light) and 4 toward the samples' average sun (sun seen; none
+  for faces turned from the sun: 255, the shading has no sun there).
+  `M3_BAKE_SKY=N` rays (debug). **Sizes / time** (this laptop, 4 threads):
+  BEGINNER 46k polygons 5.8 s, MEDIUM 67k 6.5 s, EXPERT 68k 9.8 s, course 3
+  69k 6.3 s (~5 M rays, 0.5-0.8 M rays/s); SB none (no probes: a room).
+  **Drawing**: each vertex `scenery_scales(sun, sky)`: sun x `fill + (1 -
+  fill) * sun` (fill 0.3), ambient x `floor + (1 - floor) * min(1, sky /
+  0.5)` (floor 0.35); on the CPU for Arcade lighting, in `SceneVertex::probe`
+  for Enhanced (the shader's `probe` was `flat`, so a polygon took one
+  vertex's: now interpolated). **Cars agree**: `probe_scales` is now the
+  same rule (before: the sun's blocking counted only where the sky was
+  hidden too, as the scenery had no shadows): in the hall a car keeps 0.3
+  of the sun like the road under it. **Self-lit polygons are untouched**:
+  Scud's stone tunnels (MEDIUM's canyon tunnel) are self-lit, shaded by the
+  artists (`M3_PICK`: flag 28 clear, shade 2.0), so they look as before.
+  **Smoke**: the game's own self-lit see-through polygons (tyre smoke,
+  spray, in a viewport of their own near the camera) take the ambient scale
+  of the probe under the camera (`probe_self`, set per viewport): grey in
+  the hall, white outside. The `M3_PROBE_SCENERY` preview is gone.
+  **Seen**: MEDIUM's hall (start, START arch, entrance) darkened smoothly
+  under its roof, no blotches (a polygon-count mismatch would show as
+  scattered light); the canyon road and EXPERT's open roads unchanged
+  (see below for shadow sharpness); the hall entrance with no flames is dim
+  but readable (the PoC's near black is gone with the fill); smoke after a
+  wall hit grey in the hall (`out/l2b/hall_live.png`, live run frames
+  6440-6480).
+
+#### Flame light's cost cut
+
+- **Flame light's cost cut** (2026-12-07): each polygon carries a mask of
+  the viewport's lights whose reach touches its bounding sphere
+  (`SceneVertex::lights`, vertex attribute 8, flat), and `point_lights()`
+  walks only those bits. HD 620, 1920x1080 wide, `M3_DRAW_REPEAT=40`:
+  temple frame 18.2 ms off / 21.8 on (+3.6; was +6.1), hall 21.1 / 23.7 (+2.6).
+
+#### Bloom
+
+- **Bloom** (lighting 4a, 2026-12-07; `src/video/bloom.cpp`,
+  `shaders/bloom.*`; Settings > Bloom, **on by default** (the maintainer, after a look on the 780M PC); headless
+  `--bloom`): a glow round the brightest things. `model.frag` writes a
+  glow mask as a second colour output (R8 `glow`, `glow_ms` resolved into
+  it with MSAA; alpha the polygon's own, so translucent polygons blend
+  their glow as their colour): self-lit polygons (flag 28 clear) by luma,
+  `smoothstep(0.75, 1.05)`; lit ones by the light beyond white,
+  `smoothstep(1.05, 1.55, max(r,g,b))` (the uncapped Step 1.5 sun, sparks,
+  flame light, specular glints); times `1 - fog`. Only viewports covering
+  the 4:3 picture's width glow: the 3D speedometer (a small viewport of
+  its own) glowed as one white blob before that rule. With bloom on the
+  frame is two passes: A (tile layer 0 + the 3D, two targets), then the
+  chain (prefilter `colour * glow` at a quarter of the size, 4 bilinear
+  taps; 4 halvings with the 13-tap "dual filter" weights; back up with a
+  3x3 tent added level to level), then B (1 sample, no depth: the top
+  level added once with one bilinear tap, times strength / 5 levels; then
+  layer 1, the HUD, and the UI with `pipe_layer_1x` / `pipe_ui_1x`). Off:
+  the single pass with the old pipelines (a pass's attachment count must
+  match its pipelines', and a null second attachment needs
+  `dynamicRenderingUnusedAttachments`: so two pipeline sets, not one).
+  Bloom off draws exactly the pictures of the build before (0 pixels
+  differ, `magick compare`: MEDIUM hall, BEGINNER NIGHT start, PE BEGINNER).
+  Tuning (pictures): the levels summed at strength 1 (no mean) washed the
+  flames white; self-lit threshold 0.6 hazed BEGINNER NIGHT's pale lit
+  building whole, 0.75 keeps it to its lamps; strength 2 too much. Daylight
+  courses (PE's own, Scud BEGINNER DAY) barely change.
+  **Cost** (HD 620, hall frame, 1920x1080 wide, `M3_DRAW_REPEAT=100`, read
+  back included; steady to 0.2 ms over 3 runs): MSAA 4 27.6 ms off, 31.7
+  on (+4.1); MSAA 1 21.0 / 26.2. Of that, the second target ~2.5 ms (with
+  MSAA 1 too: the second write per fragment over the hall's overdraw, not
+  the multisampled memory), the split pass + chain + composite ~2 ms (a
+  half-size chain and a 9-tap full-size composite were 1.4 ms more). Over
+  the plan's 1.5 ms, first off by default; the maintainer liked it on the 780M PC (2026-12-07): on by default. Debug: `M3_BLOOM_STRENGTH=K`,
+  `M3_BLOOM_SELF=0.75`, `M3_BLOOM_LIT=0.05` (model.frag's push `lights.z/w`).
+  Not done: a cheaper mask (the glow in the colour's alpha would need
+  alpha-to-coverage replaced and dual-source blending).
+
+#### Cost now
+
+- **Cost now** (HD 620, graft MEDIUM indoor frame, 1920x1080 wide): 15.3
+  ms arcade, 18.8 ms enhanced + smooth, 27.0 ms sharp; ~16,900 opaque +
+  2,400 alpha triangles a frame. **A course's sections all at once**
+  (`M3_DOME_ALL=1 M3_PRINT_VP=1`): BEGINNER DAY 2.9 M triangles, MEDIUM
+  1.3 M, BEGINNER NIGHT 6.7 M, EXPERT 1.9 M, SB 2.6 M (lower-detail copies
+  likely counted): small enough to bake on the CPU when a pack is made.
+- Debug added: `M3_PRINT_VPL`, `M3_VP_LIGHT_FROM=ADDR`, `M3_SM_LIGHT`,
+  `M3_REC_KEEP_ANIMATED` (the pack keeps an animated light),
+  `M3_PACK_DUMP_AT=F,G,..` (a list), `M3_PICK` prints the vertex light and
+  normal.
+
+## 6. The sound (stage 4; `src/sound/`)
+
+- **One 68000 core for two boards.** Musashi is one global CPU; the sound
+  board and the DSB2 each keep a Musashi context and swap it in for their
+  run (`m68k_bus.h`: `g_m68k_bus` is the board whose 68000 runs; the
+  memory and interrupt-acknowledge callbacks go to it). The interrupt
+  acknowledge is now a handler (`m68kconf.h`), so the DSB2's held timer
+  interrupt clears when taken; the sound board answers autovector as before.
+- **The sound board**: SegaBassNative's (SCSP pair, 68000 at 11.29 MHz,
+  44.1 kHz), with the 16 MB sample ROM banking (stage 2).
+- **The DSB2** (`dsb2.*`, ours after MAME's `sega/dsb2.cpp`): a 68000 (MAME
+  guesses 8 MHz) with a 128 KB program (`dsb_prog.bin`, big-endian; SP
+  `0x00F0FFFE`, PC `0x500`) and 128 KB RAM at `0xF00000`. It hears the main
+  board's sound serial line: the same bytes as the sound board (MAME wires
+  the main board's i8251 TxD to both), into its own i8251 at `0xC00000`
+  (odd bytes: `+1` data, `+3` status); a received byte raises IRQ 1, a
+  1 kHz timer IRQ 2 (held until acknowledged). Its replies go nowhere (as in
+  MAME). It drives the MPEG player through a byte FIFO at `0xE00003`:
+  `0x14`/`0x15` + 3 bytes = start address, `0x24`/`0x25` + 3 = end, `0x74`
+  = play, `0x84` = stop (low bit: the player number). `0xE80001` reads 1
+  (MPEG status). `0xD00001` bit 3 is a bank line for MPEG ROMs over 16 MB
+  (none here).
+- **The MPEG data**: `dsb_mpeg.bin`, 16 MB of plain MPEG-1 Layer II frames
+  (sync words `FFFC`/`FFFD`) at 32 kHz. Decoded by MAME's `mpeg_audio`
+  (`src/sound/mpeg_audio.*`, copied with its BSD-3 notice; only the MAME
+  include replaced), resampled linearly to 44.1 kHz, added to the sound
+  board's output. A stream plays from start to end once (MAME does not
+  loop either; the program restarts a piece itself, to check in a race).
+- **Checked**: the attract (3000 frames, `--wav`): the program sends five
+  stops and one play (`D80E02-E8DE42`, ~46 s of stream), 1095 frames
+  decoded, music in the spectrum (harmonics, beat, the 16 kHz edge of
+  32 kHz MP2), level ~4000 RMS with the sound board, no clipping. The
+  window (`build/cab603`) runs both 68000s.
+- **Against MAME** (`mame dayto2pe ... -seconds_to_run 60 -wavwrite`, from
+  the SINGLE NVRAM): loudness per second from second 13 on equal to ours
+  within 1% (2560/2562, 4018/4020, 4790/4793 ...): the DSB2's music, its
+  decoding and the balance against the sound board are right.
+- **Seconds 4-11 (the intro) differ, and MAME is the one that is wrong.**
+  MAME plays a loud ~7 s MPEG piece there (`78C136-7A7C76`); ours plays
+  none. The game sends `AE 10 00` at 4.59 s (both). The DSB2 program's
+  receive interrupt (level 1, vector -> `0x110`) reads the i8251's data
+  once, stores the byte in a ring at `0xF00000` (pointer at `0xF01004`;
+  bytes other than `AE`-led ones are echoed out of its own transmitter,
+  waiting on TxRDY), then `move #$2000,SR` and `rte`. In MAME the handler
+  runs twice for some bytes (its read tap: `AE`, `10`, `02`, `7F` read
+  twice, ring `AE 10 10 00 AE 02 02 7F 7F`; ours `... AE 10 00 AE 02 7F`):
+  MAME's interrupt line is still up when the handler lowers its mask
+  (MAME's i8251 clears RxRDY on the read, so the second read is a second
+  interrupt). The program then sees `AE 10 10` = play music 10 hex. On the
+  board the 8251 drops RxRDY at the read and each byte is taken once: `AE
+  10 00` = no music (ours: stops both players, `84`/`85`). Found by
+  comparing the DSB2's RAM in both at 4.5 s (equal) and 4.7 s
+  (`tools/mame/dsb2_ram.lua`, `M3_DSB_RAM_AT`), the FIFO and UART reads
+  (`tools/mame/dsb2_fifo.lua`), and the handler (disassembled with
+  Musashi's `m68k_disassemble`, a scratch tool). The SCSP key-ons through
+  the intro are the same in both (`tools/mame/scsp_keys.lua`,
+  `M3_SCSP_LOG`): slots streamed from 8 KB loops in RAM (`x836`, SA
+  `0x6E000`, `0x6C000` ...), same registers, same times (5.221 / 5.224 s).
+- **The MPEG FIFO**, as our logs of a race show (MAME knows only start,
+  end, play, stop; Supermodel's handler was read to check the volume and
+  loop idea, nothing taken): `14`/`15` + 3 bytes start, `24`/`25` + 3
+  end, `74`/`75` play, `84`/`85` stop, the low bit the player (4 or 5;
+  the game alternates them per piece). `A0-A7`/`B0-B7` + 1 byte: volumes,
+  `Bn` left and `An` right, linear, `FE` loudest: player 4 uses `B0/A1`
+  and `B4/A5`, player 5 `B2/A3` and `B6/A7` (two pairs, front and rear
+  speakers we think; we mix the louder of each side). The game fades a
+  piece out in steps of `10` every 120 ms (`EE`, `DE`, ... `02`, `00`),
+  then stops it. **A start address written for the playing player is its
+  loop**: the select music plays `B1427A-BCBB80` and 0.64 s later gets
+  start `B2F6FA`: at the end it goes on from `B2F6FA` (checked: music 0A
+  for 105 s loops twice, the loudness per second repeating exactly). `64`/
+  `65` before a play: unknown, ignored. The data byte of `Ax`/`Bx` must not
+  be read as a command (MAME's parser would: `B2 75` would play).
+- **The music list** (`cab603_headless --dsb-track N --seconds S --wav F`: the
+  DSB2 alone hears `AE 10 N` after 1 s; MPEG-1 Layer II, 32 kHz stereo,
+  128 kbit/s): 01 `0109E8`, 02 `1214AA`, 03 `2BC7AC`, 04 `3CDDAE`, 05
+  `D80E02` (the attract, 68.9 s, no loop), 06 `5177B0` (BEGINNER's race,
+  105 s), 07 `7CD0B4`, 08 `8DF436`, 09 `A29978`, 0A `B1427A` (the select
+  screens, 47 s), 0B `C4213E` (name entry), 0C `CC9380`, 0D `6B2AB2`, 0E
+  `E8DE44`, 0F `76FF34`, 10 `78C136` (7.1 s: MAME's intro piece), 11
+  `7A7C78`, 12 `F458C6`. 02-04 and 06-0A set a loop start. Not listened
+  to (by us).
+- **Which the game plays** (`M3_LOG_DSB`, races of 14000 frames with the
+  gas held; the course is picked by the wheel's **position** on COURSE
+  SELECT, not by moving it: `a0=90` advanced, `c0` expert, `d8` MIX; full
+  left beginner): 0A the selects, then the course's music (06 beginner,
+  07 advanced, 08 expert; MIX began with 07), then 0B (name entry) or 10
+  (expert's run ended), 09, 05 (the attract). **Never heard** in these
+  runs: 01-04 (full tunes, 70-105 s from their sizes at 128 kbit/s), 0C,
+  0D, 0E, 12 (~47 s), 0F (7 s), 11 (9.5 s). Not run: the dome (VIEW held
+  on course select), a won race, grand prix / endurance modes; some of
+  the unheard ones may be theirs.
+- Serial commands seen (M3_LOG_DSB): `AE 10 nn` goes to the DSB2's program
+  (`nn` = 00 no music, 05 the attract's music at D80E02); `A0 ..` are the sound
+  board's (as in Bass). In a race (`--press` coin, start, gas) two streams
+  play: `B1427A-BCBB80` (the select screens), then `5177B0-6B2500` (the
+  race).
+- **Not checked**: by ear (the maintainer); a race long enough to loop its music
+  (BEGINNER's ends on time before 105 s with the scripted inputs).
+- **The mix (2026-12-05)**: the maintainer found the effects far too quiet
+  against the music at 100 / 100 (SUPER BEGINNER and Daytona's own races
+  alike). Measured (`cab603_headless --music-volume 0` / `--sfx-volume 0`,
+  added for this; BEGINNER race, 6 s windows from 30 s): effects alone
+  ~550-1250 rms, music alone ~2250-3650: effects 12-14 dB under. **Ours
+  was MAME's balance**: MAME's `-wavwrite` of the same race is within ~1%
+  of our full mix in 12 of 13 windows (3435/3413, 3719/3702 ...). Both
+  games write SCSP register 0 = `030F` (PE) / `0300` (Scud, early): bit 8
+  is the **18-bit DAC mode**. MAME then outputs the 18-bit sum scaled to
+  the 16-bit level (the same as 16-bit mode); Supermodel outputs it at 4x
+  (the whole 18 bits), and its source says the music's volume is balanced
+  to that level. What the cabinet's amplifier does is not known; we take
+  Supermodel's 4:1 (the maintainer's report agrees). So: the SCSP in 18-bit mode
+  gives its 18-bit level (`scsp.cpp`), the sound board halves the two
+  SCSPs' sum, the DSB2 and DSBZ80 streams are halved (`MIX = 0.5`, menus
+  too): effects x2, music x0.5 of before. After (same race): full mix
+  ~1950-2750 rms, effects alone ~1050-2500, peaks 14.6k (SUPER BEGINNER
+  17.4k), no sample at the limit (x4 / x1 would clip: the music alone
+  peaks at 23.6k). The whole is ~3.5 dB quieter than before. `--dsb-track`
+  RMS numbers above and in TECHNICAL 15 are from before (now half). Not
+  checked: by ear (the maintainer, on the 780M PC).
+
+## 7. Speed: the poll-loop skip (`src/cpu/ppc.cpp`)
+
+The game spends most of its time waiting. Sampling the PC at each run
+slice's end (`cab603_headless --pc-hist F`) in the attract: 65% at
+`0x4CA2C-0x4CA34` (`mfdec`, `cmpwi`, `blt`: wait while DEC < 0, until an
+interrupt handler reloads it), ~5% at `0x4CA44-0x4CA50` (wait for a RAM
+byte that an interrupt handler changes), ~10% at `0x2B6C-0x2B84` (wait for
+the Real3D DMA's busy bit, `0xC200000C`, with a time-base timeout).
+
+The skip (`Cpu::skip_poll_loop`, on unless `M3_NO_POLL_SKIP`): at a short
+(<= 9 instructions) backward conditional branch without the CTR,
+- the loop body must be pure (`poll_loop_pure`): only `li`/`lis`/`addi`,
+  logical immediates, `rlwinm`, `add`/`subf`/`and`/`or`/`xor`, compares,
+  `lbz`/`lhz`/`lha`/`lwz` (+ indexed), `mftb`, `mfdec`, and conditional
+  branches out of the loop. Every register the loop writes must be written
+  before it is read in a turn (two passes: first the set written, then the
+  reads), so counters and pointers (e.g. a `strlen` at `0xB9BD8`) are not
+  pure. No stores.
+- two turns in a row must have run straight (the cycle count advanced by
+  exactly the loop's length) and read no device with side effects (the bus
+  counts device reads in `io_reads`; the board takes back the DMA status
+  read, which has none).
+- no exception may be waiting (EE on and DEC just passed zero or the line
+  up): it comes first. (Missing this was the last difference found.)
+- the jump goes in whole turns to the first of: the slice's end (where the
+  board raises its interrupts), DEC reaching zero (EE on), `wake_at` (the
+  DMA's busy end).
+- a loop may leave by time alone (a delay on the time base at
+  `0x5438-0x5444`, a timeout): the body is pure, so one turn is run as if k
+  turns had passed and everything is put back (`exits_after`); halving
+  finds the first turn that leaves, and the skip stops just before it.
+
+**Checked**: the PC at every slice end (425,095 of them in 1000 frames) and
+the whole RAM at frame 1000 are the same as the interpreter's without the
+skip (`M3_PC_FILE` + `--pc-hist 0`, `--dump-ram`, `cmp`). Earlier versions
+did differ, and these tools found each fault: the time-base delay skipped
+to the slice end (the boot ran 11 frames late), the `strlen` counted as
+pure, the skip over a just-pending DEC exception. Speed: the attract from
+~45-50% of real time to ~110% on this laptop (73-78% of the cycles
+skipped).
+
+Debug switches: `M3_POLL_LOG` (each loop's verdict), `M3_POLL_ONLY=hex`
+(skip only that loop head), `M3_SKIP_LOG=cycle` (each skip from then),
+`M3_PROGRESS=N` (3D frames and DMA runs every N frames), `M3_STATE_AT=F`
+(CPU state at frame F's start), `M3_PC_FILE` (with `--pc-hist`: the PC and
+cycle count of every slice to a file, a marker per frame).
+
+## 8. The recompiler (stage 5; `src/recomp/`)
+
+**Where the code is** (`M3_CODE_MAP=FILE` in `cab603_headless`, a debug trace
+of every word run): in a 3000-frame scripted race the game runs 65,238
+distinct words, all in work RAM (`0x100-0xBB000`, plus two small pieces at
+`0x55D000`), and the boot ROM's few lines at `0xFFF0xxxx`. No word run was
+ever changed afterwards (the program is copied to RAM at boot, then left
+alone). Only the CPU writes work RAM (the board's DMA goes to the Real3D).
+
+**Design** (ours): blocks are translated when hot, on the player's machine.
+- `ppc_emit.*`: one **basic block** (from its entry to its first branch, or
+  to the first instruction we do not translate; at most 64; within a 64 KB
+  page) becomes a C function `u32 f(struct ctx*)`. Registers used are
+  loaded into C locals and the written ones stored back at every exit.
+  Each instruction does exactly what the interpreter's does.
+- **Device accesses** (any load or store that is not on a fast page, or
+  crosses one) are made by the translated code itself: `ctx->rd/wr` bring
+  the CPU's clock to that instruction (`tick`, devices read the cycle
+  count), set the PC as the interpreter has it while running the
+  instruction (pc + 4), call the bus as the interpreter's load or store
+  would, and the block leaves right after it (`ctx->io`), so an interrupt
+  raised or a page remapped by the access is seen at the next instruction,
+  as in the interpreter. The dispatcher ticks the rest (`k - synced`).
+  In `M3_JIT_CHECK` they are off (the block would touch devices twice);
+  `M3_JIT_NO_IO` turns them off too. Race: 74-78M device accesses made
+  this way, none left to the interpreter.
+- **The contract** that keeps it exact: the function runs instructions
+  0..k-1 and returns k. If it stops early (k < len) instruction k has done
+  nothing, and the interpreter runs it: a store into a 64-byte line holding translated code,
+  FP with MSR[FP] off, a `twi`/`tw` that traps. The time base and DEC are
+  not moved inside (the caller ticks k); `mftb`/`mfdec` add the
+  instructions run so far. Never translated: `sc`, `rfi`, `mtmsr`,
+  `mtspr` DEC/TB/BATs, `lwarx`/`stwcx.`, string ops, `mtsr`, and the
+  `addic.`/`bne` delay loop the interpreter skips (TECHNICAL 7).
+- **The dispatcher** (`Cpu::run`): at each instruction, if a block is
+  ready there and its whole length fits before the slice's end and before
+  DEC can pass zero with EE on, it runs. So interrupts are taken at the same
+  instruction as by the interpreter. After a block ending in a short
+  backward `bc` taken, the poll-loop skip is tried exactly as after the
+  interpreter's `bc`. A block start is counted only after a branch, an
+  exception, a stop or an untranslated instruction (no copies of a block's
+  tail); at 8 counts (`M3_JIT_HOT`) it is asked for.
+- `jit.*`: the worker thread(s) take requests in batches (up to 400),
+  emit C (one prelude per batch), compile with **c2mir**, link with MIR's
+  generator (`MIR_set_gen_interface`, optimisation level 2, `M3_JIT_OPT`;
+  measured on the race with every block compiled first: -O2 383%, -O1 348%,
+  -O0 277%, while -O1 compiles only ~15% faster),
+  and hand back function pointers; the game thread installs them at its
+  next run slice if the words in memory are still the ones translated.
+  `sqrt` and `d2_fctiw` are the only imports. Workers: one below 8
+  hardware threads, else half of them less one, at most 4
+  (`M3_JIT_THREADS`); niced to 10 on Linux (`M3_JIT_NICE`). On this laptop
+  (2 cores, 4 threads) two workers compiled the cache faster (11.8 s
+  against 19) but shared the cores with the game: the boot ran 50% of
+  real time with two, 79% with one. Niceness made no difference there.
+- **Code written**: `Cpu` keeps a bit per 64-byte line of RAM holding
+  translated code; the interpreter's stores check it and drop every block
+  over a written line (none happens in the race). Translated stores to such
+  a line stop before the store instead.
+- **The cache** `cache/<set>/blocks.bin` (made from the ROM: never shared;
+  `M3_NO_JIT_CACHE` off): the words of every block made, in the order first
+  asked for, written at exit. At start they are compiled ahead; each is
+  put in as soon as it is compiled if its code is in memory (else parked
+  until the game asks for it); a block asked for while still in the queue
+  moves to its front.
+- `-ffp-contract=off` for the whole build: GCC must not fuse a*b+c in the
+  interpreter where MIR does not (exactness on FMA machines, ARM64).
+
+**Checked**:
+- `M3_JIT_CHECK=1`: each block's first two runs are compared with the
+  interpreter from the same state (registers, all of RAM, every other
+  writable page). 600 frames from power on: 8,766 runs, 0 differences
+  (after the check itself was made to restore backup RAM, which the boot's
+  memory test and a counter write).
+- End to end, as for the poll skip (section 7): the 3000-frame scripted
+  race with and without the recompiler (`M3_NO_JIT=1`), with and without
+  the cache: the PC and cycle count at every slice end, and the whole RAM
+  at the end, are equal.
+
+**Speed** (this laptop, headless, the 3000-frame scripted race, no sound;
+MAME is no longer running in the background, which slowed the numbers in
+5a and 7: the interpreter alone is 177% now, not 155%): first run (no
+cache) 275-315%, later runs (cache) ~320%, 94% of the instructions run
+translated. The window (`build/cab603 --size 960x540 --unthrottled`, sound,
+the same race, cache warm): 183% of arcade speed (was 84-90%); game
+thread: board 19.6 s, scene 8.4 s for 3000 frames. A race picture checked
+by eye at frame 2900. Block check over the whole race: 21,639 runs, 0
+differences. Compile: ~1.1 ms a block (c2mir 0.4, MIR's generator 0.75 at
+-O2, 0.35 at -O0); ~11,500 blocks = ~13 s on one worker thread, done during
+the boot when the game runs in real time. What the interpreter still runs:
+~77M instructions after a stop (device accesses), ~4M never translated.
+
+**Steady state** (`M3_JIT_WAIT=1`: the cached blocks compiled before the
+game starts; the race then runs 99.6% translated): 383% of real time with
+device accesses translated, 352% without (`M3_JIT_NO_IO`). Checked exact
+by `tools/dev/jit_exact.sh` (the PC-file + RAM comparison in one command).
+
+Debug switches: `M3_NO_JIT`, `M3_JIT_CHECK`, `M3_JIT_WAIT`, `M3_JIT_NO_IO`, `M3_JIT_NICE=n`, `M3_JIT_HOT=n`, `M3_JIT_OPT=n`,
+`M3_JIT_THREADS=n`, `M3_JIT_DUMP=FILE` (the C of every batch, appended),
+`M3_JIT_TIMES` (each batch's c2mir and generator times), `M3_JIT_NEVER`
+(each block start that cannot be translated, with its word),
+`M3_NO_JIT_CACHE`, `M3_CODE_MAP=FILE`.
+
+**Regions, tried and not adopted** (branch `regions-experiment`): one
+function for all the blocks reachable from an entry through direct
+branches (going on after calls and untranslated instructions; a `switch`
+on the entry so every block start is an entry; stopping at other regions'
+block starts, which cut the code compiled twice from 4.6x to 1.12x; the
+budget passed in and checked per block; leaving at a pure poll loop's
+branch back so the skip is still tried, which is safe for other loops: a
+stale record cannot fake two straight turns). Exact (block check). But the
+race with everything compiled went only 383% -> 394%: the functions ran
+7.8 instructions per call against 5.5 for blocks, as calls, returns and
+device accesses end most of them (the game's code is many small
+functions), while MIR took 2.3x longer per instruction on the bigger
+functions (49 s of compiling against 22; at -O1 375% and still slower to
+compile). What would pay: calls between translated functions on the host
+stack (a `bl` to a ready entry called directly, its `blr` returning when LR
+is the expected address), not tried yet.
+
+**Profile** (gprof, `build-prof`, race with everything compiled; samples in
+translated code are not counted): `Cpu::run` (the dispatcher) 3.5 s of
+14, `Model3::read64` 1 s, the RTC read 0.4 s, the poll skip 0.3 s.
+
+**The boot is the slow part in real time**: in its first 200 frames it
+reads the RTC 64M times (`0xFE140000`, a mirror of `0xF0140000`: it times
+the CPU against the RTC's seconds, ~500k reads a frame) against 26k device
+accesses a frame in a race (`M3_IO_HIST=1`: device accesses by 4 KB page).
+The RTC now comes first in `read64`: the boot with everything compiled
+95% -> 114% of real time. The window (`M3_LOG_LATE=1` prints each time
+the game thread gave up time for running slow; the summary counts them)
+at normal speed on this laptop: ~1.5 s given up between frames 90 and 185
+(the boot's tests, while the compiler thread compiles the cache on the
+same two cores), none in the attract or the race.
+
+**Across a power on** (`Jit::power_on`, called by `Model3::power_on`
+before the RAM is cleared): every installed block goes back to the
+parked list with its compiled code and its words, and every entry is
+cleared; a block becomes hot again, its words match, it is in at once.
+Answers asked for before the power on are parked too. Checked:
+`M3_REBOOT_AT=1500 tools/dev/jit_exact.sh 3200` (`cab603_headless` powers the
+board on again at that frame) is exact, with 3169 blocks kept and 2
+compiled after it. Before, the board made a new Jit, which compiled the
+whole cache again (~11 s on this laptop) after MAIN MENU.
+
+### The recompiler's memory (bug 18, 2026-12-09; `src/recomp/jit.cpp`)
+- **Found** from the maintainer's F10 dumps (780M PC, 16 min of play: MEDIUM after
+  SB, EXPERT, BEGINNER): the process held 20.2 GB (peak 22.4) of 24 GB, no
+  memory or swap left; the board ran at 57 frames a second, the pictures
+  fell to 5-10 a second (the picture thread waiting on the GPU, which
+  shares system memory, at its lowest clock, 7-14% busy). `game.txt`:
+  58,073 blocks ready. Headless, the same climb: 0.7 MB a frame in a
+  plain race, ~120 MB a second with `--gpu` on MEDIUM (11.8 GB by frame
+  9000); a malloc shim (LD_PRELOAD, backtraces of big allocations) put it
+  in MIR (`reg_alloc`, `MIR_link`, `c2mir_compile`) on the `jit N`
+  threads, in glibc's per-thread arenas.
+- **Cause**: each recompiler thread kept one MIR context for its life and
+  compiled every batch (up to 400 blocks, with the prelude) into it as a
+  new module; MIR keeps each module's items, IR and c2mir's leftovers
+  until the context is finished: ~340 KB a block (10,800 blocks: 3.7 GB).
+  Every board's recompiler did it (the game's, and each pack maker's).
+- **Fix**: a context per batch, finished once the batch's code is made.
+  Two things must outlive it:
+  - the machine code: the context gets our code allocator (`kept_code`:
+    mmap / VirtualAlloc, mprotect / VirtualProtect, and an unmap that does
+    nothing); MIR is built with `MIR_CODE_RESERVE_SIZE=0` (CMakeLists)
+    so a context does not reserve 128 MB of address space;
+  - the module's data items: c2mir turns float constants compared from
+    memory (fctiwz's `b >= 2147483648.0`) into data items `.lcN`, and
+    MIR's x86-64 code reads them in place: for these reserved names the
+    address is `item->u.data->u.els`, inside the item's own `MIR_data`
+    record (`mir-gen.c` `get_ref_value`), not `item->addr`. The context's
+    allocator (`ctx_alloc`) frees everything but the records and sections
+    of the batch's data items (`keep_data`, a few bytes a batch). Before
+    this, the check failed 40-80 blocks a run (fctiwz results 0x7fffffff /
+    0x80000000 from a freed constant), varying with heap reuse.
+- **How the data reads were found**: freeing nothing passed; fresh
+  contexts never finished passed; finishing only `MIR_gen` and c2mir
+  passed; `MIR_finish` failed even 4 batches late, and with freed blocks
+  filled with junk; ASan quiet (the reads are in translated code). The
+  failing block 0xedb4's C held only fctiwz's two double constants.
+- **Checked**: `M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1` 600 frames five runs
+  (two with `M3_JIT_WAIT=1`): 0 failed; `jit_exact.sh 3000` and the
+  reboot run EXACT; Windows build and `win_check.sh jit` same as Linux.
+  Memory: the plain 4500-frame race (cache off, 74 batches) 557 MB peak
+  (3.8 GB before with the cache on, 27 batches); MEDIUM with `--gpu`
+  9000 frames ~1.05 GB flat (11.8 GB before). The ~5 KB a frame still
+  seen afterwards: next item (not a leak).
+
+### The leftover memory growth: the cache compiled ahead (2026-12-09; the memory-growth plan)
+- **Measured from inside**: `cab603_headless --mem-every N` prints a line every
+  N frames: RSS, malloc's heap in use (glibc `mallinfo2` uordblks + hblkhd),
+  free in its arenas (fordblks), malloc's own mmaps, the recompiler's
+  machine code mapped (`rec::code_bytes()`, counted in `code_map`), blocks
+  ready / asked / invalidations (`plat::mem_use()`, `src/platform/threads.*`;
+  Windows: RSS alone). The window's F10 `history.csv` has `rss_mb` and
+  `heap_mb` columns (TECHNICAL 9b3).
+- **The matrix** (`tools/dev/mem_matrix.sh [FRAMES] [KIND...]`, 30,000
+  frames each, out/mem/): attract, BEGINNER race, race after race, Scud
+  MEDIUM, the same with `--gpu 480x270`, with sound, with `M3_NO_JIT=1`.
+  Heap in use flat in every one (~500 MB; ~770 MB with the GPU; ~390 MB
+  without the recompiler). RSS rose only while the recompiler's mapped code
+  rose, and levelled off together, at ~40,300 blocks and ~50 MB of code:
+  Scud 659 -> 791 MB by frame 15,000, then 790.9 -> 791.3 MB to 30,000
+  (the 0.4 MB = the ~70 new blocks asked); with the GPU 1072.4 -> 1072.8;
+  interpreter only: flat from frame 2000 (416.0 MB). No renderer, sound,
+  per-race or graft growth.
+- **Cause**: the recompiler compiles every block in the cache file
+  (`cache/<set>/blocks.bin`, ~40,000) ahead, in the background, with one
+  thread on a 4-thread laptop (up to 4 on the 780M PC): ~1 block a frame here,
+  so it ran through most of a 30,000-frame run. Each block's code (~1.25
+  KB, page-rounded per batch) is kept for the program's life, by design.
+  Bounded by the cache (it grows only by new blocks asked).
+- **And**: the finished MIR contexts' memory stays free inside glibc's
+  arenas (~230 MB fordblks after the cache), counted in RSS. The worker now
+  calls `malloc_trim(0)` when its queue empties (glibc only;
+  `M3_JIT_NO_TRIM=1` not): Scud 791 -> 599 MB, with the GPU 1072 -> 876 MB,
+  flat after. `jit_exact.sh 3000` EXACT.
+
+## 9. The controls (stage 6; `src/ui/`)
+
+### 9a. The cabinet's inputs (read from the game's own INPUT TEST)
+
+Found with `cab603_headless --press` (`iN=HEX` holds bits of IN0 / IN2) in the
+TEST menu's INPUT TEST (F2; three SERVICE presses from EXIT reach it),
+one bit or combination per shot. MAME's port names for IN2 (`Shift 1` =
+0x40 and so on) are labels only, not how the game reads the lever.
+
+- IN0 (active low): 0x01 coin, 0x04 test, 0x08 service, 0x10 start.
+- IN2 (active low): 0x01..0x08 **VIEW1..VIEW4** (each a camera, chosen
+  directly: 1 bumper, 2 bonnet, 3 behind = the game's default, 4 far
+  behind; pressed during the countdown they do nothing).
+- **The 4-speed lever is an H gate on four bits**: 0x10 the left column,
+  0x20 the right column, 0x40 the upper row; 0x80 is not read. Gear 1 =
+  0x50, 2 = 0x60, 3 = 0x10, 4 = 0x20; no column bit = neutral. (The INPUT
+  TEST shows SHIFT1..4; in a MANUAL-4 race the speed readout shows the
+  gear, "(1)".."(4)", checked for all four; in the rolling start an H-gate
+  icon shows instead.) So the lever must be **held** in a gear: a key that
+  pressed 0x40 or 0x80 alone (our first keys) was neutral.
+- Analog 0 steering (0x80 centre), 1 accelerator, 2 brake (0 = released).
+- The selects (course, car, AT/MT) are made with the wheel and the
+  accelerator; the lever held in gear 1 all the time changes nothing
+  there (a game starts and races as before).
+
+### 9b. Bindings, settings, controllers
+
+`ui/bindings.*`: the actions (steer left / right, accelerate, brake, shift
+up / down, gears 1-4, change view, views 1-4, start, coin, test,
+service), each one key and one controller input, stored as SDL names.
+Controller inputs: gamepad names (`a`, `leftshoulder`, `leftx-`,
+`righttrigger`) or, for wheels and other joysticks SDL does not map as
+gamepads, `jbuttonN`, `jhatNup`, `jaxisN-`/`+` (half an axis from the
+middle) and `jaxisN~+`/`~-` (the whole axis: pedals; `~-` when the pedal
+rests at the top). `ui/settings.*`: `save/settings.ini` (dead zone, keyboard
+steering speed, bindings), read at start and written back so it lists
+everything; unknown names give a warning and keep the default; Escape,
+F9, F11, F12 cannot be bound. `ui/controls.*` (SDL): opens every pad and
+joystick (hot plug), reads keys from `SDL_GetKeyboardState`, and keeps:
+- **the lever**: a gear 1-4 (starts in 1, never neutral); shift up / down
+  move it on a press, gear N puts it straight there; IN2 holds that
+  gear's bits all the time (the game ignores them in AUTOMATIC);
+- **the view**: change view steps VIEW1..4 (from VIEW3, the game's
+  default) and holds that button while the key is held (so "hold VIEW"
+  works); view N presses that one;
+- **steering**: keys eased (full lock in 1/`steer_speed` s, back twice as
+  fast), plus the sticks / wheel axes outside the dead zone.
+Defaults: arrows, A / Z shift, V view, F5-F8 views, 1 start, 5 coin, F2 /
+F3; pad: left stick, RT / LT pedals, RB / LB shift, Y view, Start, Back
+coin. `cab603 --controllers` lists what is connected; `M3_LOG_PAD=1 cab603` prints
+each joystick axis / button / hat as it moves, for a wheel's numbers.
+Not yet: the drive board's force feedback as rumble, START short / long
+on a pad (with the pause menu), a rebinding screen (stage 7).
+
+### 9b2. The pad's Start held on the selects
+
+  - **The pad's Start held on the selects** (2026-12-09; step 1 of
+    the Scud extras plan). Before, the pad's Start reached the
+    game only as a 0.15 s pulse (`Controls::pulse_start`) and a hold of
+    0.5 s opened the pause menu, so START could never be held into a
+    select. Now the game thread sets `board_selecting` (dayto2pe and
+    game mode 0x105005 = 0x0d) after each frame; a Start pressed while
+    it is set calls `Controls::hold_start(true)` (plus the pulse, so a
+    tap shorter than a frame is still seen) until the button comes up,
+    wherever the window then is (our COURSES screen included), and the
+    pause is not opened by that press. Other sets (Battle on the Edge,
+    Scud's own program) keep the old behaviour: their select modes are
+    not known. Checked in the window with `M3_UI_SCRIPT` "T-U:PadStart"
+    (pushes the pad's Start events): START held 288 frames for 5 s on
+    the course select, 172 for 3 s on the car select, 115 for 2 s on
+    the AT/MT select, no pause; a tap in the attract a 8-frame START
+    that started the game; a 1.5 s hold in the attract the pause menu.
+  - **PE's own TIME ATTACK**: with START held, PE's AT/MT select shows
+    "TIME ATTACK" and the line "hold the start button and decide with
+    the accelerator" (seen in the window's picture). So that mode,
+    unreachable from a pad before, now is. Not raced or compared with
+    MAME.
+
+### 9b3. The state dump (F10; `src/ui/state_dump.*`, `src/platform/threads.*`, 2026-12-09)
+For slow play seen only on the player's machine (bug 18: SB's frame rate
+falling to single digits, the CPU at 100%). F10 (fixed, everywhere in the
+window) makes `<save>/dumps/YYYYMMDD-HHMMSS/` and writes:
+- `info.txt`: set, window mode, frames, pictures, GPU name, window / drawn
+  size, msaa, bloom, widescreen, smoothing; the threads' time so far.
+- `history.csv`: the picture thread keeps a row a second for ten minutes
+  (board and picture rates, board / scene ms a frame, tile layers /
+  renderer ms a picture, the process's CPU %, frame, frames late, window
+  mode, PE's game mode 0x105005, Scud course, special, a pack being made,
+  the process's RSS and malloc's heap in use, MB):
+  when it turned slow, and what changed then.
+- `threads.txt` (a thread of its own, 3 s from the key): each thread's CPU
+  % (Linux `/proc/self/task/*/stat`; none on Windows), state, last core,
+  kernel wait (`wchan`); the machine before and after (load, memory, the
+  process's RSS and context switches, each core's clock against its max,
+  governor, platform profile, hwmon temperatures and power, amdgpu busy %
+  and clock level). Our threads are named (`plat::name_thread`): `game`,
+  `jit N` (one recompiler per board: the game's, and each maker's), `pack
+  maker`, `pack loader`, `dome maker`, `dome loader`, `logo maker`,
+  `course pictures`, `special maker`, `rom import`, `lobby join`, `state
+  dump`; the picture thread is the process's own (`cab603`).
+- `game.txt` and `ram.bin` (the game thread, told by `dump_game`): the work
+  RAM at the key; then 288 frames (5 s) measured, or 30 s of wall time,
+  not while paused: ms a frame for the board split by `Model3::profile`
+  (main CPU, sound board, music boards, SB's special sound board; timed
+  only while set), the scene and hand-over; process CPU; game state
+  (modes, course, mirror, special, its sound board, Scud race music, link,
+  audio queued); the Scud packs' states; the last scene's sizes (vertices,
+  instances, objects, toys, lights); DMA / SCSI runs; the recompiler's
+  counts and their growth (blocks ready, asked, dropped, invalidations,
+  compile seconds: code translated again and again would show here); the
+  main CPU's 40 commonest PCs at the end of its run slices
+  (`pc_samples`, as `cab603_headless --pc-hist`; look them up with
+  `tools/dev/fn.py`).
+- `picture.png` (the next picture drawn), `settings.ini`, `slow.log`.
+The window's title names the folder for 8 s; a line goes to the console
+and `slow.log`. Checked on this laptop (window, BEGINNER race,
+`M3_UI_SCRIPT="40:F10"`): every file written; the race's 5 s measured
+(board 9.9 ms a frame unthrottled: CPU 7.6, sound 1.4, music 0.9); the
+threads' table caught PREPARE's dome maker (93%) and its recompiler beside
+the game (96%). `ram.bin` comes from the player's ROMs: kept out of git and
+releases like any capture.
+
+### 9c. The outputs: lamps and the drive board (not modelled yet)
+
+`M3_IO_LOG=FROM-UNTIL cab603_headless ...` prints the 315-5649's reads and
+writes (`io w 04 = c2 frame 724`: offset, value, frame). Over a 3000-frame
+race the game writes port A (EEPROM, 15k), port E (74) and port F (~1 a
+frame). Offsets: our 0..6 = ports A..G; port E is Supermodel's register
+0x10, port F its 0x14.
+- **Port F: lamps.** Supermodel's table (start 0x04, VIEW1..4 0x08..0x40,
+  leader 0x80) fits what the game writes: 0x80 blinking in the attract,
+  0x20 (the VIEW3 lamp, the view in use) blinking in the race, 0x01 at
+  the coin (a coin counter, a guess).
+- **Port E: commands to the drive board** (MAME sends port E to the
+  billboard and has no drive board; Supermodel sends it to both). In our
+  race: 0xCB, 0xC1 at boot; 0xC2, 0xC4, 0xC6, 0xC7 at coin / selects /
+  race start (board modes); 0x00, 0x0C, 0x17; then pairs (0x09..0x0F,
+  0x17); 0x2F, 0xAF; while racing 0x60 / 0x64 alternating every 8 frames,
+  0x3B / 0x3F, 0x6A. Supermodel's guessed command table (for Scud Race,
+  "Daytona 2 compatible", much of it marked TODO): 0x1N centring, 0x2N
+  friction, 0x3N vibration, 0x5N / 0x6N turn the wheel right / left,
+  0xCN board mode, 0xFN echo. Not checked against Daytona 2.
+- To make force feedback exact, the drive board's own Z80 program
+  (`data/dayto2pe/drive_prog.bin`) would run (a Z80 core of our own; the
+  board's memory, its command latch and reply port, its NMI timer and the
+  motor encoder's ports from Supermodel's model, checked against the
+  program) and its motor output would drive rumble / a wheel's force.
+  Later (PROGRESS).
+
+## 10. The front end (stage 7; `src/ui/`, `src/main.cpp`)
+
+From SegaBassNative's (ours): `canvas.*` (text in Outfit packed with
+stb_truetype, rounded panels, the logo from the atlas; a `UiFrame` the
+renderer draws with `ui.vert`/`ui.frag`), `frontend.*` (screens, items,
+animation; keyboard, pad and mouse), `settings.*`, `bindings.*`. Ours for
+Daytona: the items, the controls screen in sections, the background, the
+logo, the modes in `main.cpp`.
+
+- **Modes** (`main.cpp`): MENU (the title screen and menus; the board
+  boots and runs its attract unseen behind them, nobody at the cabinet,
+  its sound dropped, its frames not handed over), GAME (the board shown,
+  the player's controls), PAUSED (the game thread idles; the last frame
+  under the pause menu). PLAY and RESUME go to GAME; Esc or the pad's
+  Start held 0.5 s to PAUSED (a shorter tap is the cabinet's START);
+  on PE's select screens (game mode 0x105005 = 0x0d: course, car,
+  AT/MT) the pad's Start is instead the cabinet's START held while the
+  button is, never the pause (Esc still pauses there; see 9 "The pad's
+  Start held on the selects"); in a race (PE and BotE: game mode
+  0x105005 0x0e-0x11, the same byte in both; `board_racing`, 2026-12-09)
+  the pad's Start going down opens the pause menu at once (the specials'
+  action is on X; Scud Plus's race state not found yet: the 0.5 s hold);
+  MAIN MENU asks the game thread to save the NVRAM and power the board on
+  again (the recompiler keeps its compiled blocks, TECHNICAL 8). `--frames`, `--press`, `--no-menu`: straight to GAME
+  (tests). `--size` makes a window for this run only (not saved).
+- **The main menu's layout** (2026-12-04, the maintainer's wish): the game's
+  logo at the top right (640 reference pixels wide; 480 in the pause
+  menu), the list on the left from y 180 (of 1080), so the 9 rows with
+  Game, their hint and the key hints fit at 16:9 and 4:3 (the logo above
+  the list had pushed Credits / Quit off at 16:9). The title screen's logo
+  moves to that corner. Constants `MENU_LOGO_W`, `MENU_LIST_Y`.
+- **Page tabs** (2026-12-04, the maintainer's wish): a page opened straight
+  from the main menu (Link play, Settings, Game options, Controls, ROMs,
+  Credits; Link play not for Scud) or the pause menu (Settings, Game
+  options, Controls) shows its menu's pages as a row of tabs over its
+  title; **L1 / R1** (the pad's shoulders), **Q / E** or **PgUp / PgDn**
+  step to the previous / next page (wrapping), a click on a tab or on the
+  L1 / R1 caps too (`FrontEnd::pages`, `step_page`, `draw_tabs`;
+  `Nav::PrevPage` / `NextPage`). The stack keeps the menu: Back returns
+  to it with the row of the page last shown. Not in the lobby, the first
+  start's ROMs screen, while a key is being bound or an address typed.
+- **Saves per game**: `<save>/<set>/eeprom.bin` and `backup.bin` (the set
+  played: `game` in settings.ini, the main menu's Game; `--data` for one
+  run). A flat `<save>/eeprom.bin` of before is copied (not moved) into
+  `<save>/dayto2pe/` when that has none; `cab603_headless --save` still reads
+  the folder itself.
+- **Settings** in `save/settings.ini`: fullscreen (on at first),
+  widescreen, show frame rate, volume, dead zone, keyboard steering
+  speed, the bindings.
+- **The logo** is made on the player's machine from the attract's title
+  screen (frame 4400 after power on, no inputs; the whole logo shows from
+  ~4350): its 3D (the title's flames and chequered band are 2D layers; the
+  logo is 3D models) drawn alone twice into 1920x1440 with the
+  renderer's `zoom` 0.6 (`RenderSettings::zoom`: the arcade picture
+  smaller, full-screen viewports covering the whole output at the same
+  scale, the lower layer as the backdrop over all of it; the "2" runs off
+  the arcade's screen and is whole only zoomed out), once over black and
+  once over white: alpha = 1 - (white - black), colour = black / alpha.
+  Cut to its box; a thin white outline (alpha widened by a disc of
+  radius width/180, white under the logo). 1047x802 now, 0.3 s (an
+  older capture made the kept 1262x908; checked 2026-12-03 that the code
+  before the Scud logo gives the same 1047x802). Scud Race's is made
+  from its tile layers (section 14). Kept as
+  `data/<set>/logo.png`. In the window: while there is none, a board of
+  its own (`ui::run_to_logo`, a background thread; a new EEPROM made
+  SINGLE as the course pictures do) runs the set to its title frame,
+  Scud's logo made there from the tile layers, Daytona 2's title scene
+  and texture sheets handed to the picture thread, which captures it
+  (`ui::capture_logo`); the menus show it from then on, the name in type
+  until then. Whatever the player does meanwhile (2026-12-04, the maintainer's
+  780M PC report "the logos are not in the menu": before, the game's own
+  board made it at its title frame only if PLAY had not been pressed
+  first, ~76 s at the arcade's pace, so a player who went straight in
+  never got one). Checked from an empty data folder (zips imported, PLAY
+  at 3 s): Daytona's made in 59 s on this laptop beside the running game,
+  shown in the pause menu; Scud's in 32 s, the same picture as before. `cab603_headless --logo
+  FILE` makes it without a window (runs to the set's title frame,
+  `ui::logo_frame`: 4400 Daytona 2, 4300 Scud).
+- **The background** (`ui.frag`, ours): a speedway at dusk from noise:
+  sky, sun, clouds, stars, grandstands with light towers and camera
+  flashes, banners in the game's colours, the track in perspective with
+  lane lines, a kerb and tail-light streaks moving, speed streaks,
+  vignette.
+- **Rebinding** (Controls): keys by SDL name; pad buttons, sticks and
+  triggers pushed far; wheels and other joysticks through
+  `Controls::joystick_moved()` (an axis moved far from where it rested:
+  an axis resting at an end is a pedal, `jaxisN~+`/`~-`; buttons; hats).
+  The pad's Start is kept for the pause menu.
+- **Debug**: `M3_UI_SCRIPT="T:Key,..."` pushes key events (SDL names) at
+  seconds after start; `M3_UI_SHOTS="T,..."` writes the window's picture
+  then (menus too) as `ui_TTT.T.png` into `--shot-dir`.
+- **The menu's music**: a second `Dsb2` of our own in `main.cpp` (16 MB
+  more), run on the game thread (the 68000 core is shared, its context
+  swapped) while the mode is MENU, topping the sound queue up to 0.15 s
+  in 30 ms pieces; the board's own sound is dropped then. Settings > Menu
+  music (`menu_music` in settings.ini): None, the tunes the game was not
+  heard playing (1-4, 12, 13, 14, 18; default 18 since 2026-12-04, the maintainer's choice; 1 before) then the game's (5
+  attract, 6/7/8 the courses, 10 the selects). The first tune boots the
+  DSB2's program (`play_track`: music 1 s later); a change goes to the
+  running program (`next_track`, ~0.25 s). A tune that ends is asked for
+  again. Silent in the pause menu. `M3_AUDIO_WAV=FILE` (debug) writes all
+  that went to the sound device: checked, music from 1 s on, unbroken,
+  tunes switching.
+- **Volumes**: Volume (all: the SDL stream's gain), Music (`Dsb2::volume`
+  of the board's DSB2 and the menu's), Effects (`Model3::sfx_volume`,
+  the sound board's samples scaled before the DSB2 adds its music).
+- **Menu colour** (Settings, `menu_colours` in settings.ini): yellow
+  `FFFF00`, blue `00A5FF`, red `FF0000`, **red the default** (2026-12-08,
+  the maintainer: the colours of Daytona 2's logo, measured on our `logo.png`:
+  the "2"'s red, the flag's yellow and sky blue; before, `FFC83D` /
+  `4DA8FF` / `FF4A4A`, yellow the default). The front end's accent
+  (highlights, section captions, switches, sliders); the backdrop's
+  banners along the wall (`ui.frag`) take the same three. The old key
+  `menu_colour` is still read: 1 (blue) kept, 0 or 2 -> red (0 was only
+  ever the old default).
+- Not yet: the aspect choices beyond
+  4:3 / wide.
+
+### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
+
+Found by changing one setting at a time in the game's own TEST menu (GAME
+ASSIGNMENTS: 8 SERVICE presses from the top; COIN ASSIGNMENTS: 9) in
+`cab603_headless` with scripted `test`/`service` presses, and comparing the
+EEPROM it saved. **The game writes the EEPROM only when the TEST menu
+itself is left** (its EXIT), not when a sub-screen is.
+
+The 93C46 as 128 bytes (each 16-bit word high byte first):
+
+| Bytes | What |
+|---|---|
+| 0-5 | "M3SEGA" |
+| 6-7 | CRC-16 of bytes 12-69: polynomial 0x1021, start 0, no reflection, high byte first (fits every EEPROM made) |
+| 12-69 | the settings record (58 bytes) |
+| 70-127 | the same record again (not in the CRC) |
+
+In the record (offset from byte 12): +4 set to 1 once the coin setting
+was changed; +11 COIN/CREDIT SETTING #1..#27 (**#27 = FREE PLAY** on
+both chutes; the attract then says FREE PLAY); +20 cabinet type
+(TWIN/SPECIAL); +21 difficulty 0 easy, 1 normal, 2 hard, 3 hardest; +22
+advertise (attract) sound 1/0; +23 game mode 0 normal (sprint), 1 grand
+prix, 2..6 100..500 miles (the laps lines show only in normal); +26
+motor power; +27 vocal 1 Mitsuyoshi, 0 Dennis; +31/+32/+33 laps of
+beginner 8..16, advanced 4..12, expert 2..8; **+12 COUNTRY** 0
+INTERNATIONAL, 1 JAPAN, 2 USA, 3 EXPORT, 4 AUSTRALIA; +18 LINK ID
+(changing it drops the line: not mapped further). The ADDITIONAL SETTING
+(credits to start, laps added per credit) was not mapped.
+
+**COUNTRY** (found 2026-12-02 by poking each unmapped record byte with
+`M3_EEPROM_POKE="OFF=VAL"`, debug, and reading the boot's GAME
+ASSIGNMENTS at frame ~215): MAME's source says these program chips hold
+Japan, USA and Export. Outside JAPAN the TEST menu hides VOCAL; the
+game's words go English (STEER TO SELECT, GAS TO ACCEPT; MIX becomes
+CHALLENGE); USA adds an age-rating screen and the boot's "only in Japan"
+warning changes. The RAM keeps the record at 0x10018C and 0x1001C6
+(COUNTRY 0x100198, VOCAL 0x1001A7). VOCAL is read (`M3_RAM_WATCH=1001a7`,
+debug, interpreter only) at 0x79E0 (the record's CRC), 0x199B4 and
+0x500E0: both of the last pick Mitsuyoshi only when **COUNTRY == JAPAN
+and VOCAL == 1** (0x199A4: a table, 0xBE478 in place of 0xBE474;
+0x500D4: a flag), so outside Japan the race is always Dennis (music
+stream 0x1214AA in place of Mitsuyoshi's 0x5177B0; `M3_LOG_DSB`).
+**`d2_patches.h`** makes the "not Japan" branch of each (0x199D0,
+0x50108) a no-op in the CROM image as it loads (CROM
+0x600000 + address is what the boot copies to RAM 0), only where the word
+is that branch, `dayto2pe` only; `M3_NO_PATCH=1` leaves the program as
+it is. Checked: EXPORT with VOCAL 1 then plays 0x5177B0, and its whole
+sound over 45 s (selects, race start) is bit-identical to JAPAN with
+VOCAL 1; JAPAN is unchanged (the branch is not taken there). The
+recompiler's cache compares a block's words, so patched code is never
+mixed with unpatched translations.
+Checked: settings written by `d2_set_settings` before power on show in
+the game's GAME ASSIGNMENTS (HARDEST, 300 MILES) and the attract says
+FREE PLAY (`M3_GAME_SETTINGS="3,4,27"` in `cab603_headless`, debug).
+
+The menu's **Game options** (main and pause menus) keep them in
+`save/settings.ini` (difficulty, game_mode, laps_*, vocal,
+attract_sound, coin_setting); at start, with none there, they are read
+from the EEPROM. They go into the EEPROM before every power on. Changed
+in the main menu before PLAY, the board starts again behind the menu
+when the screen is left; from the pause menu they apply at MAIN MENU.
+
+## 11. Widescreen (stage 8; `src/video/vk_renderer.cpp`, `hud_spread.*`)
+
+What was there before stage 8: full-screen viewports fill the output's
+width with the same scale at the centre (the 3D sees more at the sides);
+the 2D layers below the 3D are drawn `layer_w` wide (the tile map goes on
+sideways: it is 512 wide, so past 8 pixels it **wraps**: the other side's
+columns); the layers above the 3D only their 496 middle columns.
+
+- **The race HUD** (from `cab603_headless --dump-3d` and `--from-3d` with
+  `M3_LAYERS=1` and `M3_ONLY_VP` / `M3_PRINT_VP`, debug): 2D in layers 0
+  and 1 (above the 3D: lap, lap times, the speed digits and the rev
+  counter's numbers, POSITION, "/40", CONDITION, messages; layer 2 is the
+  sky blue below), and 3D in **priority-3 viewports**: the position
+  counter (a viewport ~110x57 at ~375,17), the condition car (80x80 at
+  398,118), the rev counter's dial and the course map (each a full-screen
+  viewport). Course select has a priority-3 viewport too (the driver,
+  82x83 at 13,286), not the counter's.
+- **The spread** (`hud_spread.*`): only when the position counter's
+  viewport is there (`hud_race`: a race, the attract's too). Each piece
+  wholly in the left third (ends before x 169 of 496) moves left, wholly
+  in the right third (starts after 327) moves right, by the width the
+  window adds on that side; the rest stays (the rev counter's digits
+  around 186-250 stay with its dial; the countdown; messages across the
+  middle). 2D pieces: the above-layer picture's 8x8 cells with anything
+  in them, joined to their 8 neighbours; the layer is rewritten (moved
+  pieces, the rest cleared) and drawn its whole width. 3D: per viewport,
+  a sub-rectangle by its own rectangle, a full-screen one by where its
+  polygons land; moved by a clip-space shift (`model.vert` proj.w) or
+  its rectangle. `RenderSettings::hud_spread` (on). Checked at 16:9 and
+  21:9 through a BEGINNER race (`cab603_headless --gpu 1008x432 --wide`): lap,
+  times, MAX SPEED RECORD to the left edge, POSITION, CONDITION, map to
+  the right; dial and speed in the middle.
+- **Line scroll and the stencil** (found on ROLLING START!! and car
+  select; `M3_LAYERS=15` draws a layer's whole 512-wide map unscrolled,
+  `M3_PRINT_LINES` the line values, `M3_PRINT_MASK` the stencil words;
+  debug). The banner is one "ROLLING START!!" ~456 px long in layer 1's
+  map at x 0-455; its lines' stencil word is `ffe0ffff` (layer 1 shown in
+  5 of 16 columns). The line table's words have bit 15 set on every line;
+  the value is the low 9 bits. Three readings were tried:
+  - ours before (the value replaces the register's x, wraps at 512, the
+    stencil by map column): the banner cut after "ROLL", or in two
+    pieces;
+  - MAME's (the line moved by **twice** the value, signed, no wrap, the
+    stencil by map column with its bit order): car select's NORMAL badge
+    (lines at -22, still from frame 1110) lands 22 px right of the 3D
+    NORMAL box it belongs over; MAME's own snapshot shows it off the same
+    way (`ref/mame-snap/cs`), and MAME breaks CAR SELECT's title;
+  - **Supermodel's** (read only: the value replaces the register's x,
+    once, wrapping; the stencil fixed to the screen, bit 15 leftmost):
+    the badge centred on its box, and one whole banner sliding right to
+    left as MAME's snapshots show it (`ref/mame-snap/rs`). **Adopted**,
+    with one difference kept from before: the stencil follows the
+    *register's* x scroll (in the crash the HUD layers get register x 8;
+    by screen column the "4" of "40" loses its left edge). Lines without
+    line scroll are drawn exactly as before (checked: 6000 frames of
+    attract, selects and race, 4:3, identical but for the banner's).
+- **Banners across the window** (the maintainer's 780M PC report): ROLLING START!!
+  is a marquee: its lines' value climbs 5 a frame and wraps at 512 (frames
+  1850-2400: 10, 60 .. 510, 48, ..), so the banner (layer 1's map x
+  0-455, the only thing on those lines; layer 0 is empty there) passes
+  again and again, a copy every 512. The stencil decides which screen
+  columns show layer 1; past the 4:3 picture its own 512 repeat cut the
+  banner into pieces out of step (repeating the board's 512 composed
+  columns did not join either: column 0 comes from the other layer). Now,
+  **widescreen only**, a line that the line scroll moves is drawn with
+  its stencil left out, the map's 512 repeat across the whole window, and
+  `hud_spread_layer` copies such lines (`moving_rows`) whole: one clean
+  marquee the full width. 4:3 is drawn as before; car select (badge lines
+  at -22) is unchanged, wide too. `M3_LAYERS_WIDE` (debug) writes the
+  layers as drawn at the window's width; `M3_PRINT_SPREAD`.
+- **Screens that cover the picture** (`cover_sides`): an above layer
+  drawn over 99% of the 496x384 (SEGA PRESENTS on black, the white SEGA
+  flash, fades) has its sides filled with each line's end pixels and is
+  drawn its whole width; before, the 3D (drawn wide) showed beside it.
+- **The tile map's hidden columns** (496-511 of its 512): a wide picture's
+  sides go on with the map, so these 16 columns sit just outside the 4:3
+  edges. The title screen keeps black and magenta there (two dark seams
+  beside the logo). `TileGen::draw` now draws each layer alone when wide
+  and compares those 16 columns with the picture's own 16 at each edge
+  (how much is drawn, mean colour; `M3_PRINT_WRAP`, debug): when they look
+  nothing alike, the layer is drawn again with the sides **wrapping at
+  496** (the picture again, the hidden columns skipped). Title: seamless
+  flames and chequers (its right "(R)" mark also shows once at the far
+  left).
+- **Backdrops made wide** (2026-12-04, `backdrop_width` in
+  `vk_renderer.cpp`): the course and car selects' chequered background is
+  not a tile layer but 3D: one untextured model of 5400 vertices (a grid of
+  coloured squares) at depth 15 in viewport 0, priority 1, as wide as the
+  4:3 picture plus ~57 arcade pixels a side (found with `M3_PICK=5,200`;
+  `M3_LAYERS_WIDE=1` showed the layers hold only the cards and text). At
+  21:9 it ended at x 201-1058 of 1260. Now in a full-screen viewport made
+  wide, a model whose every opaque vertex is at one depth (a plane facing
+  the camera) and which covers the 4:3 picture's width and height is drawn
+  again beside itself (shifted by its own width in clip space, the HUD
+  spread's push constant) out to the edges. Seamless (its square count
+  even). Checked from snapshots at 21:9 and 32:9 (course select, car
+  select at nine frames, with `M3_SMOOTH_T=0.5` too) and in the window at
+  21:9; 4:3 and a race frame byte-identical to before.
+- **Whole pictures made wide** (`picture_sides` in `tilegen.cpp`,
+  `M3_PRINT_SIDES` debug; the maintainer's 780M PC report): wrapping at 496 put
+  GENTLEMEN START YOUR ENGINES' letters again at the sides, and
+  `cover_sides` (each line's end pixel) turned its chequers into stripes.
+  Now a layer with odd hidden columns that covers 99% of the picture has
+  its sides made from it, line by line:
+  - its chequered band: a line whose two commonest light colours (every
+    channel >= 0xC0) each cover 3% of it is chequer (the darker shade
+    steps down the band: efefff, dedeff; a line whose pair no line within
+    two shares takes a neighbour's). Which of the two each place of a cell
+    holds is voted over all the band's lines (every repeat across and
+    down), which outvotes the words over it; the repeat is the size whose
+    votes agree best of 16/24/32/48/64 (GENTLEMEN: **48**, squares of 24,
+    0.79 against at most 0.31), and a true chequer is fitted to the votes
+    (offset and sign; 24197 of 24773). Each line is then checked against
+    it at its own edges (70% of its light pixels foretold) and the band's
+    lines go on out in their own two colours: seamless at the 4:3 edges;
+  - other lines: one colour over half the edge's strip (light, or 90% of
+    it: a black background) fills that side, or a neighbour's within 8
+    lines (words' outlines at the edge); else beside the band, its
+    chequer; else (flames) the line is mirrored at the edge.
+  `cover_sides` keeps sides the tile generator has made. Checked at 16:9,
+  21:9 and 32:9 on GENTLEMEN, the two title screens (chequers and flames
+  go on across), SEGA PRESENTS (black), the selects (unchanged).
+- **Words not repeated at the sides** (`wide_sides`, `one_copy_unless_marquee`
+  in `tilegen.cpp`): the tile map is only 16 columns wider than the picture,
+  so a wide picture's sides showed the picture's other half: THE HEAT IS
+  had "EAT" and "THE" at its sides, the boot's text screens their other
+  columns. After a layer is drawn wide, its background is taken (the
+  commonest colour over the picture, transparent included; per line it
+  failed: the big letters fill half a line), and per line:
+  - a line not moved by line scroll keeps at each side what joins the
+    picture's edge; past a run of 32 background pixels (counting those
+    already at the edge) the rest of that side becomes background. Dense
+    backgrounds and patterns go on; separate words stop;
+  - a line moved by line scroll (an above layer: BACK slides in with
+    motion streaks, the whole screen at line x 8 here) is seen round the
+    512 map: if its content leaves a gap of at least 128 pixels it is not
+    a marquee and only the copy nearest the picture's centre is kept;
+    ROLLING START!! (456 of 512, gap < 128) keeps every copy.
+  Whole pictures whose sides `picture_sides` made are not trimmed. Checked:
+  a 4800-frame run (attract, selects, GENTLEMEN, rolling start, race) at
+  1008x432 and a 7200-frame attract at 32:9 against the build before: only
+  the boot text screens and THE HEAT IS changed; the window too.
+- **Photographs** (Scud Race's course select and its "decided" screen,
+  2026-12-03): a full-screen photo in a layer below the 3D. Its hidden
+  columns are empty, so `picture_sides` made its sides, and its light sky
+  lines got one-colour fills: white bars at both sides. Now a whole picture
+  with **2000 or more colours** has every line mirrored at its edges
+  (`PHOTO_COLOURS`; `M3_PRINT_SIDES` prints the count). Measured (whole
+  pictures wide, every 50 frames): Daytona 2 PE to a race and a 9000-frame
+  attract at most 353, Battle on the Edge's attract 285, Scud's car and
+  mission selects (a sky gradient and a globe) 1166-1205 (left to the old
+  handling: mirroring showed a sliver of the globe at the sides), Scud's
+  course photo 2438. Checked at 16:9 and 21:9.
+- **Scud Race's race HUD** (2026-12-03): two priority-3 viewports, the
+  speed arc (272x128 at 112,8: the middle, stays) and the course map
+  (160x160 at 336,192: moves right); `hud_race` takes that map as the sign
+  of a race (Daytona's position counter as before), and the window turns
+  the spread on for both games. 2D: lap and time go left, POSITION, the
+  car count, CONDITION right, the speed digits stay. Checked at 21:9 on
+  the rolling start and a BEGINNER DAY race (`--from-3d` with
+  `--data data/scudplus`: without it the replay takes Daytona's textures).
+  ROLLING START is a marquee in Scud too (4:3 shows it cut and sliding),
+  so it repeats across the window as Daytona's.
+- **Car select and AT/MT select spread** (2026-12-06, the maintainer's report
+  "cars bunched together"; `hud_select`, `select_spread*` in
+  `hud_spread.cpp`). At 4:3 the arcade's turntable is just as close (cars
+  overlapping); wide it stayed in the 4:3 middle. What the screen is made
+  of (`M3_PRINT_VP`, `--variants`, frame 2100 of the usual run): viewport 0
+  the chequered plane, 1 (priority 2) the big blurred car behind; every
+  car is its own **priority-3 viewport of full height and part width**
+  (rectangles at x 0 / 8 / 128 / 228, widths 268-400; AT/MT 0 / 172,
+  324 wide), the badges are 3D plates (7 triangles each, own viewports)
+  with the chosen one's label 2D (layer 1, on rows the line scroll moves
+  by -22, which the marquee rule had copied whole), the red frame a
+  full-screen viewport of 17 triangles, the message box's icon a 82x83
+  viewport at 13,286, and 2-triangle translucent viewports that draw
+  nothing seen. Counts in `SceneViewport` are vertices, not triangles.
+  - Detected: two or more priority-3 viewports at least 380 high, 200-480
+    wide, 300+ opaque vertices (only the two selects in a 4200-frame run
+    from boot to the race: 79 of 420 shots; course select has none).
+  - Each piece goes to its distance from the middle times
+    k = 1 + 0.75 x (side / 248) (side: arcade pixels added a side; 16:9
+    1.28, 21:9 1.56, 32:9 2.3): a car by its polygons' x extent; plates and
+    frames (under 300 vertices) and the 2D pieces between the title (y <
+    40) and the message box (y >= 288) are joined when they overlap by
+    half the smaller's width and height, and each group moves by its
+    extent's centre (AUTOMATIC's plate sat 40 px right of its label,
+    its "IC" showing: our fault, an off-centre frustum, fixed 2026-12-09,
+    TECHNICAL 5 "Off-centre frustums";
+    touching neighbours such as EASY's plate and NORMAL's label stay apart).
+    Title, counter, message box and its icon, the translucent quads stay.
+    Sub-rectangle viewports move by their rectangle, so no car is cut.
+  - The 2D pieces are kept from the last layer drawn (`select_pieces`) so
+    the 3D shifts agree with them on frames the layers are not redrawn.
+  - Checked: shots every 10 frames through course select, steering both
+    ways on the car select, AT/MT and into the race at 21:9 (504x216),
+    against the build before: only the 79 select shots differ; 1260x540 and
+    1920x540 (32:9) by eye: badges on their plates, cars apart, nothing
+    cut. `M3_PRINT_SPREAD` prints the select's viewports and groups. Not
+    looked at in the window.
+  - **The doubled badge** (2026-12-06, the maintainer's 780M PC report: "some
+    doubling up of the graphic above the selection at times"): for a few
+    frames after the wheel moves to another car, the newly chosen badge's
+    big plate grows over its small plate, whose label shows beside it
+    ("SP|SPECIAL"). The same at 4:3 (ours) and in **MAME** (snapshots every
+    3 frames through the car select, `AN0:Paddle=255`): the game's own
+    transition, not the spread. Left as it is.
+- Course and car select at 21:9 have black at the far edges (old build
+  too): their chequered background is a 3D plane that ends; at 16:9 it
+  reaches. Not fixed.
+- **SB's bowling overlay spread on its own** (2026-12-07, the maintainer's
+  report: SUPER BEGINNER's pin map torn by the ROLLING START banner on the
+  780M PC). Seen headless at 16:9 (`--scud-course 4 --wide --gpu 682x384`,
+  frames 3200-3480): the banner's rows are "moving rows", copied whole and
+  unmoved, so the map's lower half stayed at its 4:3 place while its upper
+  half went to the left edge. Our overlay (`bowling::draw_hud`) is now drawn
+  into its own layer, handed to `VkRenderer::set_layers(..., overlay)`,
+  spread by `hud_spread_overlay` (a piece wholly left of column 248 to the
+  left edge, wholly right to the right, across it kept: the message band)
+  and laid over the spread game layer. (The 0.34 line of the game's rule
+  would keep the map in the middle: map + FRAME / SCORE end at ~176.)
+  Checked: whole at the left edge through the banner, at the pins, the
+  message in the middle; 4:3 as before.
+- **Play demo HUD** (the attract's TIPS TO WIN; `out/pd`, frame 5600;
+  the maintainer's report: pedals not drawn, wheel off centre): two full-screen
+  priority-3 viewports (12, 13: the same four models, 228 triangles each:
+  three one-quad models, white, grey 0x4d4d4d and one more, and the wheel)
+  over a 2D frame per piece (layers, no scroll). The 3D wheel's centre is
+  at x ~458 and the grey box's ~450, their frames' ~429 and ~426: both
+  ~1.15x as far from the screen's centre (248) as the frames, and the
+  wheel's yellow square is cut by the right edge. MAME's snapshot puts the
+  3D in the same place (its 2D panels are grey boxes there), so the
+  reading shared with MAME is suspect, not the HUD spread (4:3 too). The
+  frustum was read wrongly (half the planes' angles, as MAME): settled
+  2026-12-02 (TECHNICAL 5, the frustum), the wheel now in its frame.
+  Debug: `M3_PRINT_FRUSTUM`, `M3_ONLY_VP`, `M3_DUMP_VP`.
+- **Picture width** (Settings, `max_aspect` 0 the whole screen, 1 16:9 at
+  most, 2 21:9 at most; `RenderSettings::max_aspect`, `M3_MAX_ASPECT` in
+  `cab603_headless`, debug): the wide picture is drawn in a box no wider than
+  that, centred, black bars beyond; full-screen viewports fill the box,
+  the layers are `layer_width()` wide for it, the HUD spreads to its edges.
+- **Cars at the sides**: in 32:9 pictures of the rolling start and the
+  race, cars and scenery show in the side margins (a car at the far
+  right), so no culling to 4:3 has been seen. **In motion**
+  (`cab603_headless` `M3_PRINT_VANISH`, debug: every model of the main view
+  that is gone in the next scene, by the x/w of its origin; 1 = the 4:3
+  edge): over a BEGINNER race (frames 3300-6000, 287k vanishings, most
+  distant scenery near the centre of the horizon) the count falls off
+  smoothly from 1.0 to 3.0 (3127, 2801, 2558 ... 419 per 0.1), with no
+  rise at the 4:3 edge: the game does not cull to its 4:3 view, so
+  nothing should pop in at the wide sides. `M3_PRINT_REACH` (debug)
+  counts models whose origin lies beyond 1.2/1.6/2.2 per shot (track
+  pieces have origins far away: not a measure of cars). Not looked at by
+  eye in the window at 32:9 (no such screen here).
+- The tile layers cost more when wide (each drawn alone, the hidden
+  columns compared): 4.8 ms a picture at 960x540 on this laptop (picture
+  thread; the game thread is not held up).
+
+
+### The course map jumped during ROLLING START (bug 26, 2026-12-10)
+
+The maintainer (780M PC): on Scud's courses the map (bottom right) sometimes jumped
+between its 4:3 place and its wide place until the banner went. The map is
+a **full-screen** priority-3 viewport, so `hud_viewport_shifts` judges it by
+where its polygons land; the map turns with the car (heading-up), and its
+left end wandered across the right third's line (x 327.4 of 496): x0
+322.8-361.9 on Scud's course 0 over frames 2600-3400 (shift 0 / 193 at
+640x270), so it moved on some frames and not on others. Not the banner's
+doing: the start straight's headings put the map's corner there. PE's own
+BEGINNER map reaches x 322.2 too.
+Now a full-screen viewport has a wider band: right if it starts after x
+288 (0.58), left if it ends before x 208 (0.42); the small viewports and the
+2D pieces keep the thirds. The rev counter's two full-screen viewports end
+at x 219.7 and 245.7 (stay). Checked (`M3_PRINT_SPREAD=1`, which now prints
+each priority-3 viewport's extent and shift, `--gpu 320x135 --wide`, frames
+2600-3400): all five Scud courses and PE BEGINNER, the map moved on every
+frame, the dial on none; the map's nearest point is 34 px clear of 288.
+Not checked: a whole lap of every course, nor the window.
+
+### GENTLEMEN's flames flickered with chequer at the sides (bug 21, 2026-12-09)
+
+- **Seen** (the maintainer, 780M PC, wide): on GENTLEMEN START YOUR ENGINES the
+  flames' white base flickered at the sides in all four corners, flame and
+  chequer in patches.
+- **Cause** (`picture_sides` in `tilegen.cpp`, `M3_PRINT_SIDES=1` on
+  `--from-3d` frames 3100 and 3125 of the GENTLEMEN screen, `--gpu 1008x384
+  --wide`): on some frames a few lines of the flames' light base (3125:
+  lines 66 and 68; the band is lines 90-~300) had two light colours over 3%
+  each and passed as chequer lines; the lines round them with no light fill
+  then took their chequer (the 8-line rule), so a pale chequer strip came
+  and went at the flames' base.
+- **Fix**: `drop_strays` keeps a chequer line only in a run of at least 16
+  band lines (gaps of up to 2 lines allowed, where words cover the band),
+  applied after the lines' colours are found and again after they are
+  judged at the edges. Checked: 32 frames (every 4th, 3070-3198) of the
+  screen at 21:9, both top and bottom flames, no strip; the title screens
+  (frames 4320-4400) as before.
+
+## 12. The dome (stage 9; Battle on the Edge's BEGINNER scenery)
+
+Goal (PROGRESS): BEGINNER raced in `daytona2`'s indoor speedway, chosen by
+holding VIEW on the course select. Study first: how each game loads a
+course, and what differs.
+
+- **The two sets' ROMs, compared** (`data/<set>/`, 1 KB blocks hashed):
+  at equal offsets almost nothing matches; looked up anywhere in PE, some
+  banked CROM regions of BotE are found whole (its 4 MB regions 6-7 and
+  18-19: 100%), others half or not at all; in VROM almost no BotE block is
+  found in PE (0-6%), though both games share cars and much of the look.
+  Models hold texture positions in their headers, so a texture moved in
+  the sheets changes the bytes of every model that uses it: static
+  comparison cannot say what is "the same course". The games themselves
+  are the guide.
+- **How a course reaches the Real3D** (our board, `M3_DMA_LOG`, debug:
+  every Real3D DMA with its source as RAM, fixed CROM or a banked CROM
+  offset): in a PE BEGINNER race almost every DMA comes from **RAM**
+  (culling nodes 0x8E.., polygon RAM 0x98.. 45k times, display list ends
+  0x88..); the texture FIFO (0x94) is fed from banked CROM 22 times and RAM
+  31 times; DMA to 0x90 gives the Real3D a list of (VROM word address,
+  texture header) pairs: **textures copied from VROM** (87 lists in the
+  race). So VROM holds textures as well as models, and the program first
+  copies or unpacks course data from ROM into RAM itself.
+- **Which banked ROM the program reads** (`M3_CROM_LOG`, debug: the
+  banked windows 0xFF000000 and 0xC3000000 read through the device path;
+  `cab603_headless` writes `crom_touch.bin`, the first frame each 4 KB page
+  of `crom_bank.bin` was read, frame + 1). PE, coin at 1300, BEGINNER,
+  race from ~3060:
+  - selects (1328-1346): 6 blocks of 344-688 KB (0x252a000, 0x25d5000,
+    0x41ab000, 0x49ab000, 0x6155000, 0x6955000) and small pages;
+  - race load (3061-3134): **0x202000-0x467000 read in order, ~72 KB every
+    2 frames** (2.6 MB, 65 frames: streamed, not all at once), 0x5fd000-
+    0x675000 (480 KB) and 0x930000-0x987000 (350 KB) at 3061-3069;
+  - in the race: 0x2d000-0x44000 and small pages near 0x0-0x1d9000,
+    0x807000-0x9a8000.
+  To compare with BotE's BEGINNER (next): its pages, then what the
+  program does with them (RAM it fills, models and textures used).
+  The 2.6 MB stream turned out to be **2D**: `M3_CROM_WHO=FRAME` (debug:
+  PC and LR of the first read of each 64 KB of banked ROM from FRAME) puts
+  it in PE's routine at 0xb6c8, which unpacks or copies tile data into the
+  tile generator (0xF1000000 + n * 64); the start banners. Not the course.
+- **BotE on our board**: it boots (`--data data/daytona2`) and races
+  BEGINNER in the dome from the same scripted inputs as PE (coin 1300,
+  start 1400, 1500-1560, 2200-2260, gas from 2900): the glass roof,
+  waterfalls, FOREST DOME banners all drawn; its course map is PE's
+  BEGINNER shape. Its settings record has **LINK ID at record +18** as PE
+  (found by poking each byte and reading the TEST screen): 0 SINGLE (no
+  waiting screen), 1 MASTER, 2 SLAVE, 3 LIVE. A new BotE EEPROM is MASTER,
+  TWIN, JAPAN. Ours with SINGLE (made by `M3_EEPROM_POKE=18=0` on BotE's
+  own new EEPROM) is kept in `ref/nv-ours/daytona2-single.bin` (not in
+  git). MAME's `link_single.lua` stops at BotE's GAME ASSIGNMENTS (its
+  arrow is elsewhere).
+- **The course is VROM models placed by culling trees.** A race frame
+  (`M3_PRINT_MODELS`, debug: every model drawn) has ~1950 models from
+  VROM and ~20 from polygon RAM, in either game. The trees: PE DMAs ~3 MB
+  of **static culling data from banked ROM into culling RAM at boot**
+  (frames 207-213: 0x2c0ab28.. -> 0x8C0C0000.., 0x2d80338.. ->
+  0x8C200000..), and each frame a tree from RAM (0x8E..) that points into
+  it. BotE loads 0x8C200000.. at boot (from 0x409468) and two blocks when
+  the course loads (0x4e9da8 -> 0x8C2DF578, 170 KB; 0x608a0c ->
+  0x8C320000, 140 KB; at the attract race too). Textures: PE sends VROM
+  texture lists (DMA 0x90, 87 in a race); BotE mostly texture FIFO data
+  from banked ROM (73 DMAs, 3 lists).
+- **The graft in the renderer works** (a frame, `--from-3d`): PE's
+  BEGINNER frame drawn with BotE's course lists in place of PE's shows
+  BotE's dome around PE's cars, in the right places. **Both games have the
+  track in the same world coordinates.** How the frame trees are laid out
+  (`M3_PRINT_TREE=N`, debug: every node holding at least N models, with
+  its viewport index, flags, child, next, position):
+  - each viewport's first node points to a list (link type 0x04) in
+    display list RAM (0x80....) **made by the program each frame**, naming
+    the course's **section nodes** in culling RAM (static, from ROM; flag
+    0x10 = a translation held in the node, no matrix);
+  - PE, race at the start line: viewport 1 = course with its sky (node
+    0x80035c -> 0x80154a -> list, 1327 models), 2 = fences (0x800322, 495
+    models), 4 = cars (0x8002ae);
+  - BotE: 3 = the dome's roof (0x80040a, list 0x4804ec3), 4 = course
+    (0x8003d0, 0x4804e38, 845 models), 5 = fences and trees (0x800396,
+    0x4804e20), 6 = 756 models showing nothing alone (0x80035c,
+    0x4804e07; leaving it out changes nothing seen), 9 = cars (0x8002ae).
+  - `M3_GRAFT=data/daytona2,BOTE.pic,AT=LINK+LINK,AT=` (debug, with
+    `--from-3d PE.pic`): at node AT, walk those links in BotE's memories
+    (its culling RAM, polygon RAM, VROM); AT= alone draws nothing there.
+    `80154a=04804ec3+04804e38+04804e20,800322=` gives the dome. Textures
+    of grafted polygons use **sheet layers 2-3** (the renderer now has 4;
+    scene tex0 page is bits 20-21), which hold BotE's sheets.
+- **Sections over a whole race** (`M3_SECTIONS=FILE`, `M3_SECTIONS_FROM=F`,
+  debug, with `--gpu`: every static node reached from display list RAM,
+  keyed by its viewport's first node, frames seen; held gas laps BEGINNER
+  scraping the walls, 3 laps by frame 7700 in either game):
+  - **BotE**: the course's sections are in the two blocks loaded with the
+    course, words **0xB7D5E-0xC8000** (under first nodes 0x80035c,
+    0x800396: viewport 6 and the fences/trees) and **0xC8000-0xD09A8**
+    (0x8003d0 course, 0x80040a roof); ~1950 distinct. Boot-loaded words
+    0x80000-0xB7D5E are shared things (cars, effects).
+  - **PE**: BEGINNER's course (road, sky, stands) is words
+    **0x9000A-0x95794**, its fences **0x6369A-0x7A89C** (`M3_HIDE=LO-HI,..`,
+    debug: sections in those ranges not drawn, showed which is which);
+    0x30000-0x60000 are shared (cars, speedometer needle, course map).
+    All loaded at boot from ROM: fixed addresses.
+  - BotE's grafted sections take **no matrix from the matrix table**
+    (`M3_PRINT_MATS`, debug): all are placed by translations in their
+    nodes, so a copy of its culling RAM after the course load holds the
+    whole dome; only the choice of sections depends on the camera.
+  - During the race BotE uploads a single VROM texture now and then
+    (1-5 per 500 frames); its sheets after the load are what the dome needs.
+- **The dome in PE's race (first version, `cab603_headless --dome`)**:
+  - **The pack** (`src/video/dome.*`, `make_dome_pack`, `cab603_headless
+    --make-dome`, ~50 s on this laptop, `cache/daytona2/dome.bin`, ~30 MB,
+    made from the player's ROMs: never shared): BotE on our board from a
+    new EEPROM (400 frames: it writes its defaults), LINK ID SINGLE poked
+    (record +18 = 0, CRC made again), power on again; then coin 1300,
+    start 1400 / 1500-1560 / 2200-2260, gas 2900-7700 (three laps). Each
+    frame from 3050 the walker records the sections only (no polygons,
+    `Scene::record`): every static node in BotE's course range reached
+    from display list RAM, with **its matrix relative to the camera**.
+    The camera is the parent matrix most sections share. Culling RAM,
+    polygon RAM and the sheets are kept as they are at frame 3400 (the
+    course is loaded by 3086, its textures by ~3200).
+  - Sections are **instances** (node + matrix, the same to 1/100 of a
+    unit = one): BotE places some sections itself through display list
+    nodes with matrices (`M3_PRINT_REL`, debug, `M3_RECORD_TEST`: the
+    recorder on a `--from-3d` frame). Viewport 5's waterfalls and other
+    objects, birds; viewport 6 = 128 copies of one node lifted 40 units.
+    Drawn without these matrices, the waterfalls and part of the roof were
+    missing. Moving things (birds) make many instances: 24097 over three
+    laps.
+  - **The swap** (`Scene::dome`, Walker `draw_dome`): PE's first section
+    in its BEGINNER course range (words 0x90000-0x96000) and every later
+    one, and its fences (0x60000-0x80000) once the course was seen in the
+    frame, are not drawn; at the first, BotE's chosen instances are walked
+    in BotE's memories under PE's camera times their matrices (their
+    siblings not followed; models' textures on sheet pages 2-3; smoothing
+    keys marked apart). **Choice**: the 12 recorded camera positions
+    nearest PE's camera (`M3_PRINT_DOME`, debug: camera, nearest samples),
+    the union of what BotE drew there. The rolling start and held gas
+    drive both games along the same path (distances 0.0 at the start).
+    `M3_DOME_ALL` (debug): every instance.
+  - Seen: PE's BEGINNER race at 3600-6600 (two laps) with the roof,
+    waterfalls, rock arch, PALM ROCK VALLEY, BotE's hoardings, PE's cars,
+    HUD and timing. (Moving things standing where recorded and thin blue
+    strips beside the road: fixed, below.)
+  - MAME's BotE BEGINNER race (2026-12-02, `ref/mame-snap/bote/`, inputs
+    as ours with start pressed repeatedly; MAME's EEPROM = our
+    `ref/nv-ours/daytona2-single.bin`): no blue strips; in their place a
+    **turquoise water surface** beside the road below the waterfalls. So
+    our blue was the water missing.
+  - **Found (2026-12-02)**: the blue was the background showing through
+    (`M3_PICK=X,Y`, debug, with `--from-3d`: every triangle over that
+    point of the 496x384 screen, nearest first: none there). The walker
+    counted a node's **sibling** (word 8) as one level deeper, and stopped
+    at depth 48: BotE's course has sibling chains longer than that
+    (sections from 0xC8A6E, 0xC92E8, 0xCBA48 cut in one race frame), and
+    the stream's surface was among them. Siblings now keep their node's
+    depth (MAME has no limit; ours: nesting 48 and 400000 nodes a frame,
+    against a chain that loops). The dome pack is recorded through the
+    same walk: its version is 3, older packs are made again. Checked: our
+    BotE frame 4800 and PE's BEGINNER in the dome (3000-6000): no strips,
+    the water drawn; PE outdoors unchanged.
+- **Moving things** (2026-12-02; `DomePack::find_moving`, `choose`): of
+  the pack's 24104 instances (4410 samples, three laps), 1132 nodes have
+  one instance each (still); 64 nodes have exactly 24 (rings of copies
+  round one point, the roof's: still, each drawn for hundreds of frames);
+  **one spinning thing** (node 0xbe8da, fixed place, 446 rotations, the
+  same matrix again every **120 frames**); and **60 bird nodes**
+  (0xbe6aa-0xbe8c6, ~21000 instances, each drawn in one frame only; the
+  nodes 0x0a apart look like wing-flap frames). Birds come and go with
+  BotE's time, not its place: drawn at samples 0-344, 802-1567 (~17 a
+  frame), 2389-3156 (~8), 3216-3660 (~2), so not the same on each lap.
+  Under the nearest-12 union they stood as frozen trails. Now a node with
+  more than 20 instances drawn on average under 12 frames each is moving
+  (worked out on load: the pack's format is unchanged); moving instances
+  leave the union and are drawn from **one sample, a playhead** that steps
+  one recorded frame per frame while that sample's camera is within 120
+  units of PE's, else goes to the nearest sample with at least 300 after
+  it (the finish line is near the start: the recording's end is no place
+  to start). `M3_PRINT_DOME` prints the playhead. Seen, PE's BEGINNER in
+  the dome to 6500: in the race the playhead jumped 3 times (once at a
+  crash); at 4250-4290 a few birds fly across the waterfalls frame to
+  frame. Not like BotE: how many birds, and when, follow BotE's recorded
+  run, and a stopped car sees them start again every ~100 frames.
+- **In the window** (`src/main.cpp`): when `<data>/../daytona2/vrom.bin`
+  exists, a thread loads `cache/daytona2/dome.bin`, or makes it first
+  (`make_dome_pack`, ~50 s here, while the menu runs); the game thread
+  sets `Scene::dome` when the pack is ready and Settings `beginner = 1`
+  (Game options > Beginner course: Outdoor / The dome); the picture thread
+  hands the pack's sheets to the renderer once. Quitting while it is made
+  leaves the thread to die with the program (a `.tmp` file at most).
+  Checked: 960x540 widescreen, frame 4000 of a race: the dome across the
+  whole width.
+- **VIEW on the course select** (2026-12-02; `DomeChoice` in `dome.h`):
+  - PE's course select (coin 1300, start 1400): the steering wheel's
+    position picks the course directly (absolute: analog 0 at 0x80 / 0xa0 /
+    0xc0 / 0xff = BEGINNER / MEDIUM / EXPERT / MIX); the choice is made by
+    the gas or when the countdown runs out (frame 1924 with no input).
+  - **The course byte, 0x105fc5** (RAM dumps with the four wheel
+    positions, the only byte with 1/2/3/0 for BEGINNER/MEDIUM/EXPERT/MIX;
+    0x500340 holds the same): written every frame of the select by the
+    routine near 0xadeb0, and once more by the decision routine at 0xaded0
+    (called through a pointer), which also writes 0x0a to 0x105008.
+  - **The game mode, 0x105005, and its step, 0x105006** (`M3_RAM_WATCH`
+    on writes over a whole game): 0x0c at the coin's start, 0x0d the
+    selects (step 0x0a course select from frame 1324, 0x0b chosen, 0x0c
+    car select, 0x0d-0x0e by frame 2903: later selects, not checked), 0x0e-0x11 the race (0x0f from
+    3060), 0x16-0x19 after it, then 0x02-0x07 attract again. 0x10500c-f
+    counts the select's time down (1 on the last frame).
+  - **The corners round the chosen course** are 3D, not tiles: VROM
+    model **0x72e40b** (culling node 0x7a202, its own viewport), polygons
+    with their own colour (0xff0001, untextured), framing the chosen card
+    (they missed it until the frustum was read right, TECHNICAL 5).
+  - Ours: each frame after the board's, if mode 0x0d step 0x0a, VIEW (in2
+    bits 0x0f, any of the four) held and course 1, the game is flipped
+    (the last frame of the select decides) and the scene draws model
+    0x72e40b blue (0x0000ff); mode below 0x0c (attract) clears the flip.
+    The race is in the dome when the Beginner course setting differs from
+    the flip. Checked headless: outdoor default + VIEW 1600-1930 = blue
+    corners and the dome; no VIEW = red corners, outdoor; dome default +
+    VIEW = blue corners, outdoor. Not checked: a whole game round to the
+    attract; the window with a real key / pad held.
+- **The pack made general** (2026-12-03, TECHNICAL 15): `make_scenery_pack`
+  takes a `ScenerySource` (BotE's dome is one, a Scud course another); the
+  file holds the board's step (version 4).
+- **What a real graft needs** (next): the section lists are chosen by
+  each program for its own camera, so PE's camera needs BotE's sections
+  chosen some other way: every section BotE uses over a lap, with our own
+  culling (frustum, distance), is the simplest. Also BotE's culling RAM,
+  texture sheets and VROM as they are once BEGINNER is loaded, made on
+  the player's machine by running BotE to its race (no BotE program
+  running beside PE).
+
+- **VIEW at the select from the keyboard, in the window** (2026-12-04):
+  F7 (View 3) held through PE's course select (`M3_UI_SCRIPT` with a held
+  key, see below) and the BEGINNER race at frame 3700 is under the dome;
+  the same keys without F7, the outdoor speedway. For this, `M3_UI_SCRIPT`
+  takes `T-U:KEY` (held from T to U seconds) and the keys it holds now
+  reach the game's controls too (`Controls::script_keys`, OR'd into the
+  keyboard state they read; pushed events alone never changed it). With
+  `--press` the cabinet's inputs come from the press script only, so a
+  keyboard test leaves `--press` out and times its keys at the arcade's
+  pace (no `--unthrottled`): coin `22.6:5`, start `24.4:1`, `26.1-27.1:1`,
+  `38.3-39.3:1`, gas `50.4-66:Up`.
+
+## 13. Linked play (stage 10; `src/board/comm.*`, `src/net/link.*`)
+
+- **The simulated board** (`CommBoard::end_frame`, once per video frame at
+  the end of `Model3::run_frame`), from section 2d: it answers the mailbox
+  (cmd 3 = bank), and after init (cmd 7) ticks reg 0x88's low byte. When
+  every cabinet has sent init, all report phase 1 in the same frame (reg
+  0x8A = 0x2000 | count << 5 | own). Linked, each frame: our block (0x100)
+  goes out, the ring order of blocks is written from 0x450 (own last), and
+  comm RAM +4 ticks. Link lost: reg 0x8A = 0x4000 (phase 2), the game's
+  error and restart. With `link` off (SINGLE) nothing of this runs but the
+  mailbox's answer (since stage 11: Scud Plus as MASTER waits on it,
+  section 14): the check-exact runs are unchanged (`jit_exact.sh 3000` EXACT).
+- **The network** (`net::NetLink`, ours, POSIX sockets): a star over TCP
+  (TCP_NODELAY), default port 9178. Joiners connect and say hello (protocol
+  version, set name; another version or game is turned away). The host
+  starts the link: each joiner gets its cabinet number (2..8), the count and
+  the host's settings record (58 bytes; `d2ee::record`). Then, **lock-step
+  from power on**: every frame each joiner sends (frame, state, block), the
+  host gathers them and sends (frame, all states, all blocks). A frame
+  waits at most 5 s for the others (`timeout_ms`), then the link is lost.
+  ~0.9 KB up and 1.7 KB down per cabinet per frame at 57.5 Hz with two.
+- **EEPROM per session**: host LINK ID MASTER, CAR NUMBER 1; joiners the
+  host's record, then LINK ID SLAVE and CAR NUMBER = their cabinet number
+  (`d2ee::set_link_id`, `set_car_number`; CRC made again).
+- **Finding the host**: it broadcasts a UDP beacon once a second (port + 1:
+  "D2LK", version, port, cabinets joined, set) to the LAN and to loopback;
+  `auto` joins the first heard.
+- **Headless**: `--link host [--link-count N]` waits for N cabinets (2 by
+  default) then powers on; `--link ADDRESS|auto` joins. Checked
+  (2026-12-03): two processes on this laptop, the same scripted inputs,
+  both through course / car / AT/MT select ("all decided") into one
+  BEGINNER race, POSITION /02, each car on the other's screen; 113% of real
+  time each. `auto` found the host by its beacon. A joiner quitting at
+  frame 600: the host loses the link at once (no hang), and the game's
+  restart then stops at the system screen (our board's old soft-restart
+  fault, section 2b, not the link's).
+- **The window** (`net::Lobby`, `src/net/lobby.*`; `main.cpp`; the
+  front end's LINK and LOBBY screens): Main menu > Link play lists the races
+  heard (beacons from the last 3 s, one row per host by its id: a host on
+  the same PC is heard by LAN address and by loopback; the LAN one is kept),
+  Host a race, and an address to type (`name:port` allowed; kept in
+  `settings.ini` as `link_address`, the port as `link_port`). Joining runs
+  on a thread with a 3 s connection wait, so the menus never stop. The host
+  drops joiners that leave before the start (`NetLink::prune`: a joiner
+  sends nothing before it, so a readable socket is a closed one). START
+  (host) or the host's start arriving (joiner) fades out, then the game
+  thread, at the board's restart: saves the player's NVRAM, writes the
+  link's EEPROM (as headless), the host sends the start, `comm.link` on,
+  power on. Linked, the pause menu keeps the board running (neutral
+  inputs, no sound) so the others never wait; Main menu or a lost link
+  (the game thread sees `comm.link_lost`) restarts the board unlinked with
+  the player's own NVRAM loaded again (the linked session's EEPROM and
+  backup RAM are never saved; records set in a linked race are not kept),
+  and a lost link shows the Link play screen with a notice. Protocol
+  version 2 (the beacon carries a random host id).
+- Checked (2026-12-03), two windows on this laptop (`--press-menu` for the
+  game's inputs, `M3_UI_SCRIPT` for the menus): the joiner found the host
+  by its beacon, the host started, both raced BEGINNER (cars 1 and 2,
+  POSITION /02); the host paused 8 s (longer than the 5 s timeout) with no
+  link lost; the joiner leaving by Main menu sent the host to Link play
+  with "The link was lost"; both EEPROMs came back byte for byte SINGLE.
+  Two windows on this laptop run ~40 frames/s each (CPU and GPU shared; two
+  headless runs: 113%), so a race there is slow; two PCs not yet tried.
+- **Three cabinets** (2026-12-04, headless, this laptop): `--link host
+  --link-count 3` and two `--link auto`, each from its own SINGLE save,
+  the same presses (`1300:coin,1400:start,1500-1560:start,2200-2260:start,
+  2900-4300:gas`): both joiners found the host by its beacon (cabinets 3
+  and 2 by joining order), all three powered on together and at frame 4200
+  raced one BEGINNER race, POSITION /03 on each, LAP 1/8 at 5.05-5.09 s;
+  91-92% of real time each (three boards on two cores).
+- **Battle on the Edge linked** (2026-12-04, headless): two cabinets with
+  `--data data/daytona2` from `ref/nv-ours/daytona2-single.bin`, the same
+  presses: car select together, one BEGINNER race, POSITION /02 on each.
+  (The window offers only PE and Scud as games; BotE is the dome's source.)
+- **Scud Race Plus linked** (2026-12-04). Two headless Scud cabinets
+  stopped at NETWORK CHECKING (master and slave). `M3_LINK_SIM=1
+  M3_EEPROM_POKE=18=1 M3_LOG_COMM=1` on a lone Scud MASTER: the same
+  mailbox, self-test and init (cmd 7) as PE (TECHNICAL 2d), the phase read
+  from reg 0x8A at boot, reg 0x88's ticking low byte polled for ~285
+  frames (NETWORK CHECKING), then each frame its own block written at
+  comm RAM 0x100 and the others read from **0x500**: Scud's block is
+  **0x400 bytes** (its parameters in the 68000's RAM: +0x400 role, +0x402
+  0x4000, +0x404 0x0400; PE 0x3EF0, 0x0350). The ring is otherwise PE's.
+  `CommBoard::block_size()` now takes +0x404 (0x40..0x400, else 0x350);
+  `LinkPort::BLOCK` (the network's block) is 0x400; protocol version 3
+  (a version 2 PC is turned away). Checked: two Scud cabinets headless
+  (both through course select, mission, ROLLING START, POSITION 01/02 and
+  02/02 swapping); two windows (Link play now shown for Scud: host, join by
+  beacon, start; a rolling start together, each car on the other's
+  screen); PE's two headless cabinets as before (/02 each). The comm log's
+  RAM-access list now skips Scud's comm RAM test (pc 0xC130-0xC15F) and
+  holds 4000 entries.
+- **An address typed** (2026-12-04, two windows): `M3_UI_SCRIPT` now
+  types text (`T:=TEXT`, a text-input event); the joiner went to Host's
+  address, typed 127.0.0.1, Enter, Join this address: joined, and both
+  linked to the car select (cars 1 and 2).
+- Not checked yet: 4+ cabinets, two PCs on a real LAN, Windows (Winsock,
+  stage 12).
+
+
+## 14. Scud Race Plus (stage 11; `scudplus`, Step 1.5)
+
+- **What MAME gives it** (`model3.cpp`: `scud` machine, `init_scudplus`):
+  `model3_15` = 100 MHz 603e, the base devices, the 53C810 (SCSI chip used
+  only as the Real3D's DMA engine), the comm board `m3comm`; the bridge is an
+  **MPC105** at `0xF0800CF8` (address) / `0xF0C00CF8` (data), registers at
+  `0xF8FFF000`; the 53C810 at **`0xC1000000`** (the original `scud` at
+  `0xF9000000`); no 315-5881; the music board is the **DSBZ80** (a Z80 and
+  an MPEG decoder, fed by the sound UART's TXD line). Devices at
+  `0xF0xxxxxx` are mirrored at `0xFExxxxxx` (`mirror(0x0e000000)`): the
+  program reads the I/O board at `0xFE040000`.
+- **Two board fixes made it run** (2026-12-03):
+  1. The boot ROM's first act (at `0xFFF0013C`) is a PCI config read of the
+     host bridge; it wants vendor 0x1057 / device 0x0001 and otherwise
+     loops at `0xFFF0015C` forever. Our board reset the bridge as an MPC106
+     (device 2) on every step; now Step 1.x gets MPC105 values (MAME's
+     `mpc105_init`), Step 2.x the MPC106 ones as before.
+  2. `Config::scsi_base`: `0xC1000000` for Step 1.5 sets other than the
+     original Scud (by set name), else `0xF9000000`.
+- **The comm board must answer without a link**: a new EEPROM is LINK ID
+  MASTER (as Daytona 2); the program then sends mailbox commands (reg 0x88,
+  bit 15 set) and spins at `0xC0B4` until bit 15 clears. Our simulated board
+  answered only with a link set up, so the game froze (no TEST either).
+  Now it always answers (the link state itself still needs a link). MAME
+  runs the board's real 68000 and shows NETWORK CHECKING blinking; ours shows
+  CANCELLED between the settings screens (its replies differ; fine for
+  SINGLE, to be looked at for linked play). Daytona 2's SINGLE runs are
+  unchanged (RAM at frame 3000 same as before but for the two clock bytes
+  that differ between any two runs).
+- **SINGLE EEPROM**: made by our own board through the TEST menu (frames
+  from power on): TEST 1200 opens the menu (earlier presses are ignored
+  while the settings screen cycles), 8 x SERVICE to GAME ASSIGNMENTS, TEST,
+  SERVICE (LINK ID), TEST x2 (MASTER > SLAVE > SINGLE), SERVICE x9 to EXIT,
+  TEST, SERVICE x4 to EXIT, TEST. Kept as `ref/nv-ours/scudplus-single.bin`
+  (COUNTRY still JAPAN: Japanese menus and the export warning).
+- **Checked** (headless `--gpu` and the window at 960x540): power on,
+  attract (title, rankings, VIEW CHANGE card), a coin, course select (the
+  timer picks BEGINNER), car, mission (BEGINNER / AUTOMATIC), rolling start
+  and a race: 3D, textures, cars, HUD, map all as expected by eye. Speed
+  headless with the recompiler ~430-800% of real time; the window,
+  unthrottled, 222% on this laptop.
+- **The DSBZ80 music board** (`src/sound/dsbz80.*`, 2026-12-03; MAME
+  `sega/dsbz80.cpp`): a Z80 (4 MHz, MAME's guess; core superzazu/z80, MIT,
+  fetched at build time) running the first 32 KB of `dsb_prog.bin` at
+  0x0000, RAM at 0x8000-0xFFFF. It hears the same serial bytes as the sound
+  board (the main board's UART); the i8251 is ports 0xF0 (data) / 0xF1
+  (status), its RxRDY the Z80's interrupt (the program is in IM 1: RST 38h
+  reads 0xF0 then 0xF1). The MPEG player is ports 0xE0 (0 stop, 1 play once,
+  2 play and loop), 0xE2-0xE4 start and 0xE5-0xE7 end (bytes, high first;
+  the low byte completes the address; written while playing they are the
+  loop's, used when the stream ends; reading 0xE2-0xE4 gives the playing
+  position), 0xE8 volume (`~v & 0x7F` of 128; the program fades with it),
+  0xE9 stereo / left / right. Decoded streams are resampled to 44.1 kHz and
+  added to the sound board's output (the Music volume setting).
+  **Checked against MAME** (`tools/mame/dsbz80_ports.lua`, the same presses,
+  110 s): the same port writes at the same times (1.335 s reset; course
+  select at 26.2 s plays and loops 0x463745-0x49D404, its loop re-latched
+  every 14.76 s in both; the race tune 0x1D4B42-0x2AE881 at 74.3 s in MAME,
+  73.3 s ours, the presses landing differently). The game's serial bytes:
+  `AF 6F nn` and `A0..A4 xx yy` pairs (A0 70 vv / A4 70 vv every frame in a
+  race look like the engine pitch for the sound board; not studied). The
+  attract sends no music (in MAME either). Listened to: not yet by ear;
+  levels by numbers (music ~1300-1900 rms, peak 12.7k in a race).
+- **Scud's music list** (2026-12-03): `AF 6F nn` starts music nn (seen in
+  the game's own bytes: 06 at the course select, 03 for the race). The
+  board alone (`--dsb-track nn` with `--data data/scudplus`, every nn 0-255
+  tried) plays **music 1-9**, nothing for 0 or 0x0A-0xFF; all nine loop
+  for good (400 s each). Streams: 1 000000-01CAFE, 2 0E7E41-103980,
+  3 1D4B42-2AE881, 4 2AFA83-2B4942, 5 37A4C4-37FC83, 6 463745-49D404,
+  7 4F5FC7-587AC6, 8 58EFC8-5C6AC7, 9 5C6F49-6B3348 (the last end; the
+  loop parts of 4 and 5 are short, their intros longer). Known places:
+  6 the course and car selects; the races (2026-12-03, each course chosen
+  as below, `M3_LOG_DSB=1`): **1 MEDIUM, 2 BEGINNER NIGHT, 3 BEGINNER DAY,
+  4 SUPER BEGINNER, 5 EXPERT**; `AF 6F 00` at 13.8 s (after the warning).
+  7, 8 and 9 not placed yet (results, name entry, ending?). The menu's
+  Menu music row names 1-6 so.
+- **The menu's music for Scud** (`src/main.cpp`): a second DSBZ80 of the
+  menu's own (`DsbZ80::play_track` / `next_track` / `track_over`, as the
+  DSB2's jukebox, the bytes sent at 1.5 s after its reset) plays
+  `scud_menu_music` (settings.ini, 0 none, 1-9, default 1) while Scud is
+  the game; Daytona's `menu_music` stays for Daytona. The Menu music row
+  edits the current game's. Checked in the window (`M3_LOG_DSB=1`): the
+  menu board hears `AF 6F 06` and plays at 1.98 s.
+- **Scud's course select follows the wheel's position** (2026-12-03,
+  headless, `--dump-ram`; corrects an earlier note that steering did
+  nothing: those runs let the wheel return to centre before the
+  accelerator, and centre is BEGINNER DAY). The highlighted course is the
+  wheel's absolute position, not steps: channel 0 (held 100 frames)
+  0x00-0x40 SUPER BEGINNER, 0x50-0xA0 BEGINNER DAY, 0xA8-0xB0 BEGINNER
+  NIGHT, 0xC0 MEDIUM, 0xD0-0xFF EXPERT (thresholds between not narrowed).
+  The accelerator decides the course under the wheel at that moment; START
+  does not. The course index is in work RAM 0x10FAA4 (copies 0x1804DB,
+  0x1804DC): 0 BEGINNER DAY, 1 MEDIUM, 2 BEGINNER NIGHT, 3 EXPERT,
+  4 SUPER BEGINNER. Laps (Japan default): SB 6, BD 4, BN 4, MEDIUM 3,
+  EXPERT 3. All five checked racing with `--gpu`. Scripted: hold
+  `a0=HEX` through the gas press (`1500-1720:a0=C0,1700-1710:gas`).
+  In the window: a pad's stick or a wheel works as on the cabinet; the
+  keyboard's eased steering reaches EXPERT (Right held) and SUPER BEGINNER
+  (Left) easily, the middle courses only by holding a part turn. Not
+  checked against MAME; not tried in the window.
+- **Its EEPROM** (2026-12-03; its own TEST menu, GAME ASSIGNMENTS = 8
+  SERVICE from the top, one change at a time, the saved EEPROM compared):
+  Daytona 2's framing (M3SEGA, the same CRC-16 over bytes 12-69, the record
+  twice); **COUNTRY at record +12 as in Daytona 2, but 0 JAPAN, 1 USA,
+  2 EXPORT**. Record +1 went 2 -> 3 with the save (a count of writes?).
+  Its GAME ASSIGNMENTS: LINK ID, CAR NUMBER, CABINET TYPE, COUNTRY,
+  DIFFICULTY, ADVERTISE SOUND, GAME MODE, (outside Japan a laps block:
+  SUPER BEGINNER 6, BEGINNER DAY 4, BEGINNER NIGHT 4, MEDIUM 3, EXPERT 3),
+  MOTOR POWER, MULTI DISPLAY, EXIT; the cursor enters at EXIT; from
+  COUNTRY to EXIT 6 SERVICE in Japan, 11 elsewhere. **USA boots as "SEGA
+  SUPER GT"** (its American name) with a "produced under the supervision of
+  BPR organisation" screen; the attract and menus in English.
+- **Its operator settings mapped** (2026-12-03, the same way: our headless
+  board through the TEST menu, `--press` TEST/SERVICE every 30 frames, one
+  change a run, the saved EEPROMs compared; values read off the screens).
+  Record offsets (from byte 12), mostly Daytona 2's: +11 COIN/CREDIT
+  SETTING # (1..27; **#27 FREE PLAY**, both chutes; no coin-changed mark at
+  +4 as Daytona's), +12 COUNTRY (0 JAPAN, 1 USA, 2 EXPORT), +19 CAR NUMBER
+  minus 1, +20 CABINET TYPE (1 TWIN, 0 the other), +21 DIFFICULTY
+  (0 EASY, 1 NORMAL, 2 HARD, 3 HARDEST), +22 ADVERTISE SOUND (1 ON),
+  +23 GAME MODE (0 NORMAL (SPRINT), 1 GRAND PRIX, 2 ENDURANCE), +26 MOTOR
+  POWER (0..5 = 50..100%, 3 = 80% default), +27 MULTI DISPLAY (0 OFF),
+  **+28..+32 laps in the game's course-index order** (0x10FAA4: BEGINNER
+  DAY, MEDIUM, BEGINNER NIGHT, EXPERT, SUPER BEGINNER), each from its
+  default (4, 3, 4, 3, 6) up to 9, then back to the default. Record +1
+  counts the saves. The laps block shows only outside Japan and only in
+  NORMAL mode, and **Japan ignores it** (SB laps 7 stored: a Japan race
+  shows LAP 1/6, a USA race 1/7). Free play checked: no coin, START goes
+  to the course select; the attract shows FREE PLAY. `m3::ScudSettings`,
+  `scud_get_settings` / `scud_set_settings` (`d2_eeprom.h`).
+- **In the window** (2026-12-03, `main.cpp`): the main menu's **Game** row
+  (with two or more sets made: `dayto2pe`, `scudplus`; `game` in
+  settings.ini) asks the game thread to load the other set on the same
+  `Model3` at its restart: `Model3::load` clears the page map (nothing of
+  the last set's map stays) and the other music board's program
+  (`Dsb2/DsbZ80::unload`), the recompiler is made again (its cache is per
+  set), the NVRAM is the set's own (`<save>/<set>/`). ~0.5 s. Daytona-only
+  parts are kept to Daytona sets: the operator settings (`d2_set_settings`
+  would write Daytona's offsets into Scud's EEPROM), the dome chooser (it
+  reads Daytona's RAM), the HUD spread (`RenderSettings::hud_spread`),
+  Link play (hidden for Scud until 2026-12-04, section 13), the logo making (Daytona's title frame).
+  The menu's music stays Daytona 2's tunes. Checked in the window: switch
+  both ways, play each, Region USA in Scud's EEPROM (CRC accepted by the
+  game); Daytona's headless race unchanged.
+- **Scud's Game options** (2026-12-03): game mode, the five courses' laps
+  (their hint: USA / Export only), difficulty, free play, Region, attract
+  sound; `scud_*` lines in settings.ini (`scud_known` once any is there:
+  then they go into the EEPROM at power on, else the EEPROM's come into
+  the menu). Daytona's rows (GAME_MODE, DIFFICULTY, FREE_PLAY,
+  ATTRACT_SOUND) edit `settings.scud` while Scud is the game; the laps rows
+  are `SCUD_LAPS` with the course index as the item's action. Checked in
+  the window: changed rows reach settings.ini, and the EEPROM both at the
+  next start and through the restart behind the menu (on leaving the
+  page); Daytona's page still edits Daytona's.
+- **Scud's logo** (2026-12-03, `ui::make_tile_logo`, `logo.cpp`; cut
+  again 2026-12-08): the attract shows the title at ~4200-4400 after
+  power on (SINGLE EEPROM, Japan); taken at **frame 4300**. It is tile
+  layers only, no 3D: layer 0 INSERT COIN / credits / SEGA, **layer 1
+  "plus" alone**, **layer 2 the tyre, the checks, an orange band with
+  white edges across the screen (rows 110-215 of 384) and the "SCUD RACE"
+  letters**, all in the same tiles (palette banks go per tile, and the
+  letters' tiles use many banks shared with the tyre's: checked by
+  printing each cell's bank, and with `M3_PAL_INDEX=1`). Colour alone
+  fails: the letters' red/orange stripe has the band's very colours, and
+  their blue top the tyre's blue glints (the first cut, by "colours not
+  seen outside the band's rows", lost those parts of the letters: the
+  user saw letters cut, 2026-12-08). **What works (version 2)**: each
+  letter is ringed by a **pure white line (`FFFFFF`, ~1 px)**, then a
+  black line on its shadow side. (1) The screen filled from its four
+  edges, 4-connected, through every colour but pure white: the tyre, the
+  checks, the band and the hub between letters are reached. (2) What is
+  not reached and not white, in 4-connected pieces: a letter's fill when
+  the piece is >= 40 pixels, lies within 40 rows of the band, and has
+  >= 30% strongly coloured pixels (max-min channel > 90): the letters
+  measure 0.66-0.97 (each letter is two pieces, a whitish stripe across
+  at row ~159 splits them), the hub seen through the D's hole and a glint
+  0.00. (3) Grown 8-connected through the white line (up to 3 pixels),
+  then into dark (max < 48) up to 8 (black line, shadow). (4) The art's
+  black line fades into the tyre on the side towards the light (single
+  dark pixels in steps): every pixel next to the kept white line that is
+  not kept is drawn black, a solid line all round. (5) Layer 1's "plus"
+  over it; scaled 3x (bilinear, premultiplied) over black and white into
+  `make_logo` (alpha, the outer white outline as Daytona's). 1335x498,
+  0.3 s. Fails (name in type) unless the band and 5000-60000 fill pixels
+  are found. **Made again when made the old way**: `ui::logo_version(set)`
+  (Scud 2, Daytona 1) against `data/<set>/logo.version` (written by the
+  window beside logo.png; none = 1); `Preparer::logo_missing` asks
+  `logo_current`, so the next start remakes an old Scud logo on the
+  Preparing screen and the window swaps it in when done. In the window
+  the logo maker runs its own board (CPU only) to frame 4300. USA's
+  title ("Sega Super GT") not tried: the logo is made from whatever
+  Region the EEPROM has, Japan's in tests.
+- **Widescreen** (2026-12-03, TECHNICAL 11: photographs, Scud Race's race
+  HUD): the course photo's sides mirrored; the race HUD spread. Checked
+  headless at 16:9 and 21:9 (attract, selects, rolling start, race); not
+  in the window.
+- **Compared with MAME** (2026-12-03; SINGLE EEPROM in both, the same
+  presses: coin 1300, start 1400, accelerator held 4300-9000; shots every
+  300 frames to 9000; ours `--gpu 496x384`). In MAME Scud's accelerator is
+  **`AN1:P1 Pedal 1`** (no custom name; `Accelerator Pedal` silently does
+  nothing and MAME's race sits at 0 km/h with ACCEL ON!). **The two runs
+  agree frame for frame through the race**: course / car / mission
+  selects with the same countdowns, the same course (BEGINNER DAY, the
+  timer's pick), rolling start, the same race timer, speeds and places at
+  every shot (e.g. 50"79 at 101 km/h, 39th), RESULT 39th and GAME OVER on
+  the same shots, then the attract again. Differences (ours / MAME):
+  1. **The AM2 badge** ("AM R&D DEPT.#2", attract, top right) shows in
+     ours, not in MAME. It is tile layer 1 alone; lines 0-~60 have stencil
+     `ffc0` (high half), so layer 1 gets 6 columns: by our bit order (bit
+     15 leftmost, TECHNICAL 5) x 320-511, exactly the badge; by MAME's
+     x 0-191, where layer 1 is empty. Ours is right: further evidence for
+     our stencil bit order.
+  2. **MAME's whole 3D is ~1.25x larger than ours** (first noted as only
+     the car and the map, ~150 px against ~190 wide at 496x384; settled
+     2026-12-03). Ours scaled 1.25 about the centre matches MAME's car
+     *and* its arches and pillars (a side-by-side of frame 7500 / MAME
+     shot 24); the scenery had only looked the same. Cause: the frustum
+     formula (TECHNICAL 5, `Walker::viewport`). Scud's world viewports
+     have clip planes at 50 degrees (tangent 1.19); MAME's tan(a/2)
+     equivalent, 2 tan 25 = 0.93, magnifies 1.28x. Its course map viewport
+     (160x160 at 336,192, tangent 1 = 45 degrees; MAME's 0.83, 1.2x)
+     shows which is right: in MAME the map runs off both sides of its
+     viewport, in ours it fits, centred, with a margin. Ours kept, as for
+     Daytona 2's course select corners (TECHNICAL 5c). The scene walk,
+     matrices, translation order and 13.11 positions are MAME's, checked
+     line by line; the 0x80 rotation reset makes no difference here.
+  3. The aquarium tunnel's glass: see-through with the water behind in
+     ours, flat opaque blue in MAME. The car's roof and rear window:
+     plain in ours, a checked/reflective texture in MAME. Ours draws a sun
+     glare on the road that MAME does not. The attract's lighting a little
+     brighter in ours. (MAME's NOT WORKING 3D; not looked into.)
+  4. The car select's 3D preview: ours the highlighted yellow 911, MAME a
+     blue car.
+  MAME's snapshots are numbered by shot (f0000 = the first), not by frame.
+- Not done: the SCSP effects not yet listened to;
+  linked play.
+
+## 15. Scud courses in Daytona 2: the study (stage 11 B)
+
+Goal (PROGRESS): could a Scud course be raced in Daytona 2's program? First
+where Daytona 2 keeps a course's road, AI lines and laps. Found 2026-12-03
+on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
+3600 / 3610 / 4200, `M3_RAM_WATCH` on what changed, `tools/dev/fn.py`).
+
+### The cars
+
+- **The cars**: 40 blocks of 0x1000 bytes from **0x501080** (player 1
+  first; checked 2026-12-04: 40 cars on the road, the rest zero; an earlier
+  note of "+0xE0" was wrong). Laps done: halfword +0x98 (0xFFFF in the
+  rolling start). Position floats x, y, z at +0x1C / +0x20 / +0x24 (y up;
+  BEGINNER's start straight near x -165, the car at 3600 at (16.8, 0,
+  -213.8)). +0x112 halfword: the **segment** the car is in (0..190 on
+  BEGINNER, wraps at the line); +0x116: offset of its point in AI line 0
+  (index * 0x1C); +0x118: that line's base; +0x30: the road cell of that
+  point. 0x30AB0 orders the cars by +0x112 (race positions).
+
+### The course directory
+
+- **The course directory: the first 0x100 bytes of the program ROM**
+  (fixed CROM 0xFF800000): four entries of 0x40 bytes, 14 pointers and two zero words each (corrected 2026-12-03: not 15)
+  (entry 1 at 0x40 = BEGINNER, 2 = MEDIUM, 3 = EXPERT by order; entry 0 not
+  identified). Per course a record in ROM (BEGINNER 0xFFEDA18C, records
+  0x50 apart from 0xFFEDA13C): five RAM addresses (0xDA3xx, 0xEAxxx: small
+  tables in the program's RAM), then pointers to the 14 directory slots (so patching the directory is enough).
+  **0x1ACE0-0x1AED0** (course load; at boot and at the race start) copies
+  them to work RAM 0x105F80-0x105FE8 (some through one or two more
+  pointers). BEGINNER's slots, what each is:
+  - e0 0xFF9E2B50 -> 0x105FB4 / 0x105FB0: segment count (191), cell count
+    (572), then per cell (segment, flag) halfword pairs: cell -> segment.
+  - e1 0xFFCCA550 -> 0x105FAC: **eight AI lines**, eight (pointer, 0xC0)
+    pairs; each line 192 points of 0x1C bytes: x, y, z, **the AI's target speed** (units a frame, corrected 2026-12-07: not a heading; TECHNICAL 15 "AI cars at EXPERT's last corner"),
+    two words, a signed halfword (differs per line), the cell. Line 0's
+    base also at 0x10657C. 0x200AC moves a car to the next point when it
+    passes it (angle test, 0xC6F0) and 0x20508 sets its segment from the
+    point's cell.
+
+### The road surface
+
+  - **The road surface** (0x34BDC-0x35300, ~900 lookups a frame: wheels of
+    every car): e7 0xFF9E5450 -> 0x105F98, a grid header (+4 offset 512.0,
+    +0x14 shift 6, +0x18 mask 63, +0x1C shift 4): **64 x 64 cells of 16
+    units over x and z, -512..512**; e5 0xFF9E3450 -> 0x105F90, one
+    halfword per cell (0x2000 bytes): the cell's list, at header + n * 8;
+    a list is a count and 8-byte entries (polygon number, neighbour links
+    within the cell). e8 0xFF9EEEB0 -> 0x105F9C: **the road polygons, 0x40
+    bytes each** (1611 on BEGINNER): four corners (x, z) pairs, the four
+    corners' heights, the centre (x, y, z), a halfword attribute (surface
+    kind, read by the lookup's callers) and a halfword.
+  - e12 0xFFD8DA70 -> 0x105FE0: **the segment quads**, 0x40 a segment,
+    four corners (x, y, z) (**corrected** 2026-12-08: not the starting grid;
+    "AI cars smoking on EXPERT").
+  - e9 0xFFA08170 -> 0x105FA4: 3x3 identity-like floats: object placements
+    (guess); e10 0xFFA1AF80 -> 0x105FA8: a count (0x11B) then 0, 1, 2, ..
+    (read by 0x54BCC, 0x21A84, 0xA5D2C); e11 -> 0x105F8C (0x219D8): the
+    cars' visibility table, a row per segment, a bit per camera section
+    (below, "The AI cars blinking");
+    e13 -> 0x105FE4 a list of pointers; e2 / e3 / e4 not identified.
+  - The scenery is not in these tables: it is VROM models under culling
+    nodes loaded at boot (TECHNICAL 12).
+
+### What this means for a Scud course in Daytona
+
+- **What this means for a Scud course in Daytona** (to be weighed after
+  step 2): the road is a plain 2D grid of quads with corner heights, the AI
+  lines plain point lists, all reached through one directory entry: a
+  course made in this format and pointed to by a directory slot would be
+  driven by the program as it is. Unknown yet: e2-e4 / e9 / e13, the
+  checkpoints (time extensions), lap counting beyond the segment wrap.
+
+### Scud Race Plus keeps its courses the same way
+
+- **Scud Race Plus keeps its courses the same way** (step 2, 2026-12-03; our
+  board, BEGINNER DAY race from `1300:coin,1400:start,1500-1720:a0=80,
+  1700-1710:gas,1900-1910:gas,2100-2110:gas,2300-2310:gas,2500-:gas`, RAM
+  dumps at 3600 / 3610 / 4200, `M3_RAM_WATCH`, the new `M3_ROM_WATCH`,
+  `tools/dev/fn.py --set scudplus`):
+
+### The cars
+
+  - **The cars**: blocks of 0x300 bytes, the player's at **0x181200**
+    (others 0x181500, 0x181800, ..; +0xC4 / +0xC8 link them). Position
+    x, y, z floats at **+0x1C / +0x20 / +0x24** (y up), the same offsets as
+    Daytona 2; written by 0x21C98. +0xF8 the segment (0x2A at 3600, 0x62 at
+    4200), +0xFC halfwords (segment, segment x 0x1C: the AI point's
+    offset); +0xF0 / +0x100 the AI line's base (0xFFC2BBC0); +0x10 a
+    pointer into e11 that moves with the car (written by 0x1F9BC).
+
+### The directory: 0xFFA00000
+
+  - **The directory: 0xFFA00000** (the program ROM's data half, not its
+    start): five entries of 0x40 bytes, 14 pointers and two zero words,
+    in the course index's order (0 BEGINNER DAY, 1 MEDIUM, 2 BEGINNER
+    NIGHT, 3 EXPERT, 4 SUPER BEGINNER; entry 0 holds the AI line the
+    BEGINNER DAY car follows, entry 4 is a flat 304 x 640 oval). The
+    current course's pointers are copied to **work RAM 0x104F00-0x104F64**
+    (order: e3's value, e4, a word 0xFF400020, e11, e5, e6, e7, e8, a word
+    0xFFD80040, e9, e10, e1, e0 + 8, the segment count, ..; e12 / e13 at
+    0x104F60); the code reaches them through r13 (r13 - 0x30F0 = e5).
+  - Slots, matched with Daytona 2's: **e0** segment count, cell count,
+    (segment, flag) pairs per cell (Daytona's e0); **e1** the AI lines,
+    **four** (pointer, count) pairs, points of 0x1C bytes laid out as
+    Daytona's (x, y, z, heading, ..) (Daytona: eight lines); **e5** the
+    grid, one halfword per cell, **128 x 128** (0x8000 bytes); **e6** one
+    byte per quad (values 1, 2, 5, 6, 8, 9, 10; the 1s count equals e0's
+    cell count on every course: likely the surface / kind, as the quads'
+    own attribute halfword is 0 everywhere); **e7** the cell lists;
+    **e8** the road quads, **0x40 bytes laid out as Daytona's** (four
+    corners (x, z), four heights, the centre x, y, z); **e10** a count
+    then 0, 1, 2, .. (Daytona's e10); e2 (0x800 bytes a course), e3 (one
+    word: 0x500 / 0x600 / 0x500 / 0x600 / 0x400), e4, e9 (floats, near 0
+    and 1: orientations?), e12 (x, y, z triples), e13 (a pointer list)
+    not identified; e11 the cars' visibility table, as Daytona's (below).
+  - Sizes, courses 0-4: quads 2825 / 4773 / 3460 / 3209 / 900; segments
+    365 / 548 / 329 / 431 / 179; cells 738 / 1007 / 572 / 432 / 180; AI
+    points a line 366 / 549 / 330 / 432 / 180. Extents up to x -562..554,
+    z -627..707, heights 0..145 (MEDIUM).
+
+### The road lookup
+
+  - **The road lookup**: **0x246D8** (about 300 quad reads a frame): cell
+    by **0x23874** = `((int x + 1024) >> 4 & 127) + (((int z + 1024) >> 4
+    & 127) << 7)`, a 128 x 128 grid of 16 units over -1024..1024, its
+    constants in the code (Daytona 2: 64 x 64 over -512..512, from a grid
+    header); the cell's e5 halfword is a word index into e7; a list is a
+    count and **4-byte entries** (quad number in the low halfword, flags in
+    the high one, used as condition bits: a triangle skips the fourth
+    edge) (Daytona 2: 8-byte entries with neighbour links); each quad's
+    edges tested by 0x23AE8; where quads overlap (bridges) the one whose
+    centre height is nearest the car's y wins. 0x23988.. reads the quads
+    too (~100 reads a frame, not studied).
+
+### What it means for step 3
+
+  - **What it means for step 3**: the road quads and the AI points carry
+    over as they are; the cell lists need repacking (4 -> 8-byte entries,
+    the neighbour links made); the grid is the real difference: Scud's
+    courses overrun Daytona 2's -512..512 on MEDIUM and EXPERT (BEGINNER
+    DAY's x -431..208, z -548..551 also overruns in z). **Daytona 2's
+    lookup 0x34BDC takes the offset (+4), the row shift (+0x14), the mask
+    (+0x18) and the cell shift (+0x1C) from the grid header** (checked,
+    `fn.py 34bdc`): a 128 x 128 grid is a header of 1024.0 / 7 / 127 / 4
+    and a 0x8000-byte e5 for this routine. Its other callers (0x35040,
+    0x35EBC) and other readers of the grid not checked for a 64 assumed.
+
+### Step 3: Scud's BEGINNER DAY in Daytona 2's program
+
+- **Step 3: Scud's BEGINNER DAY in Daytona 2's program** (2026-12-03;
+  `tools/dev/scud_course.py`, a test ROM under `out/graft/`, never shared):
+
+### The two formats are one engine's
+
+  - **The two formats are one engine's**: the 14 slots match one for one
+    (Daytona's e6 is empty, its pointer equal to e7's; e9 is 0x30 bytes
+    a quad in both: four corner normals; e12 the quads' corners as x, y, z;
+    e13 eight pointers to tables after them; the AI points' last halfword
+    the cell in both; their fourth float is not a heading: 1.2-1.6 round a
+    whole lap). **Daytona's cell lists, exactly** (`scud_course.py
+    selftest` rebuilds BEGINNER's grid and lists from its own quads, equal
+    byte for byte): e7 starts with a header of 8 words (0, offset 512.0,
+    size 1024.0, cells 64.0, cell 16.0, row shift 6, mask 63, cell shift 4);
+    e5's halfword n puts a cell's list at e7 + 8n (0 = the header's 0: no
+    list); a list is a count, **the cell's grid number** (row x 64 +
+    column), then 8-byte entries: quad number, four nibbles (per edge the
+    neighbour's matching edge, F none), four bytes (per edge the
+    neighbour's entry in the list, FF none); a neighbour shares the edge's
+    two corners reversed. Daytona's lookup walks these links (0x34FF4).
+    **The quad attribute (+0x3C)**: high byte 0x80 | the kind Scud keeps in
+    e6 (Daytona's 0x81 quads are as many as its cells, as Scud's kind 1;
+    0x88-0x8A as Scud's 8-10); the low byte mostly 0x04 (0x06, 0x14, 0x24,
+    0x45 .. not known).
+
+### The graft
+
+  - **The graft**: Daytona's directory entry 1 pointed at Scud's tables put
+    in Daytona's two unused 0xFF runs (0xFFDAAF30, 0x550D0 bytes;
+    0xFFF3AF20, 0x650E0): e0, e2-e4, e9-e12 copied; Scud's four AI lines
+    used twice for Daytona's eight; e13's pointers moved; quads with the
+    attribute (0x80 | kind, 0x04); e5 / e7 rebuilt in Daytona's form for a
+    128 x 128 grid (header 1024.0 / 2048.0 / 128.0 / 16.0 / 7 / 127 / 4).
+
+### Result
+
+  - **Result** (`--data out/graft/dayto2pe`, the usual BEGINNER presses):
+    the program loads it without complaint; the **rolling start drives
+    Scud's road**: AUTO DRIVE carries the player from segment 255 round to
+    its grid slot at (156, 26.75, 252), segment 350 of 365, the others on
+    the slots beside it (Scud's own grid place). The picture is Daytona's
+    sky and HUD (its scenery stays at Daytona's places; its map is
+    Daytona's). **At the green light (frame 3933) every car's position
+    turns NaN**; the race clock runs, the HUD shows PIT WORK, 0 km/h.
+
+### Where the NaN is born
+
+  - **Where the NaN is born** (`M3_NAN_FROM=3925`, a new debug hook):
+    0x2E14C in the car routine 0x2E084: it divides by the sine of
+    r9 = car +0x8A + car +0x18C - car +0x18E (16-bit angles; +0x18C /
+    +0x18E smoothed by 0x232B0.. / 0x23440.., reset to 0 while car +0x18
+    is 0); at the start the sum is 1 unit, the sine 0, then infinity x 0.
+    **Corrected 2026-12-03: a consequence, not the cause** (next item:
+    the section overrun; the slope is not it).
+
+### Scud's SUPER BEGINNER
+
+  - **Scud's SUPER BEGINNER (course 4, a flat oval, no bridges) races
+    and counts laps** (`graft --course 4`, the usual presses with the gas
+    held to 9000): no NaN; the opponents lap Scud's oval on its AI lines;
+    the player gets **PIT WORK** right after the start (frame ~4200; cause and fix below), then
+    AUTO DRIVE leaves it lying on its side until ~6300, after which it
+    drives under control (255 km/h); at frame ~8950 it crosses the line:
+    **LAP 2/8, BEST LAP 01'28"579, the timer extended** (22 -> 30). So
+    road, AI lines, segments, lap and checkpoint counting all work from
+    Scud's tables. The picture is Daytona's BEGINNER scenery in the wrong
+    places (blue sky under the road where it has none).
+
+### Surface kinds
+
+  - **Surface kinds** matched by where the quads lie (median width and
+    extent, BEGINNER vs SUPER BEGINNER): Daytona 0x81 road with a cell
+    (Scud 1), 0x88 the 0.5-wide kerb strips (Scud 8), 0x95 the outer
+    8-wide band (Scud 5; Daytona never uses 0x85); 0x89 (7.7 wide, one
+    stretch x -129..-37) is likely Daytona's pit lane (guess); 0x8A, 0x92,
+    0x9C-0x9E and Scud's 2, 6, 9, 10 not matched (the tool maps unknown
+    kinds to 0x95). Changing 5 -> 0x95 did not stop the PIT WORK.
+
+### Why PIT IN at the start
+
+  - **Why PIT IN at the start: Daytona's pit entry is a fixed zone in the
+    program, per course** (found 2026-12-03, `M3_RAM_WATCH` / `--break` on
+    the graft): **0x21DCC** tests whether the car's (x, z) lies inside four
+    corners taken from a per-course pointer table at **program RAM 0xC0638**
+    (index: the course byte 0x105FC4; copied from program ROM 0xFFEC0638),
+    and the lap (car +0x98) is below the race's laps - 1 (0x105016); then
+    0x88D68 marks the car (word +0 bit 0x00010000) and puts the pit handler
+    0x88E88 at car +0xF80. Entry 0 is a dummy at (10000, 10000); BEGINNER's
+    zone is x -140.3..-117.8, z -61.7..-51.6 (entry 2 near (-50, -20),
+    entry 3 near (-445, 556)). Scud's oval passes through BEGINNER's zone in
+    the rolling start (frame 3376); at the green (3904) 0x88E88 loads the
+    pit tables (by course: 0xE184C, 0xE1884, 0xE18B4 / 0xE18C8) and sets a
+    path follower 0x8C904 at car +0xF38, which steers the car along
+    BEGINNER's own pit path: the heading +0x48 jumps 201 -> 14029 in a
+    frame, the car is thrown over, PIT IN at 3909, PIT WORK, AUTO DRIVE.
+    Not the surface: every Scud kind mapped to 0x81 still gave PIT IN
+    (`--kinds`); not e2-e4 (`--keep 2,3,4`).
+
+### Fix in the graft
+
+  - **Fix in the graft** (`scud_course.py`, default; `--pit` keeps it):
+    the course's zone pointer set to entry 0's dummy (Scud has no pits).
+    SUPER BEGINNER then starts with GO!, no pit, and the player races laps
+    2/8, 3/8 to RESULTS (the usual presses, gas held to 9000, no steering:
+    it scrapes the edges).
+
+### Surface kind bits
+
+  - **Surface kind bits** (0x34C88, the road lookup after the quad walk):
+    result +0xC is the quad's attribute, result +8 = `1 << ((attr >> 8) &
+    15)` with bit 15 from attr bit 12 (0x8104 -> 0x0002, 0x9504 -> 0x8020,
+    0x8804 -> 0x0100; 1 when no quad). The four wheels: blocks of 0x200 from
+    car +0x368, +0x30 the quad, +0x34 those bits (0x32FD0), copied to car
+    +0x1A4.. / +0x1B6.. by 0x272EC. Car word +0 also has 0x01000000 when the
+    heading is 11-79 degrees off the AI line's (0x20BAC).
+
+### BEGINNER DAY's NaN
+
+  - **BEGINNER DAY's NaN: Scud's section numbers overrun Daytona's
+    per-section tables** (solved 2026-12-03; `--watch PC@FRAME` /
+    `:rN=HEX`, `M3_RAM_WATCH`, `--pc-hist`, both runs side by side):
+    - **e10 is a section number per road quad**: a word, the section count,
+      then one halfword per quad (0xFFFF a few). Daytona's BEGINNER: 283
+      sections over its 1611 quads (1622 entries); Scud's BEGINNER DAY 421
+      over 2825 (SUPER BEGINNER 180: in range, hence no fault there).
+    - **0x53834** (each frame, the view object at 0x540F00): its +6 (a
+      quad) through e10 -> a section -> 0x542E0 (swaps a few numbers from a
+      per-course list) -> a pointer from Daytona's own per-section table
+      [0x105F88] (283 entries on BEGINNER: the scenery's lists) -> a
+      halfword list (count, offsets) copied as words to RAM 0x110000... On
+      the graft from frame ~3460 (section 283 and up) the pointers are
+      wild: 442-472 unknown reads (pc 0x538C0) and garbage counts of words
+      written from 0x110000: memory the cars' physics uses. At ~3870 every
+      car's velocity blows up at once (the heading +0x48 jumps a quarter
+      turn in 0x2E084, z to ~1e11 in the integrator 0x1FFD8), the cars are
+      thrown about and stop, and at the green 0x2E084's division turns them
+      NaN (above).
+    - **Fix in the graft** (`scud_course.py`, default; `--sections` keeps
+      Scud's numbers): sections scaled into Daytona's count (v x 283 / 421)
+      and the count word set to 283. **BEGINNER DAY then races**: green at
+      281 km/h (frame 3900), 310 km/h at 4200, **LAP 2/8** at 7200 with a
+      lap time, GAME OVER on time at 8400 (no steering, it hits the walls);
+      no unknown reads. With `--sections`: 472 unknown reads, NaN at 3960.
+    - Ruled out on the way: the rolling start's length. Daytona places the
+      cars by **segments** before the line (0x1F874; per course records
+      from program RAM 0xD9D2C: BEGINNER -114..-101, the rolling start;
+      MEDIUM / EXPERT -5..15, standing), but Scud's segments are as long as
+      Daytona's (lap 2794 over 365, 1510 over 191: -114 is ~910 units on
+      both). 0x2E084 is a bicycle model (steer +0x8A, front slip +0x18C,
+      rear +0x18E; program_map).
+
+### Scud's scenery round the graft
+
+- **Scud's scenery round the graft** (step 3, 2026-12-03; the plan: the
+  dome's way, TECHNICAL 12, not Scud's models moved into Daytona's
+  memories). The graft copies Scud's road unchanged, so Daytona's camera
+  already moves in Scud's world; a section recorded in Scud's race with its
+  matrix relative to Scud's camera, drawn under Daytona's camera, stands
+  where Scud put it. Found on our board (Scud BEGINNER DAY, SINGLE EEPROM,
+  `M3_SECTIONS`, `M3_DMA_LOG`, `M3_HIDE` / `M3_PICK` on a `--dump-3d`
+  frame):
+
+### Scud's culling RAM
+
+  - **Scud's culling RAM**: two blocks at boot (frame 190: 0x8C0C0000, 256
+    KB, and 0x8C100000, 198 KB: words 0x30000-0x4C6CE: cars, HUD, shared
+    things); the attract's course at frame 700 and the race's at **frame
+    2591**, both to **0x8C140000** (BEGINNER DAY 294 KB: words
+    0x50000-0x624E6). That block is the road, buildings, tunnels and sky:
+    hidden (`M3_HIDE=50000-63000`) the course is gone but for big panels
+    with sky on them and a dark sea, which are **boot-loaded sections drawn
+    under the cars' viewport** (first node 0x8002AE; the course's is
+    0x8002E8): the far backdrop **0x4162E-0x41818** and the sea's tiles
+    **0x4C174-0x4C2xx** (picked: node 0x4C232, VROM model 0xB86FA8). With
+    0x30000-0x50000 hidden instead, the course is whole and the cars and
+    HUD meter go.
+
+### The pack is the dome's, made general
+
+  - **The pack is the dome's, made general** (`src/video/dome.*`:
+    `ScenerySource` = data dir, step, culling ranges, presses, record /
+    snapshot frames; `make_scenery_pack`; `bote_dome_source()`,
+    `scud_course_source(N)`). Scud's ranges: words 0x50000-0x100000, the
+    backdrop 0x41620-0x41820, the sea 0x4C100-0x4C6D0. Scud's run: a new
+    EEPROM, **LINK ID at record +18 as Daytona's** (a new Scud EEPROM and
+    our SINGLE one differ there and at +0), poked SINGLE; coin 1300, start
+    1400, the wheel at the course's place 1500-1720 (0x80 BD, 0xC0 MEDIUM,
+    0xAC BN, 0xE8 EXPERT, 0x20 SB) with the gas at 1700, gas taps 1900 /
+    2100 / 2300, the gas held 2500-9000; recorded from 2600, memories kept
+    at 3000. The pack file now holds the board's step (version 4: the dome
+    is made again once). `cab603_headless --make-scenery N` ->
+    `cache/scudplus/sceneryN.bin` (BEGINNER DAY 46 s, 55 MB; SUPER
+    BEGINNER 38 s); `--scenery N` draws it in place of PE's BEGINNER
+    (with `--data out/graftN/dayto2pe`).
+
+### Seen
+
+  - **Seen** (the usual PE presses, gas held): **BEGINNER DAY** in Scud's
+    city: the CG tower, the stadium, the sea wall, the glass tunnel, the
+    concrete tunnel mouth, all where Daytona's cars drive, to LAP 2/8 at
+    7200; **SUPER BEGINNER** in Scud's toy room (clock, bookshelves,
+    windows) to RESULTS at 9000. Nearest recorded camera: BEGINNER DAY
+    median 6 units, SUPER BEGINNER 0.8 (max 22); the one gap (~77 units)
+    is Daytona's rolling start before Scud's grid (Daytona's car starts
+    ~120 segments further back than Scud's own), which looks right still.
+
+### All five Scud courses
+
+  - **All five Scud courses** (2026-12-04): MEDIUM's tables (0xD3000
+    bytes: quads 0x4A940, normals 0x37EF0) overran Daytona's two unused
+    runs (0xB61B0); the graft now also reuses BEGINNER's own tables, which
+    it replaces (0xFF9E2B50-0xFFA1E400 in one run, e1 / e12 / e13 apart),
+    best fit. Fixed on the way: e11 / e12 / e13 were cut at 0x8000 bytes
+    (MEDIUM's e11 is 0xEE40, EXPERT's 0xFFE0; e13's tables follow its
+    pointers); now their full size, the last course's e12 (no next table)
+    taken as e13's size - 0x20 (true on courses 0-3). Seen (the usual PE
+    presses, gas held, no steering; `--scenery N`): **MEDIUM** in Scud's
+    canyon and ruins, **BEGINNER NIGHT** in its night city and glass
+    halls, **EXPERT** in its old town and aqueduct: green at speed (281 /
+    312 / 229 km/h at 4000), no NaN, the cars on Scud's roads; without
+    steering the player crashes and times out on lap 1 (laps not seen
+    counted there; SUPER BEGINNER still races to RESULTS with the new
+    placement). Scud's culling ranges (words 0x50000-0x100000) hold every
+    course: packs 40-47 s, 53-67 MB. Blue gaps where Scud's camera never
+    passed: MEDIUM above the road near the start and off the road, EXPERT
+    left of the rolling start (cause, below: Scud's run was never steered
+    round the course; fixed 2026-12-04).
+
+### The graft in the program
+
+  - **The graft in the program** (2026-12-04, `src/board/scud_graft.*`,
+    for the course select of our own, PROGRESS (B) 5): `make` ports the
+    tool's graft (same placement, e10 scaling, KINDS, e5 / e7 with links)
+    and gives the changed ROM ranges (16 a course); **byte-equal with
+    `scud_course.py`** for courses 0-4 (`cab603_headless --scud-graft N FILE`).
+    The program runs from its RAM copy, so changing `board.crom` data at
+    run time is safe; the pit-zone pointers were copied to program RAM
+    0xC0638 at boot, so `apply` sets the RAM copy too (BEGINNER's at
+    0xC063C = course 0's dummy) and `undo` puts both back. `Hook::frame`
+    (after each board frame) grafts when PE's course select is up (0x105005
+    = 0x0d, 0x105006 = 0x0a; PE's tables are copied at the race start,
+    later) and undoes when the mode drops below 0x0c (attract);
+    `cab603_headless --scud-course N` (hook + scenery pack N, drawn only while
+    grafted). Seen: course 1 grafted at frame 1325 (the select right after
+    the coin), undone at 7729 (attract after GAME OVER). Pictures
+    (2026-12-04): MEDIUM raced in Scud's ruins; after the undo the
+    program ROM is **byte for byte Daytona's again** (the headless prints
+    "ROM as before"; `undo` restores last patch first, right even if
+    ranges overlapped). A second race after a Scud one (2026-12-04,
+    `--scud-course-off F`: the hook's `ask` false from frame F, as the
+    Courses row turned off): see below.
+
+### Our select in place of Daytona's
+
+  - **Our select in place of Daytona's** (2026-12-04, `Hook::ask` /
+    `choose` / `inputs`): with `ask`, at PE's course select the hook only
+    raises `asking` (the window will stop the board there and show our
+    screen); `choose(n)` sets the course, the graft goes in on the next
+    frame (still on the select), and `inputs()` passes Daytona's select on
+    BEGINNER by itself: wheel 0x80, brake 0, **the gas** pulsed 4 frames off /
+    4 on (released first, so the graft is in before the decision).
+    **Corrected 2026-12-04** (the maintainer's 780M PC report: Daytona's select after
+    ours, the gas dead, on until its timer): the hook pulsed START, which PE's
+    course select ignores (its caption: choose with the wheel, decide with
+    the accelerator), and held the pedals at 0, so the player's gas was lost
+    too; the earlier tests passed only because their scripts pressed START
+    / gas or the timer ran out. With the gas: chosen 1325, select left 1412
+    (PE takes no decision before ~1409: its intro).
+
+### What follows the select
+
+  - **What follows the select** (`M3_RAM_WATCH=105000,16`, 2026-12-04):
+    0x105008 (32 bits) is the selects' frame timer, counting down. Step
+    0x0b ("course decided") lasts one frame (1411); step 0x0c then loads
+    0x59 and counts a 90-frame wait in which the "course decided" picture
+    stays (to ~1470), then black, then at 1501 the car select's own time,
+    0x23a (570 frames), is loaded and its picture appears. So Daytona's
+    screens are on from our pick to the car select (1325-1501, ~3 s).
+    `Hook::hiding` (set by `choose`) stays up through steps 0x0a, 0x0b and
+    0x0c while the timer is under 0x100; the window keeps our screen black
+    (`FrontEnd::course_held`, `scud_passing`) and runs the board at full
+    speed meanwhile (on this laptop ~4x: the black ~0.75 s), then goes
+    straight to Daytona's car select. Headless prints "select left" and
+    "select gone". Seen:
+    chosen at frame 1325, grafted 1326, "course decided" then car select,
+    race on Scud's MEDIUM (headless) and EXPERT (window,
+    `M3_SCUD_COURSE=3`, the developer's stand-in for our screen: no
+    scenery pack drawn there yet, Daytona's dome kept off while grafted).
+    The window undoes the graft before any restart / game switch (the
+    board's ROM reloaded or another set's) and starts a new hook.
+
+### Scenery packs in the window
+
+  - **Scenery packs in the window** (2026-12-04, `src/video/scenery_packs.*`):
+    one worker thread. `want(n)` (called the frame the hook's graft goes in,
+    on the course select) loads course n's pack, making it first if
+    `cache/scudplus/sceneryN.bin` is missing; `make_missing()` queues every
+    missing pack behind it (at start-up when `M3_SCUD_COURSE=N` is set or the
+    Courses option is on, or when the option is first turned on; Scud's ROMs made). One pack is
+    held loaded (~55-105 MB file + Scud's 64 MB VROM); `pack(n)` gives it as
+    a shared pointer, which the scene keeps (`Scene::dome_hold`) so a pack
+    replaced by another stays alive while a scene shows it. The sheet pages
+    2-3 handed to the renderer now follow the newest scene's pack (a Scud
+    course's), else the dome's (render thread, under the sheet lock; also
+    held by a shared pointer). Until the pack is ready the grafted course is
+    drawn in PE's BEGINNER scenery. Seen in the window (960x540,
+    unthrottled): EXPERT loaded during the car select and drawn from the
+    rolling start (Scud's town); MEDIUM's pack moved aside was made in the
+    background (~45 s at 100% game speed alongside) **byte-identical** to the
+    headless one, then loaded and raced (ruins, canyon); PE's own BEGINNER
+    outdoor and in the dome unchanged. A pack being made is not stopped at
+    exit (the thread detached; the object never freed). Since 2026-12-08 the
+    packs are made on the PREPARE screen, several at once (16, "One
+    preparing step").
+
+### A race before its pack is made
+
+  - **A race before its pack is made** (the maintainer's report, 2026-12-04:
+    SUPER BEGINNER without its scenery; later fine on the 780M PC): the pack
+    was asked for (`want`) only when the graft went in and had the car
+    select (~10 s) to be made in, while a pack takes ~45-90 s; and the
+    worker finishes the pack it is on first (`make_missing` queues 0..4 at
+    start-up, so SUPER BEGINNER is last). Reproduced in the window with the
+    packs moved aside (`M3_SCUD_COURSE=4`): BEGINNER DAY's pack made first,
+    SUPER BEGINNER's begun at frame ~4400, the race to 7000 in blue sky and
+    PE's BEGINNER pieces. **Fixed**: our select's pick calls `want(n)` at
+    once and the main thread (`scud_waiting`) keeps the game's course
+    stopped (the hook still asking, the board halted, so the pack maker has
+    the CPU) until `pack(n)` is loaded or failed; meanwhile the held black
+    screen shows the course's name, "Preparing the course's scenery" (or
+    "Another course's scenery is being finished first") and the worker's
+    progress (`FrontEnd::course_preparing`, `preparing_other`). The 10 s
+    hand-over limit counts from the pack being ready (it had fired on a
+    stale time on the first try and reopened the select). Seen (960x540,
+    unthrottled, no packs): SUPER BEGINNER picked, the bar for BEGINNER
+    DAY's then its own (~1 min here), the race in the toy room from the
+    rolling start. `M3_SCUD_COURSE=N` (the developer's path) does not wait.
+    Checked on the way: Scud's own SUPER BEGINNER draws, besides the
+    recorded ranges, only boot nodes 0x46400-0x48400 / 0x4A5xx / 0x4BF9x in
+    course viewports: hidden, only Scud's HUD map changed (no scenery lost).
+
+### Scud's course pictures
+
+  - **Scud's course pictures** (2026-12-04, `ui::make_course_pictures`,
+    `src/ui/course_pictures.*`; `cab603_headless --course-pictures DIR`): Scud's
+    course select (new EEPROM, LINK ID SINGLE, coin 1300, start 1400) is
+    tile layers over a 3D picture: **layer 2 the full-screen photo of the
+    highlighted course** (one photo per course, 496x384, no fade once up),
+    **layer 0 the title, five course cards (row 62-250 of 384, ~88x184 each,
+    x 8 / 106 / 204 / 302 / 400) and the instructions**; layers 1 and 3
+    empty; the red corners round the lit card are not in the layers. The
+    card under the wheel **blinks**: its map field is white (~9400 white
+    pixels) for about half of each ~25 frames, grey otherwise. One board
+    run: the wheel held 60 frames at each of 0x20 / 0x80 / 0xAC / 0xC0 /
+    0xE8 from frame 1500 (SB, BD, BN, MEDIUM, EXPERT); taken on the first
+    frame (10 after the move) with 0x10FAA4 on that course and that card the
+    only white one. Written `course<N>.png` (photo, RGB) and
+    `course<N>_card.png` (the card, alpha), N in Scud's index (0 BD,
+    1 MEDIUM, 2 BN, 3 EXPERT, 4 SB). 8 s; the same bytes on every run.
+    Headings are the EEPROM's region's (a new one: Japan). The window makes
+    them into `data/scudplus/` when its course select is on and they are
+    missing (a detached thread, ~16 s beside the game at full speed).
+
+### Our course select in the window
+
+  - **Our course select in the window** (step (e), 2026-12-04;
+    `FrontEnd::show_courses`, screen COURSES; `main.cpp` mode COURSES;
+    turned on by Game options > **Courses: Scud Race**, step (f): setting
+    `scud_courses`, the row only in Daytona's options and only when
+    `data/scudplus` is made; main.cpp keeps an atomic the game thread reads
+    for the hook's `ask` (with `link_phase == 0`), set on every
+    SettingsChanged, so a change applies at the next course select; the
+    first time it is on, `want_scud_courses()` starts the pictures' maker and
+    `make_missing()` once; `M3_SCUD_COURSE=N` still fixes a course). When the hook asks (PE's select up, nothing
+    chosen), **the game thread stops the board** (no frame run while
+    asking, so Daytona's own select timer does not run) and hands over with
+    one atomic: 0 nothing, 1 asking (only the game thread sets it, from 0),
+    2 picked (only the main thread, from 1, with the course), back to 0 when
+    the game thread calls `choose()`. (Two flags were tried first: the main
+    thread saw "asking" again in the frame before the game thread took the
+    pick and opened the screen a second time.) The screen: our background,
+    "Choose a course", the highlighted course's photo (496x384 shown 440
+    lines high, cross-faded 0.22 s) with its name, the five cards (Scale2x
+    in the atlas: `Canvas::set_pictures`, shelves after the logo) in Scud's
+    left-to-right order SB, BD, BN, MEDIUM, EXPERT, starting on BEGINNER
+    DAY (Scud's wheel centred), a 20 s countdown (pulsing from 5) that picks
+    the highlighted one. Left / Right (keys, pad), the mouse (over / click),
+    a wheel or stick out past half a turn (one step; again every 0.4 s
+    held; keys excluded: `Controls::wheel_alone`), Enter / pad A / the
+    accelerator or START just pressed (`go_pressed`) picks; no way back.
+    A 0.45 s fade, then the game. Music: Scud's tune 6 (the selects) on
+    the menu's DSBZ80 while it is up (logged: `AF 6F 06` at 1.97 s).
+    Seen (960x540, unthrottled, the usual presses without the select's
+    START): timed out to BEGINNER DAY and raced in its scenery; Right,
+    Right, Enter picked MEDIUM, raced in MEDIUM's scenery; the screen
+    opened once each. Not checked: a real wheel, the music by ear.
+
+### A second select, the row turned off
+
+  - **A second select, the row turned off** (2026-12-04): a bug found by
+    reading: with `ask` false (the row off, or linked play) the hook still
+    held the last pick in `want` and grafted it at the next select without
+    asking. Now `Hook::frame` drops `want` whenever `ask` is false; a race
+    already on a Scud course keeps it to the attract. Checked headless
+    (SUPER BEGINNER, a second credit at 12000): row kept on, the select at
+    12025 asks again and the second race is SUPER BEGINNER in its toy
+    room; row off from frame 6000, the first race goes on to its undo at
+    10489 ("ROM as before"), the select at 12025 is Daytona's own and the
+    second race is Daytona's BEGINNER in its own scenery (pictures at
+    14800). The window's turning-off path (pause menu) not run by hand.
+
+### The HUD map
+
+  - **The HUD map** (2026-12-04; our board, PE BEGINNER race and the
+    graft; `M3_PICK` / `M3_PRINT_TREE` on `--dump-3d` frames, `M3_DMA_LOG`,
+    `M3_RAM_WATCH`, `--watch`, the new `M3_DL_WATCH` (CPU writes to a
+    display-list word)):
+    - PE's map is display-list node 0x800B40 (matrix 0x21) -> culling node
+      **0x557FE** (node number 0x4B5 in the program's node table at RAM
+      0x711278): three VROM models. The flag and the arrow are nodes
+      0x800B4A / 0x800B54 (matrices 0x22 / 0x23; node numbers 0x5A0 /
+      0x5A3). The display list is built in RAM (0x660010..) and DMAed;
+      matrices from RAM 0x66B040 on.
+    - **The map models are in world coordinates**: the arrow's matrix taken
+      into the map's frame (inverse of matrix 0x21) is exactly the player's
+      (x, z) (car block +0x1C / +0x24) at three frames, the flag's another
+      car's. The map turns with the car (heading-up).
+    - **Routine 0x64780** draws it: translate to a fixed place (RAM
+      0xCF92C: 2533.3, -1600, -4133.3), turn 90 degrees about x and by the
+      car's -heading about y, translate by -centre, scale, emit the node
+      number; all from a **per-course record at 0xCF950 + course * 0x18**
+      (course byte 0x105FC4; RAM, a boot copy of ROM 0xFFECF950): node
+      number, a float (0.3 on BEGINNER, not known), scale, centre (x, y, z).
+      BEGINNER: 0x4B5, scale 4, centre (33.2, 0, -17.4) = its road's
+      bounding-box centre (33.5, -17.8); MEDIUM 0x4B4, scale 2; EXPERT
+      0x78A, scale 1. Scale times the road's diagonal: 2998 / 3045 / 3225.
+    - **Scud's map** is the same idea: a node per course in its boot block,
+      **BEGINNER DAY 0x413A4, MEDIUM 0x4152A, BEGINNER NIGHT 0x41318,
+      EXPERT 0x41458, SUPER BEGINNER 0x483C6** (seen in each course's race,
+      the map viewport 160x160 at 336,192), its models in world coordinates
+      too (shown by the result below).
+    - **Done**: the graft writes BEGINNER's record in RAM (scale 3000 / the
+      Scud road's diagonal, centre its bounding box's; undone with the
+      rest), and the walker draws Scud's map node from the scenery pack's
+      memories (the whole culling RAM is in the pack) in place of node
+      0x557FE (`DomePack::map_node`, `scud_map_node(n)`, set when a pack is
+      loaded). Daytona's flag and arrow land on Scud's line on all five
+      courses (`--scud-course N`, 4800 / 5400), the map turns with the car,
+      and the wide HUD moves it right with the rest (960x384 `--wide`).
+
+### Lighting and fog
+
+  - **Lighting and fog** (2026-12-04; `M3_PRINT_VP`, `M3_RECORD_TEST`):
+    - Both games keep the sun in **eye space**, worked out each frame (it
+      turns with the camera). PE's BEGINNER sun taken back through the
+      camera (view = world * camera * matrix 0) is the same world vector at
+      three frames, (0.452, 0.892, -0.012); so the conversion is right.
+    - PE's BEGINNER scenery viewports: ambient 0.922, sun 1.0, fog colour
+      (0.863, 1, 1) at density 0.0001; its cars' viewports ambient 0.6.
+    - Scud **changes its lighting along a course**: scenery ambient 0.506
+      (BEGINNER DAY), 0.698..0.788 (SUPER BEGINNER), 0.714..0.773 (BEGINNER
+      NIGHT, which also has places with fog density 0 but start 0.2 and a
+      yellow colour (0.867, 0.867, 0.439): a flat 20% tint); its world sun
+      differs by place too. Its cars' viewports: ambient 0.525..0.6.
+    - **Done**: the pack (version 5) records per sample the lighting of the
+      viewport its first section is in (world sun, intensity, ambient, fog
+      colour, density, start, ambient); `draw_dome` puts the nearest
+      sample's into that viewport (vertex light and the shader's) when the
+      pack is Scud's (`own_light`; `M3_PE_LIGHT` debug keeps PE's). Cars
+      keep PE's car lighting (close to Scud's). Measured on 15 frames of
+      all five courses: 2..13 levels darker on average (of 255), up to 36%
+      of pixels changed (BEGINNER NIGHT's tint); the dome (BotE) unchanged.
+      An older pack is not loaded: the window makes it again (`made()`
+      checks the version).
+
+### Laps, with a test autopilot
+
+  - **Laps, with a test autopilot** (2026-12-04): `cab603_headless --drive F`
+    steers player 1 from frame F toward a point of AI line 0 ahead of its
+    own (car +0x116 / +0x118, the line's count from e1), heading from its
+    motion; gas and brake stay the script's (`M3_DRIVE_EVERY=N` prints
+    position, speed, point, lap; `M3_DRIVE_STATE=1` the flags and other
+    cars). It drives Daytona's own BEGINNER at 4-5 laps before the time
+    runs out at lap 5 (it scrapes and runs ~22nd: too slow to finish, on
+    Daytona's own course too; GAME OVER on time is no sign of a fault).
+    Two faults found with it, both in the road lookup:
+    - **Triangles**: Daytona's walk 0x34FF4 tests a quad's third edge
+      (corners 2-3) only when the attribute's **bit 0** is clear; all of
+      Daytona's triangles (corner 3 = corner 2) and only they have it (29 /
+      99 / 431 on its three courses; their low byte 0x45). The graft wrote
+      0x04 everywhere, so on a Scud triangle the empty edge counted as
+      "outside", the walk left through it (no neighbour) and the lookup
+      failed; 0x34E30 retries at x / z + a little, then leaves the height
+      as it was: the car drops to y -0.1, is put back, and stops dead
+      (EXPERT at (-163.7, -466.7), quad 502; MEDIUM / BN / BD have 58-303
+      triangles, SUPER BEGINNER none: the one course that ran laps). Fix:
+      the low byte 0x05 on triangles (tool and program, still byte-equal).
+    - **MEDIUM's road passes over itself** (its bridge: road at y 95-100
+      over road at 0-3, 26 cells of 16 units; no other course of either
+      game has quads overlapping in (x, z) more than 3 apart). The walk is
+      flat and takes **the first island of the cell's list** that holds
+      the point (entries tried in list order, by their links): with Scud's
+      order the car fell from the bridge to the lower road and broke up
+      (frame ~5652, (-47, 99, 72)); with the upper quads first it crashed
+      under the bridge instead (checked both: `SCUD_UPPER_FIRST=1` in the
+      tool). Fix in the program's graft (`Graft::levels`): those cells'
+      lists kept in both orders; each frame `levels()` writes the order
+      for the car nearest the cell (the player's if within 48 units; height
+      above the cell's middle: upper first). Not in the tool's ROM (a test
+      ROM from `scud_course.py` still has Scud's order there). Two cars on
+      both levels in one cell at once: the nearer one wins (not seen).
+    - Seen after both fixes (`--scud-course N --drive 3000`, gas held, to
+      12000): laps counted on every course (BEGINNER DAY 2, MEDIUM 1 over
+      and under its bridge, BEGINNER NIGHT 1, SUPER BEGINNER 4; EXPERT
+      through its old hole, lap 1 unfinished), each ending in GAME OVER on
+      time. Left: EXPERT (frame 4447) and BEGINNER NIGHT (4130) spin or are
+      put back on the road when the autopilot drops its wheels off the edge
+      at 320+ km/h: **Scud's four AI lines run near the road's edge** (on
+      BEGINNER NIGHT all four within 2.5 units of the left edge where
+      Daytona's spread over the road), and line 0 is followed tightly. The
+      wheels there are on the 0x95 band, now with the triangle bit; the
+      autopilot's line, not the lookup. Not looked at: AI cars on MEDIUM's
+      bridge cells; whether Daytona's AI cars on Scud's edge-hugging lines
+      race well.
+
+### The blue gaps
+
+  - **The blue gaps** (2026-12-04): not gaps off Scud's line but **Scud's
+    recorded run never went round the course**: held gas without steering,
+    Scud's car hit the walls and crawled (MEDIUM: ~50 units per 100 frames,
+    stopped dead at sample 3700 of 6064, the camera at the origin after;
+    the other courses ~3000 units of path, under one lap). Daytona's camera
+    was 100-470 units from the nearest sample over most of a MEDIUM lap and
+    the scenery all blue (`M3_PRINT_DOME`, distances per frame). Now the
+    pack's run is **steered** (`ScenerySource::steer`, `Steerer` in
+    `dome.cpp`, as `--drive`): from frame 2600 the wheel turns toward a point
+    of the player's AI line ahead (Scud: car block 0x181200, line base
+    +0xF0, point byte offset low half of +0xFC, e1's four (pointer, count)
+    pairs from work RAM 0x104F2C; steering sign as Daytona's). Every course
+    now laps two or more times by frame 9000 at 250-340 km/h
+    (`M3_STEER_EVERY=N`, debug: position, speed, point). Daytona's camera's
+    nearest sample over 5000 frames of `--scud-course N --drive 3000`:
+    median 1.1-3.1 units, 95th percentile 6-14, max 11-42 (MEDIUM); no blue
+    seen on any course. Packs 37-42 s to make.
+
+### Yellow streaks
+
+  - **Yellow streaks** seen with the full packs (MEDIUM, EXPERT: see-through
+    yellow panels and a white beam beside the road): Scud's **sun flare**,
+    nodes 0x41746-0x417b4 (a ring round the camera, viewport 0x8000E8),
+    0x41624 (viewport 0x800074) and 0x41804 (5.1 units ahead of the camera
+    every frame), which lie inside the backdrop range 0x41620-0x41820 but
+    are drawn in **priority-3 viewports** (after the course, depth cleared:
+    over everything, the HUD's level; Scud's viewport list: 0x800122,
+    0x8000E8, 0x800074, 0x800000 at priority 3). Found with `M3_PICK` (an
+    alpha triangle 4.3 units from the eye) and a debug print of the node
+    and viewport of each model. Drawn as scenery in Daytona's viewport they
+    stood in front of the road. The recorder now **takes no section from a
+    priority-3 viewport** (`Walker` `vp_pri < 3`); pack version 6 (Scud's
+    and the dome made again; the dome looked the same: roof, waterfalls).
+    Daytona has no Scud sun flare now (not missed: it followed Scud's
+    camera).
+
+### Seen in the window
+
+  - **Seen in the window** (2026-12-04, 960x540, unthrottled, Courses on,
+    our select): MEDIUM and EXPERT show Scud's own HUD map (flag, arrow on
+    the line) and Scud's lighting (MEDIUM's warm canyon, sun and clouds over
+    the town). `cab603 --drive F` (the autopilot now in `src/tools/drive.h`,
+    shared with `cab603_headless`) took MEDIUM from the rolling start through
+    the town and canyon to RESULTS (time out in lap 1, as headless); the
+    attract after it Daytona's own course again (graft undone).
+
+### The AI cars blinking
+
+  - **The AI cars blinking** (the maintainer's 780M PC report, 2026-12-04; fixed
+    the same day). Daytona decides per car each frame whether to draw it,
+    in **0x42814-0x429F0**: frustum tests, then **0x21A28**, then the
+    level of detail by distance into car **+0x108** (0 = not drawn; 1-4);
+    0x42D28 lists only cars with +0x108 set for drawing (0x416F8). 0x21A28
+    passes a car when it or the camera's car carries flag 0x200 in +0
+    (set / cleared by **0x21A98** from per-course segment pairs, table at
+    program RAM 0xC0558: Daytona's places where a car is always drawn),
+    else asks **0x54B9C**: the camera's section (the view object
+    [0x7379C8] +6, a quad, through e10) must have its bit set in the row
+    car **+0x10** points at. +0x10 is set by **0x219B8**: e11 ([0x105F8C])
+    + row (segment +0x112, through 0x54010: unchanged except on course 0)
+    x (section count / 32 + 1) words; bit n is bit n & 31 of word n / 32,
+    from the low end. **e11 is a visibility table**: a row per segment
+    (rows as many as sections, the spare ones unused), a bit per camera
+    section that sees a car in that segment. Scud's is the same table
+    (Scud's 0x1F994 indexes it by its car +0xFA, which equals Daytona's
+    segment at the same place). The graft copied Scud's e11 as it was but
+    had scaled e10's section numbers to Daytona's 283 (above), so the rows
+    were read 9 words wide in place of 14 (BEGINNER DAY): askew from row
+    1 on, bits from other rows and sections; most near cars hidden, some
+    shown as the camera crossed sections. Found by: a crashed car beside
+    the road drawn at frames 4544 and 4562 and not between (BEGINNER DAY,
+    `--drive 3000`); `M3_PRINT_BIG` on `--dump-3d` frames (not in the
+    game's display list: the game's choice), `M3_RAM_WATCH` on that car's
+    block (the writer of +0x108, then +0x10). **Fix** (graft, program and
+    `scud_course.py`, still byte-equal on all five courses): when the
+    sections are scaled, e11's rows are made again at Daytona's width, a
+    bit set where any Scud section scaled onto it had one (only more
+    cars, never fewer, than Scud's own table shows). Measured with
+    `M3_PRINT_BLINK=3000` (frames 3000-8000, `--drive 3000`; car-frames
+    with a car within 80 units drawn, before -> after): BEGINNER DAY
+    1874 -> 13605, MEDIUM 1421 -> 15122, BEGINNER NIGHT 6094 -> 17561,
+    EXPERT 1095 -> 15363, SUPER BEGINNER (180 sections: never scaled)
+    22366 both. The race changes with it (0x54B9C has other callers:
+    0x2D770 in the car code, 0x5ACB0..; the AI and contacts used the
+    askew table too). Left: 2-7 short blinks a course over 5000 frames
+    (Daytona's own BEGINNER 0): most pass the section test (the frustum,
+    around crashes), one fails on Scud's own data; 0x21A98's segment pairs
+    are Daytona BEGINNER's (cars always drawn at arbitrary Scud segments:
+    only more drawing); 0x42D28's draw-order zones by segment (per-course
+    table 0xC5114: BEGINNER 115 / 128 / 140 / 146) likewise BEGINNER's.
+    Not yet seen in the window or on the 780M PC.
+
+### Off the road: Scud's run-off was made a wall
+
+  - **Off the road: Scud's run-off was made a wall** (2026-12-04; the
+    user's 780M PC report: no going onto the grass or anything off the road).
+    Scud's cross-sections: road (kind 1) | kerb (8, 0.5 wide) | a ~4-wide
+    strip (kind 2 or 10; 6 between kerbs at the pit fork; 10 also BEGINNER
+    DAY's pit lane) | the outer 8-wide band (5); SUPER BEGINNER has no 2 /
+    6 / 10 at all. The graft gave every kind but 1 / 8 Daytona's 0x95.
+    Tried with `M3_DRIVE_OFFSET=U` (new: `--drive` and the pack runs'
+    steering aim U units to the right of the line; - left) and the tool's
+    `--kinds 5=0xNN` on SUPER BEGINNER: with 0x95 or 0x9D the car cannot
+    put a wheel on the band (stops at x 143.4, the band at 144.5), with
+    0x92 / 0x8A it drives on it at ~90-100 km/h. **Scud itself**
+    (`--make-scenery N` with the offset; the packs put back after): its car
+    stops at the band too on SUPER BEGINNER (x -143.2): kind 5 is a wall
+    in both games, the walled oval is right; on BEGINNER DAY it runs ~95-105
+    km/h on kinds 2 / 10: run-off. **Fix** (graft, program and tool, still
+    byte-equal on all five courses): 2, 6, 10 -> 0x8A (Daytona's own, ~2-4
+    wide strips; slows the car as Scud does). Not 0x92: with it MEDIUM
+    hangs at ~5440 after a stray read of 0x00800000 at pc 0x47270 (likely
+    an effect reading one of BEGINNER's replaced tables; not followed).
+    Kind 9 (1-2 quads a course) stayed 0x95 (**corrected 2026-12-05**: it is
+    the pit-in bar across the pit lane's mouth, now 0x8A; "Scud's pits"). MEDIUM with the offset: the
+    player's wheels on 0x8A in 104 of 440 wheel samples (before: 1).
+    Daytona's 0x89 (thought its pit lane) not tried for kind 10.
+
+### Where Scud's odd kinds lie
+
+  - **Where Scud's odd kinds lie** (2026-12-05, quads' corners by kind,
+    a scratch script over e6 / e8; for the pit plan): kind 6 only on
+    BEGINNER DAY / NIGHT, a long thin strip (BD x 168..176, z -260..252;
+    BN x -98..-94, z -194..338): likely the wall line between the pit lane
+    and the straight (guess). Kind 9, 1-2 quads a course (BD x 176..200
+    z 240..248; MEDIUM x -38..-21 z 268..284; BN x -140..-132 z 256..264;
+    EXPERT x -405..-380 z -50..-30): beside where kind 6 ends on BD / BN,
+    perhaps the pit's end or a box (guess; **it is the pit-in bar**, found
+    below; now 0x8A, driven over). Kind 10
+    (197-587 quads) lies all round each course, so it is not only the pit
+    lane. SUPER BEGINNER has only kinds 1 / 5 / 8. Not yet tied to Scud's
+    pit behaviour (the pit plan, PROGRESS).
+
+### AI cars stopping
+
+  - **AI cars stopping** (the same report: they smoke, crash and stop too
+    easily). Measured with `--drive 3000 M3_DRIVE_STATE=1
+    M3_DRIVE_EVERY=60`, frames 4000-8000: an AI car counted still when it
+    moved under 20 km/h in 60 frames (of 67 samples, cars 1-7). Daytona's
+    own BEGINNER: none. After the fix: BEGINNER NIGHT 3, SUPER BEGINNER 2,
+    BEGINNER DAY 22 (before 23-27), MEDIUM 48, **EXPERT 139** (before
+    about the same: 16-41 a car). Part of it was the walls: three of
+    EXPERT's four AI lines cross kind 10 (7-31 points), a wall before.
+    Not Scud's lines in general: across the road they lie as Daytona's
+    (median 0.35-0.5 of the width, 2-3 units from the edge at the 5th
+    percentile, both games). EXPERT's worst place: (290, 280), a climb at
+    y 67-78 where line 0 runs 0.9 from the band (car 4 still there, word
+    +0 0x79142881). Open: what stops them there; the point fields after
+    (x, y, z) (a float ~1.4 in Daytona, 0.85-1.5 in Scud, then halfwords)
+    not compared.
+
+### What stopped them: holes in the road lookup
+
+  - **What stopped them: holes in the road lookup** (2026-12-04). At
+    EXPERT's kink (297, 72, 270; Scud's segment 216) the stuck cars' y
+    jumped 71.5 / 53.5 / 35.5 from frame to frame. A car's y is **the mean
+    of its four wheels' heights** (car +0x128 / +0x134 / +0x140 / +0x14C,
+    times 0.25 at 0x203E4, after 0x2F850 placed the body at 0x203B0); a
+    wheel whose lookup fails gets -0.1 (0x34E30), so one lost wheel takes
+    18 off y. The lost wheels stood at z 271.6-271.9: inside road quad 217
+    (z 271.58-282), but in grid row 80 (z 256-272), and **Scud's list for
+    that cell has no quad 217**. Scud's cell lists are not complete
+    covers: every course has quads that reach into a cell without being
+    in its list (31-200 (quad, cell) pairs a course, up to 4.8 square
+    units; kerbs most, road 10-36). Scud's cell rule also truncates x / z
+    before adding 1024 (cells a unit off for negative x), Daytona's
+    (0x34BDC) truncates after: `trunc(x + 1024) >> 4`. Daytona's walk has
+    no fallback, so a wheel there finds no road. Found with
+    `M3_RAM_WATCH` on car 2's y and wheels (the writers 0x203B4 / 0x203EC,
+    0x20268..; -0.1 = 0xBDCCCCCD) and `M3_DRIVE_WHEELS=N` (new: car N's
+    four wheels in the `--drive` report). **Fix** (graft, program
+    `complete_cells` and tool, still byte-equal on all five courses):
+    every quad whose area clipped to a cell of Daytona's grid is over
+    1e-6 is added to that cell's list after Scud's own entries, by quad
+    number (computed in doubles, the same operations in both;
+    `scud_course.py --lists` keeps Scud's lists). Measured (as above,
+    frames 4000-7000, before -> after): BEGINNER DAY 10 -> 0, MEDIUM 12
+    -> 0, BEGINNER NIGHT 3 -> 0, **EXPERT 34 -> 8** (a pile-up at the
+    hairpin near (141, -556), the cars out within ~3 samples), SUPER
+    BEGINNER 2 -> 3 (a changed race; noise). The player's runs as far or
+    further (MEDIUM 230 -> 338 km/h at frame 6960). Not yet seen in the
+    window or on the 780M PC.
+
+### Scud's objects
+
+- **Scud's objects** (the maintainer's report, 2026-12-04: night planes,
+  MEDIUM's face over the tunnel, BEGINNER DAY's sea life, SUPER BEGINNER's
+  pins / tank / cat / rat missing from the grafted courses). Found on our
+  board, Scud's own steered pack runs (`M3_PACK_DUMP=200`, new debug: the
+  run's 3D memories every 200 frames from 2600 into `--out`; `M3_PACK_OUT`
+  writes the pack elsewhere than `cache/`), each frame drawn with the
+  pack's ranges hidden (`M3_HIDE=50000-100000,41620-41820,4c100-4c6d0`,
+  `M3_NO_LAYERS`): much more than the report is outside the recorded
+  ranges. BEGINNER DAY: yachts, palms, rocks, the bridge's cables;
+  MEDIUM: waterfalls, trees, torches, statues; BEGINNER NIGHT: planes, a
+  train on a bridge, red cranes, light glows; SUPER BEGINNER: pins, toy
+  tank and car, cat, teddy bear; EXPERT: a few banners only.
+  - They are **models in the boot-loaded blocks** (words 0x30000-0x4C6CE,
+    shared by all courses, already in every pack's memories) placed by
+    **per-frame display-list nodes** (SB frame 5000: the pins are viewport
+    1, nodes 0x80125C-0x8012C0 each with its own matrix over model node
+    0x4A518; the toys viewport 2, nodes 0x4686E..; the course is viewport
+    0). Static nodes reached outside the ranges (`M3_SECTIONS`, now also
+    with `--from-3d`) per 4 KB block: 0x32000-0x38000 and 0x42000-0x46000
+    on every course, 0x38000-0x3E000 on BEGINNER DAY, 0x4A000-0x4B000 on
+    SB. No address range separates them from the cars: hiding
+    0x30000-0x40000 takes the yachts, cables, torches and train but also
+    the cars' textures, and leaves palms and waterfalls (in 0x4xxxx).
+  - Scud's SB pins are a game: hit by the car (they fall), a pin map on
+    the tile layer bottom left counts them (the maintainer: a strike and maybe a
+    mouse event after). The recording can show them only as Scud's car
+    left them; hitting them with Daytona's car needs our own code.
+
+### The objects recorded and drawn
+
+  - **The objects recorded and drawn** (2026-12-04; the plan's steps 1-3,
+    `dome.*`, `Scene::record`; packs version 7). The pack run also records,
+    below priority 3, every static node reached **outside** the ranges
+    (`SectionRecord::objects`): its node, its parent's matrix relative to
+    the camera (as the sections') and its own origin in world space. Those
+    within 8 units of one of **Scud's 40 cars** (blocks 0x181200 + n x
+    0x300, n 0..39, x/y/z +0x1C/+0x20/+0x24; blocks 40+ zero) are dropped:
+    the cars, their sparks and smoke (with only 8 blocks looked at,
+    SUPER BEGINNER kept 100k instances; with 40, 37k). An object is one
+    instance while its matrix stays within 0.01 (rotation) / 0.05
+    (translation); the game's per-frame matrices are not equal to 1/100.
+    Listed per sample (sparse: `obj_first` / `obj_ids`). **Moving or
+    still** (decided at the pack's making, `obj_moving`): moving if seen in
+    under 8 samples, or if another instance of the same node within 2
+    units is never drawn in the same sample with it (a rocking toy's poses
+    come round again, so each is seen in many samples: drawn as still, the
+    12 nearest samples drew every pose at once, a blue blob over
+    SUPER BEGINNER's road: Scud's rocking horse; standing pins are drawn
+    together and stay still). Still ones: those of the 12 nearest samples,
+    each once; moving ones: the playhead's sample (as the dome's birds).
+    On load they join `sections` / `mats` after the course's
+    (`course_sections`), so `draw_dome` is unchanged.
+    - Per course (instances; moving by samples / by poses / still): BD
+      55.6k (51.5k / 3.8k / 254), MEDIUM 68.6k (67.3k / 658 / 631), BN 45.0k
+      (41.6k / 2.4k / 982), EXPERT 29.3k (28.0k / 535 / 793), SB 36.6k
+      (34.0k / 2.4k / 282). Packs 24-36 MB (were 19-32), ~40 s each as before.
+    - Nodes 0x42A56-0x42AC4 (every course, ~6 a sample, viewport top node
+      0x800274 with the sea) draw nothing: Scud's frame and ours are pixel
+      equal with them hidden (`M3_HIDE` / `M3_OBJ_HIDE`). Left in.
+    - **Seen** (headless, `--scud-course N --drive 3000`, frames
+      3400-6600, old and new packs side by side): BEGINNER DAY the
+      bridge's cables, palms, a yacht's sail; MEDIUM the torches' flames;
+      BEGINNER NIGHT the plane on the apron and the fires; SUPER BEGINNER
+      the pins (standing), candles, toys, the rocking horse (checked
+      against Scud's own frame of that sample, `M3_PACK_DUMP_AT`); EXPERT
+      little changes (few objects). No Scud car drawn anywhere. GPU: 0.1-1.5
+      ms more a 1920x1080 picture on the HD 620 (`M3_DRAW_REPEAT`).
+      Not seen: MEDIUM's face over the tunnel (not in these frames; it
+      was never drawn: a LOD table of nodes, fixed 2026-12-05, below).
+
+### SUPER BEGINNER's bowling game in Scud's program
+
+  - **SUPER BEGINNER's bowling game in Scud's program** (2026-12-04,
+    study for the plan; on our board, Scud's steered pack run of SB, new
+    debug `M3_PACK_RAM_AT=F,..` (main RAM into `--out/ramF.bin`) and
+    `M3_PRINT_NODE=HEX` (a node's objects' world origins every 100
+    frames); `M3_RAM_WATCH`, `fn.py --set scudplus`; addresses in
+    `program_map.csv`, `sb_*`). The pins are model node 0x4A518, ten of
+    them in a triangle at x -127.5..-136.5, z 130 / 140 / 150 / 160
+    (3 units across, 10 along), held up in a pinsetter (drawn y 22.9),
+    lowered to the floor (~3.2) as the player's car comes near (f3975 in
+    that run), lifted again after. Each pin has a record (0x151000, 0x5C
+    each: state bits, position, a velocity, angles, a 3x3 rotation, the
+    drawn position). The hit test: six spheres per pin (offsets turned by
+    the pin's rotation) against a sphere at the car's position; a hit
+    pushes the pin (0x4E06C) and marks it. **Each lap is one ball**, two
+    laps a bowling frame: when the car has passed, the pins hit are
+    counted; ten is a STRIKE, else the count is kept and "PIN LEFT n"
+    flashes for 120 frames; a ten-frame score (strikes and spares with
+    their bonuses) shown as "BOWLING SCORE n". A pin map (frame and a pin
+    tile per pin standing) on the tile layer. After a strike, at the next
+    lap six objects are put in a row across the lane (y 15, z 150) and
+    animated (state 15): the mouse event the maintainer remembers (guess; the
+    model not yet identified). It runs only while the lap is at most 20.
+    Daytona's car on the grafted SB (`--scud-course 4 --drive 3000`)
+    passes through the same place each lap (x -133..-138, z 120-180):
+    the graft keeps Scud's world coordinates, so the pins can sit where
+    Scud has them. The steered pack run hits one pin a lap (no strike).
+
+### The bowling game in Daytona
+
+  - **The bowling game in Daytona** (2026-12-04, plan steps 1-2;
+    `src/board/scud_bowling.*`, our own code, modelled on what Scud does):
+    - Drawing: the pack's pin matrices are plain world matrices (identity
+      rotation, translation = Scud's pin position; `M3_PRINT_PINS=1` at
+      load lists them), so our pins are `Scene::objects` (node 0x4A518 +
+      a world matrix) drawn in `Walker::draw_dome` after the pack's
+      sections the same way; the pack's own pin objects are left out
+      (`Scene::objects_hide`). Seen standing where Scud's stood; Daytona's
+      car drives through them each lap.
+    - Physics (ours): a pin is 3 spheres on its axis (heights 1.8 / 3.7 /
+      5.1, radius 1.0-1.3) and a foot ring of 4 small ones; centre of mass
+      2.6 up; moments 4.0 across, 0.6 along; gravity 40 units/s^2; 4 steps
+      a board frame; impulses with friction against the deck (flat at
+      0.3), between pins (big spheres only), and against Daytona's player
+      car (PE's block 0x501080: 3 spheres of radius 1.2 along its heading,
+      1.0 up; its velocity from the last frame's place). Arcade touch: a
+      hit pin leaves at least 1.1x the car's speed along the hit and a
+      little up (pure impulses gave 26 units/s from a car at 84: weak). On
+      the deck rolling dies down (spin x0.98 a step); a pin asleep after 30
+      slow frames; one 120 units off or 30 below is gone.
+    - The pinsetter (ours, as Scud's looks): pins held at 20; lowered in
+      30 frames when the car comes within 110 of the deck (heading to it);
+      the ball ends when the car is 60+ away and the pins are still (or
+      after 345 frames): pins not upright (axis y < 0.85) or 2+ from their
+      place are down; 2 s later the standing ones are lifted, the fallen
+      swept away; after the second ball or a strike all ten set again.
+      A new game each time SB is raced. Player only (as Scud: the AI cars
+      pass through).
+    - Checked: headless `--scud-course 4 --drive 3000` to 12000:
+      balls 7, 0, 4, 0, 4, 0 (the autopilot's line misses the edge pins on
+      second balls), runs repeat; the window (`M3_SCUD_COURSE=4`, the
+      autopilot) the same first ball and pins seen flying. `M3_NO_BOWLING=1`
+      (headless) turns it off; `M3_PRINT_BOWLING=1` each ball, `=N` a trace
+      every N frames.
+    - **The game on screen** (step 3): ten-pin scoring (`score_of`: a
+      strike adds the next two balls, a spare the next one, the tenth frame
+      its bonus balls; 14 cases checked by a small test, also the 300 game);
+      after ten frames the pins stay up. Our overlay (`draw_hud`, our own
+      5x7 letters) drawn into the layer above the 3D right after the tile
+      generator, in both programs (the window: a `Hud` copy handed with each
+      frame): a pin map (lit = standing; the head pin lowest, the car's
+      right on the right: from the approach lower x is to the right, found
+      by the STRIKE letters below; first drawn the other way round) and FRAME / SCORE at the left middle (bottom left
+      is Daytona's own: "MAX SPEED RECORD"), after a ball "STRIKE!",
+      "SPARE!", "n PINS LEFT", "GUTTER" or "MISS" in the middle for 2 s
+      (flashing the first second). It is drawn inside the arcade's 496
+      columns like the game's HUD: widescreen's spread moves the map to the
+      left edge with the rest, and a band behind the message keeps it one
+      piece across the middle (without it the spread split "3 PINS LEFT").
+      Seen headless (496x384) and in the window at 960x540;
+      `M3_BOWLING_KNOCK=1` (debug) kicks every pin over as it lands:
+      STRIKE! and the score 10 / 30 seen. Not seen: a real strike or spare
+      by the autopilot (its lines pass beside the edge pins: gutters are
+      real, the lane is wider than the pins). Daytona's own BEGINNER shots
+      unchanged.
+    - **After a strike: STRIKE in 3D letters** (step 4; "the mouse event"
+      the maintainer remembered is, in Scud's program, this). Found by forcing a
+      strike in Scud's own SB pack run (debug `M3_PACK_POKE=F,ADDR,VALUE..`:
+      the ten pin state words 0x151000 + n x 0x5C set to 3 at frame 4200,
+      before Scud counts the ball) and listing the objects near the deck
+      (debug `M3_PRINT_NEAR=X,Z,R`, with their parent matrices): six nodes
+      seen only then, 0x37A56 0x37A60 0x37A4C 0x379E8 0x379FC 0x379B6, the
+      letters S T R I K E, at x -126 .. -141 (3 apart), z 150, scale 2,
+      ~500 frames after the strike for ~1430 frames, all hopping together
+      (parent y 5 .. 14.75, about 110 frames a hop) and turning a full
+      circle on some hops. Scud faces them to its oval's other straight
+      (read from our approach they are mirror writing). Ours
+      (`Game::objects`): the same nodes from the pack's memories (the boot
+      blocks every pack holds), facing the coming car, a parabola hop of
+      9.8 every 55 frames from y 5, a turn every other hop; from the strike
+      for 1430 frames or until the next rack is lowered. Seen headless
+      (`M3_BOWLING_KNOCK=1`, frame 4360, 1984x1536 crop): "STRIKE" in cyan
+      over the deck, readable from the approach.
+
+### MEDIUM's face: a LOD table of nodes
+
+  - **MEDIUM's face: a LOD table of nodes** (studied 2026-12-04, fixed
+    2026-12-05). In Scud's MEDIUM (its own race and Daytona's graft) the
+    arch past the START banner was black (a blue hole in Daytona), where
+    the arcade shows a carved stone head (the maintainer's video of another
+    port, looked at as a picture). **Cause**: the head hangs under a
+    culling node (culling RAM 0x36a78 in Scud's pack-run frame 3200) whose
+    word 0 has bit 3 (a 4-entry LOD table) and whose child pointer
+    (0x036a82) lacks bit 24: the table's entries (0x36a86 near, 0x36a90
+    far) are culling nodes, each with its head model in VROM (the far one
+    0x1945284). Our walk drew the first entry as a model (polygon RAM
+    0x36a86: nothing), so the head was never drawn. Now such entries are
+    walked as nodes (TECHNICAL 5 "LOD"). How found: the head's texture
+    (page 0, x 512 y 256, 128x128) was in texture RAM all race but no
+    walked polygon used it; VROM polygons using it led to models
+    referenced from that table.
+    **What we saw through the hole was not the head**: ~50 polygons with
+    the cliff texture (tex0 0xd838, x 1792 y 0) facing away from the
+    camera, the back of rock behind the arch, rightly culled (as
+    Supermodel; MAME culls nothing, so its grey shape there is the same
+    rock). The idea of drawing back faces (2026-12-04) is dropped:
+    culling stays. Checked: Scud's own MEDIUM, 32 snapshots of the pack
+    run: the head from frame 3000 to 3400 and at 6400-6600 (the next
+    lap), nothing else changes; Daytona's MEDIUM from the existing pack
+    (version 10, no remaking needed), the head in the arch at frame 3700;
+    Daytona's own BEGINNER race (7 frames 3000-4800): identical pixels.
+    **The other courses** (2026-12-05): pack runs of Scud's courses 0, 2,
+    3, 4 and BotE's dome (`M3_PACK_DUMP=300`, 17-21 snapshots each) drawn
+    with the old and new rule: BEGINNER DAY gains the silver mouths at
+    the ends of its elevated tubes (they ended in mid-air) and a
+    white-sailed ship behind the buildings; EXPERT an iron railing by
+    the water; BEGINNER NIGHT a few pixels (far objects); SUPER BEGINNER
+    and the dome nothing. No pointer of a type the walk ignores
+    (`link()`'s default) in any of these snapshots. The dome's lap looked
+    at as a sheet: no holes. Debug kept: `M3_PRINT_CULL=TEX0` (tex0
+    with the pack's page bits: a pack's are 0x20xxxx).
+
+### Scud's own race tune
+
+  - **Scud's own race tune** (2026-12-04; the maintainer's item 10). A grafted
+    course played Daytona's BEGINNER music (its DSB2 stream 06,
+    `5177B0-6B2500`). Now `Model3::race_music`, a DSBZ80 of its own loaded
+    from Scud's `dsb_prog.bin` / `dsb_mpeg.bin` when the graft is first
+    made (window and headless), plays the course's tune in its place:
+    `apply` sets `Dsb2::swap_start = 0x5177B0` and the tune (BD 3, MEDIUM 1,
+    BN 2, EXPERT 5, SB 4: Scud's own race list, 14) and starts the Z80
+    board silent (its program needs 1.5 s); a DSB2 play from that start
+    address is muted there and the Z80 board gets `AF 6F n`, its volume
+    the DSB2 player's volume registers (so Daytona's fades follow) times
+    2: Scud's tunes alone are 1260-1790 rms against Daytona's 06 at 2970
+    (`--dsb-track`, 5-40 s). A stop or another play on the DSB2 ends it
+    (`AF 6F 00`); `undo` clears both. Checked: headless EXPERT
+    (`--scud-course 3 --wav`, `M3_LOG_DSB=1`): the race play at 29.5 s of
+    the board's clock, tune 5 looping, the mix 2400-2800 rms in the race
+    (Daytona's own BEGINNER race 2500-3050), peak 23.7k; the window
+    (`M3_SCUD_COURSE=1 M3_AUDIO_WAV=...`): tune 1, music unbroken at the
+    device. Not by ear (the maintainer); not checked: Daytona's own BEGINNER after
+    a Scud race (swap_start cleared, so its own 06 plays).
+
+### SUPER BEGINNER's cat, bus, music (study, 2026-12-05)
+
+  - **SUPER BEGINNER's cat, bus, music (study, 2026-12-05)**; the maintainer's
+    780M PC test: the cat runs round the house far off (the recorded moving
+    objects); in Scud it also crosses the track before the player (not
+    seen in ours); a recorded Scud bus pops in and out; the pin map shows
+    from the select on; a Daytona-like tune from the select through the
+    race; effects drowned by the music at 100 / 100. Plan: PROGRESS.
+    - Scud's own pack-run frames must be drawn with Scud's data:
+      `--data data/scudplus --from-3d F.pic` (with PE's, garbage).
+    - Moving SB objects seen in every sample (`M3_PRINT_OBJECTS`):
+      0x3748c (two a sample, several copies at one place, always at a fixed
+      offset beside the camera: a camera-attached effect, not an animal);
+      0x46f1c (x ~185, y ~66, z ~260, wandering a few units; drawn alone
+      with `M3_HIDE=0-46f1c,46f1d-800000`: a pair of white specks, birds or
+      flies); 0x4a090 / 0x4a086 (5771 poses each) print nothing with
+      `M3_PRINT_NODE` (not top objects?): the cat not yet identified.
+    - Scud's 40 car blocks (0x181200 + n x 0x300) at frame 3400: +0xF2
+      (16 bits) takes four values (a7f0, d110, bc80, e5a0) cycling over the
+      cars. **Corrected** (2026-12-05, below): +0xF0 is the car's AI line
+      pointer (0xFFC5xxxx, four lines), not a model kind; the kind is byte +5.
+    - MAME's Model 3 routes the SCSPs, the DSB2 and the DSBZ80 all at 1.0
+      (`model3.cpp`): MAME has no music / effects balance of its own.
+
+### SUPER BEGINNER's music (2026-12-05; plan step 2)
+
+  - **SUPER BEGINNER's music (2026-12-05; plan step 2)**: the
+    "Daytona-sounding" tune the maintainer heard over the car / transmission
+    selects was Daytona's own selects stream (0A, `B1427A`, started at its
+    course select before ours, 23.1 s of the board's clock) playing on after
+    our select's Scud tune 6. SB's race tune is right: 4 (Scud plays 4 on
+    its own SB, TECHNICAL 14; it loops every ~50 s, `2B4943-378302`).
+    Now: the graft also swaps `B1427A` (`Dsb2::swap_select`; `swap_recheck`
+    swaps a stream already playing when the graft is applied), so the DSB2
+    is silent over those selects; the window's menu DSBZ80, playing tune 6
+    at our select, goes on mixed into the board's sound (`carrying` in
+    `src/main.cpp`) at the level the game gives its 0A stream (its fades),
+    until the DSB2 drops 0A; the race tune starts when the race loads (the
+    DSB2's `5177B0` play: `Dsb2::race_swapped`). Scud's tunes in Daytona
+    are x2 throughout (our select too; they are ~half Daytona's level).
+    Checked in the window (Courses: Scud Race, SB picked; `M3_AUDIO_WAV`,
+    effects 0): carried from frame 1505 (after our select) to 3016 (the AT/MT
+    select seen with it), race tune 4 from 3021; the device's music
+    1250-1550 rms from our select into the race, one dip at the hand-over,
+    peak 12.3k. Headless (`--scud-course`) has no front end: silent over
+    those selects there, race tune at 52.5 s. Logged: `music: ...` lines.
+    Not checked: by ear; a pause during the carried tune.
+
+### SUPER BEGINNER's pin map
+
+  - **SUPER BEGINNER's pin map: Scud's art, near the pins only
+    (2026-12-05; plan step 3)**. Scud's map (`sb_pin_map` 0x4E700) is a
+    9 x 9 tile picture on **layer 1, column 1, row 32** (screen x 8, y
+    256): tile words `0x3000`-`0x3050` row by row (8 bits a pixel, palette
+    bank 0x30; the graphic loaded into character RAM by 0x336B0 with id
+    0x1D0), and `0x3100` (a pin: a white ring on the lane) in place of the
+    lane's tile for each pin standing. The cells: head pin row 37 column 5,
+    each pin row one tile up, pins two columns apart, which is our pin
+    layout (`ROW` / `COL` in `scud_bowling.cpp`) on the tile grid, so Scud's
+    places table (0x7E7E0) is not needed. Found with a `.pic` of the pack
+    run (frame 4250) and the debug `M3_PRINT_TILE=L,C,R,NC,NR` (the pack
+    run's frames where that block of a tile map changes). **When Scud shows
+    it**: on at frame 3977 (ten pins), nine at the hit (4168), off at 4356;
+    then 5377-5807, 6856-7208 (on ~190 frames before the hit, off 190-430
+    after). Ours: the pack run draws the lane with the lane tiles alone
+    (`TileGen::tile_rgba`) and the pin tile, the first frame the map is up
+    (`ScenerySource::art`), into the pack (`DomePack::hud_art`; **packs
+    version 8**, all made again once); `draw_hud` draws them (our drawn map
+    when a pack has none), FRAME / SCORE beside it, the whole overlay only
+    from the pinsetter lowering to the pins lifted (`Hud::on`: not at the
+    selects, not on the rest of the lap). Checked headless (`--scud-course 4
+    --drive 3000`: off at 3900-4250, on at 4400 with the 3 pins left, at 4600
+    after the second ball) and in the window at 960x540 (none at the AT/MT
+    select; Scud's map at the pins, at the left edge with the HUD). Note:
+    `M3_SCUD_COURSE` does not wait for a pack the worker is still making
+    (after a version change the race ran in Daytona's scenery); our select
+    does.
+
+### SUPER BEGINNER's cat and rat (2026-12-05; plan step 4)
+
+  - **SUPER BEGINNER's cat and rat (2026-12-05; plan step 4)**. Found with
+    the pack run's per-node summary (debug `M3_PRINT_OBJECTS`, now with each
+    node's x / y / z range, frames and how many were near cars) and
+    `M3_PRINT_NEAR`: a **rat**, 8 poses (nodes 0x46454-0x46A12, 0xD2 apart,
+    one a frame, y 3) and a **cat**, 24 poses (0x46F26-0x482EA, 0xDC apart,
+    y 10-15), running one path round the whole room (x -174..193, z
+    -307..300; the track is x +-144, z +-311), on and off the road, the cat
+    ~30 frames behind the rat (at frame 4280 the cat is where the rat was
+    at 4250). **On the game's clock, not the player's**: a pack run with the
+    player steered 10 units off its line (`M3_DRIVE_OFFSET=-10`; the player
+    at frame 4000 at (-104, -229) against (-134, -51)) gives the same path
+    frame for frame; so in Scud too it crosses in front of the player only
+    when they meet. The path repeats: frames 122 and 6170 of the recording
+    show both at the same places. Their position is not in RAM as world
+    floats near each other (held relative to something; not looked into).
+    Why ours never showed the crossing: the pack dropped objects within 8
+    of a car (the rat crossing in front of the cars), and moving objects
+    were replayed by the playhead (tied to where Scud's car was), not by
+    time. **Now**: the pack run records them as a **track**
+    (`ScenerySource::track`, node ranges; `DomePack::track_*`: per recorded
+    frame their nodes and world matrices, near cars too, not among the
+    objects; **packs version 9**); on load `find_track_loop` picks the two
+    frames (first and last thirds) where they stand nearest the same places
+    (122-6170, 0.0 apart); `track_at(board frame)` adds them to the scene's
+    objects every frame wherever the camera is. Checked headless
+    (`--scud-course 4 --drive 3000`, `M3_PRINT_TRACK=1` with
+    `M3_DRIVE_EVERY`: the player meets them at frame ~4240 on the left
+    straight: the rat crossing at 4225, the cat across the road and past
+    the camera at 4240-4255) and in the window at 960x540 (the same frames).
+
+### Packs ready are loaded at once
+
+  - **Packs ready are loaded at once** (`SceneryPacks`, 2026-12-05): making
+    and loading are two threads now; before, a ready pack waited behind
+    another being made (after a version change the window raced SB in
+    Daytona's scenery while course 0 was remade; our select would have
+    waited up to a minute). Checked in the window: SB loaded while course 0
+    was being made.
+
+### Toys kept
+
+  - **Toys kept** (2026-12-05; the maintainer's report: SB's buses still pop
+    in and out). Counted per picture (`M3_PRINT_TOYS`, now with `toys:
+    picture N` lines and `toy kept`): a near toy (within 80 units ahead)
+    gone for 1-5 pictures and back happened 6 times in a 9000-frame race;
+    each time Daytona's display list had **no node** for that car (it
+    leaves out a car whose middle is just behind the eye or at the view's
+    edge: car 2 at view x -14.8, z +1.3). Its stock car would not be seen
+    there, but a toy reaches further (the bus) and blinked. Not a lag in
+    the car places (matching against the stretch since the last picture,
+    now done, changed no hit count). Now (`scene.cpp` `draw_lost_toys`)
+    each toy's world matrix (less its place) is kept per car; a car left
+    out for up to 8 pictures and within 40 units of the eye keeps its toy,
+    at its place now. Near blinks 6 -> 2 in the same race; 376 pictures
+    kept a toy (131 for one picture). `bowling::car_places` gives each
+    car's place now and a picture ago (6 floats a car).
+
+### Do the toys collide?
+
+  - **Do the toys collide?** (2026-12-05, `M3_PRINT_CLOSE=1`: each
+    frame, pairs of cars whose places are within 2.5 in x, z; 9000-frame
+    races with `--drive 3000`, SB grafted against Daytona's own
+    BEGINNER). The player's car never came closer than 1.74 to an AI
+    car on SB (1.77 on BEGINNER): Daytona's collision with the player
+    works the same with the toys. **AI cars pass through each other in
+    Daytona itself**: after the start, pairs closer than 0.5 in 152
+    frames (10 pairs) on SB, 102 (5 pairs) on BEGINNER. With identical
+    stock cars this is hardly seen; a bus inside a kart is. Not changed:
+    making Daytona's AI cars push each other apart would be new
+    behaviour (the maintainer's call).
+
+### Checkpoints and time
+
+  - **Checkpoints and time** (2026-12-05; the maintainer's report (e): on a
+    Scud course the player runs out of time). Found with `M3_RAM_WATCH`
+    on the timers and `tools/dev/fn.py` (program_map lines `race_timer`,
+    `course_records`, `checkpoint_*` for both games):
+    - **The same scheme in both games**, frames left in a word (PE
+      0x105010, Scud 0x104010), a per-course record of 0x80 bytes (PE
+      program RAM 0xDA11C, Scud 0x40D0C; both boot copies of ROM, PE's
+      at 0xFFE00000 + address, Scud's at 0xFFF10000 + address) whose +0xC
+      is the checkpoint table: a count, then count - 1 road segments (the
+      line is the last). A car whose segment passes one sets car +0 bit
+      0x400; the timer is then added to.
+    - **What is added differs.** PE works one amount out at the race
+      start, (per-lap * laps - start) / (checkpoints * laps - 1), from a
+      (start, per-lap) pair chosen by difficulty (0x1001A1; record +8),
+      into 0x106254. Scud keeps a list per race length (0x100123) and
+      difficulty (0x100121; 0 easy .. 3 hardest, as the times fall):
+      entry 0 the start, entry k what the k-th checkpoint adds (equal
+      within a race). Scud's normal race (difficulty normal; Daytona's own BEGINNER: 3420 / 749 at 8
+      laps): BEGINNER DAY 4 laps, start 3420, 1672 a checkpoint, line
+      only; MEDIUM 3 laps, 3420 / 812, checkpoints at segments 155 and
+      302 and the line; BEGINNER NIGHT 3420 / 1520, line only; EXPERT
+      3420 / 812 at 100, 220 and the line; SUPER BEGINNER 6 laps, 4560 /
+      729, line only. Scud's **second amount** (table 0x43708) is not met
+      in a normal race: see "Scud's second time bonus" below.
+    - **The graft** (`scud_graft.cpp`, the same in `scud_course.py`:
+      byte-equal) places Scud's four start times (with a per-lap time
+      that gives about Scud's amount at 8 laps) and its checkpoint table
+      in the ROM and points BEGINNER's record (+8, +0xC) at them, in ROM
+      and in the RAM copy (`apply`, put back by `undo`). Each frame the
+      hook writes Scud's amount for the difficulty into 0x106254, so it
+      is exact at any lap count. Daytona's laps setting stays (8 on
+      BEGINNER by default). Checked (`--scud-course 1|4 --drive 3000`,
+      the timer watched): SB starts at 4560 and adds 729 a lap; MEDIUM
+      starts at 3420 and adds 812 at frames 4481 and 5257 (mid-lap) and
+      6698 (the line).
+
+### Scud's second time bonus
+
+  - **Scud's second time bonus** (2026-12-09; `fn.py --set scudplus`, a
+    whole-RAM listing grepped in the scratchpad, `--watch` in a BEGINNER
+    DAY race). r13 = 0x108000. The checkpoint routine 0x2A4D0 adds the
+    time list's entry, then, **if the word 0x1051AC (-0x2E54) is set**, a
+    signed halfword from **0x43708 + course x 4 + 2 x [0x1051A0]**: per
+    course two amounts, BD 85 / 28, MEDIUM 57 / 57, BN 85 / 28, EXPERT 171
+    / 114, SB 57 / 0. 0x1051A0 (-0x2E60) is 0 or 1: bit 2 of byte +0x3B
+    of the record at [0x10F008], also set at 0x2BB58 from an input bit
+    (not identified; the AT / MT choice is a guess).
+    - **Who sets the flag**: only 0x2A274, in the lap counter 0x2A174
+      (car +0xFA segment now, +0xFC before, +0x99 lap, +0x10A the furthest
+      segment reached this lap, 0x1051C8 / 0x1051C4 the checkpoint bits
+      wanted / passed). Crossing the line forwards (segment drop over half
+      the course) counts the lap through 0x2A388 and sets no flag;
+      crossing it **backwards** with every checkpoint passed and +0x10A
+      past half the course takes a lap off, writes 0x1C to 0x105526, runs
+      0x2A388 and **sets the flag**. Cleared at 0x1CA28. So the bonus
+      only follows a backward crossing of the line; not studied further.
+    - **Checked**: a BEGINNER DAY race (`--watch 2a520` / `2a274`, 10000
+      frames): two checkpoints passed (frames 5517, 7848) with the flag
+      0, 0x2A274 never reached. **Not copied** into the graft: Daytona's
+      cars cross the line forwards. Not checked: a backward crossing.
+    - **Corrected 2026-12-09 (later)**: the backward crossing is Scud's
+      **reverse** mode (next item). The second amount is probably the
+      reverse checkpoint time; this is a guess until a reverse race shows it.
+
+### Scud's reverse courses and special cars
+
+  - **Scud's reverse courses and special cars** (2026-12-09; the maintainer's
+    report: START held with the accelerator on the course select gives
+    reverse, and on SB's car select a special car; plan in
+    the Scud extras plan). Found from Scud's own program run on our
+    board, with `M3_RAM_AT` dumps of runs with and without START held, a
+    whole-program `unidasm` listing grepped for `-0x2E5C(r13)`, and
+    `--gpu` shots:
+    - **Reverse**: 0x2BB30 (called by the course select at 0x2A8F0)
+      writes 0x1051A4 (-0x2E5C) = 1 when the select's counter r17 >= 0x1C
+      and START is held (bit 4 of the input word 0x100080, -0x7F80).
+      Holding START 1550-1720 through the gas at 1700 set it, and the
+      select's course maps were drawn mirrored. The race-start reset
+      at 0x2A64C clears it, together with -0x2E60 and -0x2E50.
+      Readers: see "Scud's 'reverse' is a mirror" below (2026-12-09,
+      later: it is not a reverse course at all).
+    - **0x2BB58** (called at 0x2AF94, a later select) writes 0x1051A0
+      (-0x2E60) from the same START bit. Holding START through the car
+      select left it 0, so this is some other screen (not found).
+    - **Special cars** (tested per car, 2026-12-09): on SB, with START
+      held 2050-2115 through the car select's gas at 2100, each card
+      gives its own special:
+
+      | Card highlighted | Special |
+      |---|---|
+      | 911 | bus |
+      | F40 | tank |
+      | VIPER | cat (a black animal seen from behind) |
+      | McLaren F1 | rocket car |
+
+      Each was seen in a `--gpu` race shot at frame 4100. With START
+      held, the select hides the car picture and shows a "?" under the
+      cards. The player's car block (0x181200) holds the result. A plain
+      911 has +1 = 0 and +5 = 4. A special has +1 = 4 and +5 = 0 bus,
+      1 cat, 2 tank, 3 rocket: Scud's own car order (911, VIPER, F40,
+      McLaren), not the cards' left-to-right order (+1 exactly: see "SB's
+      special cars in the graft"). The cat showed 159
+      km/h at frame 4100 when the others showed 67-101, so its handling
+      probably differs (one shot, not measured). The bus and tank are
+      among SB's recorded toy kinds; whether the cat and rocket are too is
+      not checked.
+    - **In our Daytona** the pad's Start is a 0.15 s pulse when tapped
+      and opens the pause menu when held 0.5 s (`main.cpp`
+      `START_HOLD_S`), so START could never be held into a select (fixed
+      2026-12-09: TECHNICAL 9 "The pad's Start held on the selects"). Our
+      COURSES screen replaces the course select. Neither feature works
+      yet: see the plan.
+
+### Scud's 'reverse' is a mirror
+
+  - **Scud's "reverse" is a mirror mode** (2026-12-09; step 2 of
+    the Scud extras plan). Scud's own program on our board,
+    BEGINNER DAY from `1300:coin,1400:start,1500-1720:a0=80,
+    1700-1710:gas,...,2500-:gas`, with and without `1550-1720:start`,
+    `--gpu` shots and `M3_RAM_AT` dumps:
+    - **The world is unchanged.** The player's car and car 1 stand at
+      the same x/y/z (car block 0x181200 +0x1C) at frames 1800, 3000
+      and 3450 in both runs. The grid, the rolling start, the direction
+      of travel, the segments, the AI cars (car 1 the same at 3600) and
+      the race time are all the same. No reverse tables exist to find.
+    - **The picture is mirrored** left to right: the bridge's sea and
+      the stadium on the other side, the player's car itself flipped,
+      the HUD's course map flipped, the HUD text not. On the course
+      select only the five course maps are flipped. There is no caption
+      and the background 3D is not flipped.
+    - **The steering is turned round.** The same right turn (a0=C0,
+      3450-3500) from the same place moved the car +14 in world x
+      forward and -7 mirrored, so on screen both turn right. 0x230B0
+      negates the wheel's word 0x104480 (0x64 for that turn, the same in
+      both runs) before it goes ×0x102 into the car's control block
+      (+0xC0).
+    - **The other readers of 0x1051A4** (r13 = 0x108000): 0x2D9A4 and
+      0x3276C negate four matrix entries (f20, f23, f26, f29) before a
+      matrix load: the camera's mirror. 0x2D994 takes the same path when
+      bit 3 of byte 0x10FACB (+0x3B of 0x10FA90) is set, and 0x50DAC
+      copies the flag into that bit. 0x3A060 negates a value into the
+      halfword 0x104554 (not known; 0 in these runs). 0x3C2A8 sets cr6
+      for three calls (0x3C31C / 0x3C504 / 0x3C6B4; probably the HUD
+      map). 0x45094 puts it in bit 1 of a record's byte +3 together with
+      0x1051AC (not known). 0x4E744 mirrors SB's pin map. 0x4FCB8 /
+      0x4FD20 / 0x4FD5C / 0x4FD78 turn a car's signed side value round
+      before picking sound 0x67 / 0x63 / 0x60 or 0x50: left / right
+      sounds swapped (a guess from the shape). 0x2A714 is in the course
+      select's own routine (the wheel-to-course table 0x66638), not the
+      lap counter as first written.
+    - **The second time bonus (0x1051AC) is not the reverse's**: a mirror
+      race crosses the line the normal way. The guess in the plan was
+      wrong. That bonus stays as "Scud's second time bonus" says.
+
+### The mirror race in the graft
+
+  - **The mirror race in the graft** (2026-12-09; step 3 of
+    the Scud extras plan). Our COURSES screen: START (the pad's
+    Start, tracked by its own button events since Start is reserved
+    from the bindings, or START's key) held when a course is picked
+    (A / Enter / the accelerator / the time running out) picks it
+    mirrored; while held (at once: the maintainer, 2026-12-09, asked for no
+    wait; it was 0.2 s), the five cards' map band (card rows 40-168 of
+    184) is drawn flipped and "MIRROR" shows on the photo. START never
+    picks by itself (the maintainer, 2026-12-09: a tap picking was confusing;
+    only the accelerator, Enter, A, a click or the time pick).
+    `FrontEnd::course_mirror` -> `scud_mirror` -> `Hook::choose(n,
+    mirror)`. `Hook::mirrored()` = chosen mirrored, a Scud course on and
+    PE's game mode 0x0e-0x11 (the race); each new choice resets it, so the
+    attract and the selects are never mirrored.
+    - **Steering**: `Hook::inputs()` turns the wheel round (0x100 - a,
+      clamped) while mirrored, before the test autopilot, which steers by
+      the (unchanged) world.
+    - **Picture**: `Scene::mirror` (set by the window and `cab603_headless`).
+      The renderer negates the projection's x for viewports of priority
+      < 3 (the world; no culling, so nothing drops out) and swaps layer
+      0's u (the sky below the 3D, SB's pack sky too, turns with it). The
+      HUD's priority-3 viewports stay, but for the one holding PE's map
+      node (`SceneViewport::course_map`, set by the walk at
+      `PE_MAP_NODE`, Scud's map in its place too): flipped about its own
+      middle (the x extent of its vertices in NDC; the shift push
+      constant `2 * mid`). The 2D layers above (Daytona's HUD text) stay.
+      SB's pin map (ours) turns its columns round (`Hud::mirror`).
+    - **Checked**: `cab603_headless --scud-course 0 --drive 3000 [--mirror]`:
+      the same race underneath (38th, the same drive report), the 3D and
+      the map mirrored, the HUD text not (frames 3300-4000). Without the
+      autopilot a0=ff 3600-3700 turns right on screen in both. SB: the
+      same times and places, the pin map, the sky and the toys mirrored.
+      The window: `M3_UI_SCRIPT` "28.5-31.5:1,31:Return" (START's key
+      held, Enter) -> "Scud Race's 0, mirrored" and a mirrored race; a
+      PadStart held + Return, START held + the accelerator ("Up") mirrored;
+      a hold let go before Enter plain; a tap of either Start picks
+      nothing (the screen still up 2 s later). Not done: left / right sounds (Scud swaps a few
+      effects; we leave the mix). Linked play: our select is off there.
+
+### SB's special cars in the graft
+
+  - **SB's special cars in the graft** (2026-12-09; step 4 of
+    the Scud extras plan). Found with Scud's own program on our
+    board (`--data data/scudplus`, START held 2050-2115, the wheel on a card
+    1950-2115, `M3_RAM_AT`, `--gpu`), PE's runs with RAM diffs, and the pack
+    run's debug switches (skill `video-debug`):
+    - **Scud's cards by the wheel**: 0x60 the 911 (bus), 0xA0 the F40
+      (tank), 0xC0 the VIPER (cat), 0xE0 the McLaren (rocket car). The car
+      block 0x181200: +5 = 0 bus, 1 cat, 2 tank, 3 rocket (a plain 911 4);
+      +1 = 0x04 (bus, cat), 0x84 (tank), 0x94 (rocket), 0 plain; +2 0x1A
+      against a plain 0x0A. Poking +5 alone in a race drew the cat on the
+      911 (the game puts +1 back).
+    - **Models**: the bus, tank and rocket special are the AI toys' own
+      nodes (kind 9, 8 and 0x0A: **kind 0x0A is the rocket car**, not a
+      Viper as first written). The cat is drawn with the **room cat's
+      running poses** (0x46F26 + n x 0xDC, 24 poses, scaled 0.075) at the
+      player's car node 0x30000 (an empty node whose matrix is the car's:
+      the same as the rocket body's at the same moment); it steps one or
+      two poses a frame (one at ~170 km/h, two at ~260: by distance, ~0.6
+      units a pose). The player's model slot (polygon RAM from 0x80A, a
+      256-texel block of texture sheet 1) holds the chosen car's: the 911's
+      in the pack's race run, the special's in its own; culling RAM the
+      same (`M3_PRINT_SPECIAL_MEM`).
+    - **Scud's chase camera** in each special's axes (mean over its run
+      from frame 3100, `M3_PRINT_SPECIAL_CAM`): tank and rocket 1.9 up, 4.2
+      behind; cat 2.2 up, 2.7 behind; bus 4.2 up, 7.9 behind its middle.
+      Daytona's near chase view (VIEW3) has its car 1.2 below and 4.1
+      ahead; VIEW4 6.6 away; VIEW1 / VIEW2 within 1.5 (the bus would be
+      round the eye).
+    - **PE's car select**: step 0x0C (0x105006) holds the 90-frame wait,
+      the car select and the AT/MT select; **0x500337** is the phase (2
+      wait, 3 the car select, 4 picked by the gas or the time, 5 AT/MT, 7
+      after, 9 the race) and **0x500340** the car under the cursor (0 EASY
+      .. 3 SPECIAL; the wheel's position decides, the centre is NORMAL).
+    - **Built**: the SB pack (**version 18**) runs Scud four more times
+      (3700 frames each, at once, a board each, after the race run, whose
+      board is let go first: ~95 s for SB in all here) with START held at
+      each card, and records the player's car (car 0) as toy kinds 0-3;
+      the cat's poses as a cycle (`DomePack::toy_cycle`), its memories as
+      the pack's (only the player slot differs); Scud's chase camera per
+      kind (`toy_cam`). `scud_graft::Hook::special`: START held on the
+      last frame of phase 3 on SB grafted gives EASY the bus, NORMAL the
+      tank, HARD the cat, SPECIAL the rocket (Scud's left-to-right order),
+      reset at each course choice and in the attract; `special_now()` in
+      the race -> `Scene::player_toy`. The walker draws car 0 as that toy,
+      hides its body nodes and its four wheels (depth-2 display-list nodes
+      ~1.56 from its place); in views with the car's place within 3 of the
+      eye nothing is drawn; in chase views (3-12 away) the world viewports'
+      `coord` is moved in view space so the eye sits where Scud's does (x
+      as Daytona's; VIEW4 that much farther: k = distance / 4.25), from
+      where the toy was the picture before. Daytona's physics unchanged.
+    - **Checked**: headless `--scud-course 4 --drive 3000` with START held
+      1500-2100 and the wheel 00 / 80 / b0 / ff: bus, tank, cat (running),
+      rocket at frame 3800, framed as in Scud's own shots; VIEW1-4 with the
+      bus; `--mirror` with the cat; the window (keys only: no `--press`,
+      which replaces them) START's key held through the car select on SB
+      -> the tank. Not done: Scud's "?" over the cards while START is held;
+      the cat's speed (Scud's looked faster); the left / right sounds;
+      linked play (our select is off there).
+
+### SB's special drawn twice
+
+  - **SB's special drawn twice** (2026-12-09, the maintainer's 780M PC report: the
+    rocket car with a second one at a right angle; the cat too). The
+    walker drew the player's toy at the first depth-2 display-list node
+    found at the car's place; three are there (`M3_PRINT_TOY_NEAR`, now
+    with each node's forward axis): **0x800e92** the body (the car's
+    matrix), **0x800eba** placed by a translation alone (no rotation: the
+    world's axes), **0x800dac** 0.44 aside and 0.66 up with the car's
+    rotation. Whichever came first carried the toy, and the per-viewport
+    reset let a second viewport draw it again: so a second copy, or the
+    only one, sideways. Now the special goes only on a node with its own
+    matrix within 0.2 (sideways) of the car's place; the others are hidden
+    as before. Checked: `--scud-course 4 --drive 3000` with the rocket, the
+    cat and the bus, shots every 100 frames 3200-4000: one toy each,
+    facing down the road.
+
+### SB's special: the car select's frame blue
+
+  - **The car select's frame blue while START is held** (2026-12-09, the
+    user's wish, as the dome's blue corners on the course select). The
+    car select's red frame round the chosen card is VROM model
+    **0x72e359** (found with the debug switch `M3_BLUE_MODEL=HEX`, which
+    draws a model's untextured polygons blue; AT/MT's frame is 0x72e2a7).
+    `Hook::special_asked` (special >= 0 in mode 0x0d step 0x0c phase 3, SB
+    grafted) -> `Scene::car_corners_blue` -> colour 0x0000ff. Checked
+    headless: START down at 1950, the frame blue from the next picture.
+
+### The specials' START actions
+
+  - **The specials' START actions** (2026-12-09, the maintainer's question:
+    "rocket boosts, cat meows, tank fires, bus honks?"). Scud's own
+    program on our board, SB, START held 2050-2115 at the card pick (the
+    pack's special presses, `scud_special_source`), then START
+    3400-3460 in the race against the same run without (`--wav`, `--gpu`
+    shots every 10 frames 3380-3560):
+    - rocket: a flame from the nozzle while START is held, and it passes
+      cars (36th at 3600 against 37th-38th);
+    - tank: a car ahead hit at ~3460 (smoke there), a counter in the
+      HUD's bottom row 00 -> 01 from ~3430 (likely the hits or shots);
+    - cat and bus: no change in the picture; the mix differs from frame
+      3400 on (a sound at once). Meow and horn not checked by ear.
+    - **The code** (the same day; `M3_RAM_AT` diffs 3399-3470 with and
+      without START, `M3_NO_JIT=1 M3_RAM_WATCH` on the changed bytes, a
+      whole-program `unidasm` listing grepped for the special's kind
+      0x104F47 (-0x30B9) and START's press edge 0x100084 (-0x7F7C)): the
+      rocket's boost 0x1C304 / 0x1C2A0 (3 a race at 0x105520, 171 frames,
+      drive force +0x2A4 x2 while +0xBC <= 250; the flame 0x31994 from the
+      car drawing); the bus's horn and the cat's meow 0x34AC4 (START held,
+      every 57 frames: sound commands 0xA01218 / 0xA01170); the tank's
+      shell 0x4EA9C .. 0x4EEC4 (one for the player, reload 57 frames, life
+      57, muzzle (0, 1.2, -0.5), ~2.41 units a frame plus the tank's,
+      gravity 0.003, hit radius^2 by car kind at 0x7E910, the hit car's
+      flag 0x20000000, the player's hits by kind at 0x10550C, model 0x77D;
+      sounds fire 0xA01226, hit 0xA01227); the rocket's boost sound
+      0xA01223. Sound commands go through 0x370C into the ring
+      0x100180-0x1001FF and to the sound board as the three bytes A0 XX
+      XX. AI tanks fire with the same code (five shells each). Details per
+      routine: `tools/dev/program_map.csv`.
+    Not built in our Daytona: the Scud extras plan step 5 (planned).
+
+### Daytona's crash flip: a recorded clip drawn over the car (2026-12-09)
+- **The question** (the maintainer's, for the tank's shell hit: "like how the
+  cars in the attract hit the outer wall and spin up into the air").
+- **Seen**: PE's attract race demo (headless, SINGLE EEPROM, `--gpu`
+  shots every 15 frames 2180-2405): **car 1** (an AI car, the red one)
+  hits the oval's outer wall at frame 2202 at ~220 km/h, rises about 3.3
+  units, turns over and lands at ~2400; its shadow stays on the road. Car
+  0 (the camera's car) just stops.
+- **How** (`M3_RAM_AT` every 5-10 frames, `M3_RAM_WATCH`, the routines in
+  `program_map.csv`): the car block's own place, heading and road height
+  stay on the road all through (y follows the banking; 0x2039c writes it
+  from 0x2f850). The flight is a **canned clip** played over the car: the
+  car drawing (0x41cd4) adds, while halfword +0x8C (frames left) is not 0,
+  a lift of float +0x90 and three halfword angles +0xA4 / +0xA6 / +0xA8.
+  26 clips in the program ROM (a table of pointers at ROM 0xfffe0000: a
+  frame count, then 16 bytes a frame: lift and angles). 0x8D934 starts
+  one (+0xF0C clip, +0x8C count, +0x10A count - 0x72, +0x20C the frame
+  pointer); 0x8D9C0 steps it each frame (some angles negated by +0x209
+  bits 0x01 / 0x02: mirrored clips), clearing the fields and +0x2E4 bits
+  0x20 / 0x40 / 0x80 at the end.
+- **What starts it**: 0x8D5F0 (every car, every frame, from 0x2D9FC via
+  0x8D5D8) takes car +0 bits 0x38000000 (and clears them), only with
+  integer speed +0x18 >= 150 (km/h) and no 0x40 / 0x80 clip running:
+  **bit 0x08000000** (a hard wall hit, set by 0x31A80) = **the flips**,
+  clips 0, 1, 4, 5 (list at 0xE237C: 229 or 199 frames, up to 3.4 / 2.2
+  units, upside down at the top), +0x2E4 bit 0x40, smoke byte +0x167 at
+  least 0x20, a crash sound when near the player; bit 0x10000000 = flat
+  spins (clips 24 / 25 by the sign of +0x18E); bit 0x20000000 = a short
+  wobble (clips 8-11, 31 frames). Which clip of a list: the counter
+  0x1062BD. The player's own crashes pick from other lists (0x8D2D4, by
+  speed; clips 12-23, up to 5.7 units).
+- **AI cars** run the same code; at 0x8D874 (0x72 frames before the clip
+  ends) an AI car is put back on its line and heading, and its scrape
+  mode (0x2CA40) runs meanwhile: it drives on. The demo's car stopped only
+  because the demo's script set its speed cap +0x44 to 0. The clip does
+  not slow the car.
+- **So for the tank's shell** (plan step 5, decision (b)): OR 0x08000000
+  into the hit car's +0 and the program flips it (clip, smoke, sound) if
+  it is over 150 km/h; under that, the clip's fields can be written
+  directly as 0x8D934 does. Read from the code and the demo, not yet
+  tried on a hit (headless has no poke: the hook will be the test).
+
+### The specials in Daytona's terms (2026-12-09; plan step 5a)
+- **Scud's rocket, measured** (Scud's own SB race, the rocket card, the
+  autopilot from 2600, START 3400-3405 against none; `M3_RAM_AT` every 10
+  frames on car 0x181200): speed +0x34 rises 0.0075 a frame boosted
+  against 0.0039 plain (x2, as the code), both to the **same top, 1.931**
+  (reached at ~3460 boosted, ~3520 plain): the boost is acceleration, not
+  a higher top speed. Boost frames are the byte +0x1F4 (0xAB counted down);
+  0x105520 3 -> 2 at the press. The `+0xBC <= 250` test of 0x1C2A0 read 0
+  all through (whatever it is, it did not stop this boost).
+- **Daytona's player** (PE, SB grafted, `--drive 3000`): ~0.001 units a
+  frame per frame at 260-300 km/h (+0x3C 0.0008); km/h = 216 x +0x34.
+  Scud's push in km/h (its 0.0037 extra, Scud's HUD ~146 km/h a unit) is
+  ~0.55 km/h a frame = **~0.0025 a frame** in Daytona's units.
+- **How to push the player** (`M3_DRIVE_PUSH`, `M3_NO_JIT=1 M3_RAM_WATCH`):
+  the car's physics routine is chosen by car byte +5 (0x25238, table
+  0xC0E6C; the player races with 1: 0x2535C). Speed +0x34 is written by
+  0x2E688 (+= +0x3C) or, while car +0 bit 0x1000 is set (SB's straights,
+  from ~3637 in this run, with or without a push), by **0x27150: the
+  length of the velocity +0x78..+0x80** along the road (the body's copy
+  at +0xBCC +0x50, made by 0x26C88). Adding to +0x34 alone gave one
+  jump, then nothing; **adding to +0x34 and scaling +0x78..+0x80 by the
+  same ratio** holds: 0.0025 a frame 3620-3790 gave 267 -> 337 km/h (plain
+  267 -> 306), and it kept ~336 after (a crash at 3740, the AI ahead).
+- **For 5b** (a default; the maintainer to tune): the hook, after the board's
+  frame, adds 0.0025 a frame for 171 frames to car 0 (+0x34 and the
+  velocity scaled), only while the gas is on and +0x34 under a cap of
+  1.62 (350 km/h: Daytona's car reached ~325 plain on SB; Scud's boost
+  never passed its own top).
+- **Scud's sound board alone** (`M3_SOUND_ALONE`, `SoundBoard::start_alone`):
+  Scud's main board sends its sound board only FF (frame 60) and, at the
+  coin, A0 00 02 (then A0 11 / A0 12 effect commands, A0 70 / A4 70 /
+  A2 70 the engine); not Daytona's set-up block. Started alone with FF at
+  0.5 s and A0 00 02 at 1 s, each command at 1.75 s plays: horn A0 12 18
+  (RMS 864 after it, ~1.3 s long), meow A0 11 70 (575), shell A0 12 26
+  (459), hit A0 12 27 (527), boost A0 12 23 (1405). The board alone runs
+  20 s of sound in ~4 s on this laptop (ROM load included): ~20% of a
+  core at most; it can stop being run while nothing plays.
+- **What Scud does to a hit car**: not studied; decision (b) uses
+  Daytona's own flip ("Daytona's crash flip").
+
+### The specials' START actions built (2026-12-09; plan steps 5b, 5d)
+- **The hook** (`scud_graft::Hook::specials`, each frame after the board's,
+  SB with a special, PE modes 0x0f-0x11, not linked): START from the
+  board's in0 bit 0x10 (press edge and held). Scud's numbers as they are
+  (Scud's courses are grafted unscaled). The player's block from 0x737A7C.
+  - rocket: three boosts a race (all three back when the mode drops under
+    0x0e), 171 frames each; each frame with the gas over 0x20, speed +0.0025
+    with the velocity scaled alike (5a), up to 1.62 (350 km/h). Seen (four
+    presses 3400-4300, autopilot): boosts at 3401, 3701, 4001, the fourth
+    nothing; up to 389 km/h against 322 plain (past the cap Daytona's own
+    engine keeps pulling: the cap only stops the push).
+  - tank: a shell at a press when none flies and 57 frames since the last;
+    from the car's place +0.5 ahead, +1.2 up, at the car's velocity + 2.41
+    along its heading (forward = (-sin, -cos) of halfword +0x48, 0x10000 a
+    turn: checked against the velocity), falling 0.003 a frame, 57 frames.
+    A hit: an AI car within 2 units across (x, z) and 3 in height (a guess:
+    the shell falls under the cars' height by its end): car +0 |= 0x08000000
+    (Daytona's flip, smoke and crash sound over 150 km/h), its speed x0.5
+    four frames later (after the flip has read the km/h). Seen: 18 hits
+    of 64 shells over a lap (a press every 60 frames); `--gpu` shots: the
+    car hit at 3174 is in the air turning over in smoke by 3210.
+  - bus, cat: the horn / meow at the press and every 57 frames while held.
+  - each action queues its sound command (`Hook::sounds`): boost A0 12 23,
+    fire A0 12 26, hit A0 12 27, meow A0 11 70, horn A0 12 18.
+- **The sound** (`Model3::special_sounds`, `special_sound`): Scud's own
+  sound board (`data/scudplus`), loaded the first time an SB race with a
+  special runs, started alone (`start_alone({A0 00 02})`), the commands sent
+  (after its set-up if early), mixed after the race music at the effects'
+  volume x `special_volume` (1.0, a default); not run after 4 s without a
+  command, nor outside such a race. Checked (`--wav`, the bus, START
+  3400-3470): the mix differs only 3400-3530 (two horns, difference RMS
+  ~1200 against a mix ~1700-2200), the same as the plain run elsewhere.
+- **The window**: the new action **Special** (`bindings.cpp`, id `special`,
+  pad X, no key) holds the cabinet's START while down, only while
+  `board_racing` (`Controls::racing`). Checked: a settings.ini with
+  `key_special = S`, `M3_SCUD_COURSE=4`, START's key held through the car
+  select (the tank; TIME ATTACK too, as START was still held at the AT/MT
+  select): S taps in the race fired shells (`M3_PRINT_SHELL=1`).
+- Not yet: the rocket's flame and the shell drawn (5c), the hit counters
+  (5g); the cap, the hit's slowing and the sounds' level by the maintainer.
+
+
+### The specials' checks (2026-12-10; plan step 5e)
+- **Daytona's own courses unchanged**: BEGINNER, MEDIUM and EXPERT (course
+  picked by the wheel at the select: `1500-1900:a0=a0` / `a0=c0`,
+  `1800-1810:gas`), `--drive 3000`, 9000 frames, no START in the race:
+  the whole RAM at the end (`--dump-ram`) byte-equal between today's build
+  and 6751795 (the last before any step-5 code; a worktree, its own
+  build, `M3_NO_JIT_CACHE=1` for both). Scud's courses without a special
+  could not be compared so: bugs fixed since (15-25) change them on purpose.
+- **The sounds** (`--wav`, SB, each special against the same special's run
+  without START in the race, 10-frame windows): each differs from frame
+  3399 (START at 3400), loudest peak 10519 of 32767 (no clipping); the
+  cat (START held 3400-3500) only 3399-3509: two meows (3401, 3459); the
+  rocket (three boosts at 3401, 3701, 4001, the fourth press nothing) and
+  the tank (its third shell hit a bus at 3813) go on differing as their
+  races do (speed, a flipped car). The bus had been checked when built.
+- **The window** (`M3_SCUD_COURSE=4`, `key_special = S` in a test
+  settings.ini, `M3_UI_SCRIPT` with START's key and Left held through the
+  car select: the bus; S held 2.5 s in the race): the horn at the press
+  (3427) and again with S still held (3484); no pause menu in the shot
+  during the hold. `M3_PRINT_SHELL=1` now prints each repeat too ("(held)").
+- Left to the maintainer (780M PC): the look and level (boost cap 350 km/h, the
+  hit's slowing x0.5, the sounds' level, the shell's reach).
+
+### Toys kept in the flip and after the finish (2026-12-10; bugs 15, 16)
+- **Bug 15, a car hit by the tank's shell drawn as Daytona's while it flips**:
+  the toy goes on a display-list node within 0.5 (x, z) of the car's place
+  (car block +0x1C, `bowling::car_places`) and, until now, within 2 in
+  height (`near_stretch`, `scene.cpp`). In the flip the body (a depth-2
+  node with its own rigid matrix, e.g. 0x800e6a) rises over the place,
+  which stays on the road with the shadow (a flattened node, rows' squared
+  lengths summing to ~2 when tilted): 0.4 at the hit, 2.1 after ~15
+  frames, a peak of 3.6 ~40 frames on, a second bounce to 3.3 (tank shell
+  at 310 km/h, SB, `--drive`; found by printing each depth-2 node near the
+  hit car with its rows and height, a debug print not kept). Now the
+  match takes nodes from 2 below to 8 above. Checked: `--gpu` shots
+  3190-3250 of the hit at 3174 (car 2): the toy flips and lands; no
+  Daytona car.
+- **Bug 16, the special turned into Daytona's car past the line**:
+  `Hook::special_now` answers only in the race modes 0x0e-0x11; past the
+  line the mode is 0x12+ (GOAL!, the results, GAME OVER). The scene now
+  takes `Hook::special_drawn` (mode >= 0x0e; the special is reset below
+  0x0c and at the car select); the actions, the sound board and the hit
+  counters keep `special_now`. Checked: the bus over a whole SB race
+  (12500 frames, finish ~11650): the bus through GOAL!, RESULTS and GAME
+  OVER, framed as in the race.
+
+### The rocket's flame and the tank's shell recorded (2026-12-09; plan step 5c)
+- **Found** (`M3_SPECIAL_ONLY=3 / 2 M3_PRINT_SPECIAL_NEW=1 ... --make-scenery
+  4`: the special's own Scud run with START pressed at 3700, the objects
+  within 30 of the car printed): the **rocket's flame** is 8 culling nodes
+  0x31f6c-0x31fb2 (10 words apart), one a frame, the address going down,
+  at (0, 0.7, 2.2) in the car's axes (0x31994's place). The **shell** is
+  object 0x77d: 0x8bfc draws an object number through the table at
+  0x1df488 + 4 x n, which gives culling node **0x4bf9e** (gold); seen once
+  near the tank (frame 3701), as its first frames hide it behind the car.
+- **Recorded** (packs **version 19**): the tank's and the rocket's own runs
+  go on to frame 3900 with START pressed at 3700 (`SPECIAL_ACT`); the car is
+  recorded up to 3700 as before. `ToyRecorder::act`: the nodes within 3.5 of
+  the car before the press; after it, in the rocket's run, the new ones in
+  the car's axes (the flame's frames) and in the tank's run node 0x4bf9e
+  read from the table, its turn in the tank's axes with no place. Kinds
+  **0xF0 flame** (`toy_cycle` 8, shifted lengthwise as the rocket) and
+  **0xF1 shell** (`DomePack::TOY_FLAME`, `TOY_SHELL`; 4 is Scud's own kind
+  for the player's plain car); kept out of the walker's fallback for a kind
+  never recorded.
+- **Drawn**: `Scene::player_boost` (the hook boosting, the player a toy):
+  `draw_toy` adds one flame frame each picture after the rocket's parts
+  (backwards in node order, as Scud's). The shell: `DomePack::shells_at`
+  makes an object (`Scene::objects`, world matrices) at the hook's shell
+  place, axes along its velocity (forward -z, y up), the recorded turn
+  applied; the window and `cab603_headless` add it when the player is a toy and
+  a shell flies.
+- **Checked** (`--scud-course 4 --drive 3000`, START 3400-3403, `--gpu`
+  every 6 frames 3404-3476): the rocket's flame lit at the nozzle through
+  the boost; the tank's gold shell ahead at 3404, smaller by 3410, gone
+  at 3457 as the hook ends it; Scud's own tank (START at 3700) shows the
+  same gold shell beside the driver's head. Not checked: the window; a hit
+  seen with the shell drawn; the mirror.
+
+### The tank's hit counters (2026-12-09; plan step 5g)
+- **Scud's row** (its own SB race with the tank, shells fired, `--gpu`
+  at 3800 and the tile layers alone; `M3_PRINT_TILE` on the tank's run):
+  tile layer 0, columns 17-44 of rows 43-46 (x 136, y 344 of the 496 x
+  384 picture), three groups 10 columns apart: an icon (3 x 3 tiles), two
+  digits (each 2 x 3 tiles: tile 0x160 + 3 d + row, its right half the same
+  with bit 15, the pattern's low bit) and under them "10 X", "5 X", "1 X"
+  in ASCII tiles. The icons: **rocket car** (0x2350..), **tank**
+  (0x2360..), **bus** (0x2330..). The counts are 0x10550C + kind: 0x105516
+  (rocket car, 0x0A), 0x105514 (tank, 8), 0x105515 (bus, 9): seen 00 01 01
+  after a tank and a bus were hit. "10 X" etc. look like points per hit;
+  where (or whether) Scud adds them up was not looked for.
+- **Built** (packs **version 20**): the tank's own pack run records the row
+  once Scud shows it (`hit_row`: its icons and words, the counters' cells
+  left empty, then the ten digits drawn from their tiles) as
+  `DomePack::hit_art`. `Hook::toy_kinds` (the pack's `toy_kinds`, set by the
+  caller): a shell's hit on car n counts by the toy it is drawn as
+  (`toy_kinds[n % size]`, as the walker), 0x0A / 8 / 9 into `sp.hits[0..2]`
+  (others not counted, as Scud shows only those three); cleared with the
+  rest when a new race starts. `bowling::Hud::hits_on` (an SB race with the
+  tank) draws the row with the counts on our overlay where Scud has it
+  (`draw_hits`), also when the pins' parts are off (`Hud::shown`); the
+  wide spread keeps the overlay's bottom row (from line 344) together in
+  the middle.
+- **Checked** (`--scud-course 4 --drive 3000`, the tank, START every 60
+  frames 3400-4800): 00 00 00 at 3300; hits on tanks (cars 4, 6, ...) and
+  the rocket car 9 -> 02 04 00 at 4890, as the hook's print; `--wide`
+  32:9: the row centred; the rocket: no row. Not checked: the window.
+
+### The tank's hit counters wait for the race (bug 25, 2026-12-09)
+- The maintainer: on SB with the tank the counters were on screen from the car
+  pick, over the "Gentlemen, start your engines" screen. `M3_PRINT_MODE=1`
+  (PE's mode / submode as they change) on an SB tank run: 0x0d 0x0c car
+  select to 2636, 0x0d 0x0d / 0x0e (picked) to 2793, 0x0e one frame, then
+  0x0f with submodes 0-5 over the GENTLEMEN screen and **0x0f 6 from the
+  first frame of the race view** (3009; pictures 3005 / 3008 / 3010).
+- `Hook::race_shown` (0x0f from submode 6, 0x10, 0x11) now gates the row
+  (window and headless) as well as `special_now`. Checked headless: no row
+  at 2900 / 3005, the row at 3010, a hit counted by 5500. Not checked: the window.
+### Toy sizes
+
+  - **Toy sizes** (2026-12-05, `M3_PRINT_TOY_SIZE=1`: each kind's drawn
+    extents in its car's axes, once): kind f (Viper) 2.0 wide, 4.5 long,
+    1.15 tall; kind 8 1.84 x 3.7, 2.6 tall (the tall one: the bus, by its
+    height); kind a 1.4 x 3.7, 1.57 tall. All centred on the car's place
+    (the recorded wheels symmetric). No toy is longer or wider than the
+    Viper, so a bus does not overhang a Daytona car's size much: the
+    user's "cars drive through the buses" is not explained by size; not
+    found yet (Daytona's car-to-car collision not studied).
+
+### SUPER BEGINNER's toy opponents (2026-12-05; plan step 5)
+
+  - **SUPER BEGINNER's toy opponents (2026-12-05; plan step 5)**. In Scud
+    SB's 39 opponents are toys; in ours they were Daytona's stock cars, and
+    Scud's own cars the pack recorded near the road could pop up.
+    - **How each game draws a car** (`M3_PRINT_PATH=HEX`: for static
+      nodes from HEX to HEX+0x2000, the display-list nodes above them; the
+      depth-2 display-list nodes' own matrices (`dl` lines); the lists'
+      entries): both put a car as a few display-list nodes under one
+      viewport node (PE 0x8002AE, Scud 0x800274), each with the **car's world
+      matrix** from the matrix table (translation = the car block's
+      +0x1C/+0x20/+0x24): PE a list (body in culling RAM 0x30000-0x32000, the
+      wheels as display-list children) and a shadow node 0x3216A (a matrix
+      flattened in y); Scud a list (the body, wheels as children with their
+      own matrices), a shadow (0x4BFE4 / 0x4A414) and more.
+    - **Scud's kind of car**: byte +5 of the car block (constant all race):
+      4 the player, 8 a tank (11 cars), 0x0A a white Viper (19; **corrected 2026-12-09: the rocket car**, the same nodes as the player's rocket special), 0x0F car 1,
+      9 (cars 3, 8, 18, 30, 37), 0x0C car 38, 0x0E car 39. The tank is nodes
+      0x4B9D6 + 0x4B9E0 (far: 0x4BF76 + 0x4BF94); the Viper a body 0x4A3CE,
+      four wheels 0x4A41E-0x4A43C at (+-0.4, 0.4, +-1.1), two figures
+      (0x4A40A, 0x4A400), with lesser levels of detail farther (0x4B008,
+      0x4B01C); car 1 (0x0F) 0x44966 / 0x44970 / 0x458EC with wheels at
+      (+-0.8, 0.3, +-1.2). `program_map.csv` `sb_toy_*`.
+    - **Recorded in the pack** (**packs version 10**; `ScenerySource::toys`,
+      `ToyRecorder` in `dome.cpp`, `DomePack::toy_*`): every frame, each
+      object goes to the nearest car within 3 units; for a car in view with no
+      other car within 3.5, its parts' matrices relative to its reference
+      part (a rigid matrix, not a shadow's, within 0.3 of the car's place: a
+      hopping toy is taken on the ground) are kept as its kind's when it is
+      the nearest to the camera yet, and only the parts still in the same
+      place the next frame (smoke and sparks drift off). SB's pack run now
+      holds the gas until frame 3000 so the cars starting behind pass in view.
+      **All six kinds recorded** (2026-12-09, **packs version 17**):
+      - **Kind 9 is the bus** (cars 3, 8, 18, 30, 37): body 0x4C43A, wheels
+        0x4C458-0x4C476, shadow 0x4C480, **inside the sea's range**
+        (0x4C100-0x4C6D0), so the pack took it as scenery and only its
+        dust (nodes 0x3446E-0x34504, pairs, a frame each) as objects. SB
+        has no sea: its run leaves that range out (476 sections then; SB's
+        floor 400). Scud places the bus by its **front axle**, the rear one
+        5.8 behind: parts are taken within 5 of a car (was 3), and a
+        sighting counts if no other car is within 10 (2r), or failing
+        that within 5.5 (kept apart, used only for a kind with no strict
+        one: car 39 runs beside car 38). Seen nearest, the bus's rear
+        wheels are out of view: a sighting with all of the best's parts
+        and more replaces it, one lacking some does not; a node drawn
+        twice at a car (dust, skid marks) is dropped. Each kind is centred
+        lengthwise on its parts in the pack (the bus moved 1.5 forward;
+        Daytona's car is centred on its place).
+      - **Kinds 0x0C, 0x0E** (cars 38, 39) and the bus of car 37 are the
+        race leaders, ~100 segments ahead all race (the car without gas
+        rolls at their pace): SB's run now **brakes to a stop from frame
+        9000 to 10800** (the course already covered) so that every car
+        comes round and passes it. Braking earlier (3000-3850) left the
+        car stuck, rammed, the room half recorded.
+      - Recorded (`M3_PRINT_TOYS=1`): tank 8 (camera 9.7), bus 9 (13.8, six
+        parts), Viper a (9.7), 0x0C (14.2), 0x0E (13.9, loose), car 1's f
+        (9.0). Kind 0x0C and 0x0E are small cars like car 1's (four
+        wheels at +-0.7..0.8, 1.1-1.6, a body, two more parts).
+      - Checked: headless `--scud-course 4 --drive 3000 --gpu` to 9000
+        (a contact sheet every 200): buses whole with four wheels, the
+        room whole all race. Not checked: the window, the 780M PC.
+      Toy parts among the recorded objects (a car's far end past the 8-unit
+      test) would be left out: none here (`M3_PRINT_TOYS=1`).
+    - **Drawn** (`Walker` in `scene.cpp`; `Scene::toy_cars` from
+      `bowling::car_places`: PE's 40 car blocks 0x501080 + n x 0x1000, only
+      on SB): a depth-2 display-list node whose own matrix puts it at one of
+      Daytona's AI cars (x, z within 0.5, y within 2) is not walked (body,
+      wheels, shadow, all of it); at the first such node with a rigid matrix
+      (the body's, not the flattened shadow's) the car's toy is walked in the
+      pack's memories: kind = Scud car n's (n = Daytona's car number), each
+      part at its recorded matrix times the PE car's. So a toy goes where
+      Daytona's car goes, with its turns, its level of detail test and its
+      visibility; the player's car (0) stays Daytona's. The toys' models get
+      keys of their own car (the window's smoothing matches each to itself).
+      Daytona's physics and car sizes unchanged (a tank is narrower than a
+      stock car).
+    - Checked: headless `--scud-course 4 --drive 3000` to frame 7200 (contact
+      sheet every 300: tanks and Vipers where the AI cars were, no stock car
+      left, the scenery whole after the run's later gas), smoothing at t=0.5,
+      the window at 960x540 unthrottled (`M3_SCUD_COURSE=4`, `--drive`:
+      tanks). Not seen: car 1's kind up close; on the 780M PC.
+
+### Scud's pits (2026-12-05; the pit plan, PROGRESS)
+- **Scud has working pits** (seen in our `scudplus` board, `--drive 2600`
+  with `M3_DRIVE_VIA=x,z;...`, new: the autopilot aims at each point in
+  turn from 40 units of the first; the autopilot now knows Scud's car block
+  too): BEGINNER DAY, via (172,330) (186,260) (188,150) (188,0) (188,-200)
+  (178,-320) (165,-380): the car is slowed from ~300 to ~100 km/h in the
+  lane, braked to a stop at (179.5, 125) (frame ~5020), PIT WORK, the crew
+  changing wheels round it, CONDITION panel, ~11 s; then it drives out
+  down the lane on its own throttle and steering (the autopilot's) and
+  rejoins at the straight's end. In the first lap (frame 3200) the car
+  did not turn into the lane at all (the wheel at 0xFF, x unchanged; not
+  followed: lap 1 passes it before the line?).
+- **Pit lanes, mapped** (quads by kind, a scratch picture): each pit
+  course has a lane of kind 10 beside the start straight, a **kind 9 bar
+  across the lane's mouth** and on BD / BN a kind 6 strip (the pit wall).
+  BD / BN / EXPERT short lanes beside the straight; MEDIUM's is long: it
+  forks at the bar (x -38..-21, z 268..284) and runs north, under the
+  crossing, to rejoin near z -250. SUPER BEGINNER: none.
+- **Entry** (0x1CC3C, found by `M3_RAM_WATCH` on car +0xC, the handler
+  pointer; the car block 0x181200): a wheel on kind 9 (car +0x19C bit
+  0x200, the surface bits as Daytona's 0x34C88 makes them), the lap below
+  laps - 1, a car flag clear: handler 0x1CC90 -> lane mode 0x1D5B4. So
+  the bar is Scud's pit-in line, and its quads give Daytona's entry zone.
+- **Stop**: in lane mode, when speed car +0x18 reaches 0 the handler goes
+  to 0x1D63C / 0x1DEB8 (PIT WORK). What brakes it to the box (a box place
+  or a distance) not yet found.
+- **The box paths** (found by searching program RAM for the stop place
+  (179.5, 125)): **0x62DCC**, per course a pointer to eight pointers, one
+  per box, each a path of 16-byte points: x, z, the target speed in km/h
+  (150 at the lane's mouth, down to 1, then 0 at the box), and a fourth
+  float, 0 on the way and on the stop points the road's height there
+  (guess: y; BD 32.6-35.2, the car's y at its stop 33.1). Box 0's path
+  13 points, the others 15 (two more before the stop); the boxes 24 units
+  apart along the lane (BD x 179.5, z 125 .. -43; MEDIUM x 57.5, z 84 ..
+  -84; BN x -137.5, z 156 .. -12; EXPERT x -401, z -165 .. -333). The
+  first point is the same for all eight (BD (181.5, 214), just past the
+  kind 9 bar). SB's eight all point at one dummy (0x64CF0). The player got
+  box 0 (which car gets which box: not found). The car's steering follows
+  the path too (its x went 183.5 -> 179.5 while the autopilot aimed at
+  188). Out of the box the player drives (no path) to the exit line.
+- **Exit** (0x1E438, called in lane and pit modes): per course 8 bytes at
+  program RAM 0x64FB4, a float x and a mode: 1 leave when x < it, 0 when
+  x > it, 2 no pit. BD 172 / 1, MEDIUM -40 / 1, BN -95 / 0, EXPERT -365 /
+  0, SB 2. Then handler 0x1DFAC .. back to racing (0x1FEE4).
+- **Why the car spins in the graft now** (P2, 2026-12-05; the tool's
+  graft `scud_course.py graft --course 0`, `--data out/graft0/dayto2pe`,
+  the usual presses, `--drive 3000`, the same `M3_DRIVE_VIA`,
+  `M3_DRIVE_STATE=1 M3_DRIVE_EVERY=3`): at the rolling start (lap 65535)
+  the car does not take the detour (AUTO DRIVE; Scud's first pass likely
+  the same). Next lap it enters the lane at ~270 km/h (x 176 at z 231,
+  just beside the kind 9 bar, not touching it), runs down it on 0x8A
+  (surface bits 0x0400), and at (197.4, 84.9), 226 km/h, hits the lane's
+  outer band (Scud's kind 5 = 0x95, a wall in both games; car +0 bit 4
+  set), bounces back across the lane to the road at x ~156 and nearly
+  stops (6 km/h). So nothing slows the car in the lane (Scud's pit-in
+  does; Daytona's zone is the dummy), and at that speed the lane's walls
+  catch it. The kind 9 bar as a wall (my first guess) not seen; "put back
+  on the road" not seen in this run (the maintainer's report: maybe Daytona's
+  recovery after a crash). With P4 the pit-in at the bar takes the car
+  over before it gets that far.
+
+### Daytona's pit, and the graft's pit for Scud's courses (2026-12-05)
+- **Daytona's own pit, seen** (its BEGINNER, `--drive 3000`,
+  `M3_DRIVE_VIA=-162,-230;-145,-150;-129,-75;-129,-45`, `M3_DRIVE_VIA_FROM=4500`
+  (new: the detour not before that frame; in the rolling start the game
+  drives and the detour was used up): PIT IN at frame ~5010, driven to box
+  0 (-122.1, 37.0), PIT WORK with the crew, ~6 s, then AUTO DRIVE out at
+  ~156 km/h and handed back ~200 units on.
+- **Its tables** (program RAM, exact boot copies of ROM 0xFFE00000 +
+  address; per course by 0x105FC4, BEGINNER 1; program map rows):
+  the entry zone 0xC0638 (four corners in order; 0x21DCC tests four
+  half-planes by dot products, so any rectangle; the lap below laps - 1,
+  car +0 bit 8 clear), the lane path 0xE1884 (Hermite points: x, z,
+  tangent, length to the next, last flag; 0x8C544 / 0x8C35C evaluate
+  them), the boxes 0xE18B4 (and 0xE18C8), the exit paths 0xE1894 /
+  0xE18A4, local paths into / out of a box 0xE18DC / 0xE18EC (in world
+  axes about the box, only x mirrored by a box flag bit), the lane's
+  direction along z 0xE1910, three values 0xE184C (+8: 50, where the
+  approach starts, measured in z only: **Daytona's pit lanes run along
+  z**, as all four Scud lanes do near their boxes). Phases (car +0xF4D,
+  traced by `M3_RAM_WATCH`): 0 lane path, 1 into the box, 2 at the box,
+  7 the work, 4 out of the box, 5 exit path, then racing.
+- **The graft's pit** (`pit_tables`, `scud_course.py` and `scud_graft.cpp`,
+  byte-equal on all five courses), per Scud course whose exit mode is not
+  2: the zone = the kind 9 bar's convex hull grown 1.5 units out from its
+  middle (Scud tests a wheel, Daytona the car's centre: the first try
+  missed by a unit); the path = Scud's box 7 path's points at full speed
+  (the lane), then a walk on along the lane from 16 units past box 7 (8
+  units a step, moved toward the middle of the kind 10 ground by at most
+  2, a point every other step) until past Scud's exit line with open
+  ground (no kind 5 / 9) to the AI line, then the AI line's points 2 and 5
+  on (so the car joins along the road; tangents: the chord across each
+  point, as long as the shorter segment beside it); the boxes = the stops
+  of Scud's eight box paths with BEGINNER's flag words; the exit paths
+  (both) = that path from past the last box; the local paths = BEGINNER's
+  turned to the lane (z negated for a -z lane, x by the boxes' side; as
+  Daytona's own -z course has them); the direction from the boxes' run
+  along z (all four Scud lanes -1). BEGINNER's pointers in ROM and their
+  RAM copies (`Graft::ram`, undone with the graft). SUPER BEGINNER: no
+  pit (the dummy zone, as before). Kind 9 (the bar) is now 0x8A, the
+  lane's own surface, not a wall.
+- Mistakes on the way, kept: 0xE1910 first read as the boxes' side (it
+  is the direction: the car jumped back 48 units after its work and drove
+  to the box again); BEGINNER's exit path left in place (after the box
+  the car was driven to (-124.6, 124), Daytona's own exit).
+- **The end of the path**: Daytona hands the car back as it **starts the
+  path's last segment** (its own BEGINNER exit too), so the path ends with
+  three AI-line points: the join (40 units on from the line's point
+  nearest the walk's end), 40 and 80 further. With the join nearer (two
+  points on) MEDIUM's car was let go across the road and hit its wall.
+- **Checked** (headless, `--drive 3000` with `M3_DRIVE_VIA` into each
+  lane from `M3_DRIVE_VIA_FROM=4300` / `5000`; BEGINNER DAY by the tool's
+  ROM and by the program's graft with its pack, MEDIUM / BEGINNER NIGHT /
+  EXPERT by the program's graft, `--scud-course N`, packs 0-3 remade):
+  every course: PIT IN at the bar, box 0 (BD (179.5, 125.5), MEDIUM
+  (57.5, 84.6), BN (-137.5, 156.6), EXPERT (-401, -164.5)), PIT WORK with
+  the crew, out of the box forward, AUTO DRIVE down the lane at ~156 km/h,
+  handed back on the road along it, the lap counted (LAP 2/8 after),
+  the race going on. BD with Scud's scenery: the crew at the box on Scud's
+  bridge. No AI car took a pit (all 40 cars' flag over a BD race).
+  SUPER BEGINNER: none (dummy zone, as before). Tool and program
+  byte-equal on all five courses.
+- **Not checked**: that the work mends the car (Daytona's own routine
+  runs; no damage measured before / after); linked play (each cabinet
+  makes the same graft); the window and the 780M PC; boxes other than 0
+  (another car's box, linked). **Seen**: on EXPERT part of the lane's
+  ground blue (the packs are recorded along the racing line; ground seen
+  only from the lane may be missing; not followed). The test autopilot
+  loses MEDIUM's corners after the pit (its line index, not kept up while
+  the game drives, now taken from the nearest point; still scrapes a
+  barrier there): a test-tool limit, the car is the player's by then.
+
+- **Handed back at the box; BN's box moves narrowed** (2026-12-06, the
+  user's 780M PC report: AUTO DRIVE went on past the lane's end, onto the
+  road on MEDIUM / EXPERT, at ~156 km/h; on BEGINNER NIGHT the car hit the
+  walls going into and out of its box). Measured (`--drive 3000`, the
+  drive line now prints the pit phase, car +0xF4D): BD phase 5 (the exit
+  path) ran ~500 units, z 97 to -420. **The exit path is now one segment**,
+  16 units along the lane from the walk's start (16 past box 7): Daytona
+  hands the car back as phase 5 starts, i.e. as soon as the car has backed
+  out of its box (phase 4, ~20 units); phase 6 then until the line (the
+  player's throttle, no speed limit: BD 4 km/h at the hand-back, 276 km/h
+  by the lane's end, BN 243). The entry path (0xE1884) is as before.
+  **BN's lane** is 8.5 units between its walls (kerb to kerb x -140.5 ..
+  -131, the box at -137.5; a cross-section of Scud's quad kinds): BEGINNER's
+  local paths swing up to 5 (into) / 6.6 (out of) units across; the car
+  hit the left rail going in (front damaged) and ended against the right
+  wall coming out. Their x is now scaled by **room / 13**, room = the
+  least, over the eight boxes, of the wider side's open ground (not kind
+  5 / 9) across the lane, up to 13: BN 6 (0.46), BD / MEDIUM / EXPERT 13
+  (1, unchanged). Seen (headless, `--gpu` shots): BN in and out of the box
+  clean, the crew at work, PIT OUT in the lane. Program and tool byte-equal
+  on all five courses.
+
+- **~3 s of AUTO DRIVE out of the box** (2026-12-08, the maintainer: the hand-back
+  at ~4 km/h left the player to spin the wheels from a standstill; they
+  asked for ~3 s of AUTO DRIVE up to a good speed, so a player with the gas
+  down takes over smoothly). **The program reads the exit path's pointer
+  (0xE1894 / 0xE18A4 + 4 by course) every frame of phase 5** (0x8CF20,
+  `M3_RAM_WATCH`), and the car's box is car +0xF4C. So the graft now makes
+  **eight exit paths, one per box** (`Graft::exits`, box 0's in the
+  tables): from 40 units past the box along the lane, `PIT_AUTO` (70)
+  units on along the walk, then a straight last segment of 16, no segment
+  over 16 (one 70-unit segment: the car swerved off the path into the
+  lane's wall; a first point 24 past the box, 3 units ahead of where phase
+  4 leaves the car: it rocked back and sideways onto the path).
+  `Hook::frame` writes the pointer of the box of a car in phase 4 or 5
+  (the player's car first) over the graft's in RAM (undo puts BEGINNER's
+  back). Two cars leaving different boxes at once would share one (not
+  met: no AI car pits; linked, each cabinet has its own car only: below).
+  **Checked** (headless, `--drive 3000` into the lane): BD box 0, phase 5
+  ~170 frames (~3 s), 32 -> 156 km/h (Daytona's AUTO DRIVE top) by ~2 s,
+  handed back in the lane at 156 km/h, the gas held: 182 km/h 40 frames
+  later, the car straight down the lane; BN the same (~160 frames, 156 at
+  the hand-back; the test autopilot then steers into BN's lane wall: a
+  tool limit). MEDIUM / EXPERT: the autopilot missed the bar in two tries
+  (not driven); their eight exit paths checked on kind 10 ground (box 0
+  and 7, every point). Program and tool byte-equal on all five courses.
+  Not checked: the window, the 780M PC, boxes other than 0 driven, linked.
+
+- **Linked, both cabinets pitting** (2026-12-09, headless, two processes
+  on this laptop: `--link host` / `--link auto`, both `--scud-course 0
+  --drive 3000`, the gas held, `M3_DRIVE_VIA=172,330;186,262;186,200;188,150
+  M3_DRIVE_VIA_FROM=7000`; the drive line now prints the box, car +0xF4C's
+  high byte). A linked race is 2 cars, 4 laps. Both took the pit in the same
+  lap: **the game gives each cabinet its own box** (host box 0 at (179.5,
+  125.5), joiner box 1 at (179.5, 101.5)), PIT WORK with the crew at each,
+  phase 5 at the same time on both (host frames 8025-8200, joiner
+  7975-8175), each down its own box's exit path (each cabinet runs only its
+  own car's pit: the player's car is picked first in `Hook::frame`), handed
+  back in the lane at 173 / 161 km/h, the race going on. So box 1's exit
+  path is driven too. Not checked: the window, two PCs, mending.
+
+- **The pit lanes in the packs** (2026-12-06, the same report: MEDIUM's
+  and EXPERT's lanes drawn blue, BN's in patches): the packs are recorded
+  along the racing line, and the lanes are out of sight from it. The
+  recording run (`scud_course_source`, `ScenerySource::Steer::via`) now
+  takes the pit on the pass after the first (Scud pits from then on): from
+  `via_from` (BD 5000, MEDIUM 6000, BN 5000, EXPERT 6400; the bar passed
+  at ~5400 / 6650 / 5280 / 6700), within 40 units of the route's first
+  point, the steerer aims at the nearest route point left, the next once
+  within 10 or passed (behind and within 40; without that BN's car turned
+  back for its last point and drove ~600 frames the wrong way). The route:
+  the way to the kind 9 bar (Scud's pit-in then drives the car to box 0 and
+  stops it ~11 s, the crew at work), then the lane past the boxes to the
+  road (the graft's walk and join points, by hand). Pack version 12; the
+  runs 140-160 s with four at once on this laptop (~70 s alone). Seen
+  (headless `--gpu`, Daytona's pit with the new packs): MEDIUM's lane is
+  the pillared hall, EXPERT's the town, BN's lane whole, BD as before.
+  `M3_NO_PIT_RUN=1` debug: the racing line only. `M3_STEER_EVERY=N` prints
+  the route point aimed at (via).
+- **The "kart" on EXPERT** (seen in the same runs): the player's car drawn
+  as chassis, wheels and driver after the test autopilot's crashes; whole
+  again after PIT WORK. **Daytona's own damage** (checked 2026-12-06,
+  headless `--gpu`, `M3_DRIVE_OFFSET=-14 --drive 3000` into the walls): on
+  Daytona's own BEGINNER and MIX courses the panels come off a bit at a
+  time (bonnet lifted, boot lid and rear window gone, the frame showing);
+  Daytona's own attract demo (the crash on the oval, ~frame 11400 of a
+  12000-frame run) draws a car stripped to frame, wheels and driver, the
+  same "kart". Not a graft or renderer fault; not compared with MAME.
+
+### Daytona's pit lane on the final lap (bug 20, 2026-12-09; Scud's courses)
+- **The report** (the maintainer, 780M PC): on **Scud's** courses (seen on
+  BEGINNER DAY; first misread here as Daytona's own), pitting on the
+  final lap gives no pit animation, the finish counts, then the car is
+  pushed out of the pit lane through the pit wall onto the track.
+- **Daytona's own BEGINNER, for comparison** (run first, on the misreading):
+- **Run** (headless, BEGINNER, `--drive 3000`, the race's laps 0x105016 cut
+  to 2 by the new debug `M3_RAM_POKE=3300,105016,2`, the lane taken by
+  `M3_DRIVE_VIA=-162,-230;-145,-150;-129,-75;-129,-45`): **the finish line
+  lies before the boxes** (the lap counter turns at about (-130, -37),
+  in the lane's mouth; box 0 is at (-122.1, 37.0)). Through the lane on
+  laps before the last: PIT IN, box, PIT WORK, as before. On the last lap
+  the line is crossed first: GOAL!, so no pit (pit phase, car +0xF4D, stays
+  0) and the game's own after-the-finish AUTO DRIVE (~104 km/h) takes the
+  car down the lane at x -128 to z ~130, then out at (-118, 176),
+  (-67, 225) onto the road: **the same way as its own pit exit** after
+  PIT WORK (in a pitted run (-118, 177), (-69, 227)). A lap earlier with
+  a pit gives the same path.
+- **Nothing of ours runs there**: the graft's pit hooks (`Hook::frame`)
+  act only with a Scud course grafted; Daytona's course runs the game's
+  program untouched. So, as far as seen, this is the game's own
+  behaviour, not changed. The game's cameras after GOAL! are replay
+  angles, so the walls could not be seen in the pictures; the path shows
+  no crossing. Not compared with MAME (driving MAME into the lane was not
+  tried).
+- **BEGINNER DAY (graft), reproduced** (`--scud-course 0`, laps poked to 2,
+  `M3_DRIVE_VIA=172,330;186,262;186,200;188,150 M3_DRIVE_VIA_FROM=5500`):
+  the lap turns at about (183, 140), in the lane just before box 0 (179.5,
+  125.5). Lap 0: PIT IN, PIT WORK, out as before. Last lap: the line in
+  the lane, GOAL!, no pit; the AUTO DRIVE then takes the car from (176,
+  57) at 229 km/h to (158.6, -27) at 62 km/h: sideways through the lane's
+  wall (the camera outside the pack: blue) onto the road.
+- **Why** (RAM at 8700-8825, `fn.py 0x2c3e4`, `0x207bc`): after GOAL! the
+  player's car is driven by the AI's aim, the AI line's point ahead moved
+  across by **car +0x318**, along (-dz, dx) of the line's direction
+  (positive: the car on the lane's +x side heading -z; the line's angle is
+  car +0x302); after the finish the game **eases +0x318 to 0 at 0.2 a
+  frame** (21.8 at the line on BD, 5.3 75 frames on), so the car is drawn
+  onto the AI line whatever lies between. (0x207bc can instead aim at one
+  of 0x105FE4's eight per-segment lanes, chosen by car +0x2FC, when
+  0x737C28 bit 0x01 / 0x04 or car +0x2E4 bit 0x800 is set; none was set
+  here.) Daytona's own lane is open to its straight, so its car simply
+  drifts back to the line.
+- **Fix** (`finish_in_lane` in `scud_graft.cpp`, from `Hook::frame` on a
+  grafted course with a pit): the graft keeps the lane's middle (Scud's box
+  7 path, the walk, the join on the line: `Graft::lane`) and which road
+  polygons are the lane's own ground (kind 10: `Graft::lane_ground`). From
+  GOAL! (mode 0x12 on), once the player's car (0x737A7C) stands on lane
+  ground (its polygon, car +0x1A0), each frame +0x318 is set to the
+  lane's middle 12 units on, measured across from the AI line's point
+  nearest it, until the car reaches the lane's end; the game's easing goes
+  on from there. A car finishing on the road is never on lane ground, so
+  it is untouched. **Checked** (BD, the same run): identical to the old
+  run up to the line; after it the car runs down the lane at 104 km/h
+  (x 183-188, z 57 to -195 by frame 9275), no hit, pictures clean, up to
+  RESULTS. Not checked: MEDIUM, BN, EXPERT (the test autopilot misses
+  their bars; the same code and tables), the window, linked.
+
+### The shell's reach by the hit toy (bug 17, 2026-12-09)
+- **The report** (the maintainer, 780M PC): the buses' hit boxes too small.
+- **Cause**: `Hook::specials` took Scud's radius^2 4.0 for every car. Scud's
+  own table (0x7E910, read by 0x4EDC0; read from `crom.bin` at Scud's RAM
+  copy, 0xFFF10000 + address) has one per kind: 0-3 25, 1, 6.25, 2.25;
+  4-7 4; **8 tank 6.25, 9 bus 25 (radius 5), 0x0A rocket car 2.25, 0x0B
+  cat 1**; 12-15 4. Our toy kinds are Scud's (the pack's `toy_kinds`).
+- **Fix**: the hit test takes `HIT_R2_KIND[toy kind & 15]` (4 with no toy
+  kinds). `M3_HIT_FLAT=1` (debug) the old 4 for all; `M3_PRINT_SHELL` now
+  prints each hit's distance.
+- **Checked** (headless SB, the tank, START every 60 frames, frames
+  3400-8900): hits at distance by kind, new / flat: bus 0.6, 2.76, 3.78,
+  3.94, 4.43 / 1.24, 1.85; tank up to 2.37 / 1.90; rocket car all under
+  1.41 (7 hits) / under 1.97 (12): Scud's smaller reach for the rocket car.
+  Not checked: the window, the maintainer's feel.
+
+### SB's slow second race and the slow-play report (bug 18, 2026-12-09)
+- **The report** (the maintainer, 780M PC, twice): on SUPER BEGINNER, after a
+  finished race, the next race's frame rate fell to single digits partway;
+  not repeatable on purpose; other courses fine.
+- **Not reproduced headless** (`--scud-course 4 --drive 3000 --gpu 240x135`,
+  the tank, wall time each 100 frames through `stdbuf -oL` and a time stamp
+  per line): three one-lap races (laps poked to 1, `M3_RAM_POKE`): 1.6, 1.4,
+  1.15 s a 100 frames (faster as more code is translated); two full 6-lap
+  races, START every 120 frames (a shell each reload): race 2's 2000-frame
+  averages 0.9-1.43 s, race 1's 1.24-1.58; no stretch slower. Nothing of SB's
+  own state (shells, sounds (capped 64), bowling, toys) grows per race.
+- **Suspects, window only**: a Scud pack made again in the background (the
+  packs' version rose with the last builds; `SceneryPacks::want` on each
+  race's course, PREPARE's Continue makes all missing ones, up to 3 makers
+  each with recompiler threads), the special's sound board, the picture
+  thread (smoothing, the renderer).
+- **The slow-play report** (`main.cpp`): each 5 s of play, the game thread
+  counts frames run more than two frames late (not the boot's first 1200
+  frames) and, over a quarter, writes one line (board and scene ms a frame,
+  board max, frame, mode, course, special, its sound board, a Scud pack
+  being made); the picture thread, under half the board's rate in
+  pictures, writes one (pictures and board frames a second, tile layers
+  and renderer ms a picture). Console and `<save>/slow.log`, at most 200
+  lines a run; off unthrottled. Checked: a throttled window on this laptop
+  wrote game lines during the boot (before the 1200-frame rule), none
+  otherwise. Waiting on the maintainer's next sighting with the log.
+- **The state dump** (F10, TECHNICAL 9b3, 2026-12-09): asked of the maintainer
+  for the next sighting (the folder `save/dumps/<date-time>/`).
+- **Found** (2026-12-09, the maintainer's dumps from MEDIUM): not SB's own: the
+  recompiler kept all its MIR compiler data, ~340 KB a block, 20 GB of the
+  780M PC's 24 GB after 16 minutes (the machine swapping); it showed on
+  whatever course was raced once enough code was translated. Fixed:
+  TECHNICAL 8 "The recompiler's memory".
+
+### Scud's pit crew in the packs (bug 19, 2026-12-09)
+- **The report** (the maintainer, 780M PC): in Scud EXPERT's pit, four Scud wheels
+  drawn in the wrong place for the whole pit animation, moving towards
+  Daytona's car; a small part of far scenery missing.
+- **Found** (headless: EXPERT `--scud-course 3 --drive 3000`,
+  `M3_DRIVE_VIA='-351,30;-365,-10;-392,-40;-396,-100' M3_DRIVE_VIA_FROM=6700`,
+  the gas held: PIT IN ~7440, box 0 (-401, -164.5), PIT WORK to ~7900;
+  `--dump-3d` shots, then `M3_PICK` / `M3_PRINT_MODELS` on a `.pic`): the
+  silver-rimmed wheels on the ground are **pack sections**, nodes
+  **0x4C3EA, 0x4C3F4, 0x4C3FE, 0x4C408** (models 0xB8D8A0-0xB8F0AD), inside
+  the "sea" range 0x4C100-0x4C6D0 the packs record. In the pack runs
+  (`M3_PRINT_SECTION_RANGE=4c300-4c440`, new) they are reached only during
+  Scud's own pit (BD 5420-6300, MEDIUM 6680-7710, BN 5300-6130, EXPERT
+  6850-7820), the same four nodes on every pit course: the wheels Scud's
+  crew puts on. As objects (`M3_PRINT_NEAR` at box 0) Scud's **crew**
+  stands there too from the pit's start, before the car comes (so the
+  8-unit "near a car" test kept them): nodes 0x34338-0x34450,
+  0x40D78-0x40EB8, wheels 0x43A4A, plus 0x333DC-0x336B6, 0x45D06-0x45E96
+  near the stopped car. Every object within 8 units of box 0 is seen only
+  in the pit's frames on all four courses (nothing standing there).
+  Scud's car waits at its box ~720 frames, so the moving ones were drawn
+  by the playhead's sample of that wait as Daytona's pit camera moved.
+- **Fixed** (packs version 21): the four wheel nodes are split out of the
+  recorded ranges (`SCUD_PIT_WHEELS_LO/HI`, `dome.h`), and objects within
+  `car_near` (8) of the recorded car's box (`ScenerySource::box`, box 0's
+  stop per course: BD (179.5, 125), MEDIUM (57.5, 84.6), BN (-137.5,
+  156.6), EXPERT (-401, -164.5)) are dropped as those near a car. Seen
+  (EXPERT, the same `.pic`s, new pack): no silver wheels, no blue-shirted
+  Scud crew; Daytona's crew and tyres as before.
+- **Far scenery**: not found. EXPERT's pit frames 7400-8050 (4:3 and
+  `--wide`) show no hole; the chosen sections against `M3_DOME_ALL` differ
+  only by what should not be drawn. Ask the maintainer where (which camera / a
+  picture).
+
+### Laps and the start on Scud's courses (2026-12-05; the maintainer's night report, item 1)
+- **Scud's own starts** (our board, `--data data/scudplus`, SINGLE EEPROM,
+  the course by the wheel, tile-layer shots): SUPER BEGINNER, BEGINNER DAY
+  and BEGINNER NIGHT start rolling (ROLLING START, 40 cars, laps 6 / 4 / 4);
+  **MEDIUM and EXPERT stand** (a 3-2-1 count from 0 km/h; LAP 1/3; 30
+  and 20 cars).
+- **Scud's MEDIUM grid** (its car blocks 0x181200 + n x 0x300, segment
+  +0xFA, read at the count): the player 5 segments behind the line
+  (543 of 548), one car a segment to the line (cars 0-5), then one every
+  two segments (car 6 at 2 .. car 29 at 48), x alternating -79 / -67
+  (Daytona's AI lines 0 and 3 on the graft); cars 30-39 parked away.
+- **Daytona's laps** (PE, `M3_RAM_WATCH`): the race's laps 0x105016
+  (halfword) are set at the race start by 0x1AF34: in a normal race
+  (0x1001A3 = 0) from the byte table **0x105FCC by course** (0x105FC4;
+  BEGINNER is 0x105FCD = 8, ADVANCED 4, EXPERT 2; written from the EEPROM
+  by 0x39A1C at the coin); other modes from the course record's +4
+  (0x1AD40; linked: 0x105FCD forced to 8 first).
+- **Daytona's rolling start** is per course in **program RAM 0xC24AC**
+  (8 bytes a course, boot copy of ROM 0xFFEC24AC): +0 a pointer
+  (BEGINNER 0xDC3E0, the others 0xDC088), **+4 the rolling flag** (only
+  BEGINNER 1), +5..+7 BEGINNER 0x5C, 4, 2 (not studied). 0x1CAF0 copies
+  +4 into 0x1062CD at the start (1 from frame ~3245 to the green, cleared
+  by 0x1D280); about ten routines read it. With +4 zero the race starts
+  standing (GENTLEMEN.., 3, 2, 1, GO!).
+- **Daytona's grids** (0xD9D2C by course, 8-byte records per car: +0 a
+  car byte, +1 AI line, +3 signed segment from the line (behind it: the
+  segment wraps, the lap -1), +4 a float): **ADVANCED's holds only 20
+  cars**: records 20-39 repeat its places (record 20 = record 0), so on
+  BEGINNER's 40 cars ADVANCED's grid put cars on each other and
+  Daytona's car push (0x315xx, two cars' x / z moved apart) made the
+  player's x, z NaN at the start (frame 3026); the NaN then passed the
+  pit-zone test (PIT WORK at the green).
+- **What we do** (`scud_graft.cpp` `rules()`, each frame while a Scud
+  course is in; the old bytes put back by `undo`; not in the graft, so
+  `scud_course.py`'s ROM still rolls on every course): 0x105FCD = the
+  course's laps (`Hook::laps`: the window's Scud laps settings, Scud's
+  own by default: SB 6, BD 4, BN 4, MEDIUM 3, EXPERT 3); on MEDIUM and
+  EXPERT unless `Hook::rolling` (the window's **Scud start: Rolling**,
+  `--scud-rolling` headless): BEGINNER's 0xC24AC entry = ADVANCED's, and
+  BEGINNER's 40 grid records rewritten to Scud's pattern (line 0 / 3 in
+  turn; segments -5..0, then 2, 4 .. 68), the other bytes kept.
+
+### Scud MEDIUM's pulsing light (2026-12-05; the maintainer's night report, item 3)
+
+- **Seen**: on MEDIUM, outside after the temple's first tunnel, the
+  mountains pulse light and dark. The light drawn (`M3_PRINT_DOME`, now
+  also each frame's "dome light": sample, world sun, ambient, fog) had a
+  world sun swinging round the vertical, x from -0.34 to 0.62 and back
+  every ~10 samples (y steady 0.81).
+- **Cause**: MEDIUM's course sections lie in **two viewports** of Scud's
+  scene. 0x80032C's sun is steady in world space (it changes by place, as
+  before). **0x8003A0's sun turns round the vertical every ~10 frames
+  while the camera stands still** (the grid, frames 2600-2900 of the pack
+  run): an animated light, by its place the temple's (fire light; a
+  guess). It holds the temple's sections (up to 293 of a frame) and some
+  outside it (23-173 down to the canyon). The recorder kept the light of
+  the viewport of the **first** section met, which was 0x8003A0 wherever
+  it had any, and `draw_dome` puts one sample's light on all the pack's
+  sections, so the mountains (0x80032C's) took the turning sun.
+  (`M3_PRINT_REC_LIGHT=1 build/cab603_headless --make-scenery 1`: per frame,
+  each viewport's sections and world sun, "animated" marked.)
+- **Fix** (`Scene::record`; pack version 11, old packs remade): the light
+  of every viewport with sections is taken; `SectionRecord::vp_sun` keeps
+  each viewport's world sun across the run and how far it moves a frame
+  on average; one moving more than 0.05 (after 8 frames) is **animated**
+  and passed over for a steady one; of the steady ones the one with the
+  most sections. 0x80032C moves 0.0025 a frame on average and is never
+  marked; 0x8003A0 is marked from its 8th frame. Lost: the temple's
+  sections now take the steady sun too, not Scud's turning one (one light
+  a sample for the whole pack; a light per section would need the dome
+  drawn in more than one viewport).
+- **Checked** (headless, `--scud-course 1 --drive 3000`): the drawn sun's
+  x moves 0.0025 a frame on average from the start to frame 5400, against
+  0.055 before; the canyon wall's brightness (top left of 248x192, every
+  2nd frame, 3600-3760) moves smoothly 43 -> 81 -> 69 with the camera, no
+  pulse. The other four packs remade: no animated viewport (only the
+  run's frames 7-18, where a camera cut marks every viewport at once and
+  the most sections decide, as before). Not checked: the window, MAME
+  (Scud is NOT WORKING there).
+
+### Scud MEDIUM's flames come on late (2026-12-05; the maintainer's night report, item 4)
+
+- **Seen** (the maintainer): at the temple hairpin near the lap's end the flames
+  light up only after the car is in the corner. Reproduced only by
+  measure, not every pass (see the cause): the headless lap-1 pass had
+  them on in time.
+- **The flames** (`M3_PICK` / `M3_PRINT_MODELS` on a `--dump-3d` frame):
+  camera-facing alpha billboards of boot-loaded nodes outside the course
+  ranges, so pack **objects**: the far wall's **0x34C3E-0x34D74**, the
+  near wall's **0x35008-0x3512A**; each flame steps through its nodes one
+  a frame (its animation). Scud draws 15 of the far wall's in the hall.
+- **Scud switches them on by place**: in the pack run (new debug
+  `M3_PRINT_OBJ_RANGE=34c00-34e00 build/cab603_headless --make-scenery 1`:
+  per frame, that range's objects reached and kept, the sample, the
+  camera) none reach the scene up to frame 5382 (sample 2689, camera x
+  -291.9, inside the tunnel before the hall) and 9-14 from 5385 on. The
+  pack keeps exactly that (reached = kept).
+- **Cause: the playhead lagged** (`DomePack::choose`): moving things
+  (these flames: each (node, place) is seen in few samples) are drawn
+  from one sample, the playhead, which stepped one sample a frame while
+  its camera stayed within PLAY_NEAR (120 units) of ours. Daytona's car
+  is a little faster than Scud's recorded one, so it fell behind until
+  120 units, then jumped to the nearest. Over MEDIUM's first two laps
+  (`M3_PRINT_DOME`, nearest sample against the playhead) it lagged more
+  than 10 samples (~40 units) in 2909 of 4657 frames, up to 120 samples:
+  the flames came on when the lagging playhead passed sample 2692, up to
+  ~1.5 s after the car (in the hall, at the corner). BotE's dome the same
+  (411 frames lagging, 627 ahead more than 10 samples).
+- **Fix**: the playhead still steps one sample a frame, but when its
+  camera is more than PLAY_SYNC (6 units, ~1.5 samples at speed) from
+  ours it moves to the nearest sample from 60 back to 300 ahead (the same
+  lap of the recording); standing still (the grid) it plays on in time.
+- **Checked** (headless): MEDIUM to frame 9000: lagging more than 10
+  samples in 2 of 4206 frames (max 11); flames drawn from 5492 (9, then
+  10-14), at Scud's switching place; lap 2's hall 14-15. BotE's dome to
+  6600: none lagging or ahead, moving things 6.0 a frame (6.8 before),
+  pictures fine. The window (`M3_SCUD_COURSE=1`, 960x540, autopilot):
+  brazier and wall flames lit as the hall comes into view. Not checked:
+  the maintainer's own driving on the 780M PC; SB's moving objects (same code).
+
+### Waterfalls look solid (2026-12-06; the maintainer's night report, item 5)
+
+- **Seen**: MAME's BotE (`ref/mame-snap/bote/`) shows rock and palms
+  through its waterfalls; our BotE (its own game, our renderer) too; our
+  dome and our Scud MEDIUM graft drew them white and opaque. Scud's own
+  MEDIUM through our renderer (pack-run dumps) shows thin see-through
+  water: so not the renderer but the pack.
+- **Found**: the waterfalls are **flipbooks**. Scud MEDIUM: a ring of
+  ~10 boot-block nodes (0x43806 .. 0x43982, 0x0A or 0x1E apart) at the
+  same place, each a unit lower than the last, one drawn a frame (model
+  0x0A44FF3 in VROM, texture format 7 ARGB4444, polygon translucency mode
+  1 = the texel's alpha, colour a8a8a8; texture place and UVs fixed: no
+  texture upload, no node texture offset change; the only per-frame DMA
+  is 81 KB of polygon RAM, the cars). BotE: a new vp-5 instance a frame
+  (texture places e08da / e089a in turn). Each node is drawn in almost
+  every sample, so the pack took them as still, and the union of the 12
+  nearest samples drew the whole ring at once: `M3_PICK` on MEDIUM's
+  water found 12+ translucent layers within 0.5 units, stacked opaque,
+  and the water stood still.
+- **Fix** (`dome.cpp` `flipbook()`, in `find_moving` at load: no pack
+  remade): an instance (course section or object) drawn in at least 8
+  samples whose runs of samples in a row average under 1.5 is a flipbook
+  frame, so moving: drawn from the playhead's sample only (one frame of
+  the ring a frame, kept with our place by the playhead). Counts
+  (`M3_PRINT_FLIPBOOK`): MEDIUM 511 objects, BotE's dome 103 sections,
+  BD 128 sections + 1069 objects, BN 1 + 140, EXPERT 512, SB 429.
+  `M3_NO_FLIPBOOK` (debug) turns the rule off.
+- **Checked** (headless): MEDIUM's water one layer, rock seen through it
+  as in Scud's own, its texture place and instance changing every frame
+  (flowing); BotE's dome waterfall as BotE's own; with `M3_SMOOTH_T=0.5`
+  one layer too. BD, BN, EXPERT, SB at 3600-6000 (7 frames each) against
+  the rule off: the same but for flapping banners (BD's START, an
+  EXPERT sign) now drawn in one pose instead of several. Not checked:
+  the window on the 780M PC.
+
+### The bridge lamps flicker (2026-12-07; the maintainer's report, item 2)
+
+- **Seen** (the 780M PC, BEGINNER DAY): the spot lights along the bridge
+  flicker across the screen horizontally. Headless shots (no smoothing)
+  look like Scud's own: Scud (`--data data/scudplus`, course 0x80) draws
+  node 0x32DE8 (four lamps: 0x32DF6 -> 0x32E00 near, a smaller model far)
+  under per-frame nodes 0x8011xx, two groups 240 units apart, each a pair on
+  each rail 28 apart (x) and 24 (z); our pack holds them as 8 still objects
+  (x 142 / 170, z -136 / -112 / 104 / 128), and `choose` gives all 8 (debug
+  `M3_PRINT_OBJ_NODE=32de8`); the walk draws both groups (debug
+  `M3_PATH_STATIC=1 M3_PRINT_PATH=32de0`: paths through static nodes too).
+- **Cause: the window's smoothing** (`scene_between`, 5b). Instances of one
+  key were matched in turn, and `choose` lists the pack's still objects in
+  the order of its nearest samples, which changes as they do: two lamps
+  swapped partners and the picture between two frames slid one across the
+  road or from one group to the other. Counted (`M3_SMOOTH_T=0.5
+  M3_PRINT_SMOOTH_FAR=1`, a shot every frame 3600-4000, pairs more than 8
+  apart): the lamp model's key 437 (many 267 apart), the bridge's other
+  repeated models 1782; matched by nearest place: 3 and 24 (a group coming
+  into view). `M3_SMOOTH_IN_TURN=1` (debug) matches in turn as before.
+  Not seen in the window here; the maintainer to look on the 780M PC.
+
+### The START board (2026-12-07; the maintainer's report, bug 14)
+
+- **Seen** (the 780M PC, BEGINNER NIGHT): the LED board over the start line
+  hard to read, its yellow letters broken, as if lit only some frames.
+  Headless the same (`out/bl/night/f03600.pic`, `--scenery 2`): "START"
+  with half an S at 496x384, only scraps of letters at 992x558 wide.
+- **Scud's own** (pack-run dumps 3330-3347, `--data data/scudplus`): the
+  board **blinks**: lit 8 frames, dark 8. One per-frame node (0x801158 at
+  the start line; `M3_PATH_STATIC=1 M3_PRINT_PATH=37aa0`) points at the
+  unlit board 0x37AA6 (model 0x96AD1D) or the lit one 0x37AB0 (0x96AD34),
+  the only change between frames 3339 and 3340 (`M3_PRINT_MODELS` diffed).
+  The pack keeps both as still objects (below the course block).
+- **Cause**: runs of 8 samples are too long for the flipbook rule (runs
+  under 1.5), so both were still and the nearest samples' union drew the
+  lit and unlit boards together in one place: depth fighting, which
+  letters survive changing with the resolution.
+- **Fix** (`dome.cpp` `BlinkGaps`, in `find_moving` at load; no pack
+  remade): per node, the gaps between one run's start and the next, all its
+  instances together; a node whose commonest gap (the period) is 8-80
+  samples and holds at least 16 gaps and 60% of the gaps under four periods
+  **blinks**: its instances moving, so the playhead's sample shows the
+  arcade's own blink (the playhead steps a sample a frame, so the rate is
+  Scud's). Found (`M3_PRINT_FLIPBOOK=1`, now also "blinking" lines with the
+  period): BEGINNER NIGHT only: the LED boards 0x37AA6 / 0x37AB0, 0x37ABA /
+  0x37B3C, 0x37AEC / 0x37AF6 (every 16), and the airport's glow lights
+  0x354CC, 0x354D6, 0x36D34, 0x36D52, 0x36D70 (~160 instances each, every
+  40: they blink in Scud too; before, always on). The sea's sections
+  0x4C3FE (DAY) / 0x4C408 (NIGHT) also passed the test at a period of 4-5:
+  left out by the 8 floor. **Studied after** (the maintainer's request): not an
+  animation but culling at the edge of Scud's view: their runs are
+  irregular (DAY: 113 instances, runs of 1-11 samples at uneven gaps, some
+  instances one run of 457; NIGHT: 109, 120 of ~170 runs a single sample,
+  gaps 2-9 scattered); still, the pack draws them all, which is right for
+  still scenery. The sea through BEGINNER's glass tunnel (our race, frames
+  4900 / 5000) looks as in Scud's own (pack-run 4100 / 4300): no fix needed. DAY, MEDIUM,
+  EXPERT, SB unchanged (no node found). `M3_NO_BLINK=1` (debug) turns it off.
+- **Checked** (headless): the `.pic` draws START whole; a race (`--scud-course
+  2 --drive 2900`, every 3rd frame 3540-3720) shows the board lit ~8
+  frames, dark ~8, the letters whole ("3 LAPS TO GO": the message Scud
+  showed there in the recorded run); `M3_SMOOTH_T=0.5` the same, no
+  ghosts. Not checked: the window on the 780M PC (whether the blink looks good
+  to the maintainer; a solid lit board would be the other choice: the lit node
+  drawn, the unlit one hidden).
+
+### The lap board follows Daytona's laps (bug 24, 2026-12-10)
+- **Seen** (the maintainer's 780M PC, BEGINNER NIGHT, a 4-lap race): the LED board
+  over the line read "2 LAPS TO GO" as the car crossed into the last lap.
+- **Why**: the board is pack objects played by the playhead, so it showed
+  the message of the recorded run's lap there, not ours. Scud's recording
+  (2600-9000) holds only START, 3 LAPS TO GO and 2 LAPS TO GO.
+- **Scud's own rule** (`M3_NO_JIT=1 M3_RAM_WATCH=1e02e0,128` on Scud's own
+  race; `M3_PRINT_DL_POINT=37a00-37c00`, new: display-list words pointing
+  into a culling range, printed when they change): the board's models are
+  entries of a table of node pointers at RAM 0x1E02E0 (model id 0x396 + n;
+  the board's from node 0x37A06, 10 words apart: 16 dark, 17 START, 18 LAPS
+  TO GO, 19 FINAL LAP, 20 GOAL, 21-30 digits 0-9, 31 a blank digit).
+  0x36020 picks them from a count r10 = the player's laps done (byte +0x98)
+  **plus one once past half the lap** (0x35FE4: +0x10A against half a
+  course count): 0 START, = laps GOAL, = laps - 1 FINAL LAP, else the laps
+  to go (laps - r10) in two digits (tens blank under 10; the ones moved
+  along x by a translate) and LAPS TO GO; lit 8 frames, dark 8. So the board
+  ahead of the line names the lap about to begin.
+- **Fix** (`DomePack::find_board` on load, `board_now` after `choose`;
+  `scud_graft::Hook::lap_board`; `Scene::board_done` / `board_laps` /
+  `board_frame`, set in the window and headless): the pack's recorded board
+  places (`M3_PRINT_BOARD=1`: BEGINNER NIGHT's START / dark / LAPS TO GO at
+  one place, the tens at (-87.19, 7.25, 168.20), the ones 2.05 along x)
+  get instances of entries 16-20 and of the digits added; each frame the
+  recorded pieces chosen are replaced by Scud's choice for Daytona's count:
+  laps done from car +0x98 (0xFFFF in the rolling start: 0, START), plus one
+  once the player's AI-line point (+0x114 / 0x1C) is past half the line's
+  count (e1 0x105FAC, in the graft's ROM tables), of the race's laps
+  (0x105016). Two guards (`Hook::board_half_met`, `board_laps_at`): no
+  one more until a first half of a lap was met since the race began (the
+  grid stands behind the line, past half: START there), nor within 30
+  frames of +0x98 changing (the frame the line is crossed the AI point is
+  not yet past it: a count two ahead for one frame). No pack remade; the
+  other four courses hold no board piece (find_board adds nothing).
+- **Checked** (headless `--scud-course 2 --drive 3000 --gpu`, 4 laps): the
+  count 0 to frame 4403, then 1-4 from each half lap (4403, 6250, 8129,
+  10020), no jumps at the line; pictures 60 and 52 frames before each line:
+  "3 LAPS TO GO", "2 LAPS TO GO", "FINAL LAP" (a model the recording never
+  had, drawn from Scud's culling RAM in the pack), "GOAL", each lit in one
+  and dark in the other. The window (`M3_SCUD_COURSE=2`, `--drive`, 5000
+  frames) the same count. Not checked: a mirrored race, the rolling start
+  (0xFFFF read as START), a race of 10 laps or more (the tens digit).
+
+### AI cars at EXPERT's last corner (2026-12-07; the maintainer's report, item 3)
+
+- **Seen** (780M PC, EXPERT, Scud start Rolling): the AI cars do not take the
+  bend before the line (into the Bull Ring) in the rolling start and hit its
+  outer wall; many are out before the green. Reproduced headless
+  (`--scud-course 3 --scud-rolling --drive 3000`, `M3_CARS=40
+  M3_DRIVE_STATE=1 M3_DRIVE_EVERY=5`; a hit = speed +0x34 down more than
+  0.2 in 5 frames): 14-16 hits there before the green (every car, at
+  ~(-350, 345), x -354 the wall), ~2 after it all race. A second place,
+  ~(120, -560), takes 12-20 hits in the race (not studied).
+- **What Daytona's AI reads** (`M3_ROM_WATCH` on the line, PE BEGINNER and
+  the graft): an AI point's 4th float (+0xC) is **the target speed**
+  (units a frame, as car **+0x34, the speed**; 1.37 = 296 km/h): 0x21788
+  sets car +0x2E0 = (target - speed) / target when under it, else 0 (lift
+  off and coast, ~0.0026 a unit of the way); bit 0x40000000 of car +0 when
+  over (0x20BAC). Daytona's lines: BEGINNER 1.30-1.56, EXPERT 1.02-1.55;
+  Scud's (grafted) EXPERT 0.69-1.54, MEDIUM 0.86-1.64, SB 1.14-1.46.
+  Steepest fall a unit (p99) about 0.005 in both games; cornering asked
+  (v^2 x curvature, Menger over points 2 apart) at most ~0.03 in both.
+  +0x10..+0x17 are four halfwords (+0x16: a steering bias by the turn
+  ahead, read at 0x2C630; **corrected** 2026-12-07, it was noted here as
+  "Daytona within +-1400, not read": see "EXPERT's second crash place"), +0x1A
+  (Daytona: rising, ~3 x the index; Scud: the point index) goes to car +0x30.
+- **How an AI car steers** (car 9 through the bend): the wheel car +0xC0
+  (steer +0x8A = -(+0xC0) >> 3, 0x2DFA8) is moved by 0x2BF20 toward the
+  angle to an aim point (+0x304, +0x308) at most +0x338 a frame (1023 /
+  511); the aim (0x2C3E4) chases a target at the car's speed (0x2C538): the
+  target is the line's point k ahead of the car's (0x20598: k = 1, 2, 4 ..
+  until farther than 10.0 from it, 0xC2270; 0x2066C point k ahead), turned
+  by the line's heading +0x302 and moved +0x318 across (0 here); 0x206A8
+  (BEGINNER only, the last 8 segments: a road quad's own guide point) and
+  0x207BC (a pit path, 0x20008) can replace it; +0x314 a mode (a routine
+  from the table 0xC2254; 0 then 2 here). The rolling flag 0x1062CD (1
+  until the green) is read at 0x2D984, 0x2E65C, 0x2F070 (a speed / grip
+  block skipped), 0x251A8 (a whole routine skipped) and others. Car 9 in
+  the rolling start: its aim ran on straight (z 366 -> 361) while the line
+  bent away (at x -331 the line is at z ~351, the aim ~362); the wheel even
+  turned the wrong way, then went to full lock (-8192) at the wall. Scud's
+  points there are uneven (3-4 units apart, then 10.8; Daytona's ~7.8
+  everywhere). Why the aim leaves the bend in the rolling start only is
+  **not settled** (the same bend is taken in the race).
+- **Fix: EXPERT's rolling grid after the bend** (`scud_graft.cpp`
+  `rules()`, only EXPERT with Scud start Rolling; Scud's own EXPERT start
+  is standing): records on lines 0 / 3 in turn, segment -(4 + 2 x row),
+  the player (record 0) last at -42; the bend ends ~44 segments before
+  the line. Checked headless: no hit before the green (was 14-16), the
+  rolling start, 3-2-1 and green as before (pictures), the race's other
+  place as before. Every other course keeps BEGINNER's own grid.
+- **Tried, kept off**: target speeds capped by cornering and sloped down
+  ahead of slow points (`fit_ai_speeds`, program and tool, byte-equal;
+  `M3_AI_LAT=0.016 M3_AI_COAST=0.0026` to try, `M3_PRINT_AI_FIT=1` counts):
+  it does not touch this bend (the line cuts it gently: the AI never got
+  to those speeds) and lowers 67-107 points a line, which item 4 (MEDIUM's
+  AI too slow) argues against. A lead for item 4: Scud's target speeds
+  (+0xC) are Scud's cars'; Daytona's AI follows them as they are.
+
+### MEDIUM's AI cars slow (2026-12-07; the maintainer's report, item 4)
+
+- **Seen** (780M PC): on MEDIUM the AI cars are slow and too easy to pass.
+- **Measured** (headless, `--scud-course 1 --drive 3000`, `M3_CARS=40
+  M3_DRIVE_STATE=1 M3_DRIVE_EVERY=20`, frames 3600-9000; speed = distance
+  moved over 20 frames, units a frame): the AI median 1.245 against the
+  autopilot player's mean 1.33; on Daytona's own BEGINNER 1.26 against
+  1.20. Scud's own MEDIUM race (`--data data/scudplus`, its car blocks
+  0x300 apart) runs its AI at 1.18 and the autopilot's car at 1.16: the
+  graft's AI is already as fast as Scud's own, but Daytona's car is faster
+  on Scud's course than Scud's car is. Where it is lost: the long climbs
+  (points 75-150 and 225-275, 140 units up, twisty): AI 1.14-1.32 where
+  the player does 1.43-1.48; and the fast downhill (AI capped, below).
+  The drive report now prints each AI car's target (`tgt`, its point's),
+  cap and top speed; `M3_DRIVE_FORCES=N` the force terms of car N and the
+  player.
+- **How Daytona's AI keeps its pace** (all `M3_RAM_WATCH` on car 5's block
+  and the routine read at the writer; `tools/dev/program_map.csv`):
+  - speed +0x34 += +0x3C each frame (0x2E67C, the only writer); +0x3C =
+    (grip +0x184 x drive + shift cut +0x188 x drive - +0x16C) x the float at
+    **0xDA4F0** (0x2DE48; the same formula at 0x731F4). Drive is the engine
+    curve by rpm, the gear and the pedal; +0x16C stays 0 (no slope term:
+    an AI car climbs as it runs on the flat; it loses on climbs because
+    they are twisty, the grip circle +0x184 taking from the drive).
+  - the pedal (0x2C06C): full gas, or full brake and no gas when the speed
+    is at or over the car's **cap +0x44** (~90% of frames full gas);
+  - the cap (0x2C0CC) = min(the car's **top speed +0x38**, the next AI
+    point's target speed passed through 0x2CD0C / 0x2CF20 / 0x2CF8C; the
+    first cuts it by a cube of another car's +0x2E0, a rubber band, not
+    followed);
+  - the top speed comes from the race start record's +4 float (0x1F954;
+    the records at 0xD9D2C that the graft's `rules()` already rewrites):
+    1.30-1.45 for PE's 39 AI cars, the same on every course.
+  On Daytona's BEGINNER the AI rides its cap (median 0.005 under it, 4%
+  of samples braking); on MEDIUM it is 0.054 under (8% braking): it brakes
+  for each slow point and gains speed back slowly.
+- **Tried** (M3_AI_TOP, M3_AI_SCALE, M3_AI_GAIN: debug variables, in place
+  of the table below), AI median / crash count (a car's speed down 0.2 in
+  20 frames; 10 before; noisy run to run):
+  targets x1.06: 1.248; x1.12: 1.284 (the cap then is the top speed);
+  gain x1.5 or x2 alone: no change (the cap holds them); tops x1.10:
+  1.257; tops 1.10, targets 1.08, gain 1.5: 1.304 / 36; the same, gain 2:
+  1.303 / 41; **tops 1.15, targets 1.12, gain 2: 1.331 / 22**.
+- **Fix** (`scud_graft.cpp` `AI_PACE`, by course; only MEDIUM changed):
+  tops x1.15 (the grid records, in `rules()`), targets x1.12 (the graft's
+  AI lines, in `make()` and `scud_course.py` `AI_TARGET`: byte-equal on
+  all five courses), gain x2 (0xDA4F0, in `rules()`, given back with the
+  other rules when the graft goes). AI median 1.331 against the player's
+  1.38 (ratio 0.96, was 0.94; Daytona's BEGINNER 1.05). More crashes in
+  the pack (22 against 10): left, as the maintainer is to judge it on the 780M PC.
+  Not done for the other Scud courses (not reported).
+
+### EXPERT's second crash place (2026-12-07; PROGRESS next step 1)
+
+- **Seen** (headless, `--scud-course 3 --drive 3000`, `M3_CARS=40
+  M3_DRIVE_STATE=1 M3_DRIVE_EVERY=5`, 9000 frames; a hit = speed down 0.2
+  in 5 frames): 51-67 AI hits a run, 35-48 of them at ~(140, -580), points
+  81-83, every car of the field on each lap, rolling or standing start.
+- **Why**: each car, ~10 points before, enters AI **mode 4** (+0x314) and
+  its wheel then moves at most 3 a frame (+0x338; normally 511 / 1023), so
+  it runs straight on through the left-hander at points 75-85 into its wall
+  (the drive report's `st` crept -3 .. -78 while the angle to the aim point
+  grew by ~100 degrees). The chain, each step watched (`M3_RAM_WATCH`,
+  `--break`; `tools/dev/program_map.csv`):
+  - the car's front left wheel crosses onto quad 0x8AD at point ~71, a
+    Scud kind 5 (outer band, our 0x95, a wall: kind bits 0x8020 under the
+    mask 0x7061 at 0x31A20) lying right at the road's edge (road quads
+    0x46 / 0x47 ~12.5 wide, no kerb); at a shallow angle 0x31B4C calls it a
+    scrape (car +0 bit 0x20000000), 0x8D6D8 zeroes the wheel and starts a
+    31-frame reaction (+0x8C);
+  - while +0x8C > 0 the mode pick 0x2CA40 chooses mode 4 (time +0x316 =
+    57 frames); mode 4's routine 0x2CA14 runs every frame (from the table
+    0xC2254 in the aim routine) and sets the rate 3 with its own time
+    +0x33A = 57, counted down only after the mode ends: ~114 frames with
+    the wheel all but held. In the rolling start neither time is counted
+    (0x2C284's and 0x2C5E8's counts are skipped until the green): held to
+    the green.
+  - why the car is there: Daytona's AI cuts curves. 0x2C630 adds to the
+    angle the wheel aims for the AI point 7 ahead's halfword **+0x16 / 4**
+    when |+0x16| >= 0x1000; +0x16 has the sign of the line's turn ahead in
+    both games (Scud's and Daytona's lines alike: ~2.5 x the turn over 30
+    units, in angle units; 190-455 points a Scud course, 1907 on PE's
+    BEGINNER). Measured over a lap, AI cars sit 2-4 units inside their line
+    on curves (median by 10 points). Here the line runs 5.5 units off the
+    left wall and the car ~4.2 inside it. Daytona's own lines come as near
+    their walls (1.5-2.5 units at places), but its roads have kerbs and
+    run-off before the walls; Scud's narrow streets do not.
+- **Tried**: pushing the graft's AI points out from wall edges to 3 / 3.5
+  units: no change (51-61 hits): the points near this place were already
+  ~5 off the left wall, and moving off the right one pushes toward it.
+  Ending mode 4 early alone: worse (re-entered while +0x8C runs, the rate
+  time re-armed). Capping only the rate's after-time: 23, but not in the
+  rolling start.
+- **Fix** (`scud_graft.cpp` `scrape_hold`, each frame with the graft, all
+  five courses): an AI car in mode 4 keeps it at most 20 frames, then the
+  rate 3 at most 10 more; in the rolling start the hook counts both down
+  itself, ends the mode (0) and gives the rate back as 0x3FF (as 0x2C5FC
+  does). `M3_AI_HOLD=N` / `M3_AI_TAIL=N` to tune, `M3_AI_HOLD=-1` the
+  program's own. AI hits a run, before / after: EXPERT 51 / 17 (this place
+  35 / 1-2; the rest mostly the bend into the Bull Ring in the race),
+  BEGINNER 1 / 2, MEDIUM 0 / 0, course 2 5 / 8, SB 2 / 1 (one run each:
+  the small counts are noise). Checked by counts only, not seen in the
+  window. Linked play: the hook runs alike on every machine (lock-step).
+- The drive report now prints each AI car's yaw (+0x2A) and aim angle
+  (+0x33C); `M3_DRIVE_WHEELS=N` also its wheels' quads (+0x1A4..).
+
+### EXPERT's blue block before the line (2026-12-07; the maintainer's bug 6)
+
+- **Seen** (headless `--scud-course 3 --drive 2900`, `--wide`, shots every
+  3 frames, frames 6940-6960 of lap 1, plain and `M3_SMOOTH_T=0.5` alike):
+  on the last straight before the line, a band of flat blue across the far
+  end of the street, between the road and the houses. Missed at first with
+  shots every 20 frames (it lasts ~20 frames a lap).
+- **What the blue is**: viewport 1 drawn alone (`--variants`) is the
+  backdrop: sky, hills, then plain blue below them; the pack's houses and
+  far road were not drawn over it. `M3_PRINT_DOME`: the nearest recorded
+  camera was **31.8 units** away (sample 4030).
+- **Why**: Scud's MEDIUM and EXPERT start standing just past the line
+  (EXPERT's grid z -95, its pit fork at z 30; MEDIUM's grid z 278, fork
+  z 340). The pack run's pit detour (`via_from`; "The pit lanes in the
+  packs" above) begins at the first pass of the fork, the end of lap 1, and
+  the run stopped at frame 9000 before lap 2 came back. So the road from
+  the fork to the line (EXPERT ~125 units, MEDIUM ~60) was only ever seen
+  from the lane, 30-40 units aside, whose sections leave out the street's
+  far end. BEGINNER DAY and BEGINNER NIGHT start rolling and pass their
+  last straight on the racing line before the pit (steering logs, 3125-3375
+  and again 8500-8875).
+- **Fix** (`scud_course_source`, pack version 15): MEDIUM's run goes on to
+  frame 12100 and EXPERT's to 12200 (the gas held to the end), so they come
+  round once more on the racing line after the pit (MEDIUM's stretch at
+  ~11650-11800, EXPERT's ~11700-11950). Lap 2 timed out without help
+  (EXPERT stopped at 11500, point 384 of 432: the pit stop costs ~700
+  frames), so `ScenerySource::floor_addr / floor_value` now raises a RAM
+  word every frame from `record_from`: Scud's `race_timer` (0x104010,
+  frames left) kept at 600 or more. Packs: MEDIUM 34 MB, EXPERT 30 MB
+  (was 26), ~115 s each with two at once. `M3_PACK_LAST=N` (debug) runs a
+  pack run to frame N instead.
+- **Checked** (headless, the new packs, `--wide`, `M3_SMOOTH_T=0.5`, a
+  picture every 5 frames, a scan for backdrop-blue pixels below the
+  horizon): EXPERT 3000-14500 (three laps to RESULT): the band gone (that
+  frame's nearest sample now 3.7 units away); every other hit is real blue
+  (car livery, SEGA banners, title, RESULT). MEDIUM 3000-10000 (three
+  passes of its last straight): none. Not checked: the window, the 780M PC;
+  whether bug 10 (MEDIUM's flames jumping on the right coming to the line,
+  the same stretch) changed with it.
+
+### SB's sky through the windows (2026-12-08; the maintainer's bug 7)
+
+- **Seen** (headless `--scud-course 4 --drive 3000 --wide`, frames
+  ~4400-5300): the living room's tall windows showed flat saturated blue
+  where Scud (its own pack-run frames drawn with `--data data/scudplus`)
+  shows a pale sky with clouds.
+- **What the windows are**: one pack polygon behind the panes (node
+  0x51388, tex0 0x449e, opaque, the same in Scud's frame and ours); its
+  texture's texels are see-through (contour), so the window shows what is
+  under the 3D. In Scud that is **tile layer 2**: a strip of clouds, the
+  layer's whole 512-pixel width, upper ~250 lines (`M3_LAYERS=1`). In
+  Daytona's race layer 2 is a flat blue fill (Daytona's sky is 3D). The
+  texture data in the pack is Scud's own (byte-equal at frames 2600-5200).
+- **How Scud scrolls it** (30 pack-run frames, layer 2's scroll register
+  against the heading of the view rotation, `atan2(m[0][2], m[0][0])` of a
+  scenery instance): y fixed at 128, no line scroll, **x = -heading x
+  1536 / 360 deg, mod 512** (the strip three times round a turn): 45 deg ->
+  320, 140.7 -> 424, -88.3 -> 377, -177.7 -> 246, all within 1 pixel.
+- **Fix** (pack version 16): `ScenerySource::sky_layer` (SB: 2); at
+  `snapshot_at` the pack run keeps the layer whole (`TileGen::draw_plane`:
+  x scroll 0, its y scroll, no stencil) as `DomePack::sky_art` (512 x 384
+  RGBA). `draw_dome` works out `Scene::sky_x` from our camera's heading by
+  Scud's rule (`M3_PRINT_DOME` prints it); the window and headless draw
+  the strip into the below-3D layers in place of Daytona's
+  (`m3::draw_sky`, wrapping round for widescreen). Only SB has one; every
+  pack is made again once (version 16).
+- **Checked**: the frame of the report (Daytona frame 4700, heading 138.5,
+  x 433) beside Scud's own nearest frame: the same clouds in the windows,
+  4:3 and 16:9.
+
+### MEDIUM's spin at the wall before the line (2026-12-08; the maintainer's bug 11)
+
+- **Seen** (780M PC): on MEDIUM, brushing the right wall on the straight into
+  the temple (after the last corner), the car stops and spins round to
+  face backwards.
+- **Reproduced** (headless, `--scud-course 1 --drive 3000`,
+  `M3_DRIVE_OFFSET=8`, brake 6220-6275): at frame 6479, (-58.5, 386),
+  running along the wall x -57.5 about 9 degrees off it at 267 km/h, the
+  car's speed fell to 120 and its heading turned ~110 degrees. (The plain
+  autopilot also crashes at frame 6310 here, but that one is real: it
+  runs wide through the last corner at 296 km/h into the outer band at
+  ~52 degrees.)
+- **Two wall tests in Daytona** (`tools/dev/program_map.csv`): a wheel on
+  a wall polygon, 0x31A80 (the angle against the polygon's +0x3E; a hit
+  over ~34 degrees, else a scrape), and the **car body's**, 0x333A8: each
+  body point on a wall kind takes a wall line from its polygon, the hit
+  graded by |velocity direction . the line's normal| (over 0.556 a hard
+  crash, 0x33DD0: +0xB7 = 0x1C, the heading turned, velocity x 0.75).
+  This crash came from the body test (`M3_RAM_WATCH` on car +0xB7: written
+  at 0x33EB4; the drive report's new `body wall` line, with
+  `M3_DRIVE_WHEELS=0`, prints the line's normal and corner).
+- **Why**: which edge of a wall polygon is its face is written in the
+  low byte of the attribute halfword (+0x3D): bit 0x10 << i set when edge
+  i (corner i to i + 1) borders only walls (or nothing). Daytona's own
+  walls: 0x74 (face edge 3), 0xD4 (1), 0xE4 (0), 0xB4 (2), 0x54 (1 and
+  3), triangles 0xE5 / 0xD5 / 0x75 (edge 2 to 0); checked on all of
+  PE's wall polygons against which edge borders a non-wall polygon, no
+  exception. The body test reads it for triangles (table 0xC2B98, jump
+  table 0xC2BA8) and, for quads, bits 0x80 + 0x20 (faces 0 / 2 instead of
+  1 / 3); with none it takes edge 1-2 or 3-0, the one on the point's side
+  (0x34AB4). The graft wrote 0x04 / 0x05 (no faces). Where Scud's right
+  wall steps back (x -57.5 to -50 at z 384) the band is a **fan of
+  triangles** round (-50, 384); edge 3-0 of each is a spoke, across the
+  road; a car passing the wall's end touched the fan and was graded as
+  hitting that spoke head on (normal (0, 1), the car running -z).
+- **Fix** (graft, program and tool, byte-equal on all five courses): each
+  0x95 polygon gets the upper nibble Daytona's rule gives (edges matched
+  by exact corner bytes with the non-wall polygons'). Scud's quads come
+  out 0x74 / 0xD4 (as before by side); the triangles (MEDIUM 9, EXPERT 22,
+  none elsewhere) now have their face. Checked: the run above passes the
+  fan at 275 km/h; a crash after it (frame 6560, (-55, 285)) is real: the
+  aim had taken the car down the pit lane into the island's nose.
+
+### AI cars smoking on EXPERT (2026-12-08; the maintainer's bug 12)
+
+- **Seen** (780M PC): on Scud EXPERT many AI cars drive over the drawbridge
+  (before the hard right) with smoking engines, and elsewhere too.
+- **What the smoke is**: Daytona's own damage. Car +0x352 (halfword) holds
+  damage points; 0x425D8..0x42610 sets the damage stage +0xC8 from it each
+  frame: 3 when car +0 bit 0x40, else 0 under the model's first step, 1
+  under its second, 2 above (steps: bytes +0x58 / +0x59 of the entry at
+  0xC9098 + 4 x model +5, models >= 8; 100 / 200 for every model). The
+  stage picks the damaged body (0x42A08) and goes into an effects word
+  (0x2F668): stage 1 is the smoking engine. (The attract's tips warn of
+  "rival cars blowing smoke": a feature, not a fault.)
+- **Where the points come from** (`M3_RAM_WATCH` on car 5's +0x352):
+  car-to-car contact only, 0x30FCC and 0x31230: each frame two cars
+  touch, both gain (|relative velocity| x 12 (0xC25E4 / 0xC25E8)) & 7.
+  The drive report now prints each AI car's damage (`dmg`).
+- **Measured** (headless, `--drive 3000`, `M3_CARS=40 M3_DRIVE_STATE=1
+  M3_DRIVE_EVERY=5`, frames 3000-9000, points gained by the field):
+  Daytona's own BEGINNER 484 (39 cars), its EXPERT 344 (29 cars; course
+  picked with `1500-1900:a0=c0,1800-1810:gas`), Scud EXPERT grafted
+  **1987** (39 cars): ~4 times as much a car. Most at points 115-135 and
+  365-375, and at the drawbridge (points ~60-75, y 35 -> 45). A whole
+  three-lap Scud EXPERT race: 9 AI cars past 100 (worst 193).
+- **Why**: Scud's narrow streets keep Daytona's AI cars bunched: they are
+  in mode 2 (moving aside to pass, +0x318 up to 8-12 units) 29% of the
+  time (Daytona's EXPERT 11%) and in mode 4 (the scrape hold) 3.8% (0.4%).
+  **Ruled out**: fewer wall scrapes (the points' turn bias +0x16 halved or
+  zeroed, `M3_AI_BIAS`, a trial since removed: mode-4 entries 117 -> 49,
+  damage the same); Daytona's AI lines 4-7 (Scud's four lines given twice)
+  are not used by any car (moving them aside changed nothing); the
+  segment quads (e12 -> 0x105FE0, 0x40 a segment, four corners (x, y, z)
+  at +0 / +0xC / +0x18 / +0x24, **not** the start grid as guessed in "The
+  road surface"): the AI's road edges +0x1C0 / +0x1C4 (0x21BA0, by car
+  segment +0x112) come from them, 24.2 wide on Daytona's BEGINNER, 25 on
+  Scud's EXPERT, neither reaching over a wall (sampled across each).
+- **Fix** (`scud_graft.cpp` `keep_ai_damage`, each frame of a race on a
+  grafted course, after the board's frame): an AI car keeps 25% of the
+  points it gains (the rest carried in hundredths), and its stage is set
+  again by the program's rule the same frame. The player's car (and
+  *0x737A7C) is left alone; linked races (no AI cars) untouched.
+  `M3_AI_DAMAGE=N` (debug): percent kept, 100 the program's own. Measured:
+  frames 3000-9000 1987 -> 613 points; a whole EXPERT race 9 cars past
+  100 -> none (worst 65), so a car can still smoke after a bad pile-up.
+
+### The Hornet's body on Scud's courses (bug 23, 2026-12-09)
+- **What**: on a grafted Scud course PE's Hornet (the SPECIAL car, wheel
+  0xFF at the car select) showed only its wheels, driver and shadow.
+- **Why** (`M3_PRINT_TOY_NEAR`, `M3_PRINT_NODE_WORDS`, `M3_PRINT_PATH` on
+  `--dump-3d` frames of SB and of PE's BEGINNER, both frame 3400): the
+  Hornet's parts are **not** in the shared car range 0x30000-0x60000 like
+  the other cars': its display-list nodes (0x800e56, 0x800e74, 0x800e92)
+  point into culling words 0x63942 / 0x644xx on SB and 0x731ae / 0x731b8 on
+  BEGINNER, i.e. **inside PE's fence range 0x60000-0x80000**, which a pack
+  (the dome or a Scud course) drops once PE's course was met in the frame.
+  The Hornet's parts hang under the cars' viewports (first nodes 0x80018c,
+  0x8001c6); the fences (SB frame) under 0x80035c, PE's course under 0x800396.
+- **Fix** (`scene.cpp`, `car_tops`): a depth-2 display-list node whose
+  matrix puts it at the player's car (`near_stretch`, `Scene::player_car`)
+  marks its viewport's first node as the cars'; the fence drop is skipped
+  in such viewports (this picture's and the last's, so the walk's order
+  does not matter). Needs `player_car` (the window and live headless runs;
+  a `.pic` needs `M3_PLAYER_CAR`).
+- **Checked**: SB and Scud course 2 with the Hornet (`--gpu`, frames
+  3000-3600): body drawn, no PE fence back; the dome's BEGINNER pictures
+  the same as before (a non-Hornet car). Not checked: the Hornet in the
+  dome (same rule, so it was likely missing there too and now drawn); a
+  linked opponent's Hornet when the player's car is another.
+
+### The Hornet's handling is the game's own (bug 22, 2026-12-10)
+- **Report**: PE's Hornet (the SPECIAL car, wheel 0xFF at the car select)
+  smokes its tyres nearly all the time and is hard to steer.
+- **Checked against MAME**: our autopilot drove the Hornet on PE's
+  BEGINNER (`--drive 3000`, wheel 0xFF 2050-2600 and gas 2300 at the car
+  select) with its steering written (`M3_DRIVE_LOG`); MAME replayed that
+  timeline (`tools/mame/drive_replay.lua`, from the frame the player's car
+  word +4 first reads 0x00030000, the Hornet: our 3209) and logged the car
+  each frame. **1438 frames (24 s, over a lap) the same**: place within
+  0.05, steer +0x8A, front / rear slip +0x18C / +0x18E equal every frame.
+  So the Hornet's handling on Daytona's courses is PE's, not our board's.
+- **Against the NORMAL car** (+4 0x00010000), the same autopilot,
+  `M3_DRIVE_SLIP` every 10 frames, 3700-7000: BEGINNER mean |steer| 1008
+  against 585, |front slip| 1341 against 699, |rear slip| 475 against 232,
+  rear over 1000 33 times against 8 (the Hornet also faster: 312 km/h mean
+  against 280). On Scud's course 0 (the graft) |rear| 356 against 301,
+  |steer| 1267 against 804: no worse than on Daytona's own, so the graft's
+  surfaces do not add to it.
+- **Decision**: left as the game's (the maintainer may ask for a gentler Hornet
+  as an option).
+
+## 16. The import (stage 12; `src/board/romset_import.*`)
+
+- **What**: the program makes `data/<set>/` from the player's zips itself
+  (no Python): a port of `tools/romtool.py` (1b). Chips found by the CRC-32
+  in each zip's directory (any zip or file name; split or merged sets;
+  folders give their `*.zip`), read and CRC-checked with **miniz** 3.0.2
+  (MIT, fetched pinned by SHA-256), laid out by MAME's tables
+  (`tools/romsets.json`, built into the program by `tools/embed.cmake`; a
+  small ordered JSON reader in the same file). Files go to
+  `<set>.part/` and are then moved into `<set>/` one by one, `romset.json`
+  last (`roms::made` = it exists): an interrupted import is not taken as
+  made, and files of ours already in `<set>/` (logo.png, Scud's pictures)
+  stay. `romset.json` is written the way Python's `json.dump(indent=1)`
+  writes it.
+- **Checked** (2026-12-04): `cab603_headless --import out/imp roms` (roms/:
+  dayto2pe, daytona2, scud, scudplus and an unrelated zip) wrote the three
+  sets, **all 27 files byte-equal** to romtool.py's (the ROMs and
+  `romset.json`), 6.3 s on this laptop.
+- **A new EEPROM made SINGLE by the program** (`Model3::single_if_new`,
+  2026-12-04): when the EEPROM holds no settings (no `M3SEGA` mark / CRC),
+  power on, 400 frames unseen (no sound) while the game writes its defaults
+  (LINK ID MASTER), LINK ID SINGLE (record +18 = 0 in both copies, CRC made
+  again: `d2ee::set_link_id`), power on again, `frame` back to 0 (scripts
+  count from there). **Scud's LINK ID is record +18 too**: a new Scud
+  EEPROM after 400 frames and our SINGLE one (`ref/nv-ours/scudplus-single.bin`)
+  differ only at record +18 (1 -> 0) and +1 (the write count, 1 -> 2); the
+  same holds for PE against MAME's SINGLE NVRAM (COUNTRY Japan in both, the
+  defaults). (The EEPROM file stores 16-bit words low byte first: a byte
+  diff of the files shows +19 and +0.) Used by the window (first start and a
+  game's first switch), `cab603_headless` (an EEPROM without settings, unless
+  `M3_NEW_EEPROM=1`) and the scenery packs. **Checked**: empty save
+  folders, headless PE to the car select and rolling start, Scud to its
+  select and a race; the window (PE) to the rolling start. Not checked: the
+  menu's Game switch to a set never played (same helper).
+- **The ROMs screen** (2026-12-04; `FrontEnd::show_roms`, screen ROMS,
+  `ui::RomsView` filled by `main.cpp` each frame; `roms::Job`, the import on
+  a thread): with no game made (`roms::made`: `romset.json`), `cab603` now sets
+  up the window, GPU and front end **before** the board, runs a small loop of
+  its own showing ROMS (no way back: Quit), looks in `roms/` at once and
+  takes zips from **Choose zips…** (`SDL_ShowOpenFileDialog`, many, its
+  answer on another thread under a mutex) or dropped on the window
+  (`SDL_EVENT_DROP_FILE`); every set complete in all the paths given and not
+  yet made is written (progress on the screen); the first game made starts
+  the board as before (controllers found meanwhile are handed on as their
+  ADDED events). Per game: Ready / Found / "N chips missing" (only when chips
+  of its own were found: PE and BotE share 6) / Not found. The main menu's
+  **ROMs** row opens the same screen (looked in again on opening; zips
+  dropped on the main menu open it); new games join the Game row.
+  **Checked** (a scratch folder with only `roms/dayto2pe.zip`): the screen,
+  the import (31% at 0.8 s), the title; then with scud zips added, main
+  menu > ROMs found and made Scud (Ready), Back to the ROMs row; an
+  ordinary start (`--frames 3600`) unchanged. Dropping (2026-12-04):
+  `M3_ROMS_DROP="T:PATH|PATH"` (tests) hands files to the screen as a drop
+  does; from an empty folder `dayto2pe.zip` dropped at 2 s was imported
+  (`crom.bin` byte-equal with ours) and the game started. Not checked: the
+  file dialog (a person), a drop by hand, pads on that screen.
+- **The package can be shared** (2026-12-04, `tools/build_ubuntu24.sh`):
+  by default `cab603`, `cab603.sh`, `PLAY.txt`, the font licence and an empty
+  `roms/` (3.0 MB tar.gz); no `data/`, `cache/` or EEPROM (the launcher no
+  longer copies one: `single_if_new`). The script fails if the tar lists
+  `data/`, `cache/` or a `.bin`, or if any 64-byte piece of a made set's
+  `crom.bin` (every 64 KB, pieces of more than 8 different bytes) is found
+  inside `cab603` (the check finds a piece put in on purpose). `--with-data`
+  makes the old package (this machine's data and recompiler cache: never
+  shared). **Checked**: the package unpacked into an empty folder with only
+  `roms/dayto2pe.zip`: the ROMs screen, PE made, the title; started again
+  with `--frames 3600` and the race presses: the rolling start (a new
+  EEPROM made SINGLE).
+- **The menu at scale 0 after the ROMs screen** (fixed 2026-12-04, seen by
+  the maintainer on the 780M PC and in our shots): `Canvas::set_logo` sets the
+  canvas scale to 0 (a new atlas wanted) until the next `layout()`; with
+  the board now loaded after the window, `load_logo` came after the last
+  `layout()`. An ordinary start was saved by a resize event re-laying it
+  out; after the first start's ROMs screen nothing did, and every position
+  (scaled by `s`) collapsed to the top left: the title's name over PRESS ANY
+  BUTTON, the menu off the top left. `layout()` now follows `load_logo`.
+  Checked: the first start's title and main menu drawn right.
+- **780M PC test of the shareable package** (the maintainer, 2026-12-04): zips in
+  `roms/` found, every game made; Scud courses in Daytona 2 raced. Their
+  report (next tasks, PROGRESS Hand-over): Daytona's select after ours
+  does not take the gas (it waits for its timer; the maintainer wants it
+  skipped); AI cars flash in and out; no pit lane (the graft's dummy pit
+  zone); polygons flicker in the track sometimes.
+- **The sharing audit** (2026-12-04, `tools/dev/check_sharing.py`,
+  `docs/SHARING.md`): pieces of every made game file (32 bytes every 4 KB,
+  73,593 from 24 files of dayto2pe, daytona2, scudplus; fills and counting
+  runs skipped) looked for at every offset of the 120 tracked files and
+  `build/cab603`, `build/cab603_headless`: none (14 s). Without the counting-run
+  filter one piece of Scud's program (0x383000, 16-bit 0x0169, 0x016A, ...)
+  matched the four Outfit fonts and `cab603`, which hold the same run.
+  Runs of 16+ bytes written as hex in text: the 315-5881 trees (MAME's)
+  and CMakeLists' tags and hash, none in the game files.
+  `tools/romsets.json` (MAME's ROM list: CRCs, keys) now credited in
+  THIRD_PARTY.md.
+
+### The project's name: Cab603 (2026-12-10)
+
+The project had a working name built on the game's while it was private. Before it is
+made public it is **Cab603** (an arcade cabinet and the PowerPC 603 the
+board runs on), so that no game's or company's name or trademark is the
+project's own. The games are named only to say what the program runs and
+whose they are ("Daytona USA 2: Power Edition", "Scud Race Plus", "© SEGA",
+"not affiliated with or endorsed by SEGA": README's start and end, the
+packages' PLAY.txt).
+
+Renamed with it: the CMake project `Cab603`; the programs `build/cab603`
+(was `d2`) and `build/cab603_headless` (was `d2_headless`); the UI library
+`cab603_ui`; the packages `dist/Cab603/` with `cab603.sh`, `dist/Cab603.tar.gz`,
+`dist/Cab603-win64/Cab603.exe` and `.zip`; the window title (`Cab603 · Daytona
+USA 2`), the menu's credit lines and the `settings.ini` header. Kept: the
+MAME set names (`dayto2pe`, `daytona2`, `scudplus`), file names that say
+what code works with (`d2_patches.h`, `d2_eeprom.h`, `scud_graft.*`,
+`sega5881.*`). The saves
+(`save/`) and settings keep their places and formats: nothing for a player
+to move.
+
+The repository was made ready to publish on the same day: `main` restarted
+as one commit holding the files as they were, other developers are not
+named (the clean-room rule is written in general terms), and the
+maintainer's working notes (the day-to-day hand-over log, finished plans,
+test lists, local paths) moved out of git into `local/` and
+`CLAUDE.local.md`. PROGRESS.md keeps the features, the stages, the open
+items and the decisions.
+
+### One preparing step (2026-12-08; `src/ui/prepare.*`)
+
+- **What**: what the window makes from the ROMs after the import is made in
+  one go on the **PREPARE** screen ("Preparing your games"), not at
+  scattered moments. `ui::Preparer` holds the jobs, each on a thread of its own:
+  - each made game's **logo** (`run_to_logo`; Daytona 2's still captured on
+    the window's renderer: `take_logo` in `main.cpp`, then
+    `logo_written`). `make_logo_later` is gone;
+  - **the dome** when its pack is not of this version
+    (`make_dome_pack`, then loaded). `main.cpp`'s own thread only loads a
+    current pack;
+  - **Scud's courses** (pictures and the five packs, the packs on
+    `SceneryPacks`' makers) only when the Courses option is on.
+  
+  `add()` gives a job for each thing missing, once per run.
+- **When the screen shows**: after the first import (in the ROMs loop,
+  before the board exists); at start-up when anything is missing (a pack
+  version change, deleted files: the board held, `board_hold`, while it is
+  shown); after the main menu's ROMs page makes new games; after the
+  Courses pop-up's OK. It leaves by itself when all have ended, or on
+  **Continue in the background** / Back. The main menu then shows "Preparing
+  in the background: N of M made". The on-demand paths stay as fallbacks
+  (the name in type, PE's BEGINNER scenery, the course select's wait).
+- **The Courses pop-up** (`FrontEnd::update_ask` / `draw_ask`): turning
+  Courses to Scud Race while `Preparer::scud_missing()` (pictures or any
+  pack not current) asks first, with the minutes (75 s a pack, by rounds of
+  makers) and ~150 MB. OK sets the option, `Request::ScudAccept`, then
+  PREPARE; Cancel leaves the option off. Already on from before: made at
+  start-up, no pop-up.
+- **Packs made side by side**: `SceneryPacks::makers()` threads (hardware
+  threads / 4, 1-3; `M3_PACK_MAKERS=N` for tests). The wanted pack is
+  still taken first; a pack being made is skipped by the others.
+- **The recompiler's cache** is written through a temporary file of its
+  own (`blocks.bin.tmpN`). Boards of one game (the window's, logo and pack
+  makers) end side by side and had shared one `.tmp` name.
+- **Checked** (window, 960x540, unthrottled, scratch folders):
+  - a first start with dayto2pe and daytona2 zips: import, PREPARE (logo
+    and dome), on by itself to the title with the logo (~45 s with the
+    board held);
+  - logo and dome deleted: PREPARE at start-up, Continue at 5 s, the
+    menu's "0 of 2 made", the logo appearing at ~70 s;
+  - Courses: the pop-up, Cancel (still Daytona USA 2), OK: PREPARE with
+    the five packs; course 0's pack **byte-identical** to the one made
+    before;
+  - the repo's own `cache/daytona2/dome.bin` was of an older version and
+    was remade, as it should be.
+
+### The Windows build (stage 12, begun 2026-12-04)
+
+Cross-compiled on Linux with MinGW-w64, tried under Wine (plan: PROGRESS
+stage 12). What differs between the systems lives in `src/platform/`:
+- `sock.h`: the link's sockets (`src/net/link.cpp`) through `plat::sock_*`:
+  POSIX on Linux, Winsock on Windows (`WSAStartup` once on the first socket,
+  `closesocket`, `ioctlsocket` for non-blocking connects, `WSAPoll`,
+  `WSAGetLastError` with `FormatMessage` text, char-pointer buffers). A
+  socket stays an `int` (Winsock's values fit; `INVALID_SOCKET` -> -1).
+  On Windows `SO_REUSEADDR` would let a second program take a TCP port in
+  use, so the host's listening port does without it there (the UDP beacon
+  keeps it: a host and a joiner on one PC).
+- `fs.h`: `plat::make_dir` (`mkdir(p, 0755)` / `_mkdir`). MinGW has
+  `dirent.h`, `stat`, `rmdir`, `usleep`, `getpid`, so the rest builds as
+  is. Non-ASCII paths: the programs' manifest sets the UTF-8 code page.
+- The JIT threads' lower priority: `SetThreadPriority(BELOW_NORMAL)` on
+  Windows (`setpriority` on Linux).
+Linux unchanged: a two-cabinet headless link (`--link host` / `auto`) to
+the rolling start, /02 on both, after the change.
+
+The build (`tools/build_windows.sh [--package]`, toolchain file
+`tools/windows/mingw64.cmake`, into `build-win/`):
+- SDL3 fetched and built static (`D2_FETCH_SDL`); `-static` so the .exe
+  needs no MinGW DLLs; `NOMINMAX`, `WIN32_LEAN_AND_MEAN`, `_USE_MATH_DEFINES`.
+- Vulkan: the import library for `vulkan-1.dll` (the loader every GPU
+  driver installs) is made at configure time by `dlltool` from a `.def`
+  of every `vkXxx` prototype in the fetched `vulkan_core.h`; we call only
+  core 1.0-1.3 and the surface / swapchain functions, all exported by the
+  loader. No Vulkan SDK.
+- `m68kmake` (run while building) is made with this machine's C compiler
+  when cross-compiling.
+- MIR builds with its own `_WIN32` code (VirtualAlloc, the Win64 calling
+  convention); no `m dl` there.
+- `cab603.exe` is a GUI program (`WIN32_EXECUTABLE`, `SDL_main.h` gives
+  WinMain); a manifest (`tools/windows/app.manifest`) sets the UTF-8 code
+  page (non-ASCII folder names through the narrow file calls),
+  per-monitor DPI and Windows 10+.
+- `--package`: `dist/Cab603-win64/` (`Cab603.exe` stripped, roms/,
+  `PLAY.txt` from `tools/package/PLAY-windows.txt`, the font licence) and a
+  .zip; refuses `.bin` / data / cache, and pieces of any made program ROM
+  inside the exe.
+Checks (`tools/dev/win_check.sh`, needs Wine): the import from roms/
+byte-equal with Linux's `data/`; a BEGINNER race to 3600, interpreted
+(`M3_NO_JIT=1`) and recompiled (`M3_JIT_WAIT=1 M3_NO_JIT_CACHE=1`), its
+shots every 600 frames and EEPROM byte-equal with the Linux build's (the
+board repeats frame for frame, so any difference is the port); the window
+under Wine (a menu and a race picture).
+
+**First build and checks (2026-12-04, mingw-w64-gcc, Wine on Arch):**
+- Compile fixes: `localtime_r` -> `localtime_s` (the RTC, `devices.h`);
+  `setenv` / `unsetenv` -> `plat::set_env` / `unset_env`
+  (`src/platform/env.h`, `_putenv_s`; headless `--variants`).
+- **The JIT cache was never saved on Windows**: `rename()` there fails
+  when the target exists, leaving `blocks.bin.tmp`. Now
+  `plat::replace_file` (`src/platform/fs.cpp`: `MoveFileExA(...,
+  MOVEFILE_REPLACE_EXISTING)`; POSIX `rename`) for the cache, the dome /
+  scenery packs (`dome.cpp`) and the import's moves. `windows.h` is kept
+  in that .cpp: its `near` / `far` macros break other files. Seen: the
+  cache's time changes after a Wine run.
+- **`getenv` per polygon** (`M3_SKIP_TEX` in the scene walk; per instance
+  in the smoothing; per scan line in the tile layers): Wine's C runtime
+  is slow at it; the 3D scene under Wine took 90 s of 3600 frames (Linux
+  13.5 s). Read once now: Wine 90 -> 6.5 s, Linux 13.5 -> 9.5 s (the
+  window, 3600 frames, 960x540 unthrottled; GPU pictures byte-equal before
+  and after).
+- `win_check.sh`: import (24 files, three sets), the interpreted race and
+  the recompiled race (shots and EEPROM): **all byte-equal with Linux**.
+  The `--gpu` race (6 shots, 3D drawn): byte-equal too. A picture's GPU
+  cost is alike (17.5 vs 18.5 ms at 1080p from a snapshot); the board alike
+  (interpreter 30 vs 31 s).
+- The window under Wine: Vulkan on the HD 620, the menu and a race
+  picture right, 207% of arcade speed unthrottled. Only ~1 picture a
+  second is shown there, but the Linux build through X11
+  (`SDL_VIDEO_DRIVER=x11`) does the same: XWayland's presenting on this
+  GNOME, not the port.
+- Wine: a new prefix's `wineboot` waits for ever on the Mono / Gecko
+  install prompt; `win_check.sh` sets `WINEDLLOVERRIDES="mscoree,mshtml="`.
+- **Linked play, Linux with Windows** (headless, one laptop): a Linux host
+  and a Wine joiner (`--link auto`: Winsock heard the beacon), then a
+  Wine host and a Linux joiner (`--link 127.0.0.1`: Winsock's listening
+  socket), the race presses to 4300: one BEGINNER race, POSITION /02 on
+  both, 105-109% of real time; frame 4200's pictures **byte-equal between
+  the two runs** (which system hosts does not matter). Two windows (the
+  lobby screens) not tried across the systems: they use the same sockets.
+- **The package** (`--package`, 2.9 MB zip): unpacked into an empty folder
+  with only `roms/dayto2pe.zip`, `wine Cab603.exe`: the ROMs found and
+  made (`crom.bin` byte-equal), the title at 20 s; `data/`, `cache/`,
+  `save/` made beside the exe (so PLAY.txt says: not Program Files; and
+  SmartScreen's warning, the exe being unsigned). `check_sharing.py` now
+  also looks inside `build-win/*.exe` when built: nothing found.
+- `cab603.exe` is a GUI program: started from a command prompt it attaches to
+  it (`plat::attach_parent_console`, `src/platform/console.*`) so `--help`
+  and the logs show; under Wine output goes to a pipe anyway (not tried
+  on real Windows).
+
+### MEDIUM's flames jump coming to the line (2026-12-07; the maintainer's bug 10)
+
+- **Seen** (headless `--scud-course 1 --drive 3000`, gas held, a picture
+  a frame 6500-6620, lap 1 to 2): at frame 6538 -> 6539 the flame on top of
+  the near brazier pillar on the right went out and a large flame came on
+  lower down beside the totem, both in one frame.
+- **Why** (`M3_PRINT_DOME`, now with the playhead's distance; new debug
+  `M3_PRINT_SAMPLES=LO-HI[:STEP]`: each sample's camera and its objects,
+  moving / still): the same frame the playhead (moving things are drawn
+  from its one sample) jumped 3973 -> 3991, and the moving objects drawn
+  went 66 -> 155. Samples ~3940-3980 are the pack run's second pass
+  leaving the racing line for the pit lane (camera x -56 -> -37 across
+  z 316 -> 283), and from sample 3982 Scud has its pit state: 155 moving
+  objects instead of 66, other flames lit. Our car on the racing line (x
+  -69) was ~36 units from the playhead's camera: its sync (PLAY_SYNC,
+  "flames come on late" above) searches only 60 back / 300 ahead in the
+  same lap of the recording, found nothing near and took the lane's best;
+  the playhead only gives up beyond PLAY_NEAR (120).
+- **Fix** (`DomePack::choose`): when that window's best is still over
+  PLAY_FAR (12 units), the nearest sample of the whole recording (with
+  PLAY_ROOM after it) is taken if within PLAY_FAR; if none is (we are off
+  every recorded line), the lap's own goes on as before (hopping to the
+  global nearest each frame would switch moving things between laps).
+- **Checked** (headless, playhead distances over the race, old against
+  new): MEDIUM 3000-6620: across the line the playhead is on samples
+  9094-9118 (the extra lap on the racing line, ~5 units), the low flame's
+  pop gone; the frames >12 units away are where no sample at all is near
+  (84, two wide corners). EXPERT 3000-9000: >12 units away 385 -> 139
+  frames, mean on changed frames 8.6 -> 5.0. BotE's dome (PE BEGINNER
+  3000-6600): >12 away 131 -> 0; on changed frames it keeps to another lap
+  of the recording (mean 5.5 against 4.5, under PLAY_SYNC). Not checked:
+  the window, the 780M PC. No pack change (the playhead is chosen on load).
+
+### Flames sliding in the smoothing (2026-12-08; bug 10 again)
+
+- **Seen** (the maintainer, 780M PC, MEDIUM): coming back to the line, as the start
+  area inside the tunnel first comes into view, flames on the right still
+  move from one place to another; like BEGINNER DAY's bridge lamps.
+- **Cause: the window's smoothing** (`scene_between`), not the playhead
+  (headless pictures without smoothing are steady). The temple's flames
+  are a flipbook of small translucent models (6 vertices each) and each
+  brazier shows the flipbook one step on from the next, so in the next
+  frame the same model (one key) is drawn at a brazier 32-60 units away.
+  Pairs are matched by key and nearest place with no limit: the picture
+  between two frames drew each flame half way between two braziers.
+  Measured with a new debug print (`M3_PRINT_SMOOTH_FAR=1`: each pair's
+  move in the world, i.e. beyond the viewport's camera motion), MEDIUM
+  6380-6560 with `M3_SMOOTH_T=0.5`: flames 32 / 48 / 60.8; the player's
+  tyre smoke and cars under 9; one far flipbook (x -508, z 485) 16-24.
+- **Fix** (`scene_between`): a matched pair that moved more than 12
+  world units in a frame (`M3_SMOOTH_SLIDE`, debug) is two things: left
+  unmatched, so it is placed by the camera's motion and shows as in the
+  game's frames. Checked: in-between pictures 6444-6451 before / after,
+  the floating flames gone, every flame on its brazier. Also: the
+  per-frame `getenv("M3_PRINT_SMOOTH")` reads made once.

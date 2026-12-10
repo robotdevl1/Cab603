@@ -1,0 +1,1896 @@
+// cab603: the game in a window (SDL3 + our Vulkan renderer), with its front end:
+// a title screen and menus while the arcade board boots unseen behind them,
+// the game, a pause menu over it. The board runs on a game thread, the
+// picture on this one (TECHNICAL.md 5a, 10). Our code (MIT).
+#include "board/model3.h"
+#include "platform/fs.h"
+#include "recomp/jit.h"
+#include "video/scene.h"
+#include "video/dome.h"
+#include "video/scenery_packs.h"
+#include "video/tilegen.h"
+#include "video/vk_renderer.h"
+#include "sound/sound_board.h"
+#include "tools/image.h"
+#include "tools/press.h"
+#include "tools/drive.h"
+#include "ui/canvas.h"
+#include "ui/controls.h"
+#include "ui/frontend.h"
+#include "ui/logo.h"
+#include "ui/prepare.h"
+#include "ui/course_pictures.h"
+#include "board/d2_eeprom.h"
+#include "board/scud_graft.h"
+#include "board/romset_import.h"
+#include "net/lobby.h"
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_vulkan.h>
+#include "platform/console.h"
+#include "platform/threads.h"
+#include "ui/state_dump.h"
+#include <SDL3/SDL_main.h>   // Windows: WinMain calls our main
+#include <algorithm>
+#include <cctype>
+#include <array>
+#include <atomic>
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <set>
+#include <string>
+#include <thread>
+#include <vector>
+#include <sys/stat.h>
+
+namespace {
+
+void usage() {
+    printf("cab603 [--data DIR] [--save DIR] [--size WxH] [--fullscreen] [--4:3] [--no-menu] [--frames N]\n"
+           "   [--press SCRIPT] [--press-menu SCRIPT] [--shot-at F,F..] [--shot-dir DIR] [--drive F] [--unthrottled] [--controllers]\n"
+           "   [--mame-tint]  (textures take their polygon's colour by MAME's rule, not Supermodel's: every textured polygon)\n"
+           "   (--size: a window of that size; tests: --frames, --press and --shot-at start the game\n"
+           "    without the menu, inputs as cab603_headless, frames as fast as they run;\n"
+           "    --controllers: list the pads and wheels connected)\n"
+           "  keys (change them in the menu's Controls, kept in SAVE/settings.ini): Left/Right steer,\n"
+           "        Up accelerate, Down brake, A / Z shift up / down (4-speed lever), V change view\n"
+           "        (F5-F8 views 1-4), 1 start, 5 coin, F2 test, F3 service; fixed: Esc pause menu,\n"
+           "        F9 widescreen on/off, F10 state dump (SAVE/dumps/), F11 fullscreen, F12 picture. Pads: left stick, triggers,\n"
+           "        shoulders shift, Y view, X special (START in a race), Back coin, Start tapped =\n"
+           "        START, held = pause menu (in a Daytona 2 race: at once)\n");
+}
+
+// MENU: the front end over its own background, the board running unseen
+// (its sound dropped); GAME: the board shown; PAUSED: the board stopped
+// under the pause menu; COURSES: the board stopped at Daytona's course
+// select under our own (Scud Race's courses, TECHNICAL 15)
+enum Mode { MENU, GAME, PAUSED, COURSES };
+
+// the pad's Start: a tap is the cabinet's START, held this long the pause menu
+constexpr double START_HOLD_S = 0.5;
+
+} // namespace
+
+int main(int argc, char** argv) {
+    plat::attach_parent_console();   // Windows: print into the command prompt it was started from
+    std::string data = "data/dayto2pe", save = "save";
+    bool data_given = false;   // --data: that set for this run (the menu's Game not used)
+    bool force_window = false, force_full = false, force_43 = false, no_menu = false;
+    int win_w = 1280, win_h = 720;
+    long long max_frames = -1;
+    bool list_pads = false;
+    bool unthrottled = false;   // tests: game frames as fast as they run (no sound pacing)
+    std::vector<m3::Press> script;
+    std::set<uint64_t> shot_at;
+    std::string shot_dir;
+    uint64_t drive_from = 0;   // --drive F (tests): m3::drive steers player 1 from frame F
+    for (int i = 1; i < argc; i++) {
+        std::string a = argv[i];
+        auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
+        if (a == "--data") { data = next(); data_given = true; }
+        else if (a == "--save") save = next();
+        else if (a == "--size") { sscanf(next().c_str(), "%dx%d", &win_w, &win_h); force_window = true; }
+        else if (a == "--fullscreen") force_full = true;
+        else if (a == "--4:3") force_43 = true;
+        else if (a == "--no-menu") no_menu = true;
+        else if (a == "--frames") { max_frames = atoll(next().c_str()); no_menu = true; }
+        else if (a == "--unthrottled") unthrottled = true;
+        else if (a == "--press-menu") { auto more = m3::parse_presses(next()); script.insert(script.end(), more.begin(), more.end()); }   // tests: with the menus
+        else if (a == "--press") { auto more = m3::parse_presses(next()); script.insert(script.end(), more.begin(), more.end()); no_menu = true; }
+        else if (a == "--shot-at") { std::string v = next(); for (char* p = v.data(); *p;) { shot_at.insert(strtoull(p, &p, 0)); if (*p == ',') p++; } }
+        else if (a == "--shot-dir") shot_dir = next();
+        else if (a == "--drive") drive_from = strtoull(next().c_str(), nullptr, 0);   // tests: our autopilot steers along AI line 0 from that frame
+        else if (a == "--controllers") list_pads = true;
+        else if (a == "--mame-tint") m3::scene_tint_all = false;   // textures tinted by MAME's rule, not Supermodel's (TECHNICAL.md 5 "Decals")
+        else if (a == "--help" || a == "-h") { usage(); return 0; }
+        else { fprintf(stderr, "unknown option %s\n", a.c_str()); usage(); return 2; }
+    }
+
+    if (list_pads) {
+        if (!SDL_Init(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
+        ui::list_controllers();
+        SDL_Quit();
+        return 0;
+    }
+    plat::make_dir(save);
+    // the player's settings; options on the command line are for this run only
+    ui::Settings settings;
+    const std::string settings_path = save + "/settings.ini";
+    settings.load(settings_path);
+    // the games whose ROMs are made (data/<set>/), the one played from the
+    // settings (the main menu's Game) unless --data names one
+    const std::string data_root = [&] { size_t sl = data.rfind('/'); return sl == std::string::npos ? std::string(".") : data.substr(0, sl); }();
+    auto have_set = [&](const std::string& set) { return m3::roms::made(data_root, set); };
+    std::vector<std::pair<std::string, std::string>> games;
+    for (auto g : std::initializer_list<std::pair<const char*, const char*>>{{"dayto2pe", "Daytona USA 2"}, {"scudplus", "Scud Race Plus"}})
+        if (have_set(g.first)) games.push_back({g.first, g.second});
+    if (!data_given && have_set(settings.game_set)) data = data_root + "/" + settings.game_set;
+    std::string err;
+    // no game made yet: the ROMs screen first (the zips into data/, TECHNICAL 16)
+    const bool need_roms = !data_given && games.empty();
+    if (need_roms && no_menu) { fprintf(stderr, "no game made in %s/: give the zips (cab603 with the menu, or cab603_headless --import)\n", data_root.c_str()); return 1; }
+    const ui::Settings stored = settings;
+    if (force_window) settings.fullscreen = false;
+    if (force_full) settings.fullscreen = true;
+    if (force_43) settings.widescreen = false;
+    bool keep_fullscreen = force_window || force_full, keep_widescreen = force_43;
+    auto save_settings = [&]() {
+        ui::Settings out = settings;
+        if (keep_fullscreen) out.fullscreen = stored.fullscreen;
+        if (keep_widescreen) out.widescreen = stored.widescreen;
+        out.save(settings_path);
+    };
+    save_settings();   // so the file lists every setting and binding
+
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
+    SDL_WindowFlags flags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    if (settings.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
+    auto window_title = [&](const std::string& set) {
+        return std::string("Cab603  \xc2\xb7  ") + (set == "scudplus" ? "Scud Race Plus" : "Daytona USA 2");
+    };
+    const std::string data_leaf = data.substr(data.rfind('/') + 1);
+    SDL_Window* win = SDL_CreateWindow(window_title(data_leaf).c_str(), win_w, win_h, flags);
+    if (!win) { fprintf(stderr, "SDL window: %s\n", SDL_GetError()); return 1; }
+    Uint32 n_ext = 0;
+    const char* const* sdl_exts = SDL_Vulkan_GetInstanceExtensions(&n_ext);
+    std::vector<const char*> exts(sdl_exts, sdl_exts + n_ext);
+    m3::VkRenderer gpu;
+    if (!gpu.init(exts, err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
+    VkSurfaceKHR surface;
+    if (!SDL_Vulkan_CreateSurface(win, gpu.instance(), nullptr, &surface)) { fprintf(stderr, "surface: %s\n", SDL_GetError()); return 1; }
+    int pw = 0, ph = 0;
+    SDL_GetWindowSizeInPixels(win, &pw, &ph);
+    if (!gpu.attach_surface(surface, pw, ph, err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
+    printf("GPU: %s\n", gpu.device_name.c_str());
+    auto set_output = [&](int w, int h) {
+        m3::RenderSettings rs;
+        rs.width = std::max(w, 64); rs.height = std::max(h, 48);
+        rs.widescreen = settings.widescreen;
+        rs.max_aspect = ui::Settings::aspect_of(settings.max_aspect);
+        rs.lighting = settings.lighting;
+        m3::scene_car_shadow = settings.car_shadow;   // read by the game thread's next walk
+        m3::scene_baked_light = settings.baked_light;
+        m3::scene_flame_light = settings.flame_light;
+        rs.texture_filter = settings.texture_filter;
+        rs.msaa = settings.msaa;
+        rs.bloom = settings.bloom;
+        rs.hud_spread = true;   // Daytona 2 and Scud Race (hud_race: each game's race HUD, hud_spread.h)
+        gpu.set_output(rs);
+    };
+    set_output(pw, ph);
+
+    // the front end: its fonts, and the game's logo (made from the title
+    // screen the first time the board shows it, then kept in the data folder)
+    ui::Canvas canvas;
+    if (!canvas.init(err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
+    std::string logo_path;
+    bool have_logo = false;
+    auto load_logo = [&](const std::string& set) {
+        logo_path = data_root + "/" + set + "/logo.png";
+        std::vector<uint32_t> px;
+        int lw = 0, lh = 0;
+        have_logo = ui::load_png(logo_path, px, lw, lh);
+        if (have_logo) canvas.set_logo(px, lw, lh);
+        else canvas.set_logo({}, 0, 0);   // the name in type
+    };
+    auto layout = [&]() {
+        if (canvas.layout(pw, ph)) gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
+    };
+    layout();
+    // Scud's course pictures for our course select (photos 0-4, cards 5-9),
+    // made from the player's scudplus the first time they are wanted
+    auto load_course_pictures = [&]() {
+        std::vector<ui::Canvas::Picture> pics(10);
+        const std::string d = data_root + "/scudplus";
+        for (int n = 0; n < 5; n++) {
+            ui::Canvas::Picture& ph = pics[size_t(n)];
+            ui::Canvas::Picture& cd = pics[size_t(5 + n)];
+            if (!ui::load_png(ui::course_photo_path(d, n), ph.rgba, ph.w, ph.h)) ph = {};
+            if (!ui::load_png(ui::course_card_path(d, n), cd.rgba, cd.w, cd.h)) cd = {};
+            cd.pixel_art = true;
+        }
+        canvas.set_pictures(std::move(pics));
+        layout();
+    };
+    ui::FrontEnd fe;
+    fe.init(&settings);
+
+    // ---- what is made from the ROMs after the import, in one go (TECHNICAL
+    // 16, "One preparing step"): the logos, the dome, Scud's courses once
+    // accepted; the PREPARE screen shows them (static / never freed: their
+    // threads may outlive main)
+    static m3::DomePack dome;                 // the dome (TECHNICAL.md 12): BotE's BEGINNER scenery
+    static std::atomic<bool> dome_ready{false};
+    const std::string dome_vrom = data_root + "/daytona2/vrom.bin";
+    // Scud Race's courses' scenery packs (loaded during the car select; made here or by the Preparer)
+    m3::SceneryPacks& scud_packs = *new m3::SceneryPacks(data_root + "/scudplus");
+    ui::Preparer& prep = *new ui::Preparer(data_root, scud_packs);
+    prep.dome_load = [dome_vrom](std::string& e) { return dome.load(m3::dome_pack_path(), dome_vrom, e); };
+    prep.dome_ready = []() { dome_ready = true; };
+    // M3_SCUD_COURSE=N (developer): course N every time, no screen
+    const char* scud_env = getenv("M3_SCUD_COURSE");
+    const int scud_course_dev = scud_env && isdigit((unsigned char)scud_env[0]) ? atoi(scud_env) : -1;
+    // jobs for every game made (Scud's courses when the Courses option is on)
+    auto prep_add = [&]() {
+        std::vector<std::string> sets;
+        for (const char* set : {"dayto2pe", "scudplus", "daytona2"})
+            if (have_set(set)) sets.push_back(set);
+        prep.add(sets, scud_course_dev < 0 && settings.scud_courses && have_set("scudplus"));
+    };
+    // the screen's rows (every frame); the menu's line while they go on behind it
+    double prep_looked = -1;
+    bool prep_left = false;   // the player went on from the first start's PREPARE: not shown again at the board's start
+    auto prep_view = [&](double now) {
+        ui::PrepareView& v = fe.prep;
+        v.rows.clear();
+        for (auto& r : prep.rows()) v.rows.push_back({r.name, r.state, r.done});
+        v.progress = prep.progress();
+        int done = 0;
+        for (auto& r : v.rows) done += r.done;
+        v.done = done == int(v.rows.size());
+        fe.background_note = v.done ? std::string() : "Preparing in the background: " + std::to_string(done) + " of " + std::to_string(v.rows.size()) + " made";
+        if (now - prep_looked >= 1.0) {   // files looked at: once a second
+            prep_looked = now;
+            fe.scud_needs_prep = have_set("scudplus") && prep.scud_missing();
+            const int rounds = (m3::SceneryPacks::COURSES + m3::SceneryPacks::makers() - 1) / m3::SceneryPacks::makers();
+            fe.scud_prep_minutes = std::max(1, (rounds * 75 + 59) / 60);   // ~75 s a pack here
+        }
+    };
+    // a logo run to its title frame: Daytona 2's captured on this renderer,
+    // written to data/<set>/logo.png; its set, or empty when none came
+    auto take_logo = [&]() -> std::string {
+        auto lm = prep.take_logo();
+        if (!lm) return {};
+        std::vector<uint32_t> px = std::move(lm->src.rgba);
+        int lw = lm->src.w, lh = lm->src.h;
+        bool ok = !px.empty();
+        if (lm->src.scene) {
+            ok = ui::capture_logo(gpu, [&](m3::VkRenderer& g) {
+                g.draw(lm->src.scene.get(), lm->src.sheet0.data(), lm->src.sheet1.data(), true, nullptr);
+            }, px, lw, lh);
+        }
+        const std::string path = data_root + "/" + lm->set + "/logo.png";
+        const bool wrote = ok && write_png(path.c_str(), px.data(), lw, lh, true);
+        if (wrote) { ui::mark_logo(data_root + "/" + lm->set, lm->set); printf("logo: %s (%dx%d)\n", path.c_str(), lw, lh); }
+        else if (!ok) fprintf(stderr, "logo: not found on %s's title screen\n", lm->set.c_str());
+        prep.logo_written(lm->set, wrote);
+        return lm->set;
+    };
+
+    // ---- the ROMs screen (TECHNICAL 16): an import on its own thread from
+    // roms/ and the zips chosen in a file dialog or dropped on the window
+    m3::roms::Job roms_job;
+    std::vector<std::string> roms_paths = {"roms"};
+    std::mutex roms_mu;                        // the file dialog's answer comes on another thread
+    std::vector<std::string> roms_chosen;
+    std::string roms_news;                     // the last import's outcome, shown on the screen
+    auto roms_start = [&]() { if (roms_job.start(roms_paths, data_root)) roms_news.clear(); };
+    auto roms_add = [&](const std::string& path) {
+        if (std::find(roms_paths.begin(), roms_paths.end(), path) == roms_paths.end()) roms_paths.push_back(path);
+    };
+    auto roms_choose = [&]() {
+        static const SDL_DialogFileFilter zips[] = {{"Zip files", "zip"}};
+        struct Ctx { std::mutex* mu; std::vector<std::string>* out; };
+        static Ctx ctx;
+        ctx = {&roms_mu, &roms_chosen};
+        SDL_ShowOpenFileDialog([](void* u, const char* const* files, int) {
+            if (!files) return;
+            Ctx* c = static_cast<Ctx*>(u);
+            std::lock_guard<std::mutex> l(*c->mu);
+            for (; *files; files++) c->out->push_back(*files);
+        }, &ctx, win, zips, 1, nullptr, true);
+    };
+    // the screen's rows; true when sets were just made
+    auto roms_update = [&]() {
+        {
+            std::lock_guard<std::mutex> l(roms_mu);
+            if (!roms_chosen.empty()) {
+                for (auto& p : roms_chosen) roms_add(p);
+                roms_chosen.clear();
+                roms_start();
+            }
+        }
+        std::vector<std::string> wrote;
+        std::string e;
+        bool news = roms_job.finished(wrote, e);
+        if (news) {
+            if (!e.empty()) roms_news = "Not made: " + e;
+            else if (!wrote.empty()) { roms_news = "Made: "; for (size_t i = 0; i < wrote.size(); i++) roms_news += (i ? ", " : "") + m3::roms::description(wrote[i]); }
+            else roms_news = "Nothing new in these zips.";
+        }
+        ui::RomsView& v = fe.roms;
+        v.games.clear();
+        auto scan = roms_job.last_scan();
+        for (const std::string& set : m3::roms::known_sets()) {
+            ui::RomsView::Game g;
+            g.title = set == "dayto2pe" ? "Daytona USA 2: Power Edition" : set == "daytona2" ? "Battle on the Edge (the dome, for Power Edition)"
+                    : set == "scudplus" ? "Scud Race Plus (scudplus.zip and scud.zip)" : m3::roms::description(set);
+            g.ready = m3::roms::made(data_root, set);
+            if (g.ready) g.state = "Ready";
+            else {
+                g.state = "Not found";
+                for (auto& st : scan)
+                    if (st.set == set && (st.complete() || st.own))
+                        g.state = st.complete() ? "Found" : std::to_string(st.total - st.have) + " chips missing" + (set == "scudplus" ? " (scud.zip?)" : "");
+            }
+            v.games.push_back(g);
+        }
+        v.busy = roms_job.busy();
+        v.status = v.busy ? roms_job.doing() : roms_news;
+        return news && !wrote.empty();
+    };
+    bool roms_open = false;                    // the main loop: the ROMs screen shown last frame
+    if (need_roms) {
+        // a small loop of its own: no board yet
+        roms_start();
+        fe.show_roms(true);
+        std::vector<SDL_Event> later;   // controllers found meanwhile: handed to the main loop
+        std::vector<SDL_Gamepad*> pads;
+        bool quit = false, preparing = false, prepared = false;
+        const Uint64 c0 = SDL_GetPerformanceCounter(), cf = SDL_GetPerformanceFrequency();
+        double last = 0;
+        while (!quit) {
+            double now = double(SDL_GetPerformanceCounter() - c0) / double(cf);
+            float dt = float(now - last);
+            last = now;
+            ui::Input in;
+            float density = SDL_GetWindowPixelDensity(win);
+            // tests: M3_ROMS_DROP="T:PATH|PATH" drops those files on this screen at T seconds
+            static const char* roms_drop = getenv("M3_ROMS_DROP");
+            if (roms_drop && now >= atof(roms_drop)) {
+                const char* c = strchr(roms_drop, ':');
+                std::string list = c ? c + 1 : "";
+                for (size_t p = 0; p < list.size();) {
+                    size_t q = list.find('|', p); if (q == std::string::npos) q = list.size();
+                    std::lock_guard<std::mutex> l(roms_mu);
+                    roms_chosen.push_back(list.substr(p, q - p));
+                    p = q + 1;
+                }
+                roms_drop = nullptr;
+            }
+            SDL_Event e;
+            while (SDL_PollEvent(&e)) {
+                switch (e.type) {
+                case SDL_EVENT_QUIT: quit = true; break;
+                case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+                    pw = e.window.data1; ph = e.window.data2;
+                    gpu.resize_swapchain(pw, ph);
+                    set_output(pw, ph);
+                    layout();
+                    break;
+                case SDL_EVENT_DROP_FILE:
+                    if (e.drop.data) { std::lock_guard<std::mutex> l(roms_mu); roms_chosen.push_back(e.drop.data); }
+                    break;
+                case SDL_EVENT_JOYSTICK_ADDED: later.push_back(e); break;
+                case SDL_EVENT_GAMEPAD_ADDED:
+                    later.push_back(e);
+                    if (SDL_Gamepad* g = SDL_OpenGamepad(e.gdevice.which)) pads.push_back(g);
+                    break;
+                case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+                    in.pad = true;
+                    switch (e.gbutton.button) {
+                    case SDL_GAMEPAD_BUTTON_SOUTH: case SDL_GAMEPAD_BUTTON_START: in.nav.push_back(ui::Nav::Accept); break;
+                    case SDL_GAMEPAD_BUTTON_EAST: in.nav.push_back(ui::Nav::Back); break;
+                    case SDL_GAMEPAD_BUTTON_DPAD_UP: in.nav.push_back(ui::Nav::Up); break;
+                    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: in.nav.push_back(ui::Nav::Down); break;
+                    default: break;
+                    }
+                    break;
+                case SDL_EVENT_MOUSE_MOTION:
+                    in.mouse_moved = true; in.mouse_x = e.motion.x * density; in.mouse_y = e.motion.y * density;
+                    break;
+                case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                    if (e.button.button == SDL_BUTTON_LEFT) { in.mouse_click = true; in.mouse_x = e.button.x * density; in.mouse_y = e.button.y * density; }
+                    break;
+                case SDL_EVENT_KEY_DOWN:
+                    if (e.key.key == SDLK_F11 && !e.key.repeat) { settings.fullscreen = !settings.fullscreen; keep_fullscreen = false; SDL_SetWindowFullscreen(win, settings.fullscreen); save_settings(); break; }
+                    switch (e.key.key) {
+                    case SDLK_UP: case SDLK_W: in.nav.push_back(ui::Nav::Up); break;
+                    case SDLK_DOWN: case SDLK_S: in.nav.push_back(ui::Nav::Down); break;
+                    case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE: if (!e.key.repeat) in.nav.push_back(ui::Nav::Accept); break;
+                    case SDLK_ESCAPE: if (!e.key.repeat) in.nav.push_back(ui::Nav::Back); break;
+                    default: break;
+                    }
+                    break;
+                default: break;
+                }
+            }
+            if (quit) break;
+            const bool made = roms_update();
+            switch (fe.update(dt, in)) {
+            case ui::Request::RomsChoose: roms_choose(); break;
+            case ui::Request::RomsLook: roms_start(); break;
+            case ui::Request::Quit: quit = true; break;
+            case ui::Request::PrepareLeft: prepared = prep_left = true; break;
+            default: break;
+            }
+            if (preparing) { prep_view(now); take_logo(); }
+            if (getenv("M3_UI_SHOTS_ROMS") && now >= atof(getenv("M3_UI_SHOTS_ROMS")) && !shot_dir.empty()) {   // tests: a picture of this screen
+                static bool once = false;
+                if (!once) {
+                    once = true;
+                    std::vector<uint32_t> px;
+                    gpu.read_back(px);
+                    plat::make_dir(shot_dir);
+                    std::string path = shot_dir + "/roms.png";
+                    if (write_png(path.c_str(), px.data(), gpu.output().width, gpu.output().height)) printf("picture: %s\n", path.c_str());
+                }
+            }
+            canvas.begin(float(now));
+            fe.draw(canvas, float(now), false);
+            gpu.draw(nullptr, nullptr, &canvas.frame());
+            gpu.present();
+            if (made && !preparing && (have_set("dayto2pe") || have_set("scudplus"))) {
+                // a game made (the job has ended: every set in the zips is made):
+                // what is made from it next, on the PREPARE screen, then on to it
+                for (auto g : std::initializer_list<std::pair<const char*, const char*>>{{"dayto2pe", "Daytona USA 2"}, {"scudplus", "Scud Race Plus"}})
+                    if (have_set(g.first)) games.push_back({g.first, g.second});
+                prep_add();
+                preparing = true;
+                prep_view(now);
+                if (fe.prep.done) break;
+                fe.show_prepare(true);
+            }
+            if (prepared) break;
+            // tests: a picture of the PREPARE screen at T seconds
+            static const char* shot_prep = getenv("M3_UI_SHOTS_PREPARE");
+            if (shot_prep && preparing && now >= atof(shot_prep) && !shot_dir.empty()) {
+                shot_prep = nullptr;
+                std::vector<uint32_t> px;
+                gpu.read_back(px);
+                plat::make_dir(shot_dir);
+                std::string path = shot_dir + "/prepare.png";
+                if (write_png(path.c_str(), px.data(), gpu.output().width, gpu.output().height)) printf("picture: %s\n", path.c_str());
+            }
+        }
+        for (auto* g : pads) SDL_CloseGamepad(g);
+        if (quit) { SDL_Quit(); return 0; }
+        for (auto& e : later) SDL_PushEvent(&e);
+        data = data_root + "/" + (have_set(settings.game_set) ? settings.game_set : games[0].first);
+    }
+
+    static m3::Model3 board;
+    if (!board.load(data, err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
+    // each game's EEPROM and backup RAM in <save>/<set>/ (those of before, in <save>/, are Daytona 2's)
+    auto game_save = [&](const std::string& set) { std::string d = save + "/" + set; plat::make_dir(d); return d; };
+    {
+        std::string pe = save + "/dayto2pe";
+        FILE* had = fopen((pe + "/eeprom.bin").c_str(), "rb");
+        if (had) fclose(had);
+        else {
+            plat::make_dir(pe);
+            // copied, not moved: cab603_headless --save reads the folder itself
+            for (const char* n : {"eeprom.bin", "backup.bin"})
+                if (FILE* in = fopen((save + "/" + n).c_str(), "rb")) {
+                    if (FILE* out = fopen((pe + "/" + n).c_str(), "wb")) {
+                        char buf[65536];
+                        for (size_t k; (k = fread(buf, 1, sizeof buf, in)) > 0;) fwrite(buf, 1, k, out);
+                        fclose(out);
+                    }
+                    fclose(in);
+                }
+        }
+    }
+    auto is_daytona = [](const std::string& set) { return set == "dayto2pe" || set == "daytona2"; };
+    // the arcade's settings: the menu's into the EEPROM, or the EEPROM's into the menu
+    // (the game thread works from its own copy, handed over under arcade_mu).
+    // Daytona 2's and Scud Race Plus's, each at its own places (d2_eeprom.h).
+    m3::D2Settings arcade = settings.game;
+    bool arcade_known = settings.game_known;
+    m3::ScudSettings scud_arcade = settings.scud;
+    bool scud_known = settings.scud_known;
+    auto arcade_settings = [&]() {
+        if (board.cfg.set == "scudplus") {
+            if (scud_known) m3::scud_set_settings(board.eeprom, scud_arcade);
+            else scud_known = m3::scud_get_settings(board.eeprom, scud_arcade);
+        } else if (is_daytona(board.cfg.set)) {
+            if (arcade_known) m3::d2_set_settings(board.eeprom, arcade);
+            else arcade_known = m3::d2_get_settings(board.eeprom, arcade);
+        }
+    };
+    auto arcade_to_menu = [&]() {   // what the EEPROM held, once, into the menu's settings
+        if (arcade_known && !settings.game_known) { settings.game = arcade; settings.game_known = true; }
+        if (scud_known && !settings.scud_known) { settings.scud = scud_arcade; settings.scud_known = true; }
+    };
+    board.load_nvram(game_save(board.cfg.set));
+    board.power_on();
+    if (!getenv("M3_NO_JIT")) board.enable_recompiler();   // the game's code to native code (TECHNICAL.md 8)
+    // a new EEPROM: the game's defaults, LINK ID SINGLE (TECHNICAL 16)
+    if (!board.single_if_new(err)) fprintf(stderr, "%s\n", err.c_str());
+    arcade_settings();
+    arcade_to_menu();
+    std::string cur_set = board.cfg.set;   // the game shown (this thread's copy; the game thread loads another)
+    SDL_SetWindowTitle(win, window_title(cur_set).c_str());
+    load_logo(cur_set);
+    layout();   // set_logo wants a new atlas (its scale 0 until laid out: the menu drawn at scale 0 after the ROMs screen)
+    fe.games = games;
+    fe.game = cur_set;
+
+    SDL_AudioSpec aspec{SDL_AUDIO_S16, 2, m3::SoundBoard::SAMPLE_RATE};
+    SDL_AudioStream* audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &aspec, nullptr, nullptr);
+    if (audio) SDL_ResumeAudioStreamDevice(audio);
+    else fprintf(stderr, "no sound: %s\n", SDL_GetError());
+    // debug: M3_AUDIO_WAV=FILE keeps everything sent to the sound device
+    static const char* audio_wav = getenv("M3_AUDIO_WAV");
+    std::vector<int16_t> audio_sent;
+    auto put_audio = [&](const std::vector<int16_t>& v) {
+        SDL_PutAudioStreamData(audio, v.data(), int(v.size() * sizeof(int16_t)));
+        if (audio_wav) audio_sent.insert(audio_sent.end(), v.begin(), v.end());
+    };
+    auto apply_volume = [&]() { if (audio) SDL_SetAudioStreamGain(audio, float(settings.volume) / 100.0f); };
+    apply_volume();
+
+    // ---- two threads: the game (board frames at the arcade's pace, the 3D
+    // scene built at each display list's end, the tile memories copied)
+    // and this one (events, controls, menus, tile layers, the renderer).
+    // Finished frames pass through a triple buffer; the texture sheets
+    // through a copy under a lock when the game changes them. TECHNICAL.md 5a.
+    struct Published {
+        std::shared_ptr<const m3::Scene> scene;
+        m3::TileMem tiles;
+        m3::bowling::Hud bowling;   // SB's bowling overlay (off elsewhere)
+        uint64_t frame = 0;
+        double time = 0;   // when it was handed over (clock_s): motion smoothing
+    };
+    static Published slots[3];
+    int slot_write = 0, slot_ready = 1, slot_use = 2;
+    bool slot_new = false;
+    std::mutex slot_mutex;
+    std::vector<uint16_t> sheet0(2048 * 1024), sheet1(2048 * 1024);
+    uint64_t sheet_version = 0, sheet_drawn = ~0ull;
+    std::mutex sheet_mutex;
+    m3::Inputs keyed;                 // the player's controls, for the game thread
+    std::mutex input_mutex;
+    std::atomic<bool> running{true};
+    std::atomic<int> mode{no_menu ? GAME : MENU};
+    std::atomic<bool> board_hold{false};   // the PREPARE screen shown: no frames run (the makers have the CPU)
+    std::atomic<bool> restart{false};   // the game thread: save, then power the board on again
+    std::string switch_to;              // with restart: load this set first (under arcade_mu)
+    std::atomic<bool> switched{false};  // the game thread loaded another set: this thread follows (logo, title)
+    std::mutex arcade_mu;               // settings.game: the menu changes it, the game thread writes it into the EEPROM
+    bool arcade_restart = false;        // the arcade's settings changed in the main menu: restart on leaving that screen
+    std::atomic<bool> played{false};    // the board has been shown since it was powered on
+    // linked play (stage 10, TECHNICAL 13): the lobby is this thread's; once
+    // the race starts, its link is the game thread's (set up and taken down
+    // at the board's restart)
+    net::Lobby lobby;
+    std::atomic<int> link_phase{0};     // 0 none, 1 to start, 2 linked, 3 to end
+    std::atomic<bool> link_lost_seen{false}, link_start_failed{false};
+    std::string link_fail;              // why the start failed (the game thread's, read after link_start_failed)
+    bool link_host = false;
+    std::atomic<uint64_t> frames_run{0};
+    const double frame_s = 1.0 / m3::Model3::FRAME_HZ;
+    const Uint64 freq = SDL_GetPerformanceFrequency(), t0 = SDL_GetPerformanceCounter();
+    auto clock_s = [&]() { return double(SDL_GetPerformanceCounter() - t0) / double(freq); };
+    double t_board = 0, t_scene = 0, t_publish = 0;   // game thread (seconds)
+    double dropped_s = 0;                              // game time given up for being too slow
+    uint64_t behind_frames = 0;                        // frames run more than a frame late
+    double t_tiles = 0, t_gpu = 0;                     // this thread
+    uint64_t presents = 0;
+    double game_secs = 0;                              // seconds shown in GAME
+    // the slow-play report (bug 18: SB's frame rate fell to single digits partway through a race,
+    // not seen again on purpose): each 5 s of play, the game thread and the picture thread check
+    // their own pace; a slow stretch is one line on the console and in <save>/slow.log
+    std::mutex slow_mu;
+    int slow_lines = 0;
+    auto slow_note = [&](const std::string& line) {
+        std::lock_guard<std::mutex> l(slow_mu);
+        if (slow_lines++ >= 200) return;   // at most 200 lines a run
+        printf("%s\n", line.c_str());
+        if (FILE* f = fopen((save + "/slow.log").c_str(), "a")) { fprintf(f, "%s\n", line.c_str()); fclose(f); }
+    };
+    // the state dump (F10; src/ui/state_dump.h): the picture thread keeps a
+    // second-by-second history and writes its part at the key; the game
+    // thread, told by dump_game, measures 5 s of play and writes game.txt
+    ui::StateDump state_dump;
+    std::mutex dump_mu;
+    std::string dump_game_dir;               // the game thread's part goes here (under dump_mu)
+    std::atomic<bool> dump_game{false};
+    std::atomic<uint64_t> g_board_us{0}, g_scene_us{0}, g_late{0}, g_frame{0};   // the game thread's, for the history
+    std::atomic<int> g_game_mode{-1}, g_course{-1}, g_special{-1};
+    std::atomic<bool> g_making{false};
+    auto slow_stamp = [] {
+        char t[32]; const time_t now = time(nullptr); strftime(t, sizeof t, "%Y-%m-%d %H:%M:%S", localtime(&now));
+        return std::string(t);
+    };
+
+    // the menu's music: a second music board of our own, playing one of the
+    // ROM's tunes (on the game thread: the 68000 core is shared, TECHNICAL.md 6)
+    static m3::Dsb2 menu_dsb;
+    const bool have_menu_dsb = menu_dsb.load(data_root + "/dayto2pe");
+    // Scud Race Plus's: its own music board (the DSBZ80), when its ROMs are made
+    static m3::DsbZ80 menu_dsbz;
+    const bool have_menu_dsbz = menu_dsbz.load(data_root + "/scudplus");
+    std::atomic<int> menu_tune{settings.menu_music}, menu_tune_scud{settings.scud_menu_music};
+    // the music and effects volumes (the master one is the stream's gain)
+    auto apply_mix = [&]() {
+        board.sfx_volume = float(settings.sfx_volume) / 100.0f;
+        board.dsb.volume = float(settings.music_volume) / 100.0f;
+        board.dsbz.volume = board.dsb.volume;
+        menu_dsb.volume = board.dsb.volume;
+        menu_dsbz.volume = board.dsb.volume;
+    };
+    apply_mix();
+    // the dome (TECHNICAL.md 12): Battle on the Edge's BEGINNER scenery, from a
+    // pack made from the player's daytona2 ROMs once (the Preparer), loaded here
+    std::thread dome_thread;
+    if (m3::DomePack::current(m3::dome_pack_path())) {
+        FILE* v = fopen(dome_vrom.c_str(), "rb");
+        if (v) {
+            fclose(v);
+            dome_thread = std::thread([dome_vrom]() {
+                plat::name_thread("dome loader");
+                std::string e;
+                if (dome.load(m3::dome_pack_path(), dome_vrom, e)) dome_ready = true;
+                else fprintf(stderr, "the dome: %s\n", e.c_str());
+            });
+        }
+    }
+    m3::DomeChoice dome_choice;   // VIEW held on the course select: the other scenery for that game
+    // a Scud Race course in BEGINNER's slot (stage 11 B): chosen at Daytona's
+    // course select (Game options > Courses: our select screen; the
+    // developer's M3_SCUD_COURSE=0..4 a fixed course), grafted in memory,
+    // Daytona's select passed on BEGINNER
+    m3::scud_graft::Hook scud_hook;
+    m3::bowling::Game bowling;        // SUPER BEGINNER's pins (scud_bowling.h), on the game thread
+    std::shared_ptr<const std::vector<uint32_t>> hit_art;   // the tank's hit counters' row (SB's pack)
+    // the Courses option (read by the game thread at Daytona's select)
+    std::atomic<bool> scud_courses{scud_course_dev < 0 && settings.scud_courses && have_set("scudplus")};
+    std::atomic<bool> scud_rolling{settings.scud_rolling};
+    // our select's hand-over: 0 nothing; 1 the game thread stopped the board
+    // at Daytona's select (only it sets 1, from 0); 2 the main thread picked
+    // scud_chosen (only it sets 2, from 1); the game thread takes it (to 0)
+    std::atomic<int> scud_ask{0};
+    // the board is on a select screen (PE: game mode 0x0d, course / car /
+    // transmission): there the pad's Start is the cabinet's START held, not
+    // the pause menu (Scud's reverse and special cars; the Scud extras plan)
+    std::atomic<bool> board_selecting{false};
+    std::atomic<bool> board_racing{false};   // a race (PE, BotE: game mode 0x105005 0x0e-0x11): the pad's Start pauses at once
+    std::atomic<int> scud_chosen{0};
+    std::atomic<bool> scud_mirror{false};   // ... picked with START held: that race mirrored (Scud's "reverse")
+    static const bool mirror_dev = getenv("M3_MIRROR") != nullptr;   // tests: M3_SCUD_COURSE's race mirrored
+    // Daytona's select being passed under our black screen (set here with the
+    // choice, cleared by the game thread when PE's mode leaves its select)
+    std::atomic<bool> scud_passing{false};
+    double scud_held_at = 0;
+    int scud_waiting = -1;   // our select's pick, its scenery pack not loaded yet (main thread)
+    std::vector<uint8_t> scud_crom;   // Scud's program ROM, read when first wanted
+    // the pictures and packs, made once when Scud's courses are first wanted
+    bool scud_made = false;
+    auto want_scud_courses = [&]() {
+        if (scud_made || !have_set("scudplus")) return;
+        scud_made = true;
+        if (ui::course_pictures_made(data_root + "/scudplus")) load_course_pictures();
+        prep_add();                  // the pictures and packs missing (the Courses option on)
+        if (scud_course_dev >= 0) {  // the developer's fixed course: without the option
+            prep.add({}, true);
+            scud_packs.make_missing();
+        }
+    };
+    if (scud_courses || scud_course_dev >= 0) want_scud_courses();
+    std::shared_ptr<const m3::DomePack> sheets_hold;
+    const m3::DomePack* sheets_given = nullptr;   // the pack whose sheets the renderer holds (pages 2-3)
+
+    std::thread game([&]() {
+        plat::name_thread("game");
+        std::vector<std::shared_ptr<m3::Scene>> pool;
+        std::shared_ptr<const m3::Scene> current = std::make_shared<m3::Scene>();
+        auto free_scene = [&]() {
+            for (auto& p : pool) if (p.use_count() == 1) return p;
+            pool.push_back(std::make_shared<m3::Scene>());
+            return pool.back();
+        };
+        double game_time = clock_s();
+        int last_mode = mode;
+        int tune_playing = 0;   // the menu's (0x100 + n: Scud's board)
+        std::vector<int16_t> tune_buf;
+        // Scud's selects tune carried on from our course select over Daytona's
+        // car / transmission selects (their own stream swapped out, TECHNICAL
+        // 15 "SUPER BEGINNER's music"): mixed into the board's sound below
+        auto carrying = [&](int m) {
+            return (m == GAME || m == PAUSED) && audio && have_menu_dsbz && tune_playing == (0x100 | 6) && board.dsb.select_swapped();
+        };
+        // keeps 0.15-0.3 s of the menu's music queued: the game's own board's tunes
+        auto menu_music = [&](int m) {
+            const bool scud = board.dsbz.present();
+            if (carrying(m)) return;
+            int want = 0;
+            if (m == MENU && audio) {
+                if (scud && have_menu_dsbz && menu_tune_scud.load()) want = 0x100 | menu_tune_scud.load();
+                else if (!scud && have_menu_dsb) want = menu_tune.load();
+            }
+            if (m == COURSES && audio && have_menu_dsbz) want = 0x100 | 6;   // Scud's selects tune at our course select
+            const int n_want = want & 0xff;
+            if (want != tune_playing) {
+                if (audio && !(m == GAME && tune_playing == (0x100 | 6))) SDL_ClearAudioStream(audio);   // a carried tune ends under the game's sound
+                const bool same_board = (want & 0x100) == (tune_playing & 0x100) && tune_playing;
+                if (want & 0x100) { if (same_board) menu_dsbz.next_track(n_want); else if (want) menu_dsbz.play_track(n_want); }
+                else if (want) { if (same_board) menu_dsb.next_track(n_want); else menu_dsb.play_track(n_want); }   // running: straight on
+                tune_playing = want;
+            }
+            if (!want) return;
+            if (want & 0x100 ? menu_dsbz.track_over() : menu_dsb.track_over()) {   // once more
+                if (want & 0x100) menu_dsbz.play_track(n_want); else menu_dsb.play_track(n_want);
+            }
+            const int bytes_per_s = m3::Dsb2::OUT_RATE * 4;
+            while (SDL_GetAudioStreamQueued(audio) < bytes_per_s * 15 / 100) {
+                const int n = m3::Dsb2::OUT_RATE * 3 / 100;
+                tune_buf.assign(size_t(n) * 2, 0);
+                if (m == COURSES) menu_dsbz.volume = board.dsb.volume * 2.0f;   // in Daytona: Scud's tunes ~half its level (as Model3::race_music)
+                if (want & 0x100) menu_dsbz.run(n, tune_buf, 0); else menu_dsb.run(n, tune_buf, 0);
+                menu_dsbz.volume = board.dsb.volume;
+                put_audio(tune_buf);
+            }
+        };
+        while (running) {
+            int m = mode;
+            if (restart) {
+                m3::scud_graft::undo(board, scud_hook.applied);   // Daytona's own bytes back before anything is reloaded
+                scud_hook = m3::scud_graft::Hook{};
+                scud_ask = 0;
+                int lp = link_phase;
+                if (lp >= 2) {
+                    // the end of a linked session: its EEPROM was the link's, the player's own comes back from the save
+                    board.comm.link = false;
+                    board.comm.port = nullptr;
+                    lobby.link.close_all();
+                    link_phase = lp = 0;
+                } else {
+                    board.save_nvram(game_save(board.cfg.set));
+                }
+                std::string to;
+                { std::lock_guard<std::mutex> l(arcade_mu); to.swap(switch_to); }
+                if (!to.empty() && to != board.cfg.set) {
+                    // the menu's Game: another set on the same board (its own recompiler cache and saves)
+                    std::string from = board.cfg.set, e;
+                    double t = clock_s();
+                    if (!board.load(data_root + "/" + to, e)) {
+                        fprintf(stderr, "%s\n", e.c_str());
+                        board.load(data_root + "/" + from, e);
+                    }
+                    if (board.jit) board.enable_recompiler();
+                    dome_choice = m3::DomeChoice{};
+                    printf("game: %s (loaded in %.1f s)\n", board.cfg.set.c_str(), clock_s() - t);
+                    switched = true;
+                }
+                board.load_nvram(game_save(board.cfg.set));
+                if (!m3::d2ee::valid(board.eeprom)) {   // a game's first start: its defaults, LINK ID SINGLE (TECHNICAL 16)
+                    std::string e;
+                    if (!board.single_if_new(e)) fprintf(stderr, "%s\n", e.c_str());
+                }
+                {
+                    std::lock_guard<std::mutex> l(arcade_mu);
+                    arcade_settings();
+                }
+                board.comm.link_lost = false;
+                board.comm.link_frame = 0;
+                if (lp == 1) {
+                    // the host MASTER with its own settings; a joiner SLAVE with the host's, its car its cabinet's number
+                    std::string e;
+                    bool ok = true;
+                    if (link_host) {
+                        if (!m3::d2ee::valid(board.eeprom)) { ok = false; e = "this PC's arcade settings are not made yet"; }
+                        else {
+                            m3::d2ee::set_link_id(board.eeprom, 1);
+                            m3::d2ee::set_car_number(board.eeprom, 1);
+                            ok = lobby.link.start(m3::d2ee::record(board.eeprom), e);
+                        }
+                    } else {
+                        m3::d2ee::set_record(board.eeprom, lobby.link.settings);
+                        m3::d2ee::set_link_id(board.eeprom, 2);
+                        m3::d2ee::set_car_number(board.eeprom, lobby.link.own());
+                    }
+                    if (ok) {
+                        board.comm.link = true;
+                        board.comm.port = &lobby.link;
+                        link_phase = 2;
+                        printf("link: cabinet %d of %d\n", lobby.link.own(), lobby.link.count());
+                    } else {
+                        lobby.link.close_all();
+                        board.load_nvram(game_save(board.cfg.set));
+                        { std::lock_guard<std::mutex> l(arcade_mu); arcade_settings(); }
+                        link_fail = e.rfind("link: ", 0) == 0 ? e.substr(6) : e;
+                        link_phase = 0;
+                        link_start_failed = true;
+                    }
+                }
+                board.power_on();
+                current = std::make_shared<m3::Scene>();
+                played = false;
+                restart = false;
+            }
+            double now = clock_s();
+            if (m != last_mode) { game_time = now - frame_s; last_mode = m; }
+            menu_music(m);
+            if (m == PAUSED && link_phase != 2) { SDL_Delay(5); continue; }   // linked, the race goes on under the pause menu
+            if (board_hold && link_phase != 2) { SDL_Delay(5); game_time = clock_s() - frame_s; continue; }
+            // our course select: the board waits at Daytona's until a course is picked
+            if (scud_hook.asking && scud_course_dev < 0) {
+                if (scud_ask == 2) { scud_hook.choose(scud_chosen, scud_mirror); scud_ask = 0; }
+                else { int z = 0; scud_ask.compare_exchange_strong(z, 1); SDL_Delay(5); continue; }
+            }
+            // behind the menu, the boot runs as fast as it can until the
+            // title screen has given the logo; otherwise the arcade's pace
+            bool fast = unthrottled || scud_hook.unseen();   // Daytona's select passed under our black: as quickly as it goes
+            if (fast) game_time = now - frame_s;
+            if (game_time + frame_s > now) { SDL_DelayPrecise(Uint64((game_time + frame_s - now) * 1e9)); continue; }
+            if (now - game_time > 0.25) {   // too slow: drop time rather than spiral
+                dropped_s += now - frame_s - game_time;
+                if (getenv("M3_LOG_LATE")) fprintf(stderr, "frame %llu: %.2f s behind, dropped (at %.1f s)\n", (unsigned long long)board.frame, now - game_time, now);
+                game_time = now - frame_s;
+            }
+            // how far behind the arcade's clock the board is (a frame or more: it is not keeping up)
+            if (!fast && m == GAME && now - game_time > 2 * frame_s) behind_frames++;
+            if (m == GAME) {
+                played = true;
+                std::lock_guard<std::mutex> l(input_mutex);
+                board.inputs.in0 = keyed.in0;
+                board.inputs.in2 = keyed.in2;
+                for (int i = 0; i < 3; i++) board.inputs.analog[i] = keyed.analog[i];
+            } else {
+                board.inputs = m3::Inputs{};   // nobody at the cabinet
+                board.inputs.in2 = uint8_t(~0x50);   // the lever where the player's is (gear 1)
+            }
+            if (!script.empty()) m3::apply_presses(board, script);
+            scud_hook.ask = board.cfg.set == "dayto2pe" && (scud_course_dev >= 0 || scud_courses) && link_phase == 0;
+            scud_hook.inputs(board);
+            if (drive_from && board.frame >= drive_from) m3::drive(board, false);
+            double a = clock_s();
+            board.run_frame();
+            board_selecting = board.cfg.set == "dayto2pe" && board.ram[0x105005] == 0x0d;
+            board_racing = is_daytona(board.cfg.set) && board.ram[0x105005] >= 0x0e && board.ram[0x105005] <= 0x11;
+            if (is_daytona(board.cfg.set)) dome_choice.frame(board.ram.data(), board.inputs.in2);
+            if (board.cfg.set == "dayto2pe") {
+                const int was = scud_hook.racing();
+                scud_hook.rolling = scud_rolling;
+                {   // a Scud course's laps: the Scud laps settings (Scud's own by default)
+                    std::lock_guard<std::mutex> l(arcade_mu);
+                    for (int c = 0; c < 5; c++) scud_hook.laps[c] = scud_arcade.laps[c];
+                }
+                scud_hook.frame(board, [&](int n, m3::scud_graft::Graft& g) {
+                    std::string e;
+                    if (scud_crom.empty()) {
+                        if (FILE* f = fopen((data_root + "/scudplus/crom.bin").c_str(), "rb")) {
+                            fseek(f, 0, SEEK_END);
+                            scud_crom.resize(size_t(ftell(f)));
+                            fseek(f, 0, SEEK_SET);
+                            if (fread(scud_crom.data(), 1, scud_crom.size(), f) != scud_crom.size()) scud_crom.clear();
+                            fclose(f);
+                        }
+                    }
+                    if (!board.race_music.present() && board.race_music.load(data_root + "/scudplus")) {   // its race tunes
+                        board.race_music.reset();
+                        board.race_music.volume = board.dsb.volume;
+                    }
+                    if (m3::scud_graft::make(board.crom, scud_crom, n, g, e)) return true;
+                    fprintf(stderr, "Scud course %d: %s\n", n, e.c_str());
+                    return false;
+                });
+                if (scud_hook.asking && scud_course_dev >= 0) scud_hook.choose(scud_course_dev, mirror_dev);   // else our select (above, the board stopped)
+                if (scud_ask == 0) scud_passing = scud_hook.unseen();
+                board.special_sounds(data_root + "/scudplus", scud_hook.special_now(board) >= 0, scud_hook.sounds);   // SB's special: Scud's sound board
+                if (scud_hook.racing() >= 0 && scud_hook.racing() != was) scud_packs.want(scud_hook.racing());
+                // SUPER BEGINNER's bowling pins (scud_bowling.h): a new game each time it is raced
+                if (scud_hook.racing() == m3::bowling::COURSE) {
+                    if (was != m3::bowling::COURSE) bowling.reset();
+                    if (!bowling.art)   // Scud's pin map art, from the course's pack once it is loaded
+                        if (auto p = scud_packs.pack(m3::bowling::COURSE); p && !p->hud_art.empty())
+                            bowling.art = std::make_shared<const std::vector<uint32_t>>(p->hud_art);
+                    if (!hit_art || scud_hook.toy_kinds.empty())   // the tank's hit row and the toys' kinds, the same (plan step 5g)
+                        if (auto p = scud_packs.pack(m3::bowling::COURSE)) {
+                            if (!p->hit_art.empty()) hit_art = std::make_shared<const std::vector<uint32_t>>(p->hit_art);
+                            scud_hook.toy_kinds = p->toy_kinds;
+                        }
+                    bowling.frame(board);
+                }
+                if (scud_hook.racing() != was)
+                    printf("course: %s\n", scud_hook.racing() >= 0 ? ("Scud Race's " + std::to_string(scud_hook.racing())).c_str() : "Daytona's BEGINNER");
+            }
+            if (board.comm.link_lost && link_phase == 2 && !link_lost_seen) link_lost_seen = true;
+            double b = clock_s();
+            t_board += b - a;
+            game_time += frame_s;
+            if (board.frame_3d_ready) {
+                auto sc = free_scene();
+                sc->dome_hold = scud_hook.racing() >= 0 ? scud_packs.pack(scud_hook.racing()) : nullptr;
+                sc->dome = sc->dome_hold ? sc->dome_hold.get()
+                         : dome_ready && scud_hook.racing() < 0 && dome_choice.dome(settings.beginner) ? &dome : nullptr;
+                sc->corners_blue = dome_ready && dome_choice.blue;
+                sc->car_corners_blue = scud_hook.special_asked(board);
+                sc->objects.clear();
+                sc->objects_hide = 0;
+                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { bowling.objects(sc->objects); sc->objects_hide = m3::bowling::PIN_NODE; }
+                if (sc->dome) sc->dome->track_at(board.frame, sc->objects);   // SB's cat and rat, on their own clock
+                sc->toy_cars.clear();
+                static std::vector<float> toy_last;   // the cars' places at the last picture
+                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) m3::bowling::car_places(board, sc->toy_cars, toy_last);
+                else toy_last.clear();   // SB's toys in place of the AI cars
+                static std::vector<float> player_last;   // the player's car's place at the last picture (its shadow)
+                if (board.cfg.step >= 0x20) m3::bowling::car_places(board, sc->player_car, player_last, 1);
+                else { sc->player_car.clear(); player_last.clear(); }
+                sc->mirror = scud_hook.mirrored(board);
+                sc->player_toy = scud_hook.special_drawn(board);
+                scud_hook.lap_board(board, sc->board_done, sc->board_laps);   // Scud's LED lap board (bug 24)
+                sc->board_frame = board.frame;
+                sc->player_boost = sc->player_toy >= 0 && scud_hook.boosting();
+                if (sc->dome && sc->player_toy >= 0 && scud_hook.sp.shell.live) {   // the tank's shell (plan step 5c)
+                    const auto& sh = scud_hook.sp.shell;
+                    sc->dome->shells_at({sh.p[0], sh.p[1], sh.p[2], sh.v[0], sh.v[1], sh.v[2]}, sc->objects);
+                }
+                sc->build(board.real3d);
+                current = sc;
+                board.frame_3d_ready = false;
+            }
+            double c = clock_s();
+            t_scene += c - b;
+            {   // the slow-play report, game thread: frames more than two frames late over a 5 s stretch
+                static double w_start = 0, w_board = 0, w_board_max = 0, w_scene = 0;
+                static uint64_t w_frames = 0, w_late = 0;
+                if (m == GAME && !fast) {
+                    if (!w_frames) w_start = c;
+                    w_frames++; w_board += b - a; w_scene += c - b; w_board_max = std::max(w_board_max, b - a);
+                    if (now - game_time > 2 * frame_s) w_late++;
+                    if (c - w_start >= 5) {
+                        if (w_late * 4 > w_frames && board.frame > 1200) {   // not the boot (its code first translated)
+                            bool making = false;
+                            for (int n = 0; n < m3::SceneryPacks::COURSES; n++) making |= scud_packs.state(n) == m3::SceneryPacks::MAKING;
+                            char line[400];
+                            snprintf(line, sizeof line, "%s slow game: %llu of %llu frames late in %.1f s; board %.1f ms a frame (max %.1f), scene %.1f ms; "
+                                     "frame %llu, mode %02x, course %d, special %d (its sound board %s), Scud pack being made %s",
+                                     slow_stamp().c_str(), (unsigned long long)w_late, (unsigned long long)w_frames, c - w_start,
+                                     w_board / w_frames * 1e3, w_board_max * 1e3, w_scene / w_frames * 1e3, (unsigned long long)board.frame,
+                                     board.ram[0x105005], scud_hook.racing(), scud_hook.special_now(board),
+                                     board.special_sound && board.special_sound->alone() ? "on" : "off", making ? "yes" : "no");
+                            slow_note(line);
+                        }
+                        w_frames = w_late = 0; w_board = w_board_max = w_scene = 0;
+                    }
+                } else w_frames = w_late = 0, w_board = w_board_max = w_scene = 0;
+            }
+            {   // the history's numbers (state dump)
+                g_frame = board.frame;
+                g_board_us += uint64_t((b - a) * 1e6);
+                g_scene_us += uint64_t((c - b) * 1e6);
+                if (!fast && m == GAME && now - game_time > 2 * frame_s) g_late++;
+                g_game_mode = is_daytona(board.cfg.set) ? int(board.ram[0x105005]) : -1;
+                g_course = board.cfg.set == "dayto2pe" ? scud_hook.racing() : -1;
+                g_special = board.cfg.set == "dayto2pe" ? scud_hook.special_now(board) : -1;
+                if (board.frame % 60 == 0) {
+                    bool making = false;
+                    for (int n = 0; n < m3::SceneryPacks::COURSES; n++) making |= scud_packs.state(n) == m3::SceneryPacks::MAKING;
+                    g_making = making;
+                }
+            }
+            {   // the state dump's game part (F10): 5 s of play measured, then game.txt
+                struct JitCounts { uint64_t ready = 0, asked = 0, dropped = 0, inval = 0, cached = 0; double compile = 0; };
+                auto jit_counts = [&]() {
+                    JitCounts j;
+                    if (auto* r = board.jit.get()) j = {r->blocks_ready, r->blocks_asked, r->blocks_dropped, r->invalidations, r->from_cache, r->compile_seconds};
+                    return j;
+                };
+                static std::string dir;
+                static uint64_t from = 0, dma0 = 0, scsi0 = 0, unk0 = 0;
+                static double wall0 = 0, board0 = 0, scene0 = 0, publish0 = 0, cpu0 = 0;
+                static JitCounts j0;
+                static std::vector<uint32_t> pcs;
+                if (dump_game.exchange(false)) {
+                    { std::lock_guard<std::mutex> l(dump_mu); dir = dump_game_dir; }
+                    if (FILE* f = fopen((dir + "/ram.bin").c_str(), "wb")) { fwrite(board.ram.data(), 1, board.ram.size(), f); fclose(f); }
+                    from = board.frame; wall0 = clock_s(); board0 = t_board; scene0 = t_scene; publish0 = t_publish;
+                    cpu0 = plat::process_cpu_s();
+                    dma0 = board.dma_runs; scsi0 = board.scsi_runs; unk0 = board.unknown_reads + board.unknown_writes;
+                    j0 = jit_counts();
+                    pcs.clear(); pcs.reserve(300000);
+                    board.prof = {}; board.profile = true; board.pc_samples = &pcs;
+                }
+                const double span = clock_s() - wall0;
+                if (!dir.empty() && (board.frame >= from + 288 || board.frame < from || span > 30)) {
+                    board.profile = false; board.pc_samples = nullptr;
+                    const uint64_t frames = board.frame >= from ? board.frame - from : 0;
+                    const double nf = double(std::max<uint64_t>(frames, 1));
+                    const auto& p = board.prof;
+                    const double pn = double(std::max<uint64_t>(p.frames, 1));
+                    const JitCounts j1 = jit_counts();
+                    if (FILE* f = fopen((dir + "/game.txt").c_str(), "w")) {
+                        fprintf(f, "the game thread over %llu frames from %llu, %.2f s of wall time (%s); %.1f frames a second (the arcade's %.2f)\n"
+                                   "process CPU %.0f%% (100 = one core)\n\n",
+                                (unsigned long long)frames, (unsigned long long)from, span, ui::StateDump::stamp().c_str(), double(frames) / span,
+                                m3::Model3::FRAME_HZ, (plat::process_cpu_s() - cpu0) / span * 100);
+                        fprintf(f, "ms a frame: board %.2f (main CPU %.2f, sound board %.2f, music boards %.2f, SB special's sound board %.2f), "
+                                   "3D scene %.2f, hand-over %.2f; the arcade's frame %.2f\n",
+                                (t_board - board0) / nf * 1e3, p.cpu / pn * 1e3, p.sound / pn * 1e3, p.music / pn * 1e3, p.special / pn * 1e3,
+                                (t_scene - scene0) / nf * 1e3, (t_publish - publish0) / nf * 1e3, frame_s * 1e3);
+                        fprintf(f, "state: set %s, window mode %d (0 menu 1 game 2 paused 3 courses), game mode %02x, course %d, mirrored %d, special %d "
+                                   "(its sound board %s), Scud race music %s, link phase %d, audio queued %d bytes\n",
+                                board.cfg.set.c_str(), int(mode), int(g_game_mode) & 0xff, int(g_course),
+                                board.cfg.set == "dayto2pe" ? int(scud_hook.mirrored(board)) : 0, int(g_special),
+                                board.special_sound && board.special_sound->alone() ? "on" : "off", board.race_music.present() ? "loaded" : "no",
+                                int(link_phase), audio ? SDL_GetAudioStreamQueued(audio) : -1);
+                        fprintf(f, "Scud packs (0..4):");
+                        for (int n = 0; n < m3::SceneryPacks::COURSES; n++) fprintf(f, " %d", int(scud_packs.state(n)));
+                        fprintf(f, " (states, MAKING = %d)\n", int(m3::SceneryPacks::MAKING));
+                        if (current)
+                            fprintf(f, "the last 3D scene: %zu opaque and %zu see-through vertices, %zu viewports, %zu instances, %zu objects, "
+                                       "%zu toy cars, %zu point lights\n",
+                                    current->opaque.size(), current->alpha.size(), current->viewports.size(), current->instances.size(),
+                                    current->objects.size(), current->toy_cars.size() / 6, current->point_lights.size());
+                        fprintf(f, "board: DMA runs %llu, SCSI runs %llu, unknown accesses %llu (in the span)\n",
+                                (unsigned long long)(board.dma_runs - dma0), (unsigned long long)(board.scsi_runs - scsi0),
+                                (unsigned long long)(board.unknown_reads + board.unknown_writes - unk0));
+                        fprintf(f, "recompiler: %s; blocks ready %llu (+%llu), asked %llu (+%llu), dropped %llu (+%llu), invalidations %llu (+%llu), "
+                                   "from the cache %llu, compiling %.2f s (+%.2f)\n",
+                                board.jit ? "on" : "off", (unsigned long long)j1.ready, (unsigned long long)(j1.ready - j0.ready),
+                                (unsigned long long)j1.asked, (unsigned long long)(j1.asked - j0.asked),
+                                (unsigned long long)j1.dropped, (unsigned long long)(j1.dropped - j0.dropped),
+                                (unsigned long long)j1.inval, (unsigned long long)(j1.inval - j0.inval),
+                                (unsigned long long)j1.cached, j1.compile, j1.compile - j0.compile);
+                        std::map<uint32_t, uint64_t> hist;
+                        for (uint32_t pc : pcs) hist[pc]++;
+                        std::vector<std::pair<uint64_t, uint32_t>> top;
+                        for (auto& [pc, n] : hist) top.push_back({n, pc});
+                        std::sort(top.rbegin(), top.rend());
+                        fprintf(f, "\nthe main CPU's places at the end of its run slices (%zu samples, %zu places), the busiest:\n", pcs.size(), hist.size());
+                        for (size_t i = 0; i < top.size() && i < 40; i++)
+                            fprintf(f, "  %08x %6.2f%%\n", top[i].second, 100.0 * double(top[i].first) / double(std::max<size_t>(pcs.size(), 1)));
+                        fclose(f);
+                    }
+                    printf("state dump: the game's part written (%s/game.txt)\n", dir.c_str());
+                    dir.clear();
+                    pcs.clear(); pcs.shrink_to_fit();
+                }
+            }
+            static bool carried = false;
+            if (carrying(m) != carried) {
+                carried = !carried;
+                printf("music: Scud's selects tune %s (frame %llu, %.1f s)\n", carried ? "carried over Daytona's selects" : "ends", (unsigned long long)board.frame, clock_s());
+            }
+            if (m == GAME && carrying(m)) {   // the carried tune, at the level the game gives its own select stream (its fades)
+                menu_dsbz.volume = board.dsb.volume * board.dsb.swap_level() * 2.0f;
+                if (menu_dsbz.track_over()) menu_dsbz.play_track(6);
+                menu_dsbz.run(int(board.audio.size() / 2), board.audio, 0);
+                menu_dsbz.volume = board.dsb.volume;
+            }
+            if (m == GAME && audio && !board.audio.empty() && SDL_GetAudioStreamQueued(audio) < m3::SoundBoard::SAMPLE_RATE * 4 * 12 / 100)
+                put_audio(board.audio);
+            board.audio.clear();
+            bool tex = false;
+            for (auto d : board.real3d.tex_dirty) if (d) { tex = true; break; }
+            if (tex) {
+                std::lock_guard<std::mutex> l(sheet_mutex);
+                memcpy(sheet0.data(), board.real3d.texture_ram[0].data(), sheet0.size() * 2);
+                memcpy(sheet1.data(), board.real3d.texture_ram[1].data(), sheet1.size() * 2);
+                sheet_version++;
+                std::fill(board.real3d.tex_dirty.begin(), board.real3d.tex_dirty.end(), 0);
+            }
+            if (m == GAME) {
+                Published& w = slots[slot_write];
+                w.scene = current;
+                w.tiles.copy_from(board);
+                w.bowling = scud_hook.racing() == m3::bowling::COURSE ? bowling.hud() : m3::bowling::Hud{};
+                w.bowling.mirror = scud_hook.mirrored(board);
+                w.bowling.hits_on = scud_hook.racing() == m3::bowling::COURSE && scud_hook.special_now(board) == 2 && scud_hook.race_shown(board);   // the tank's hit counters
+                if (w.bowling.hits_on) { std::copy(scud_hook.sp.hits, scud_hook.sp.hits + 3, w.bowling.hits); w.bowling.hit_art = hit_art; }
+                w.frame = board.frame;
+                w.time = clock_s();
+                std::lock_guard<std::mutex> l(slot_mutex);
+                std::swap(slot_write, slot_ready);
+                slot_new = true;
+            }
+            t_publish += clock_s() - c;
+            uint64_t n = ++frames_run;
+            if (max_frames >= 0 && (long long)n >= max_frames) running = false;
+        }
+    });
+
+    ui::Controls controls(settings);
+    std::vector<uint32_t> below, above;
+    double last_t = 0;
+    uint64_t last_shot_frame = 0;
+    bool shot_now = false;
+    std::string dump_pic_dir;          // the state dump's picture goes here (F10)
+    double title_until = 0;            // the window's title says where the dump went until then
+    auto dump_now = [&]() {   // F10: the state dump (src/ui/state_dump.h)
+        const std::string dir = ui::StateDump::make_folder(save);
+        if (dir.empty()) { printf("state dump: could not make a folder in %s/dumps\n", save.c_str()); return; }
+        state_dump.write_history(dir);
+        ui::StateDump::sample_threads(dir, 3.0);
+        ui::StateDump::copy_file(save + "/settings.ini", dir + "/settings.ini");
+        ui::StateDump::copy_file(save + "/slow.log", dir + "/slow.log");
+        if (FILE* f = fopen((dir + "/info.txt").c_str(), "w")) {
+            int ww = 0, wh = 0, pw2 = 0, ph2 = 0;
+            SDL_GetWindowSize(win, &ww, &wh);
+            SDL_GetWindowSizeInPixels(win, &pw2, &ph2);
+            const auto& o = gpu.output();
+            fprintf(f, "state dump %s; the program built %s %s\n", ui::StateDump::stamp().c_str(), __DATE__, __TIME__);
+            fprintf(f, "set %s, window mode %d (0 menu 1 game 2 paused 3 courses), %.1f s since start, board frame %llu, %llu frames run, %llu pictures\n",
+                    cur_set.c_str(), int(mode), clock_s(), (unsigned long long)g_frame.load(), (unsigned long long)frames_run.load(), (unsigned long long)presents);
+            fprintf(f, "GPU %s; window %dx%d (%dx%d pixels), drawn %dx%d, msaa %d, bloom %d, widescreen %d, fullscreen %d, smoothing %d, unthrottled %d\n",
+                    gpu.device_name.c_str(), ww, wh, pw2, ph2, o.width, o.height, o.msaa, int(o.bloom), int(o.widescreen),
+                    int(settings.fullscreen), int(settings.smooth), int(unthrottled));
+            fprintf(f, "time so far: game thread board %.1f s, scene %.1f s; picture thread tile layers %.1f s, renderer %.1f s; dropped for running slow %.1f s, frames late %llu\n",
+                    t_board, t_scene, t_tiles, t_gpu, dropped_s, (unsigned long long)behind_frames);
+            fprintf(f, "files: history.csv (the last 10 minutes, a row a second), threads.txt (3 s from the key), picture.png, "
+                       "game.txt and ram.bin (the game thread: 5 s of play from the key; not while paused), settings.ini, slow.log\n");
+            fclose(f);
+        }
+        { std::lock_guard<std::mutex> l(dump_mu); dump_game_dir = dir; }
+        dump_game = true;
+        dump_pic_dir = dir;
+        shot_now = true;
+        slow_note(slow_stamp() + " state dump (F10): " + dir);
+        SDL_SetWindowTitle(win, (window_title(cur_set) + " - state saved: " + dir).c_str());
+        title_until = clock_s() + 8;
+    };
+    double start_down = -1;            // the pad's Start: when it went down (in the game)
+    bool start_passing = false;        // ... down on a select screen: the cabinet's START held while it is
+    bool pad_start_held = false;       // the pad's Start is down (anywhere; our course select's mirror pick)
+    std::map<SDL_JoystickID, std::array<float, SDL_GAMEPAD_AXIS_COUNT>> axis_prev;
+    float stick_hold[4] = {0, 0, 0, 0};
+    std::vector<SDL_Gamepad*> menu_pads;   // the front end's own handles (the controls keep theirs)
+    // motion smoothing (TECHNICAL.md 5b): the last three different scenes and
+    // when they arrived; pictures in between drawn at the display's rate
+    std::shared_ptr<const m3::Scene> sm[3];   // oldest first; sm[2] the newest
+    double sm_t[3] = {0, 0, 0};
+    uint64_t sm_frame = 0;
+    m3::Scene sm_out;
+    uint64_t smooth_draws = 0;
+    Uint64 fps_t = SDL_GetPerformanceCounter();
+    uint64_t fps_frames = 0;
+    float fps_shown = 0;
+
+    auto enter_game = [&]() {
+        if (audio) SDL_ClearAudioStream(audio);
+        mode = GAME;
+        SDL_HideCursor();
+    };
+    auto open_pause = [&]() {
+        mode = PAUSED;
+        if (audio) SDL_ClearAudioStream(audio);
+        fe.show_pause();
+        SDL_ShowCursor();
+        start_down = -1;
+        start_passing = false;
+        controls.hold_start(false);
+    };
+    auto toggle_fullscreen = [&]() {
+        settings.fullscreen = !settings.fullscreen;
+        keep_fullscreen = false;
+        SDL_SetWindowFullscreen(win, settings.fullscreen);
+        save_settings();
+    };
+    if (mode == MENU) fe.show_title();
+    // something not made yet (a game's first start after the import, a new
+    // version of the packs, files deleted): the PREPARE screen first
+    prep_add();
+    prep_view(0);
+    if (mode == MENU && !fe.prep.done && !prep_left) fe.show_prepare(false);
+    else SDL_HideCursor();
+
+    // debug: keys pushed at given seconds (M3_UI_SCRIPT="1.5:Return,4:Down,6-9:F7,7:=abc": F7 held 6-9 s, "abc" typed;
+    // "PadStart": a game pad's Start button, as its events alone), as
+    // SDL events inside this program; pictures of the window at given seconds
+    // (M3_UI_SHOTS="2,5.5", to --shot-dir or SAVE/shots), menus included
+    struct UiKey { double t; SDL_Keycode key; bool up; std::string text; bool pad = false; };
+    static bool script_held[SDL_SCANCODE_COUNT] = {};
+    std::vector<UiKey> ui_script;
+    if (const char* sc = getenv("M3_UI_SCRIPT")) {
+        std::string v = sc;
+        for (size_t p = 0; p < v.size();) {
+            size_t c = v.find(',', p); if (c == std::string::npos) c = v.size();
+            std::string item = v.substr(p, c - p);
+            size_t colon = item.find(':');
+            if (colon != std::string::npos) {
+                // "T:KEY" a tap; "T-U:KEY" held from T to U seconds
+                const std::string when = item.substr(0, colon);
+                const size_t dash = when.find('-');
+                double t = atof(when.c_str());
+                double u = dash != std::string::npos ? atof(when.c_str() + dash + 1) : t + 0.08;
+                if (item[colon + 1] == '=') { ui_script.push_back({t, SDLK_UNKNOWN, false, item.substr(colon + 2)}); p = c + 1; continue; }   // "T:=TEXT" typed
+                if (item.substr(colon + 1) == "PadStart") { ui_script.push_back({t, SDLK_UNKNOWN, false, "", true}); ui_script.push_back({u, SDLK_UNKNOWN, true, "", true}); p = c + 1; continue; }
+                SDL_Keycode k = SDL_GetKeyFromName(item.substr(colon + 1).c_str());
+                if (k != SDLK_UNKNOWN) { ui_script.push_back({t, k, false}); ui_script.push_back({u, k, true}); }
+                else fprintf(stderr, "M3_UI_SCRIPT: no key %s\n", item.c_str() + colon + 1);
+            }
+            p = c + 1;
+        }
+    }
+    std::vector<double> ui_shots;
+    if (const char* sh = getenv("M3_UI_SHOTS")) for (char* p = const_cast<char*>(sh); *p;) { ui_shots.push_back(strtod(p, &p)); if (*p == ',') p++; else break; }
+    auto ui_shot = [&](double now) {
+        for (size_t i = 0; i < ui_shots.size(); i++)
+            if (ui_shots[i] >= 0 && now >= ui_shots[i]) {
+                ui_shots[i] = -1;
+                std::string dir = shot_dir.empty() ? save + "/shots" : shot_dir;
+                plat::make_dir(dir);
+                std::vector<uint32_t> px;
+                gpu.read_back(px);
+                char name[64];
+                snprintf(name, sizeof name, "/ui_%05.1f.png", now);
+                std::string path = dir + name;
+                if (write_png(path.c_str(), px.data(), gpu.output().width, gpu.output().height)) printf("picture: %s\n", path.c_str());
+            }
+    };
+
+    while (running) {
+        double now = clock_s();
+        float dt = float(now - last_t);
+        last_t = now;
+        {   // the state dump's history: a row a second
+            static double next = 1, cpu_prev = 0, tiles_prev = 0, gpu_prev = 0;
+            static uint64_t frames_prev = 0, presents_prev = 0, board_prev = 0, scene_prev = 0, late_prev = 0;
+            if (now >= next) {
+                const double span = now - (next - 1);
+                ui::StateDump::Second r;
+                r.t = now;
+                const uint64_t fr = frames_run, bu = g_board_us, su = g_scene_us, lt = g_late;
+                const double cpu = plat::process_cpu_s();
+                const double nf = double(std::max<uint64_t>(fr - frames_prev, 1)), np = double(std::max<uint64_t>(presents - presents_prev, 1));
+                r.board_fps = double(fr - frames_prev) / span;
+                r.pictures_fps = double(presents - presents_prev) / span;
+                r.board_ms = double(bu - board_prev) / nf * 1e-3;
+                r.scene_ms = double(su - scene_prev) / nf * 1e-3;
+                r.tiles_ms = (t_tiles - tiles_prev) / np * 1e3;
+                r.gpu_ms = (t_gpu - gpu_prev) / np * 1e3;
+                r.cpu_pct = (cpu - cpu_prev) / span * 100;
+                r.frame = g_frame;
+                r.late = lt - late_prev;
+                r.ui_mode = mode; r.game_mode = g_game_mode; r.course = g_course; r.special = g_special; r.making = g_making;
+                const plat::MemUse m = plat::mem_use();
+                r.rss_mb = double(m.rss) / (1 << 20);
+                r.heap_mb = m.heap_used < 0 ? -1.0 : double(m.heap_used) / (1 << 20);
+                state_dump.add(r);
+                frames_prev = fr; presents_prev = presents; board_prev = bu; scene_prev = su; late_prev = lt;
+                cpu_prev = cpu; tiles_prev = t_tiles; gpu_prev = t_gpu;
+                next = now + 1;
+            }
+            if (title_until > 0 && now > title_until) { title_until = 0; SDL_SetWindowTitle(win, window_title(cur_set).c_str()); }
+        }
+        // the board stopped at Daytona's course select: our own over it
+        if (mode == GAME && scud_ask == 1) {
+            mode = COURSES;
+            if (audio) SDL_ClearAudioStream(audio);
+            fe.show_courses();
+            scud_waiting = -1;
+            SDL_ShowCursor();
+            start_down = -1;
+            start_passing = false;
+        }
+        // our select chosen: the course's scenery pack first (made once from
+        // Scud's ROMs, ~1 min; the board stays stopped meanwhile), so a race
+        // never starts in Daytona's BEGINNER scenery
+        if (mode == COURSES && scud_waiting >= 0) {
+            const int n = scud_waiting;
+            const bool ready = scud_packs.pack(n) != nullptr || scud_packs.state(n) == m3::SceneryPacks::FAILED;
+            if (ready) {
+                if (fe.course_preparing >= 0) printf("our course select: course %d's scenery ready\n", n);
+                fe.course_preparing = -1;
+                scud_waiting = -1;
+                scud_chosen = n;
+                scud_mirror = fe.course_mirror;
+                scud_passing = true;
+                scud_ask = 2;
+                scud_held_at = now;   // black until Daytona's select is passed (below)
+            } else if (fe.course_held) {
+                int making = -1;   // the pack the worker is on: this one, or another first
+                for (int k = 0; k < m3::SceneryPacks::COURSES; k++)
+                    if (scud_packs.state(k) == m3::SceneryPacks::MAKING) making = k;
+                fe.preparing_other = making >= 0 && making != n;
+                fe.course_preparing = making >= 0 ? scud_packs.progress(making) : std::max(0.0f, fe.course_preparing);
+            }
+        }
+        // then the game once Daytona's own select is passed under the black (~1.5 s; 10 s at most)
+        if (mode == COURSES && fe.course_held && scud_waiting < 0 && ((scud_ask == 0 && !scud_passing) || now - scud_held_at > 10)) {
+            fe.course_held = false;
+            enter_game();
+        }
+        if (prep.pictures_new.exchange(false)) load_course_pictures();
+        const bool menu = mode != GAME;
+        ui::Input in;
+        float density = SDL_GetWindowPixelDensity(win);
+        for (auto& k : ui_script)
+            if (k.t >= 0 && now >= k.t && !k.text.empty()) {
+                SDL_Event ev{};
+                ev.type = SDL_EVENT_TEXT_INPUT;
+                ev.text.text = k.text.c_str();   // lives as long as the script
+                SDL_PushEvent(&ev);
+                k.t = -1;
+            } else if (k.t >= 0 && now >= k.t && k.pad) {
+                SDL_Event ev{};
+                ev.type = k.up ? SDL_EVENT_GAMEPAD_BUTTON_UP : SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+                ev.gbutton.button = SDL_GAMEPAD_BUTTON_START;
+                ev.gbutton.down = !k.up;
+                SDL_PushEvent(&ev);
+                k.t = -1;
+            } else if (k.t >= 0 && now >= k.t) {
+                SDL_Event ev{};
+                ev.type = k.up ? SDL_EVENT_KEY_UP : SDL_EVENT_KEY_DOWN;
+                ev.key.key = k.key;
+                ev.key.scancode = SDL_GetScancodeFromKey(k.key, nullptr);
+                ev.key.down = !k.up;
+                SDL_PushEvent(&ev);
+                script_held[ev.key.scancode] = !k.up;   // the game's keys read the keyboard's state
+                controls.script_keys = script_held;
+                k.t = -1;
+            }
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            controls.event(e);
+            switch (e.type) {
+            case SDL_EVENT_QUIT: running = false; break;
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+                pw = e.window.data1; ph = e.window.data2;
+                gpu.resize_swapchain(pw, ph);
+                set_output(pw, ph);
+                layout();
+                break;
+            case SDL_EVENT_WINDOW_ENTER_FULLSCREEN: case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+                settings.fullscreen = e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN;
+                break;
+            case SDL_EVENT_GAMEPAD_ADDED: if (SDL_Gamepad* g = SDL_OpenGamepad(e.gdevice.which)) menu_pads.push_back(g); break;
+            case SDL_EVENT_DROP_FILE:   // zips dropped on the window: the ROMs screen takes them
+                if (e.drop.data && menu) {
+                    { std::lock_guard<std::mutex> l(roms_mu); roms_chosen.push_back(e.drop.data); }
+                    if (!fe.on_roms() && mode == MENU) { fe.show_main(); fe.show_roms(false); }
+                }
+                break;
+            case SDL_EVENT_GAMEPAD_REMOVED:
+                for (auto it = menu_pads.begin(); it != menu_pads.end(); ++it)
+                    if (SDL_GetGamepadID(*it) == e.gdevice.which) { SDL_CloseGamepad(*it); menu_pads.erase(it); break; }
+                break;
+            case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+                if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START) pad_start_held = true;
+                if (menu) {
+                    in.pad = true;
+                    in.any_press = true;
+                    if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START) in.cancel = true;
+                    else if (const char* name = SDL_GetGamepadStringForButton(SDL_GamepadButton(e.gbutton.button))) in.pad_name = name;
+                    switch (e.gbutton.button) {
+                    // (the D-pad: held, with repeat, below)
+                    case SDL_GAMEPAD_BUTTON_SOUTH: in.nav.push_back(ui::Nav::Accept); break;
+                    case SDL_GAMEPAD_BUTTON_EAST: in.nav.push_back(ui::Nav::Back); break;
+                    case SDL_GAMEPAD_BUTTON_START:   // (our course select: only held for the mirror, below)
+                        if (!fe.on_courses()) in.nav.push_back(mode == PAUSED ? ui::Nav::Back : ui::Nav::Accept);
+                        break;
+                    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: in.nav.push_back(ui::Nav::PrevPage); break;
+                    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: in.nav.push_back(ui::Nav::NextPage); break;
+                    default: break;
+                    }
+                } else if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START && board_racing) {
+                    open_pause();   // in a race Start has nothing else to do (the specials are on X)
+                } else if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START) {
+                    start_down = now;
+                    start_passing = board_selecting;
+                    if (start_passing) { controls.hold_start(true); controls.pulse_start(); }
+                }
+                break;
+            case SDL_EVENT_GAMEPAD_BUTTON_UP:
+                if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START) pad_start_held = false;
+                // a tap of Start is the cabinet's START (held: the pause menu, below;
+                // on a select screen, held as long as the button is)
+                if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START && controls.start_held()) controls.hold_start(false);
+                if (!menu && e.gbutton.button == SDL_GAMEPAD_BUTTON_START && start_down >= 0) {
+                    if (!start_passing && now - start_down < START_HOLD_S) controls.pulse_start();
+                    start_down = -1;
+                    start_passing = false;
+                }
+                break;
+            case SDL_EVENT_TEXT_INPUT:
+                if (menu && e.text.text) in.text += e.text.text;
+                break;
+            case SDL_EVENT_MOUSE_MOTION:
+                if (menu) { in.mouse_moved = true; in.mouse_x = e.motion.x * density; in.mouse_y = e.motion.y * density; }
+                break;
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                if (menu && e.button.button == SDL_BUTTON_LEFT) {
+                    in.mouse_click = true;
+                    in.mouse_x = e.button.x * density; in.mouse_y = e.button.y * density;
+                }
+                break;
+            case SDL_EVENT_KEY_DOWN: {
+                SDL_Keycode k = e.key.key;
+                // keys that work everywhere
+                if (!e.key.repeat) {
+                    if (k == SDLK_F11 || (k == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT))) { toggle_fullscreen(); break; }
+                    if (k == SDLK_F12) { shot_now = true; break; }
+                    if (k == SDLK_F10) { dump_now(); break; }
+                    if (k == SDLK_F9) {
+                        settings.widescreen = !settings.widescreen;
+                        keep_widescreen = false;
+                        set_output(pw, ph);
+                        save_settings();
+                        break;
+                    }
+                }
+                if (!menu) {
+                    if (k == SDLK_ESCAPE && !e.key.repeat) {
+                        if (no_menu) running = false;   // tests: no menu to go to
+                        else open_pause();
+                    }
+                    break;
+                }
+                if (k == SDLK_BACKSPACE) in.backspace = true;
+                if (!e.key.repeat) {
+                    in.any_press = true;
+                    if (k == SDLK_ESCAPE) in.cancel = true;
+                    else if (k == SDLK_DELETE) in.clear = true;
+                    else if (const char* name = SDL_GetKeyName(k); name && *name) in.key_name = name;
+                }
+                in.pad = false;
+                switch (k) {
+                case SDLK_UP: case SDLK_W: in.nav.push_back(ui::Nav::Up); break;
+                case SDLK_DOWN: case SDLK_S: in.nav.push_back(ui::Nav::Down); break;
+                case SDLK_LEFT: case SDLK_A: in.nav.push_back(ui::Nav::Left); break;
+                case SDLK_RIGHT: case SDLK_D: in.nav.push_back(ui::Nav::Right); break;
+                case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE:
+                    if (!e.key.repeat) in.nav.push_back(ui::Nav::Accept);
+                    break;
+                case SDLK_ESCAPE: case SDLK_BACKSPACE:
+                    if (!e.key.repeat) in.nav.push_back(ui::Nav::Back);
+                    break;
+                case SDLK_Q: case SDLK_PAGEUP: if (!e.key.repeat) in.nav.push_back(ui::Nav::PrevPage); break;
+                case SDLK_E: case SDLK_PAGEDOWN: if (!e.key.repeat) in.nav.push_back(ui::Nav::NextPage); break;
+                default: break;
+                }
+                break;
+            }
+            }
+        }
+        if (!running) break;
+        if (!menu && start_down >= 0 && !start_passing && now - start_down >= START_HOLD_S) open_pause();
+        {
+            std::lock_guard<std::mutex> l(input_mutex);
+            controls.racing = board_racing.load();   // the Special action holds START in a race only
+            controls.update(keyed, dt);
+        }
+
+        // linked play: the lobby's news; the link lost or not started
+        if (link_phase == 0 && (fe.on_link_screens() || lobby.state != net::Lobby::IDLE)) {
+            if (fe.on_link_screens()) lobby.search(settings.link_port, cur_set);
+            lobby.step();
+            ui::LinkView& v = fe.link;
+            v.hosts.clear();
+            for (const auto& h : lobby.heard) v.hosts.push_back({h.f.address, h.f.port, h.f.joined});
+            v.joined = lobby.joined();
+            switch (lobby.state) {
+            case net::Lobby::HOSTING:
+                v.role = 1;
+                v.status = v.joined < 2 ? "Hosting: waiting for another PC to join…"
+                                        : "Hosting: " + std::to_string(v.joined) + " PCs in the race (this one too).";
+                break;
+            case net::Lobby::CONNECTING: v.role = 2; v.status = "Joining " + lobby.address + "…"; break;
+            case net::Lobby::JOINED: case net::Lobby::READY:
+                v.role = 3;
+                v.status = "Joined " + lobby.address + ": waiting for the host to start the race.";
+                if (lobby.state == net::Lobby::READY) fe.link_go();
+                break;
+            case net::Lobby::FAILED: {
+                std::string e = lobby.error.rfind("link: ", 0) == 0 ? lobby.error.substr(6) : lobby.error;
+                lobby.state = net::Lobby::IDLE;
+                lobby.leave();
+                if (!e.empty()) e[0] = char(toupper((unsigned char)e[0]));
+                fe.show_link(e + ".");
+                break;
+            }
+            default: v.role = 0; break;
+            }
+        }
+        if (link_lost_seen || link_start_failed) {
+            std::string why = link_lost_seen ? "The link was lost: another PC left or stopped answering."
+                                             : "The race could not start: " + link_fail + ".";
+            if (link_lost_seen) { link_phase = 3; restart = true; }
+            link_lost_seen = false;
+            link_start_failed = false;
+            mode = MENU;
+            if (audio) SDL_ClearAudioStream(audio);
+            SDL_ShowCursor();
+            fe.show_link(why);
+            continue;
+        }
+        fe.linked = link_phase == 2;
+        if (fe.editing() != SDL_TextInputActive(win)) {
+            if (fe.editing()) SDL_StartTextInput(win);
+            else SDL_StopTextInput(win);
+        }
+
+        // the game thread loaded the menu's Game: its logo, its window title, its options
+        if (switched) {
+            switched = false;
+            cur_set = board.cfg.set;
+            fe.game = cur_set;
+            { std::lock_guard<std::mutex> l(arcade_mu); arcade_to_menu(); }
+            save_settings();
+            load_logo(cur_set);
+            prep_add();   // its logo, when missing (a job once a run)
+            layout();
+            gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
+            SDL_SetWindowTitle(win, window_title(cur_set).c_str());
+            set_output(pw, ph);
+        }
+
+        // what the Preparer makes (TECHNICAL 16, "One preparing step"): a logo
+        // run to its title captured here; the PREPARE screen's rows
+        {
+            const std::string lg = take_logo();
+            if (!lg.empty()) {
+                sheet_drawn = ~0ull;   // the game's sheets sent again with its next frame
+                if (lg == cur_set) {
+                    load_logo(cur_set);
+                    layout();
+                    gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
+                }
+            }
+            prep_view(now);
+            board_hold = fe.on_prepare();   // the board waits: the makers have the CPU
+        }
+
+        if (menu) {
+            // ---- the front end
+            // the left stick and the D-pad step through the menus (held: with repeat; any pad)
+            {
+                bool dirs[4] = {false, false, false, false};
+                for (SDL_Gamepad* g : menu_pads) {
+                    float ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0f, ay = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY) / 32767.0f;
+                    dirs[0] |= ay < -0.55f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_UP);
+                    dirs[1] |= ay > 0.55f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+                    dirs[2] |= ax < -0.55f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+                    dirs[3] |= ax > 0.55f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+                }
+                const ui::Nav navs[4] = {ui::Nav::Up, ui::Nav::Down, ui::Nav::Left, ui::Nav::Right};
+                for (int d = 0; d < 4; d++) {
+                    if (!dirs[d]) { stick_hold[d] = 0; continue; }
+                    float before = stick_hold[d];
+                    stick_hold[d] += dt;
+                    if (before == 0 || (before > 0.4f && int((stick_hold[d] - 0.4f) / 0.11f) != int((before - 0.4f) / 0.11f))
+                        || (before <= 0.4f && stick_hold[d] > 0.4f)) {
+                        in.nav.push_back(navs[d]);
+                        in.pad = true;
+                    }
+                }
+            }
+            // a stick or trigger pushed far (for changing the controls)
+            for (SDL_Gamepad* g : menu_pads) {
+                auto& prev = axis_prev[SDL_GetGamepadID(g)];
+                for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; a++) {
+                    float v = float(SDL_GetGamepadAxis(g, SDL_GamepadAxis(a))) / 32767.0f;
+                    const char* name = SDL_GetGamepadStringForAxis(SDL_GamepadAxis(a));
+                    bool trigger = a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+                    if (name && v > 0.6f && prev[size_t(a)] <= 0.6f) { in.pad_name = std::string(name) + (trigger ? "" : "+"); in.pad = true; }
+                    if (name && !trigger && v < -0.6f && prev[size_t(a)] >= -0.6f) { in.pad_name = std::string(name) + "-"; in.pad = true; }
+                    prev[size_t(a)] = v;
+                }
+            }
+            // wheels and other joysticks, for changing the controls
+            if (fe.capturing()) { std::string j = controls.joystick_moved(); if (!j.empty()) in.pad_name = j; }
+            else controls.joystick_moved();   // keeps its record of where they rest
+            // our course select: the cabinet's wheel steps (out past half a turn,
+            // back in before the next; held: again every 0.4 s), the
+            // accelerator or START picks
+            if (fe.on_courses()) {
+                static float wheel_held = 0;
+                static int wheel_side = 0;
+                const float w = controls.wheel_alone();
+                const int side = w < -0.5f ? -1 : w > 0.5f ? 1 : std::abs(w) < 0.3f ? 0 : wheel_side;
+                if (side != wheel_side) { wheel_held = 0; if (side) in.nav.push_back(side < 0 ? ui::Nav::Left : ui::Nav::Right); }
+                else if (side && (wheel_held += dt) >= 0.4f) { wheel_held = 0; in.nav.push_back(side < 0 ? ui::Nav::Left : ui::Nav::Right); }
+                wheel_side = side;
+                if (controls.go_pressed()) in.nav.push_back(ui::Nav::Accept);
+                // START (the pad's Start or START's key): held, the next pick is
+                // mirrored (Scud's "reverse": START held while the accelerator
+                // picks), the cards' maps mirrored at once (no wait: the maintainer,
+                // 2026-12-09); START never
+                // picks by itself (the maintainer, 2026-12-09: only the accelerator,
+                // Enter or A do)
+                const bool st = controls.start_on() || pad_start_held;
+                fe.course_start = fe.course_start_shown = st;
+            }
+            if (fe.on_roms() && !roms_open) roms_start();   // opened: roms/ (and the zips given) looked in again
+            roms_open = fe.on_roms();
+            if (fe.on_roms() || roms_job.busy()) {
+                if (roms_update()) {   // more games made: the main menu's Game row
+                    games.clear();
+                    for (auto g : std::initializer_list<std::pair<const char*, const char*>>{{"dayto2pe", "Daytona USA 2"}, {"scudplus", "Scud Race Plus"}})
+                        if (have_set(g.first)) games.push_back({g.first, g.second});
+                    fe.games = games;
+                    prep_add();   // what is made from the new games, now
+                    prep_view(now);
+                    if (!fe.prep.done && fe.on_roms()) fe.show_prepare(false);
+                }
+            }
+            ui::Request rq = fe.update(dt, in);
+            if (arcade_restart && !fe.on_arcade_screen()) { arcade_restart = false; if (!played) restart = true; }
+            switch (rq) {
+            case ui::Request::Play: enter_game(); break;
+            case ui::Request::Resume: enter_game(); break;
+            case ui::Request::CourseChosen:
+                printf("our course select: Scud Race's %d%s\n", fe.course, fe.course_mirror ? ", mirrored" : "");
+                scud_packs.want(fe.course);   // made first if missing: the race waits for it (below)
+                scud_waiting = fe.course;
+                break;
+            case ui::Request::QuitToMenu:
+                if (link_phase == 2) link_phase = 3;   // the others see the link lost
+                restart = true;   // the board starts again behind the menu
+                mode = MENU;
+                fe.show_main();
+                break;
+            case ui::Request::Quit: running = false; break;
+            case ui::Request::PrepareLeft: break;   // the jobs go on in the background
+            case ui::Request::ScudAccept:           // the Courses pop-up's OK: Scud's courses made now
+                scud_courses = scud_course_dev < 0 && have_set("scudplus");
+                save_settings();
+                want_scud_courses();
+                prep_view(now);
+                if (!fe.prep.done) fe.show_prepare(false);
+                break;
+            case ui::Request::SettingsChanged:
+                if (settings.fullscreen != stored.fullscreen) keep_fullscreen = false;
+                if (settings.widescreen != stored.widescreen) keep_widescreen = false;
+                if (bool(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) != settings.fullscreen) SDL_SetWindowFullscreen(win, settings.fullscreen);
+                set_output(pw, ph);
+                apply_volume();
+                menu_tune = settings.menu_music;
+                menu_tune_scud = settings.scud_menu_music;
+                apply_mix();
+                scud_courses = scud_course_dev < 0 && settings.scud_courses && have_set("scudplus");
+                scud_rolling = settings.scud_rolling;
+                if (scud_courses) want_scud_courses();
+                save_settings();
+                break;
+            case ui::Request::ArcadeChanged:
+                {
+                    std::lock_guard<std::mutex> l(arcade_mu);
+                    arcade = settings.game;
+                    arcade_known = settings.game_known;
+                    scud_arcade = settings.scud;
+                    scud_known = settings.scud_known;
+                }
+                save_settings();
+                // not yet played since it started: the board starts again with them behind the menu
+                if (mode == MENU && !played) arcade_restart = true;
+                break;
+            case ui::Request::ControlsChanged:
+                controls.rebind(settings);
+                save_settings();
+                break;
+            case ui::Request::LinkHost: lobby.host(settings.link_port, cur_set); break;   // a failure shows on the next frame
+            case ui::Request::LinkJoin:
+                lobby.join(fe.join_address, fe.join_port > 0 ? fe.join_port : settings.link_port, cur_set);
+                save_settings();   // the address typed
+                break;
+            case ui::Request::LinkLeave: lobby.leave(); break;
+            case ui::Request::LinkStart:
+                if ((lobby.state == net::Lobby::HOSTING && lobby.joined() >= 2) || lobby.state == net::Lobby::READY) {
+                    link_host = lobby.state == net::Lobby::HOSTING;
+                    lobby.handed_over();
+                    link_phase = 1;
+                    restart = true;   // the board powers on again, linked
+                    enter_game();
+                } else {
+                    lobby.leave();
+                    fe.show_link("The race could not start: the other PCs left.");
+                }
+                break;
+            case ui::Request::GameChanged:
+                save_settings();
+                {
+                    std::lock_guard<std::mutex> l(arcade_mu);
+                    switch_to = fe.game;
+                }
+                load_logo(fe.game);    // its logo at once (the menu names it already)
+                layout();
+                gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
+                restart = true;        // the board starts the other game behind the menu
+                break;
+            case ui::Request::RomsChoose: roms_choose(); break;
+            case ui::Request::RomsLook: roms_start(); break;
+            case ui::Request::None: break;
+            }
+            if (!running) break;
+            if (mode == GAME) continue;   // the game takes over from the next frame
+
+            canvas.begin(float(now));
+            fe.draw(canvas, float(now), mode == PAUSED);
+            {
+                // paused: the game's last picture under the menu
+                std::lock_guard<std::mutex> l(sheet_mutex);
+                const Published& f = slots[slot_use];
+                if (mode == PAUSED && f.scene) {
+                    bool changed = sheet_version != sheet_drawn;
+                    sheet_drawn = sheet_version;
+                    gpu.set_layers(below.data(), above.data(), int(below.size() / 384));
+                    gpu.draw(f.scene.get(), sheet0.data(), sheet1.data(), changed, &canvas.frame());
+                } else {
+                    gpu.draw(nullptr, nullptr, &canvas.frame());
+                }
+            }
+            ui_shot(now);
+            gpu.present();
+            continue;
+        }
+
+        // ---- the game: the newest finished frame; none new: nothing to draw yet
+        bool fresh = false;
+        {
+            std::lock_guard<std::mutex> l(slot_mutex);
+            if (slot_new) { std::swap(slot_use, slot_ready); slot_new = false; fresh = true; }
+        }
+        // smoothing: draw at every refresh (the present waits for it), the
+        // 3D moved between the last two scenes; the 2D only when new
+        const bool smooth = settings.smooth && !unthrottled && !getenv("M3_NO_SMOOTH");
+        const bool between = smooth && sm[1] && sm[2] && slots[slot_use].scene == sm[2];
+        static int layers_w_drawn = 0;
+        if (!fresh && !shot_now && !(between && layers_w_drawn == gpu.layer_width())) { SDL_DelayPrecise(1000000); continue; }
+        game_secs += dt;
+        presents++;
+        {   // the slow-play report, picture thread: pictures under half the board's rate over a 5 s stretch
+            static double w_start = -1, w_tiles = 0, w_gpu = 0;
+            static uint64_t w_presents = 0, w_frames = 0;
+            const double tn = clock_s();
+            if (mode == GAME) {
+                if (w_start < 0) { w_start = tn; w_tiles = t_tiles; w_gpu = t_gpu; w_presents = presents; w_frames = frames_run; }
+                else if (tn - w_start >= 5) {
+                    const double pics = double(presents - w_presents) / (tn - w_start);
+                    if (pics < m3::Model3::FRAME_HZ / 2 && !unthrottled) {
+                        const double n = std::max<double>(1, double(presents - w_presents));
+                        char line[300];
+                        snprintf(line, sizeof line, "%s slow pictures: %.1f a second over %.1f s (the board %.1f frames a second); tile layers %.1f ms, renderer %.1f ms a picture",
+                                 slow_stamp().c_str(), pics, tn - w_start, double(frames_run - w_frames) / (tn - w_start),
+                                 (t_tiles - w_tiles) / n * 1e3, (t_gpu - w_gpu) / n * 1e3);
+                        slow_note(line);
+                    }
+                    w_start = -1;
+                }
+            } else w_start = -1;
+        }
+        const Published& f = slots[slot_use];
+        if (fresh) {
+            if (f.frame < sm_frame) for (auto& p : sm) p.reset();   // the board started again
+            sm_frame = f.frame;
+            if (f.scene != sm[2]) {
+                sm[0] = std::move(sm[1]); sm[1] = std::move(sm[2]); sm[2] = f.scene;
+                sm_t[0] = sm_t[1]; sm_t[1] = sm_t[2]; sm_t[2] = f.time;
+            }
+        }
+        double ta = clock_s();
+        const auto& rs = gpu.output();
+        (void)rs;
+        int layer_w = gpu.layer_width();
+        if (fresh || shot_now || layer_w != layers_w_drawn) {
+            below.assign(size_t(layer_w) * 384, 0);
+            above.assign(size_t(layer_w) * 384, 0);
+            m3::TileSrc src = f.tiles.src();
+            m3::TileGen::draw(src, false, below.data(), layer_w);
+            if (f.scene && f.scene->dome) m3::draw_sky(*f.scene->dome, f.scene->sky_x, below.data(), layer_w);   // SB's sky (the pack's)
+            uint8_t moving[384] = {};
+            m3::TileGen::draw(src, true, above.data(), layer_w, moving);
+            static std::vector<uint32_t> overlay;   // SB's bowling: ours, spread apart from the game's banners
+            if (f.bowling.shown()) {
+                overlay.assign(size_t(layer_w) * 384, 0);
+                m3::bowling::draw_hud(f.bowling, overlay.data(), layer_w);
+            }
+            gpu.set_layers(below.data(), above.data(), layer_w, moving, f.bowling.shown() ? overlay.data() : nullptr);
+            layers_w_drawn = layer_w;
+        }
+        double tb = clock_s();
+        t_tiles += tb - ta;
+        // the picture shown is the moment a frame before now, between the
+        // two scenes that arrived either side of it (by their arrival
+        // times: measured, they give steadier motion than the arcade's
+        // clock, which the board can run behind)
+        const m3::Scene* shown = f.scene.get();
+        if (smooth && sm[1] && sm[2] && f.scene == sm[2]) {
+            const double target = clock_s() - frame_s;
+            int k = sm[0] && target < sm_t[1] ? 0 : 1;   // the pair sm[k], sm[k + 1]
+            double span = sm_t[k + 1] - sm_t[k];
+            double t = span > 0 ? (target - sm_t[k]) / span : 1.0;
+            if (getenv("M3_PRINT_SMOOTH_T")) fprintf(stderr, "frame %llu fresh %d pair %d span %.4f t %.3f\n", (unsigned long long)f.frame, int(fresh), k, span, t);   // debug
+            if (t <= 0.0) shown = sm[k].get();
+            else if (t < 0.999 && span < 3 * frame_s && m3::scene_between(*sm[k], *sm[k + 1], float(t), sm_out)) { shown = &sm_out; smooth_draws++; }
+            else shown = sm[k + 1].get();
+        }
+        const m3::UiFrame* overlay = nullptr;
+        fps_frames++;
+        Uint64 tn = SDL_GetPerformanceCounter();
+        if (tn - fps_t > freq / 2) {
+            fps_shown = float(double(fps_frames) * double(freq) / double(tn - fps_t));
+            fps_t = tn; fps_frames = 0;
+        }
+        if (settings.show_fps) {
+            canvas.begin(float(now));
+            float s = canvas.s();
+            char b[32];
+            snprintf(b, sizeof b, "%.0f fps", double(fps_shown));
+            float tw = canvas.measure(ui::SMALL, b);
+            float x = canvas.W() - tw - 44 * s, y = 20 * s;
+            canvas.rect(x - 16 * s, y, tw + 32 * s, 36 * s, ui::Color(0.02f, 0.04f, 0.08f, 0.6f), 18 * s);
+            canvas.text(ui::SMALL, x, y + (36 * s - canvas.line_h(ui::SMALL)) * 0.5f, b, ui::Color(1, 1, 1, 0.85f));
+            overlay = &canvas.frame();
+        }
+        {
+            std::lock_guard<std::mutex> l(sheet_mutex);
+            bool changed = sheet_version != sheet_drawn;
+            sheet_drawn = sheet_version;
+            static const m3::Scene empty_scene;
+            // sheet pages 2-3: the newest scene's pack (a Scud course's), else the dome's
+            const m3::DomePack* want_sheets = f.scene && f.scene->dome ? f.scene->dome : dome_ready ? &dome : nullptr;
+            if (want_sheets && want_sheets != sheets_given) {
+                gpu.graft_sheet[0] = want_sheets->mem.texture_ram[0].data();
+                gpu.graft_sheet[1] = want_sheets->mem.texture_ram[1].data();
+                gpu.graft_dirty = true;
+                sheets_given = want_sheets;
+                sheets_hold = f.scene ? f.scene->dome_hold : nullptr;   // the renderer may read the sheets again (kept alive)
+            }
+            gpu.draw(shown ? shown : &empty_scene, sheet0.data(), sheet1.data(), changed, overlay);
+        }
+
+        bool shot_frame = false;
+        for (uint64_t fr : shot_at) if (fr > last_shot_frame && fr <= f.frame) shot_frame = true;
+        if (shot_now || shot_frame) {
+            last_shot_frame = f.frame;
+            std::string dir = !dump_pic_dir.empty() ? dump_pic_dir : shot_dir.empty() ? save + "/shots" : shot_dir;
+            plat::make_dir(dir);
+            std::vector<uint32_t> px;
+            gpu.read_back(px);
+            char name[64];
+            snprintf(name, sizeof name, "/f%06llu.png", (unsigned long long)f.frame);
+            std::string path = dump_pic_dir.empty() ? dir + name : dir + "/picture.png";
+            dump_pic_dir.clear();
+            if (write_png(path.c_str(), px.data(), rs.width, rs.height)) printf("picture: %s\n", path.c_str());
+            shot_now = false;
+        }
+        ui_shot(now);
+        gpu.present();
+        t_gpu += clock_s() - tb;
+    }
+    running = false;
+    game.join();
+    if (dome_thread.joinable()) dome_thread.detach();   // still making the pack: it stops with the program (a .tmp file left)
+    printf("time: game thread: board %.1f s, 3D scene %.1f s, hand-over %.1f s; picture thread: tile layers %.1f s, renderer %.1f s; "
+           "%llu pictures, texture sheets changed %llu times\n",
+           t_board, t_scene, t_publish, t_tiles, t_gpu, (unsigned long long)presents, (unsigned long long)sheet_version);
+    printf("motion smoothing: %llu pictures drawn between the board's\n", (unsigned long long)smooth_draws);
+    const uint64_t nf = frames_run;
+    if (!unthrottled) printf("time dropped for running slow: %.2f s; frames run late: %llu\n", dropped_s, (unsigned long long)behind_frames);
+    printf("%llu game frames in %.1f s (%.1f%% of arcade speed); %.1f s shown\n", (unsigned long long)nf, clock_s(),
+           100.0 * double(nf) / (std::max(clock_s(), 1e-6) * m3::Model3::FRAME_HZ), game_secs);
+    if (link_phase == 0) board.save_nvram(game_save(board.cfg.set));   // linked, the EEPROM is the link's: the player's own stays saved
+    save_settings();
+    board.jit.reset();   // its worker threads stop and the blocks cache is written
+    if (audio) SDL_DestroyAudioStream(audio);
+    if (audio_wav)
+        if (FILE* w = fopen(audio_wav, "wb")) {
+            uint32_t bytes = uint32_t(audio_sent.size() * 2), rate = 44100;
+            auto u32 = [&](uint32_t v) { fwrite(&v, 4, 1, w); };
+            auto u16 = [&](uint16_t v) { fwrite(&v, 2, 1, w); };
+            fwrite("RIFF", 1, 4, w); u32(36 + bytes); fwrite("WAVEfmt ", 1, 8, w); u32(16); u16(1); u16(2);
+            u32(rate); u32(rate * 4); u16(4); u16(16); fwrite("data", 1, 4, w); u32(bytes);
+            fwrite(audio_sent.data(), 2, audio_sent.size(), w);
+            fclose(w);
+        }
+    for (SDL_Gamepad* g : menu_pads) SDL_CloseGamepad(g);
+    gpu.shutdown();
+    SDL_DestroyWindow(win);
+    SDL_Quit();
+    return 0;
+}

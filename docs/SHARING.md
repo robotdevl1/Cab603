@@ -1,0 +1,67 @@
+# What is shared, and why it holds no part of any game
+
+Cab603 is shared as source (this repository, MIT) and as a
+package (`tools/build_ubuntu24.sh`, `dist/`). Neither holds anything of
+Sega's: the player gives their own ROM zips, and everything made from them
+is made on the player's machine.
+
+## Made on the player's machine, never shared
+
+| What | Where | Made by |
+|---|---|---|
+| The unpacked ROMs (program, 3D models, textures, sound, music) | `data/<set>/` | the program's import (`src/board/romset_import.*`) from the player's zips |
+| The game's code translated to native code | `cache/<set>/` | our recompiler (`src/recomp/`), as the game runs |
+| The menu's logo, Scud's course pictures | `data/<set>/*.png` | from the game's own title and select screens |
+| The dome and Scud's scenery packs | `cache/` | from a run of the player's game |
+| Saves (EEPROM, backup RAM), settings | `save/` | the game and our menus |
+
+The program never translates the game at build time: what runs is our
+interpreter and recompiler, working on the player's ROMs.
+
+## In the repository
+
+- Our code (`src/`, `tools/`, build scripts), MIT.
+- Third-party code with its notices (`THIRD_PARTY.md`): MAME 0.289 parts
+  under BSD-3-Clause (the 315-5881 decryption, with its decompression
+  trees; the MPEG audio decoder; the ROM list in `tools/romsets.json`, made
+  from MAME's `model3.cpp`: chip names, sizes, CRCs and the 315-5881 key, as
+  MAME publishes them), Musashi, the Z80 core, miniz, stb, fonts (Outfit,
+  OFL).
+- Maps of the program: addresses and our own notes on what lives there
+  (`tools/dev/program_map.csv`, the patch places in `src/board/d2_patches.h`,
+  the graft's table places in `src/board/scud_graft.*`). The patches are
+  single PowerPC instructions of ours, written from their fields; they go
+  in only where the word already there is the one expected.
+- No disassembly, no ROM bytes, no hashes of whole regions.
+
+Not in git (`.gitignore`): `roms/`, `ref/`, `data/`, `cache/`, `build/`, `build-win/`,
+`out/`, `save/`, `dist/`.
+
+## The checks
+
+- **The repository and the programs**: `tools/dev/check_sharing.py`
+  (needs the sets made in `data/`). Pieces of every made game file (32
+  bytes at every 4 KB, not fills or counting runs) are looked for at every
+  offset of each tracked file and of `build/cab603` and `build/cab603_headless`;
+  runs of 16 or more bytes written as hex in tracked text are listed and
+  looked for in the game files.
+  Last run 2026-12-10 (after the rename to Cab603): 73,593 pieces from 24 game files (dayto2pe,
+  daytona2, scudplus); 153 tracked files and both programs: none found.
+  Hex runs: the 315-5881 decompression trees (MAME's, credited) and
+  CMakeLists' commit tags and a download hash; none in the game files.
+  (A counting run in Scud's program, 0x0169, 0x016A, ..., also sits in the
+  fonts: why counting runs are skipped.)
+- **The package**: `tools/build_ubuntu24.sh` refuses a shareable package
+  with `data/` or `cache/` in it, any `.bin`, or pieces of a program ROM
+  inside `cab603` (TECHNICAL 16). `--with-data` makes one with this machine's
+  data for its owner only: never shared.
+
+- **The Windows package**: `tools/build_windows.sh --package` makes
+  `dist/Cab603-win64.zip` and refuses `.bin` files, `data/` or `cache/`
+  in it, and pieces of a program ROM inside `Cab603.exe`.
+
+## The name
+
+The project, its programs and its packages are called Cab603: no game's or
+company's name or trademark is the project's own (TECHNICAL 16 "The
+project's name"). The games are named only to say what the program runs.

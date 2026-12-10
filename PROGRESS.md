@@ -1,0 +1,154 @@
+# PROGRESS.md: what the project does, where it stands, what is open
+
+The day-to-day log is kept by the maintainer outside the repository; this
+file holds the features, the state and the open items.
+
+## Goal
+
+Daytona USA 2: Power Edition (Model 3 Step 2.1, `dayto2pe`) running natively
+on PC, from a program that holds no part of the game: the player gives it
+their own zips, and the program makes everything else on their machine.
+Our own code only (CLAUDE.md). Linux first, Windows later.
+
+## The features (the target)
+
+What a complete port of this game should offer (goals partly set from other
+projects' public feature descriptions; none of their code or technical docs
+is used), plus our own:
+
+- **The whole arcade game**: boot, attract, coin, course / car /
+  transmission selects, rolling start, race with HUD and pit stops, GAME
+  OVER, name entry, results; the arcade's TEST menu (F2 / F3).
+- **The dome**: with `daytona2.zip` too, BEGINNER can be raced in Battle on
+  the Edge's indoor speedway. Hold **VIEW** on the course select as BEGINNER
+  is chosen: its flashing red corners turn **blue** while VIEW is held, and
+  the race is in the dome. A menu setting, BEGINNER COURSE (OUTDOOR / THE
+  DOME), swaps which one is the default (then blue = outdoor).
+- **Picture**: our Vulkan renderer at any resolution; colours as the arcade
+  (checked against MAME and Supermodel); anti-aliasing; motion smoothing
+  (frames drawn in between the board's ~57.5 Hz for high refresh rates, with
+  an ORIGINAL option).
+- **Widescreen**, not stretched: ASPECT RATIO 4:3 / 16:9 (default) / 21:9
+  (2.4:1) / 32:9; the 2D stays in the 4:3 middle with its outer columns
+  carried to the sides; in a race the HUD spreads out (LAP and lap times
+  left; POSITION, TRAFFIC, course map right; rev counter and speed in the
+  middle; no further out than 16:9's sides); banners (ROLLING START!!, the
+  results' place) cross the whole window; the title's and GENTLEMEN, START
+  YOUR ENGINES' flames and checks reach the sides; **cars at the sides** are
+  not left out (the game's 4:3 visibility test widened); `--hud-centre`.
+- **Linked play over the LAN**: the Model 3 comm board modelled over
+  UDP/TCP; HOST / JOIN in the menu, the host found automatically on the
+  network (or typed); 2 to 8 PCs; the joining PCs use the host's race
+  settings; `--link host|auto|ADDRESS`, `--link-port`.
+- **Menu** in SegaBassNative's style: PLAY / OPTIONS / QUIT, pause menu on
+  Esc (RESUME, SETTINGS, MAIN MENU), the boot screens running unseen behind
+  it. The **game's own logo** drawn from the player's ROM (the attract's
+  title screen, at high resolution) with a thin **white outline**; our own
+  background art; menu music from the arcade's music board (tunes the game
+  itself never plays), decoded from the ROM. OPTIONS: display (aspect,
+  fullscreen, menu colour yellow / blue / red), graphics, sound, controls
+  (rebinding), GAME (the arcade's operator settings, kept in the EEPROM:
+  difficulty, game mode, laps, country, vocal, attract sound, free play,
+  wheel force, beginner course) and NETWORK.
+- **Controls**: keyboard, pads, wheels; the 4-speed shifter, VIEW, START
+  (on a pad: a short press is START, a long press the pause menu); force
+  feedback from the drive board's program, as rumble.
+- **Sound**: the two SCSP chips (68000) and the DSB2 MPEG music and voice
+  board.
+- **Scud Race Plus** (ours): see stage 11.
+- **Shareable**: first-run import of the player's zips; translation into a
+  code cache on their machine; a portable Linux package; Windows.
+
+## The stages (all done)
+
+0. **Set-up** (done 2026-12-02): repo, docs, git identity, MAME reference.
+1. **ROMs**: `tools/romtool.py` (later the same logic inside the program for
+   the first-run import): identify chips by CRC for `dayto2pe`, `daytona2`,
+   `scudplus` + `scud`; lay out `data/<set>/` as the board sees it (CROM
+   fixed, CROM0-3 banked, VROM interleaved, sound program and samples, DSB2
+   program and MPEG ROMs, drive board).
+2. **Board, Step 2.1** (headless): copy SegaBassNative's CPU and board in;
+   add the 603ev at 166 MHz, the Step 2.x memory map and MPC106, the
+   `0xC3000000` banked ROM window, the 315-5881 security chip (key from
+   MAME's driver), the comm board's memories, the I/O board inputs; boot to
+   the attract compared against MAME's snapshots (done 2026-12-02). The
+   drive board moved to stage 6 (MAME does not run it either).
+3. **Picture**: tile generator and Real3D Pro-1000 (larger memories, Step 2
+   formats) in our Vulkan renderer; attract and a race against MAME and
+   Supermodel; colours.
+4. **Sound**: SCSP pair (from SegaBass) and the DSB2 (its 68000 and MPEG
+   audio decoding).
+5. **Recompiler**: PPC -> C blocks -> native code through an embedded
+   compiler (MIR, MIT; x86-64 and ARM64) **on the player's machine**, cached
+   in `cache/`; the interpreter checks it (lock-step comparison) and runs
+   what it misses. A GCC build of the same C for profiling, developers only,
+   never shared. Target: full speed on the 780M PC and on this laptop.
+6. **Controls**: keys, pads, wheels, shifter, VIEW, START short/long,
+   rebinding, rumble from the drive board (its commands from the I/O
+   board's output port; MAME only loads its Z80 ROM).
+7. **Front end**: SegaBass-style menu; logo with white outline from the ROM;
+   background (ours); menu music from the ROM; OPTIONS incl. the EEPROM's
+   operator settings.
+8. **Widescreen and its fixes**: aspect ratios, HUD spread, banners, cars at
+   the sides, motion smoothing; checked at 16:9 and 21:9.
+9. **The dome**: our own study of both ROMs (how a course is chosen and
+   loaded, which ROM pages and objects differ); serve Battle on the Edge's
+   scenery for BEGINNER; VIEW held on the course select (blue corners); the
+   BEGINNER COURSE setting.
+10. **LAN link**: the comm board (MAME's `m3comm` as the reference) over the
+    network, lock-step per frame, host discovery.
+11. **Scud Race Plus**: (A) the same program runs `scudplus` on the shared
+    core (Step 1.5 board, the Z80 DSB1 music board), with its widescreen,
+    menu entry SCUD RACE PLUS, link play; then (B) a time-boxed study of
+    racing Scud courses inside Daytona 2 (a course needs its racing line,
+    collision, checkpoints, cameras and map in Daytona's formats as well as
+    its scenery); report to the maintainer before committing to B.
+12. **Release**: first-run import in the program, portable Linux package
+    (Ubuntu 24.04 container: the developers' version exists, stage 5), Windows build, `docs/SHARING.md` audit (no game
+    bytes in the program or the repo), a neutral public name.
+
+## Status and next
+
+All twelve stages are done, and the Scud extras on top of them (Scud's
+courses raced in Daytona 2 with their pits, the reverse courses, the special
+cars and their START actions: TECHNICAL 15).
+
+Open:
+- Scud EXPERT: a small part of the far scenery reported missing on the
+  780M PC; not seen headless, place not known yet.
+- The pit's mending (how much a stop repairs) not measured.
+- To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,
+  the hit's slowing x0.5, the sounds' level, the shell's reach); bugs 13 and
+  14's lit board (blink, or solid); the spark light; the attract's fence;
+  MEDIUM's AI bumping (`AI_PACE` in `scud_graft.cpp`); whether AI cars that
+  overlap should be pushed apart (plan first).
+- The Hornet slides about twice as much as the NORMAL car on BEGINNER. That
+  is the game's own handling (matched against MAME frame for frame); a
+  gentler option is possible if wanted.
+- Optional: a tone curve for the lighting (looked at; no need shown).
+
+## Decisions and why
+
+- **Translate on the player's machine**: a build-time recompiler would put
+  Sega's code in the program, which then could not be shared. Daytona 2's
+  166 MHz CPU is ~2.5x Bass's 66 MHz, which an interpreter only just runs at
+  full speed on a low-end laptop, so a recompiler is needed; it runs at first
+  launch, into a cache. MIR (MIT) is the embedded compiler (x86-64, ARM64).
+  The interpreter stays: the reference for the recompiler and the fallback
+  for code found late (e.g. code copied to RAM).
+- **SegaBassNative's code copied in** (our own earlier Model 3 project, MIT),
+  not a shared library yet; a shared Model 3 core can be split out later.
+- **Scud Race Plus**: (A) the game itself first, (B) its courses in
+  Daytona 2 studied after the dome.
+- **Name**: Cab603, so that no game's or company's name is the project's
+  own (TECHNICAL 16 "The project's name").
+- **Linux first, Windows in stage 12.**
+- **MAME is the reference we adapt from** (BSD-3, compatible with MIT);
+  **Supermodel is read and run only** (GPL-3).
+
+## Open problems
+
+- SegaBassNative's tile generator reads the stencil bits in MAME's order,
+  which Daytona 2 shows is reversed (TECHNICAL.md 5): to fix there.
+- SegaBassNative's `tools/mame/shots.lua` has the press bug fixed here
+  (TECHNICAL.md 3): to fix there when working on it.

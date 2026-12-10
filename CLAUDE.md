@@ -1,0 +1,163 @@
+# CLAUDE.md: lasting knowledge for Cab603
+
+Loaded on every request: keep it under ~150 lines. Area notes live in
+`.claude/rules/` (loaded only with those files), procedures in
+`.claude/skills/` (loaded when used). Start a session with `local/HANDOVER.md`'s
+**Current stage** only (`sed -n '/^## Current stage/,/^## Done/p' local/HANDOVER.md`;
+its **Hand-over** block first; `local/` is the maintainer's, not in git),
+`git status`, `git log --oneline -5`; read TECHNICAL.md by section or
+subsection as the task needs (`grep -n '^##' TECHNICAL.md`: big sections
+have `###` / `####` item headings), never whole. Nothing important
+may live only in a conversation. **Update README.md, TECHNICAL.md,
+`local/HANDOVER.md` and this file (and the rules) on every step**
+(maintainer's instruction); PROGRESS.md (public: features, status, open
+items, decisions) when those change.
+
+## The project
+
+A native PC port of **Daytona USA 2: Power Edition** (Sega Model 3 Step 2.1,
+1998; MAME `dayto2pe`): Battle on the Edge's (`daytona2`) dome as BEGINNER's
+other scenery (VIEW held on the course select); true widescreen 4:3-32:9 with
+the HUD spread; LAN linked play (the comm board over the network); a launch
+menu with the game's logo from the player's ROM; SDL3 + our Vulkan renderer;
+later Scud Race Plus (`scudplus` + `scud`) on the same core. Feature list and
+stages: PROGRESS.md.
+
+**A binary that can be shared**: the program holds **no part of any game**.
+The player gives their zips; everything else (unpacked ROMs, the translated
+code cache, logo, menu music, the dome pack) is made on their machine. The
+game's code is **never translated at build time**: our recompiler runs on the
+player's machine; the interpreter is the reference and fallback.
+
+**Clean room** (maintainer's instruction, 2026-12-02): our own code, written from
+how the hardware behaves (MAME, Supermodel, below) and the game's program
+studied with our own tools. Other people's ports or recompilations of Model 3
+games are not used: none of their code, tools, technical docs, layouts or
+names, and their builds are not run for testing; a public description or a
+video of one may be looked at as a picture of the target. Which local
+folders this covers, and the reference paths: `CLAUDE.local.md` (not in git):
+@CLAUDE.local.md
+
+**`../SegaBassNative` is ours** (MIT, clean-room): our starting point; its
+TECHNICAL.md has Model 3 findings.
+
+References (read, run, compare; never committed):
+- **MAME 0.289** (BSD-3), `/usr/bin/mame`: may be **adapted**, credit kept
+  (`THIRD_PARTY.md`). Source: `ref/mame-src` (sparse: `src/mame/sega/`,
+  `src/mame/shared/`, `src/devices/{cpu,sound,machine}`). `dayto2pe`,
+  `daytona2`, `scudplus` are NOT WORKING there: judge by what it shows.
+  `unidasm` (mame-tools) disassembles; use it through `tools/dev/fn.py`.
+- **Supermodel** (GPL-3): a local copy of its source and its build (paths in
+  `CLAUDE.local.md`). Read and run; **never copy or translate**; findings in our own words, checked.
+
+## What may be shared
+
+**May be committed:** our code (`src/`, `tools/`, build scripts), compatible
+third-party code with notices, maps of the program (addresses and our notes:
+`tools/dev/program_map.csv`; no disassembly, no ROM bytes, no hashes of
+whole regions), docs in our own words. **Never:** ROMs or anything decoded,
+extracted or translated from them (`data/`, `cache/`, `build/`, `out/`,
+`dist/`, `ref/`, captures, screenshots, snapshots). Check a release is free
+of game bytes (stage 12: `tools/dev/check_sharing.py`, `docs/SHARING.md`).
+
+Commits as `robotdevl1 <360178232+robotdevl1@users.noreply.github.com>`
+(local git config; check `git config user.email`). **Local only**: no remote,
+no push until asked (SSH alias later: `github-robotdevl1`). `main` began
+afresh on 2026-12-10 (one commit) to be published; the earlier history is the
+local branch `private/history` (and `../Cab603-private-history.bundle`):
+**push only `main`, never `--all`, never `private/*`**. Never anything
+naming the maintainer (name, e-mail, home paths), never a `PROMPT.md`. Our code is
+MIT (holder "robotdevl1").
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/cpu/`, `src/recomp/` | PowerPC 603 interpreter; recompiler (`ppc_emit` block -> C, `jit` MIR threads, `cache/<set>/blocks.bin`) |
+| `src/board/` | Model 3 board (`model3.*`), devices, EEPROM, program patches, Real3D memories, 315-5881, comm board, the Scud graft and SB's bowling (files: rule cpu-board) |
+| `src/video/` | tile generator, scene walk, Vulkan renderer, wide HUD, the dome and Scud packs, light bake, bloom (files: rule video) |
+| `src/sound/` | SCSP, sound 68000 (Musashi), DSB2, DSBZ80 (Z80, Scud) |
+| `src/platform/` | Linux / Windows differences: `sock.h` (POSIX sockets / Winsock), `fs.h` (`make_dir`, `replace_file`: never bare `rename`), `env.h`, `console.*`, `threads.*` (thread names, CPU per thread: new threads get `plat::name_thread`); `windows.h` only in .cpp files |
+| `src/net/` | linked play over the LAN (`link.*`: TCP star, lock-step per frame, UDP beacon; `lobby.*`: the menus' hosting / joining) |
+| `src/ui/`, `src/main.cpp` | menus, settings (`save/settings.ini`), controls, logo, `course_pictures.*` (Scud's course photos for our select), `prepare.*` (the PREPARE screen's jobs: logos, dome, Scud packs), `state_dump.*` (F10: `<save>/dumps/`, TECHNICAL 9b3); `build/cab603` the window |
+| `src/tools/` | `build/cab603_headless` (no window; `--gpu` pictures), `press.h` scripted inputs, `drive.h` test autopilot (both binaries `--drive F`) |
+| `tools/romtool.py` | zips -> `data/<set>/` (`romsets.json` from MAME by `tools/dev/mame_romsets.py`); the program's own: `src/board/romset_import.*`, `cab603_headless --import ROOT [ZIP|DIR...]`, byte-equal |
+| `tools/dev/` | `fn.py` (one routine + callers), `vpad.py` (uinput pad for Supermodel; TECHNICAL 5d), `program_map.csv`, `scud_course.py`, `crom_touch.py`, `jit_exact.sh`, `mem_matrix.sh`, `check_regions.py`, `check_sharing.py` (`docs/SHARING.md`) |
+| `tools/mame/` | MAME Lua: `shots.lua`, `testmenu.lua`, `drive_replay.lua`, `link_single.lua`, `trace.lua`, sound probes |
+| `tools/build_windows.sh`, `tools/windows/` | the Windows build (toolchain file, manifest; TECHNICAL 16) |
+| `tools/build_ubuntu24.sh`, `tools/package/` | portable Linux package -> `dist/` (no game data by default, checked; `--with-data` holds this machine's: never shared) |
+| `roms/`, `ref/`, `data/`, `cache/`, `build/`, `build-win/`, `out/`, `save/`, `dist/` | made or kept on this machine; not in git |
+| `local/`, `CLAUDE.local.md` | the maintainer's notes, not in git: `HANDOVER.md` (the hand-over and the full log), `plans/`, local paths and folders off limits |
+| `.claude/rules/`, `.claude/skills/` | area notes (video, cpu-board, sound, ui); skills `study-routine`, `check-exact`, `mame-reference`, `video-debug` (headless commands, `M3_*` switches) |
+
+## Core commands
+
+```
+./build.sh                                   # build (romtool first if the zips changed)
+ninja -C build 2>&1 | grep -E "error|warning:"   # rebuild, errors only
+mkdir -p out/s && cp ref/mame-nv-single/dayto2pe/eeprom out/s/eeprom.bin   # SINGLE EEPROM
+build/cab603_headless --frames 3600 --shot-every 300 --out out/r --save out/s --no-sound \
+  --press 1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-3600:gas   # to a BEGINNER race
+tools/dev/fn.py ADDR [--set daytona2]        # one routine and its callers (never whole listings)
+tools/build_ubuntu24.sh [--with-data]        # the package: shareable (no game data); --with-data: the maintainer's own
+tools/build_windows.sh [--package]           # Windows, cross-compiled (MinGW-w64) -> build-win/, dist/Cab603-win64.zip
+tools/dev/win_check.sh [import|race|jit|window]   # the Windows build under Wine against Linux's
+```
+More: the rules for the area being edited; the skills.
+
+## How to work
+
+1. **One task per session**: do it, test, update the docs, commit; then the
+   user can `/clear` (cheap) rather than `/compact` (reads everything).
+   Before the 5-hour limit is near, docs current and committed.
+2. **Find out, don't guess**: MAME has the hardware (skill `mame-reference`);
+   Supermodel second. Guesses are written as guesses.
+3. **Keep the context small**: get facts from tools that print a few lines
+   (counts, `head`, `tail`, `grep`), never raw dumps, long logs or listings;
+   one contact sheet instead of many pictures; long searches and trace diffs
+   in a subagent that returns only the answer. Long runs (MAME) in the background.
+4. **Log every finding** in TECHNICAL.md (what, where, how found; own words;
+   each under its own `###` heading so it can be read alone), program facts
+   in `tools/dev/program_map.csv`; `local/HANDOVER.md` current after each
+   step (Current stage under ~3 KB: one hand-over, open bugs, next; the old
+   hand-over and finished items move to the top of Done); PROGRESS.md's
+   "Status and next" when an open item opens or closes; plans for big work
+   in `local/plans/` (their findings go to TECHNICAL.md);
+   README when the player's view changes; this file and the rules when a
+   rule, command or layout changes. Correct a wrong note at once.
+5. **Test in the real program** and look at the pictures; say what was and
+   was not checked. Test windows: short (`timeout`), `--size 960x540`,
+   `--unthrottled` (maintainer's instruction). Never send XTest keys; a uinput
+   game pad (never a keyboard) may drive Supermodel (the maintainer, 2026-12-07).
+6. Architecture changes: plan first (plan mode), then build.
+7. Commit after each step: one subject, plain English with specifics, the
+   session's attribution lines at the end.
+
+## Gotchas
+
+- Development is on a low-end Intel laptop (i7-7600U, HD 620); the target is a
+  Radeon 780M mini PC on a gaming Linux: aim speed and looks there, keep the
+  laptop working. The exact machines: `CLAUDE.local.md`.
+- A new EEPROM is LINK ID MASTER and waits forever in MAME; ours makes it
+  SINGLE (`Model3::single_if_new`, 400 frames first; `M3_NEW_EEPROM=1` not).
+  Tests keep starting from `ref/mame-nv-single` (PE), `ref/nv-ours/daytona2-single.bin`
+  (BotE) or `ref/nv-ours/scudplus-single.bin` (Scud; TECHNICAL 14, 16).
+- `cab603_headless` shots are the tile layers only; `--gpu` for the 3D.
+- The window keeps saves per game (`<save>/<set>/`, a flat `<save>/eeprom.bin`
+  copied into `dayto2pe/` once) and starts the last game played (`game =`).
+- MAME's Model 3 runs do not repeat frame for frame; ours do.
+- `dayto2pe` is a parent set (complete zip). `scudplus` needs `scud.zip`;
+  `scud.zip`'s own program chips are Australian (irrelevant to `scudplus`).
+- Supermodel's window reads back black under GNOME Wayland: run it on a
+  rootful `Xwayland :7` and capture with `magick import` (TECHNICAL 5d).
+- `Canvas::set_logo` / `set_pictures` set the canvas scale to 0 until the next
+  `layout()`: always lay out after them (else the menu collapses to the top left).
+- Never `getenv` in per-frame / per-polygon paths (slow on Windows): read once.
+- Main menu: logo top right, list on the left; a new page also goes in `FrontEnd::pages` (tabs).
+- An AI line point's 4th float is the AI's target speed (not a heading); the graft keeps Scud's (TECHNICAL 15).
+
+## Compact instructions
+
+When compacting keep: the task in hand and its next step, the last finding
+or failure (numbers, addresses), files changed and not yet committed, and
+any decision the maintainer made. Drop tool output already written into the docs.

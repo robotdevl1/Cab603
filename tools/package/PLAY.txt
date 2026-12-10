@@ -1,0 +1,59 @@
+Cab603: a native Linux port of the arcade game Daytona USA 2: Power Edition,
+built from your own ROMs. Not affiliated with or endorsed by SEGA.
+Work in progress.
+
+Your ROMs: put your zips (MAME's sets) in roms/ in this folder, or give
+them on the program's ROMs screen (Choose zips..., or drop them on the
+window). dayto2pe.zip is the game; daytona2.zip adds Battle on the Edge's
+dome for the beginner course; scudplus.zip with scud.zip adds Scud Race
+Plus. The first time, the program makes what it needs from them in data/
+(a few seconds a game); the main menu's ROMs adds games later.
+
+Run ./cab603.sh (fullscreen at first; the menu's Settings change it) or
+./cab603.sh --size 1280x720 (a window, this time only).
+./cab603.sh --mame-tint: textures take their polygon's colour as MAME
+draws them (the default is Supermodel's way: every textured polygon).
+It opens on the menu while the arcade board boots behind it; PLAY shows
+the board: insert a coin with 5, press 1 to start. Esc (or holding the
+pad's Start) opens the pause menu. The first time the board reaches its
+title screen, the game's logo is drawn from it for the menu
+(data/dayto2pe/logo.png).
+The menu's music is one of the music board's tunes (Settings > Menu
+music: try them). Game options set the arcade's own settings (race type, laps, difficulty,
+free play: no coin needed, the announcer); they are written into the
+board's EEPROM when it starts.
+With Scud Race Plus made too, the main menu's Game row switches games; each has its own Game
+options and saves (save/dayto2pe/, save/scudplus/).
+
+Controls (the defaults; change them in the menu's Controls, or in
+save/settings.ini, which lists every one)
+                      Keys                 Pad
+  Steer               Left / Right         left stick
+  Accelerate / brake  Up / Down            RT / LT
+  Shift up / down     A / Z                RB / LB   (the 4-speed lever:
+                                                      MANUAL-4 only)
+  Change view         V (F5-F8: views 1-4) Y
+  Start / coin        1 / 5                Start (tap) / Back
+  Pause menu          Esc                  Start (hold)
+  Test / service      F2 / F3
+  Widescreen on/off: F9      Fullscreen: F11       Picture: F12
+
+Wheels: the Controls screen takes a wheel's axes, pedals and buttons as
+you move them; ./cab603 --controllers lists what is connected.
+
+The game's PowerPC code is translated to native code while it runs; the
+list of what was translated is kept in cache/ so the next start compiles
+it at once. The first seconds after a start can be slower.
+
+Saves (the cabinet's EEPROM and backup RAM: records, test-menu settings)
+are kept in save/. A new cabinet is set to LINK ID SINGLE by the program
+(a few seconds at its first start).
+
+Needs a Vulkan 1.3 driver (Mesa or the GPU maker's) and glibc 2.39+.
+For testing: ./cab603 --help lists the options; M3_LOG_LATE=1 ./cab603.sh
+prints when the game falls behind real time.
+
+The menu's text is set in Outfit (SIL Open Font License, OFL-Outfit.txt).
+This program holds no part of any game. Once it has made data/ and
+cache/ from your ROMs, this folder holds data made from them: share the
+program (the tar.gz as it came), never this folder.

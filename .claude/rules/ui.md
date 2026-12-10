@@ -1,0 +1,54 @@
+---
+paths:
+  - "src/ui/**"
+  - "src/main.cpp"
+---
+# Window, menus, controls (TECHNICAL 9, 10)
+
+Test windows pop up on the maintainer's desktop: short (`timeout`), `--size 960x540`,
+`--unthrottled` (maintainer's instruction). Never send XTest keys.
+
+```
+timeout 40 build/cab603 --save out/s --frames 400 --size 960x540 --unthrottled --shot-at 390 --shot-dir out/w
+M3_UI_SCRIPT="2:Return,3:Return,12:Escape" M3_UI_SHOTS="1.5,10,13" timeout 20 build/cab603 --save out/s --size 960x540 --shot-dir out/ui
+M3_UI_SCRIPT="22.6:5,24.4:1,26.1-27.1:1,38.3-39.3:1,50.4-66:Up,25-40:F7" timeout 120 build/cab603 --save S --size 960x540 --frames 3800 --shot-at 3700 --shot-dir D   # the game by keys (T-U: held; T:=TEXT typed; PadStart: a pad's Start button; no --press, which replaces the inputs; arcade pace): F7 held at the select = the dome
+M3_LOG_LATE=1 / M3_PRINT_SMOOTH_T=1 timeout 60 build/cab603 ...     # game thread late / smoothing fractions
+M3_SCUD_COURSE=3 timeout 120 build/cab603 --save out/w --size 960x540 --unthrottled --frames 4200 --press 1300:coin,1400:start,2200-2260:start,2900-4200:gas --shot-at 3600 --shot-dir out/ws   # a fixed Scud course at Daytona's select, no screen (M3_MIRROR=1: mirrored)
+printf 'game = dayto2pe\nscud_courses = 1\n' > out/cs/settings.ini   # Game options > Courses: Scud Race (with the PE EEPROM in out/cs/dayto2pe/)
+M3_UI_SCRIPT="28:Right,29:Right,31:Return" M3_UI_SHOTS="27,30" timeout 90 build/cab603 --save out/cs --size 960x540 --unthrottled --frames 4600 --press 1300:coin,1400:start,2200-2260:start,2900-4600:gas --shot-at 4500 --shot-dir out/cs   # our course select (up ~24 s; MEDIUM); "28.5-31.5:1,31:Return": START's key held at the pick = mirrored (PadStart the pad's)
+M3_UI_SCRIPT="28:Right,29:Right,31:Return" timeout 400 build/cab603 --save out/cs --size 960x540 --unthrottled --frames 9600 --drive 3000 --press 1300:coin,1400:start,2200-2260:start,2900-9600:gas --shot-at 4300,5900 --shot-dir out/csd   # the same, the autopilot steering (to RESULTS)
+T=out/t1; mkdir -p $T/roms && ln -sf $PWD/roms/dayto2pe.zip $T/roms/ && cd $T && M3_UI_SHOTS_ROMS=0.8 timeout 40 $OLDPWD/build/cab603 --size 960x540 --unthrottled --shot-dir shots   # the first start's ROMs screen (no data/ there; shots/roms.png), then the title
+M3_UI_SCRIPT="2:Return,3:Down,3.2:Down,3.4:Down,3.6:Down,3.8:Down,4:Return" ...  # main menu (one game) -> ROMs (looks in roms/ again)
+M3_ROMS_DROP="2:$PWD/roms/dayto2pe.zip" ...                     # (first start's ROMs screen) those files dropped at 2 s
+M3_UI_SHOTS_PREPARE=12 ...                                       # (first start) a picture of the PREPARE screen at 12 s (shots/prepare.png)
+build/cab603 --controllers; M3_LOG_PAD=1 build/cab603 ...               # pads and wheels
+build/cab603_headless --logo out/logo.png --save out/s --no-sound --out out/lg
+build/cab603_headless --data data/scudplus --logo out/scud_logo.png --save out/scs --no-sound --out out/lg   # Scud's (tile layers, frame 4300)
+mkdir -p out/cp && build/cab603_headless --course-pictures out/cp      # Scud's five course photos + lit cards (course<N>.png, _card; 8 s)
+```
+Two linked windows (TECHNICAL 13; separate `--save` dirs, each with the SINGLE EEPROM;
+`--press-menu` = `--press` with the menus kept; the joiner picks the host heard;
+the second Down steps over the Game row, there when Scud's ROMs are made):
+```
+M3_UI_SCRIPT="2:Return,3:Down,3.2:Down,3.5:Return,4.5:Return,9:Return" build/cab603 --save out/lh ... --press-menu "$P" &
+M3_UI_SCRIPT="2:Return,3:Down,3.2:Down,3.5:Return,6:Down,6.5:Return" build/cab603 --save out/lj ... --press-menu "$P"
+```
+The window keeps each game's EEPROM in `<save>/<set>/` (a flat `<save>/eeprom.bin`
+is copied into `dayto2pe/` once); the last game played is `game` in settings.ini,
+so a script's main menu may open on Scud (the rows are the same: Play, Game, Link play;
+Game is the row under Play when both games are made). `--frames` turns the menus off: linked window tests
+leave it out and shoot with `M3_UI_SHOTS`. Scud SINGLE: put `ref/nv-ours/scudplus-single.bin` in `<save>/scudplus/eeprom.bin`.
+
+After `Canvas::set_logo` / `set_pictures`, call `layout()` (they zero the scale).
+Main menu: logo top right, list from y 180 (9 rows fit at 16:9, ~2 more would). Pages
+opened from it show tabs (L1 / R1, Q / E): a new page goes in `FrontEnd::pages`.
+
+A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window remakes
+older ones (`data/<set>/logo.version`). Menu colours: `ACCENTS` (frontend.cpp) and the banners in `ui.frag`.
+
+PREPARE ("Preparing your games", `src/ui/prepare.*`) opens at start-up when a logo, the
+dome or (Courses on) a Scud pack is missing, and takes the first key of a script
+(Return = Continue in the background): with a fresh scratch folder add a key first.
+
+Scripted inputs (`--press`, `src/tools/press.h`): `F-U:NAME`, names coin start
+test service view1..4 gear1..4 left right gas brake aN=HEX iN=HEX.

@@ -1,0 +1,52 @@
+---
+paths:
+  - "src/cpu/**"
+  - "src/recomp/**"
+  - "src/board/**"
+---
+# CPU, recompiler, board (TECHNICAL 2, 4, 7, 8)
+
+Board files: EEPROM settings `d2_eeprom.h`, program patches `d2_patches.h`,
+`scud_graft.*` (a Scud course into PE's BEGINNER slot, in memory),
+`scud_bowling.*` (SUPER BEGINNER's pins: ours; `car_places` for its toy
+opponents).
+
+- PowerPC big-endian; buses 64 bits wide, MAME's masks (`ACCESSING_BITS_56_63`
+  = lowest address byte). PCI devices (MPC106, Real3D DMA) little-endian.
+- After a change to the CPU, the board's timing or a device's reads: run the
+  `check-exact` skill (poll-skip and recompiler exactness). A device read
+  with side effects must not be taken back from `io_reads`.
+- Debug hooks (`--trace`, `--break`, `--insn-hist`) turn translated code off.
+  Quote `--break`/`--watch` with a condition: `'14a44:r6>1000'`; `:r15=506080` one
+  value (one car), `@3860` from that frame: `'2e0c8:r15=506080@3860'`.
+- The recompiler compiles each batch in a MIR context of its own, finished
+  after (bug 18: a kept context held ~340 KB a block). Whatever translated
+  code reads must outlive `MIR_finish`: the code (`kept_code`) and the
+  data items' records (`keep_data`; c2mir's `.lcN` float constants are read
+  in place). After touching `Jit::work`, run `check-exact` several times
+  (heap reuse makes a freed read show only sometimes).
+- Timing varies ~10% here: compare runs back to back, nothing else busy.
+- Step-dependent board code: `cfg.step` (0x15 Scud Plus, 0x21 Daytona 2); a
+  change for one step must leave the other's runs unchanged.
+- Code: `tools/dev/fn.py ADDR [--set daytona2|scudplus] [--frame N]` (one routine +
+  callers). Never dump or read whole listings. Record findings in
+  `tools/dev/program_map.csv`.
+
+```
+build/cab603_headless --frames 2400 --out out/a --save out/s --no-sound --pc-hist 1200   # where time goes
+build/cab603_headless ... --insn-hist 2000                         # busiest blocks
+M3_NO_JIT=1 / M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1 / M3_JIT_WAIT=1 # recompiler off / checked / all compiled first
+build/cab603_headless ... --mem-every 1000                         # memory lines: RSS, heap, free, recompiler code MB, blocks (M3_JIT_NO_TRIM=1: no malloc_trim when idle)
+tools/dev/mem_matrix.sh [FRAMES] [KIND...]                     # long runs' memory by kind -> out/mem/KIND.txt (TECHNICAL 8 "The leftover memory growth")
+M3_IO_HIST=1 / M3_IO_LOG=0-3000                                # device accesses by page / I/O board ports
+M3_NO_JIT=1 M3_RAM_WATCH=1001a7[,LEN] ...                      # who reads/writes RAM (LEN in decimal; M3_NO_PATCH=1: unpatched)
+M3_RAM_AT=4000,5000 build/cab603_headless ...                        # main RAM at those frames -> --out/ramFFFFF.bin (compare car blocks 0x501080 + k x 0x1000)
+M3_NO_JIT=1 M3_DL_WATCH=b40 ...                                # CPU writes to a display-list word (pc, lr); most of the list is DMAed from RAM 0x660010 (M3_DMA_LOG)
+M3_NO_JIT=1 M3_ROM_WATCH=ffa13350,2c240,3600 ...            # who reads the fixed program ROM in a range (hex len, from a frame)
+M3_NO_JIT=1 M3_NAN_FROM=3925 build/cab603_headless ...              # where float NaNs are born (op with number inputs, or a load), from a frame
+M3_EEPROM_POKE="12=3,27=1" ...                                 # settings record bytes (CRC made again)
+M3_CROM_LOG=1 [M3_CROM_WHO=2600] ...; tools/dev/crom_touch.py OUT/crom_touch.bin 3000-3200   # banked ROM reads
+build/cab603_headless --data data/daytona2 ...                     # Battle on the Edge (EEPROM: ref/nv-ours/daytona2-single.bin)
+build/cab603_headless --gpu --data data/scudplus ...               # Scud Plus, Step 1.5 (EEPROM: ref/nv-ours/scudplus-single.bin; TECHNICAL 14)
+```
+gprof build: `cmake -S . -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O2 -g -pg" -DCMAKE_EXE_LINKER_FLAGS=-pg`, run in its folder, `gprof -b -p`.
