@@ -127,13 +127,14 @@ Open:
   780M PC; not seen headless, place not known yet.
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,
   the hit's slowing x0.5, the sounds' level, the shell's reach); bugs 13 and
-  14's lit board (blink, or solid); the spark light; the attract's fence;
-  MEDIUM's AI bumping (`AI_PACE` in `scud_graft.cpp`); whether AI cars that
-  overlap should be pushed apart (plan first).
-- The Hornet slides about twice as much as the NORMAL car on BEGINNER. That
-  is the game's own handling (matched against MAME frame for frame); a
-  gentler option is possible if wanted.
-- Optional: a tone curve for the lighting (looked at; no need shown).
+  14's lit board (blink, or solid); the attract's fence; MEDIUM's AI
+  bumping (`AI_PACE` in `scud_graft.cpp`). The spark light: approved.
+
+Optional, for later (not planned):
+- AI cars that overlap pushed apart (Daytona's own AI cars pass through
+  each other; seen most with SUPER BEGINNER's toys). New behaviour: plan
+  first.
+- A tone curve for the lighting (looked at; no need shown).
 
 ## Decisions and why
 
@@ -151,6 +152,10 @@ Open:
 - **Name**: Cab603, so that no game's or company's name is the project's
   own (TECHNICAL 16 "The project's name").
 - **Linux first, Windows in stage 12.**
+- **The Hornet's handling stays the game's own** (it slides about twice
+  as much as the NORMAL car, matched against MAME); no gentler option.
+- **AI cars may overlap, as in the game**; pushing them apart is only an
+  optional idea for later.
 - **MAME is the reference we adapt from** (BSD-3, compatible with MIT);
   **Supermodel is read and run only** (GPL-3).
 

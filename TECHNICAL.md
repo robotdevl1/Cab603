@@ -1071,7 +1071,8 @@ found out what the games themselves do, on our board, against Supermodel.
   Scud BEGINNER NIGHT frame 3897 (the wall and road yellow round the
   sparks, widescreen too); PE race frames 4000-4100 (count) and 4380 (a
   scrape): small changes only (54x63 px at 4380). Spot-on-fog (0x20 bits
-  8-10) not drawn (Supermodel: only for ECA). Cost: none measured (17.09
+  8-10) not drawn (Supermodel: only for ECA). Approved by the maintainer on
+  the 780M PC (2026-12-10). Cost: none measured (17.09
   against 17.02 ms, 1920x1080). `M3_NO_SPOT=1` not drawn (debug);
   `M3_PRINT_VPL` in a pack run now prints `frame N` lines between frames.
   Not checked: against Supermodel's picture of the same burst.
@@ -4363,7 +4364,9 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     frames (10 pairs) on SB, 102 (5 pairs) on BEGINNER. With identical
     stock cars this is hardly seen; a bus inside a kart is. Not changed:
     making Daytona's AI cars push each other apart would be new
-    behaviour (the maintainer's call).
+    behaviour. **Decided** (the maintainer, 2026-12-10): left as the
+    game's; pushing them apart kept as an optional idea for later (plan
+    first).
 
 ### Checkpoints and time
 
@@ -6032,8 +6035,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   against 280). On Scud's course 0 (the graft) |rear| 356 against 301,
   |steer| 1267 against 804: no worse than on Daytona's own, so the graft's
   surfaces do not add to it.
-- **Decision**: left as the game's (the maintainer may ask for a gentler Hornet
-  as an option).
+- **Decision**: left as the game's; no gentler Hornet option (the
+  maintainer, 2026-12-10).
 
 ## 16. The import (stage 12; `src/board/romset_import.*`)
 
