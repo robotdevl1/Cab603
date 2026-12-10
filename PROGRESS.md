@@ -52,8 +52,9 @@ is used), plus our own:
   wheel force, beginner course) and NETWORK.
 - **Controls**: keyboard, pads, wheels (their own dead zone and steering
   range); the 4-speed shifter, VIEW, START (on a pad: a short press is
-  START, a long press the pause menu). Not yet: force feedback from the
-  drive board's program (a wheel's force, a pad's rumble): planned.
+  START, a long press the pause menu); force feedback from the drive
+  board's own program (a wheel's force, a pad's rumble; TECHNICAL 9c),
+  tested with a virtual wheel only.
 - **Sound**: the two SCSP chips (68000) and the DSB2 MPEG music and voice
   board.
 - **Scud Race Plus** (ours): see stage 11.
@@ -116,8 +117,9 @@ cars and their START actions: TECHNICAL 15).
 
 Open:
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
-  board: in progress. The board's own program runs and its motor outputs
-  are decoded (TECHNICAL 9c2-9c3); sending them to wheels and pads is next. Wheels were tested only with a
+  board: built and checked with a virtual wheel (TECHNICAL 9c4); not yet
+  felt on a real wheel (its direction, the spring's steadiness, the
+  shaker's strength) or a real pad; Scud Race Plus's board not yet. Wheels were tested only with a
   virtual one (`tools/dev/vwheel.py`), never a real wheel.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.

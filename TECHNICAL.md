@@ -1751,7 +1751,7 @@ Defaults: arrows, A / Z shift, V view, F5-F8 views, 1 start, 5 coin, F2 /
 F3; pad: left stick, RT / LT pedals, RB / LB shift, Y view, Start, Back
 coin. `cab603 --controllers` lists what is connected; `M3_LOG_PAD=1 cab603` prints
 each joystick axis / button / hat as it moves, for a wheel's numbers.
-Not yet: the drive board's force feedback (9b4 "Wheels"), START short / long
+Force feedback: 9c4. Not yet: START short / long
 on a pad (with the pause menu), a rebinding screen (stage 7).
 
 ### 9b4. Wheels: their own dead zone, steering range, bound to their device (2026-12-10)
@@ -1786,8 +1786,8 @@ resting at the top, as most wheels' pedals: 255 at rest, 0 pressed),
   0x48, as the formula. Bound through the menu (UI script, wheel moved):
   `jaxis0-`, `jaxis0+`, `jaxis2~-`, `jaxis3~-`, each with `@` the device;
   the two settings stepped and saved. Not checked: a real wheel's feel, a
-  wheel SDL maps as a gamepad (it would use the stick dead zone), force
-  feedback (none yet).
+  wheel SDL maps as a gamepad (it would use the stick dead zone); force
+  feedback: 9c4.
 
 ### 9b2. The pad's Start held on the selects
 
@@ -1966,6 +1966,50 @@ at a fixed wheel; build line in its head) and a race's log
   driver's centring, shaker strength and rate, on / off.
 - **Cost**: ~0.24 ms a frame on the laptop (i7-7600U), ~1.4 % of a frame,
   on the game thread.
+
+### 9c4. Force feedback out to wheels and pads (2026-12-10; plan steps 3-5; `src/ui/force.*`)
+
+- **The path**: the game thread copies `board.drive.motor` after each frame
+  (`motor_now`, under `input_mutex`); the window's loop, after
+  `Controls::update`, calls `Force::update(Controls::steer_device(),
+  Controls::gamepads(), motor_now, mode == GAME)`. Not GAME (menus, pause,
+  the board's attract behind the title) stops every effect. The wheel's ADC
+  is the steering the player's wheel gives (`analog[0]`), so the program's
+  spring closes through the real wheel, a frame late.
+- **The wheel** (the joystick the steering is bound to, `@device`; a
+  gamepad's own when steering is on a pad's stick): SDL haptic, opened once
+  per device (closed when it goes, before Controls closes the joystick).
+  Needs constant force, else it is left to rumble. Effects made once and
+  updated when they change by 1/256 or more: **constant**
+  (SDL_HAPTIC_STEERING_AXIS) = torque x gain x strength; **spring** =
+  the driver's centring x gain x strength (the 0x4X commands: the selects,
+  crashes); **sine** = shaker x gain x strength x 0.5, its period from the
+  decoded rate. Device gain 100, autocentre 0 (the program's spring
+  replaces it).
+- **Direction**: our + (push right) goes out as a positive level. SDL's
+  steering axis is Linux direction 0x4000 (seen in the virtual wheel's
+  uploads); Logitech's Linux driver reads the level alone, 0x80 + level,
+  where above 0x80 is taken to push right: **reasoned, not seen on a real
+  wheel**. Controls > "Reverse the wheel's force" (`force_reverse`) if it
+  pushes away from the middle.
+- **Pads** (every open gamepad but the wheel): `SDL_RumbleGamepad`, renewed
+  each frame for 100 ms: low motor = shaker x strength, high = 2 x |peak -
+  mean torque| x gain x strength (the jolts). The spring and the steady
+  pushes do not rumble (they follow the stick).
+- **Settings** (Controls > Force feedback): `force_strength` (Off, 25, 40,
+  55, 70, 85, 100; 70 by default), `pad_rumble` (on), `force_reverse`.
+  The arcade's MOTOR POWER (Game options) still sets the program's gain.
+- **Test** (2026-12-10, the window, `vwheel.py --ff FILE`: the virtual wheel
+  declares constant, spring, sine, gain, autocentre and logs each upload;
+  coin, start, gas and steering all from the wheel, since a `--press`
+  script resets the analog inputs each frame): steer -1 (ADC 0x01) torque
+  +0.53, upload constant +10261 (0.53 x 0.8 x 0.7); steer 0.3 (0xA6) -0.5,
+  -10261; a crash's jolt -16389; the kerb's sine 5067-9121 at 55 ms; the
+  spring 22937 (1.0 x 0.7) on the selects; all stopped and erased at
+  quit. `M3_LOG_FORCE=1` prints the device, the levels, rumble and stops.
+  Not checked: a real wheel (direction, whether the frame-late spring
+  oscillates: then an SDL spring for the 0x0X / 0x1X springs instead), a
+  real pad's rumble, Windows (DirectInput through SDL).
 
 ## 10. The front end (stage 7; `src/ui/`, `src/main.cpp`)
 

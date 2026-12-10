@@ -246,7 +246,7 @@ add_executable(cab603_headless src/tools/headless.cpp ${WIN_RC})
 target_link_libraries(cab603_headless cab603_ui)
 
 # ---- the game program
-add_executable(cab603 src/main.cpp src/ui/controls.cpp src/ui/state_dump.cpp ${WIN_RC})
+add_executable(cab603 src/main.cpp src/ui/controls.cpp src/ui/force.cpp src/ui/state_dump.cpp ${WIN_RC})
 if(WIN32)
   set_target_properties(cab603 PROPERTIES WIN32_EXECUTABLE ON)   # no console window behind the game
 endif()

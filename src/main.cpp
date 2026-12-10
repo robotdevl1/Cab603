@@ -16,6 +16,7 @@
 #include "tools/drive.h"
 #include "ui/canvas.h"
 #include "ui/controls.h"
+#include "ui/force.h"
 #include "ui/frontend.h"
 #include "ui/logo.h"
 #include "ui/prepare.h"
@@ -144,7 +145,7 @@ int main(int argc, char** argv) {
     };
     save_settings();   // so the file lists every setting and binding
 
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC)) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
     SDL_WindowFlags flags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (settings.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
     auto window_title = [&](const std::string& set) {
@@ -563,6 +564,7 @@ int main(int argc, char** argv) {
     std::mutex sheet_mutex;
     m3::Inputs keyed;                 // the player's controls, for the game thread
     std::mutex input_mutex;
+    m3::DriveBoard::Motor motor_now;  // the drive board's motor after the last frame (under input_mutex; ui/force.h)
     std::atomic<bool> running{true};
     std::atomic<int> mode{no_menu ? GAME : MENU};
     std::atomic<bool> board_hold{false};   // the PREPARE screen shown: no frames run (the makers have the CPU)
@@ -859,6 +861,10 @@ int main(int argc, char** argv) {
             if (drive_from && board.frame >= drive_from) m3::drive(board, false);
             double a = clock_s();
             board.run_frame();
+            {
+                std::lock_guard<std::mutex> l(input_mutex);
+                motor_now = board.drive.motor;
+            }
             board_selecting = board.cfg.set == "dayto2pe" && board.ram[0x105005] == 0x0d;
             board_racing = is_daytona(board.cfg.set) && board.ram[0x105005] >= 0x0e && board.ram[0x105005] <= 0x11;
             if (is_daytona(board.cfg.set)) dome_choice.frame(board.ram.data(), board.inputs.in2);
@@ -1105,6 +1111,8 @@ int main(int argc, char** argv) {
     });
 
     ui::Controls controls(settings);
+    ui::Force force;                   // the drive board's motor out to wheels and pads (TECHNICAL 9c4)
+    force.set(settings.force_strength, settings.pad_rumble, settings.force_reverse);
     std::vector<uint32_t> below, above;
     double last_t = 0;
     uint64_t last_shot_frame = 0;
@@ -1336,6 +1344,7 @@ int main(int argc, char** argv) {
             }
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_JOYSTICK_REMOVED) force.removed(e.jdevice.which);   // before Controls closes it
             controls.event(e);
             switch (e.type) {
             case SDL_EVENT_QUIT: running = false; break;
@@ -1463,6 +1472,7 @@ int main(int argc, char** argv) {
             std::lock_guard<std::mutex> l(input_mutex);
             controls.racing = board_racing.load();   // the Special action holds START in a race only
             controls.update(keyed, dt);
+            force.update(controls.steer_device(), controls.gamepads(), motor_now, mode == GAME);
         }
 
         // linked play: the lobby's news; the link lost or not started
@@ -1671,6 +1681,7 @@ int main(int argc, char** argv) {
                 break;
             case ui::Request::ControlsChanged:
                 controls.rebind(settings);
+                force.set(settings.force_strength, settings.pad_rumble, settings.force_reverse);
                 save_settings();
                 break;
             case ui::Request::LinkHost: lobby.host(settings.link_port, cur_set); break;   // a failure shows on the next frame
@@ -1888,6 +1899,7 @@ int main(int argc, char** argv) {
             fwrite(audio_sent.data(), 2, audio_sent.size(), w);
             fclose(w);
         }
+    force.close();
     for (SDL_Gamepad* g : menu_pads) SDL_CloseGamepad(g);
     gpu.shutdown();
     SDL_DestroyWindow(win);
