@@ -1,0 +1,85 @@
+# Builds Cab603 for Linux and Windows on Ubuntu 24.04 and, for a v* tag,
+# publishes both packages as a GitHub release. Run it by hand (Actions >
+# Release > Run workflow) for a build only: the packages are kept as the
+# run's artifacts. The packages hold no part of any game (TECHNICAL 16).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            g++ cmake ninja-build python3 git pkg-config libvulkan-dev glslc \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev \
+            libwayland-dev wayland-protocols libxkbcommon-dev libdecor-0-dev libegl-dev \
+            libpipewire-0.3-dev libpulse-dev libasound2-dev libudev-dev libdbus-1-dev libusb-1.0-0-dev
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DD2_FETCH_SDL=ON
+          cmake --build build --target cab603 --parallel
+      - name: Package
+        run: |
+          OUT=dist/Cab603
+          mkdir -p "$OUT/roms"
+          cp build/cab603 "$OUT/"
+          strip "$OUT/cab603"
+          cp tools/package/PLAY.txt tools/package/cab603.sh assets/fonts/OFL-Outfit.txt "$OUT/"
+          chmod +x "$OUT/cab603.sh" "$OUT/cab603"
+          tar -C dist -czf dist/Cab603-linux-x64.tar.gz Cab603
+          if tar tzf dist/Cab603-linux-x64.tar.gz | grep -E '/(data|cache)/|\.bin$'; then echo "error: game data in the package"; exit 1; fi
+          echo "needs glibc $(objdump -T "$OUT/cab603" | grep -oE 'GLIBC_[0-9.]+' | sort -t. -k2,2n -k3,3n -u | tail -1 | cut -d_ -f2) or newer"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cab603-linux-x64
+          path: dist/Cab603-linux-x64.tar.gz
+
+  windows:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            mingw-w64 gcc cmake ninja-build python3 git glslc
+          # the posix thread model (std::thread through winpthreads, linked in statically)
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+      - name: Build and package
+        run: tools/build_windows.sh --package
+      - name: Rename
+        run: mv dist/Cab603-win64.zip dist/Cab603-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cab603-windows-x64
+          path: dist/Cab603-windows-x64.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/Cab603-linux-x64.tar.gz dist/Cab603-windows-x64.zip \
+            --repo "$GITHUB_REPOSITORY" --title "Cab603 $GITHUB_REF_NAME" --generate-notes
