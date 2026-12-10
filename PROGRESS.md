@@ -117,11 +117,12 @@ cars and their START actions: TECHNICAL 15).
 
 Open:
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
-  board: built and checked with a virtual wheel (TECHNICAL 9c4); not yet
-  felt on a real wheel (its direction, the spring's steadiness, the
-  shaker's strength) or a real pad; Scud Race Plus's board runs its own
-  program the same way (TECHNICAL 9c5). Wheels were tested only with a
-  virtual one (`tools/dev/vwheel.py`), never a real wheel.
+  board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
+  Race Plus's board runs its own program the same way (TECHNICAL 9c5).
+  The maintainer has no wheel, so a real wheel's feel (its direction, the
+  spring's steadiness, the shaker's strength) stays unchecked until a
+  player with one reports it; wheels were tested only with a virtual one
+  (`tools/dev/vwheel.py`). A real pad's rumble is still to be tried.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.
 - The pit's mending (how much a stop repairs) not measured.

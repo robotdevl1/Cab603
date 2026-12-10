@@ -2011,9 +2011,10 @@ at a fixed wheel; build line in its head) and a race's log
   spring 22937 (1.0 x 0.7) on the selects; all stopped and erased at
   quit (the spring on the selects was the old 0xFC reading: 9c5).
   `M3_LOG_FORCE=1` prints the device, the levels, rumble and stops.
-  Not checked: a real wheel (direction, whether the frame-late spring
-  oscillates: then an SDL spring for the 0x0X / 0x1X springs instead), a
-  real pad's rumble, Windows (DirectInput through SDL).
+  Not checked: a real wheel (the maintainer has none: direction, whether
+  the frame-late spring oscillates: then an SDL spring for the 0x0X /
+  0x1X springs instead), a real pad's rumble, Windows (DirectInput
+  through SDL).
 
 ### 9c5. Scud Race Plus's drive board; the driver's centring read again (2026-12-10; force feedback plan step 6)
 
