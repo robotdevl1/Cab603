@@ -515,11 +515,23 @@ int main(int argc, char** argv) {
         if (arcade_known && !settings.game_known) { settings.game = arcade; settings.game_known = true; }
         if (scud_known && !settings.scud_known) { settings.scud = scud_arcade; settings.scud_known = true; }
     };
+    // a saved LINK ID other than SINGLE: SINGLE again (our linked play sets
+    // its own and never saves it; a save that held MASTER waited for linked
+    // cabinets at every start: Scud Race Plus's first start once took
+    // Daytona 2's EEPROM, see Model3::load_nvram)
+    auto single_again = [&]() {
+        if (m3::d2ee::valid(board.eeprom) && m3::d2ee::get(board.eeprom, m3::d2ee::REC + m3::d2ee::LINK_ID) != 0) {
+            printf("%s: LINK ID %d saved: SINGLE again\n", board.cfg.set.c_str(), m3::d2ee::get(board.eeprom, m3::d2ee::REC + m3::d2ee::LINK_ID));
+            m3::d2ee::set_link_id(board.eeprom, 0);
+            board.power_on();
+        }
+    };
     board.load_nvram(game_save(board.cfg.set));
     board.power_on();
     if (!getenv("M3_NO_JIT")) board.enable_recompiler();   // the game's code to native code (TECHNICAL.md 8)
     // a new EEPROM: the game's defaults, LINK ID SINGLE (TECHNICAL 16)
     if (!board.single_if_new(err)) fprintf(stderr, "%s\n", err.c_str());
+    single_again();
     arcade_settings();
     arcade_to_menu();
     std::string cur_set = board.cfg.set;   // the game shown (this thread's copy; the game thread loads another)
@@ -665,11 +677,11 @@ int main(int argc, char** argv) {
     // at Daytona's select (only it sets 1, from 0); 2 the main thread picked
     // scud_chosen (only it sets 2, from 1); the game thread takes it (to 0)
     std::atomic<int> scud_ask{0};
-    // the board is on a select screen (PE: game mode 0x0d, course / car /
+    // the board is on a select screen (PE: game mode 0x0d; Scud: 0x104005 0x11; course / car /
     // transmission): there the pad's Start is the cabinet's START held, not
     // the pause menu (Scud's reverse and special cars; the Scud extras plan)
     std::atomic<bool> board_selecting{false};
-    std::atomic<bool> board_racing{false};   // a race (PE, BotE: game mode 0x105005 0x0e-0x11): the pad's Start pauses at once
+    std::atomic<bool> board_racing{false};   // a race (PE, BotE: game mode 0x105005 0x0e-0x11; Scud: 0x104005 0x13-0x15): the pad's Start pauses at once
     std::atomic<int> scud_chosen{0};
     std::atomic<bool> scud_mirror{false};   // ... picked with START held: that race mirrored (Scud's "reverse")
     static const bool mirror_dev = getenv("M3_MIRROR") != nullptr;   // tests: M3_SCUD_COURSE's race mirrored
@@ -782,6 +794,7 @@ int main(int argc, char** argv) {
                     std::string e;
                     if (!board.single_if_new(e)) fprintf(stderr, "%s\n", e.c_str());
                 }
+                single_again();   // (a link's MASTER / SLAVE: set below, never saved)
                 {
                     std::lock_guard<std::mutex> l(arcade_mu);
                     arcade_settings();
@@ -865,8 +878,18 @@ int main(int argc, char** argv) {
                 std::lock_guard<std::mutex> l(input_mutex);
                 motor_now = board.drive.motor;
             }
-            board_selecting = board.cfg.set == "dayto2pe" && board.ram[0x105005] == 0x0d;
-            board_racing = is_daytona(board.cfg.set) && board.ram[0x105005] >= 0x0e && board.ram[0x105005] <= 0x11;
+            if (board.cfg.set == "scudplus") {
+                // Scud's game mode (0x104005; program_map scud game_mode): 0x11 START
+                // and its selects (course, car, AT / MT), 0x13-0x15 the race
+                // (the countdown on): as Daytona's, the pad's Start there START
+                // held, here the pause menu at once (the specials' START on X)
+                const uint8_t m = board.ram[0x104005];
+                board_selecting = m == 0x11;
+                board_racing = m >= 0x13 && m <= 0x15;
+            } else {
+                board_selecting = board.cfg.set == "dayto2pe" && board.ram[0x105005] == 0x0d;
+                board_racing = is_daytona(board.cfg.set) && board.ram[0x105005] >= 0x0e && board.ram[0x105005] <= 0x11;
+            }
             if (is_daytona(board.cfg.set)) dome_choice.frame(board.ram.data(), board.inputs.in2);
             if (board.cfg.set == "dayto2pe") {
                 const int was = scud_hook.racing();
@@ -1558,10 +1581,12 @@ int main(int argc, char** argv) {
         if (menu) {
             // ---- the front end
             // the left stick and the D-pad step through the menus (held: with repeat; any pad)
+            bool pad_sideways = false;   // a pad's left stick or D-pad off centre left / right (the course select's wheel steps leave it be)
             {
                 bool dirs[4] = {false, false, false, false};
                 for (SDL_Gamepad* g : menu_pads) {
                     float ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0f, ay = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY) / 32767.0f;
+                    pad_sideways |= std::abs(ax) > 0.25f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT) || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
                     dirs[0] |= ay < -0.55f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_UP);
                     dirs[1] |= ay > 0.55f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
                     dirs[2] |= ax < -0.55f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
@@ -1596,11 +1621,14 @@ int main(int argc, char** argv) {
             else controls.joystick_moved();   // keeps its record of where they rest
             // our course select: the cabinet's wheel steps (out past half a turn,
             // back in before the next; held: again every 0.4 s), the
-            // accelerator or START picks
+            // accelerator or START picks. A pad's left stick or D-pad bound to
+            // the steering is not stepped here too: the menus' own stepping
+            // (above) has it, and both stepped twice a push (the maintainer,
+            // 2026-12-10: the stick skipped a course)
             if (fe.on_courses()) {
                 static float wheel_held = 0;
                 static int wheel_side = 0;
-                const float w = controls.wheel_alone();
+                const float w = pad_sideways ? 0.0f : controls.wheel_alone();
                 const int side = w < -0.5f ? -1 : w > 0.5f ? 1 : std::abs(w) < 0.3f ? 0 : wheel_side;
                 if (side != wheel_side) { wheel_held = 0; if (side) in.nav.push_back(side < 0 ? ui::Nav::Left : ui::Nav::Right); }
                 else if (side && (wheel_held += dt) >= 0.4f) { wheel_held = 0; in.nav.push_back(side < 0 ? ui::Nav::Left : ui::Nav::Right); }

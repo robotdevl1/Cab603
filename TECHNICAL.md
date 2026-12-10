@@ -2085,7 +2085,11 @@ logo, the modes in `main.cpp`.
   Start held on the selects"); in a race (PE and BotE: game mode
   0x105005 0x0e-0x11, the same byte in both; `board_racing`, 2026-12-09)
   the pad's Start going down opens the pause menu at once (the specials'
-  action is on X; Scud Plus's race state not found yet: the 0.5 s hold);
+  action is on X). Scud Race Plus the same (2026-12-10, the maintainer's
+  wish): its game mode 0x104005 (sampled headless, a fresh EEPROM: 5
+  attract, 0x11 START and the selects (course, car, AT/MT), 0x12 loading,
+  0x13 the countdown, 0x15 racing, 0x1b-0x1c after a time-out) gives
+  `board_selecting` (0x11) and `board_racing` (0x13-0x15);
   MAIN MENU asks the game thread to save the NVRAM and power the board on
   again (the recompiler keeps its compiled blocks, TECHNICAL 8). `--frames`, `--press`, `--no-menu`: straight to GAME
   (tests). `--size` makes a window for this run only (not saved).
@@ -6075,6 +6079,17 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   folders, headless PE to the car select and rolling start, Scud to its
   select and a race; the window (PE) to the rolling start. Not checked: the
   menu's Game switch to a set never played (same helper).
+  **That switch was broken** (2026-12-10, the maintainer: Scud Race Plus
+  chosen the first time looped its boot screen, "CANCELLED", until LINK ID
+  SINGLE was set by hand): `load_nvram` kept the board's EEPROM and backup
+  RAM when the save folder had no file, so Scud started with Daytona 2's
+  EEPROM, valid by its mark and CRC; `single_if_new` did nothing and Scud
+  wrote its defaults, LINK ID MASTER, over it (headless: Daytona's
+  `eeprom.bin` in a Scud save folder: record +18 = 1, a black screen).
+  Fixed: a missing file means a blank memory (0xFF). The window also puts a
+  saved LINK ID other than SINGLE back to SINGLE at every start and game
+  switch (`single_again`; linked play sets its own afterwards and never
+  saves it), which repairs saves already broken this way.
 - **The ROMs screen** (2026-12-04; `FrontEnd::show_roms`, screen ROMS,
   `ui::RomsView` filled by `main.cpp` each frame; `roms::Job`, the import on
   a thread): with no game made (`roms::made`: `romset.json`), `cab603` now sets
