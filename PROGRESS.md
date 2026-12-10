@@ -116,7 +116,8 @@ cars and their START actions: TECHNICAL 15).
 
 Open:
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
-  board: not built; a plan is being made. Wheels were tested only with a
+  board: in progress. The board's own program runs and its motor outputs
+  are decoded (TECHNICAL 9c2-9c3); sending them to wheels and pads is next. Wheels were tested only with a
   virtual one (`tools/dev/vwheel.py`), never a real wheel.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.

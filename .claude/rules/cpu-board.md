@@ -9,7 +9,9 @@ paths:
 Board files: EEPROM settings `d2_eeprom.h`, program patches `d2_patches.h`,
 `scud_graft.*` (a Scud course into PE's BEGINNER slot, in memory),
 `scud_bowling.*` (SUPER BEGINNER's pins: ours; `car_places` for its toy
-opponents).
+opponents), `drive_board.*` (the force feedback board's Z80, run once a
+frame; `DriveBoard::motor` the decoded motor, + pushes right: TECHNICAL
+9c2-9c3; never let its reply reach the game without checking).
 
 - PowerPC big-endian; buses 64 bits wide, MAME's masks (`ACCESSING_BITS_56_63`
   = lowest address byte). PCI devices (MPC106, Real3D DMA) little-endian.

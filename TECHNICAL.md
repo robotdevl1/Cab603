@@ -1890,7 +1890,8 @@ Our model: the Z80 (superzazu's core) runs `drive_prog.bin` at 8 MHz
 (Supermodel's clock; not checked) once a frame after the main board's frame;
 ROM below 0xE000, RAM 0xE000-0xFFFF; port E's writes are a latch it reads on
 port 0x28; its reply (port 0x29) is the game's port D only with
-`M3_DRIVE_REPLY=1`. `M3_DRIVE_LOG=1` prints its port writes when they change
+`M3_DRIVE_REPLY=1`. `M3_DRIVEBOARD_LOG=1` (was `M3_DRIVE_LOG`, which the
+autopilot's steering log also reads) prints its port writes when they change
 and the commands (`drive: cmd 60 frame 3300`), `=2` every write.
 
 - **The timer.** The program sets the CTC's channel 0 as a timer (control
@@ -1923,6 +1924,48 @@ and the commands (`drive: cmd 60 frame 3300`), `=2` every write.
   a wheel test.
 - Decided for step 1: the reply stays away from the game (the game as
   before, no "hands off" wait); the strength comes from our setting.
+
+### 9c3. The motor decoded (2026-12-10; force feedback plan step 2)
+
+Found with `tools/dev/drive_probe.cpp` (the board alone: booted as the game
+boots it, 0x73 and the race mode 0xC6 / 0xC7, then one command and 40 frames
+at a fixed wheel; build line in its head) and a race's log
+(`M3_PRINT_DRIVE=1`: the decoded state each frame it changes).
+
+- **Torque (0x2E = 0xFE, data on 0x2A)**: written at every NMI (~9 a frame).
+  **Below 0x80 pushes the wheel right** (towards higher ADC values): at rest
+  in a race the program is a spring on the ADC's wheel, torque - 0x80 =
+  2 x (wheel - 0x80) (wheel 0x60 gives 0x40, 0xA0 gives 0xC0), which only
+  centres with that sign. The loop closes through the real wheel: the
+  program reads where it is and pushes it back.
+- **Gain (0xFB)**: bit 7 on, the low 7 bits the level. Commands 0x20-0x2F
+  set 0x85-0xE5 in 16 steps; 0xE5 is 101 / 127 = 80 %, the MOTOR POWER
+  setting's 80 % (the top the 0x73 curve allows; 0xFF before the race).
+  The game drops it to 0x85 (0x20) for a moment after 0xAF, then 0x2F.
+- **The game's commands in a race** (each family's low nibble a level):
+  0x00-0x07 the program's own wobbles in the torque; 0x08-0x0F a stiffer
+  spring (slope +2 a step), 0x10-0x17 a softer one (0x17 and 0x08 the
+  normal), both writing 0xFC = 0x00; 0x2X the gain; 0x3X the shaker (below);
+  **0x4X** 0xFC = 0xFC and 0xFD = 0x10, the torque near 0x7C whatever the
+  wheel: the **driver's own centring** at 15 / 15 takes over; 0x50-0x57 and
+  0x60-0x67 a **constant push** right (0x6B down to 0x5D) / left (0x95 up to
+  0xA3), the spring off; 0x58-0x5F / 0x68-0x6F the same with a **jolt** first
+  (down to 0x00 / up to 0xFF over a few ms); 0x70-0x8F nothing seen;
+  0x90-0xAF the **motor off** (0xFF) for ~3 frames. The race alternates
+  0x60 / 0x64 every 8 frames on a kerb (a wheel's surface word 0x8020....).
+- **The driver's sub-registers (0xFC)**: data with bit 3 set writes
+  sub-register `data & 7` with `data >> 4`. 0x30-0x3F write 0-3 (last 3):
+  0x30 all zero (shaker off); 0x31-0x3F pairs (0-1, 2-3) of 0x0E/0x10/0x12
+  and 0x0A-0x12 (3 x 5 levels); the race uses 0x3B (0x12, 0x0A) and 0x3F
+  (0x12, 0x12). Sub-register 4 is the driver's centring (0xFC: 15). What
+  the shaker's bytes mean is **a guess**: the second byte as strength
+  (/0x12), the two as times on and off in 2 ms ticks (0x3B: 18 Hz).
+- **0xFD**: 0x66 at boot, 0x10 with 0x4X, else 0x00; not known.
+- **Decoded** (`DriveBoard::Motor`, each frame): torque and its peak
+  (-1..1, + right; the frame's mean and strongest of its writes), gain, the
+  driver's centring, shaker strength and rate, on / off.
+- **Cost**: ~0.24 ms a frame on the laptop (i7-7600U), ~1.4 % of a frame,
+  on the game thread.
 
 ## 10. The front end (stage 7; `src/ui/`, `src/main.cpp`)
 
