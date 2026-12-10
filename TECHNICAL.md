@@ -1884,6 +1884,46 @@ frame). Offsets: our 0..6 = ports A..G; port E is Supermodel's register
   program) and its motor output would drive rumble / a wheel's force.
   Later (PROGRESS).
 
+### 9c2. The drive board runs (2026-12-10; force feedback plan step 0; `src/board/drive_board.*`)
+
+Our model: the Z80 (superzazu's core) runs `drive_prog.bin` at 8 MHz
+(Supermodel's clock; not checked) once a frame after the main board's frame;
+ROM below 0xE000, RAM 0xE000-0xFFFF; port E's writes are a latch it reads on
+port 0x28; its reply (port 0x29) is the game's port D only with
+`M3_DRIVE_REPLY=1`. `M3_DRIVE_LOG=1` prints its port writes when they change
+and the commands (`drive: cmd 60 frame 3300`), `=2` every write.
+
+- **The timer.** The program sets the CTC's channel 0 as a timer (control
+  0x07: prescaler 16, time constant 0xFA) and channel 1 as a **counter**
+  (0x57, time constant 4) of channel 0's zeros; channel 1's zero is the NMI:
+  16 x 250 x 4 = 16000 cycles, 500 Hz at 8 MHz, ~8.7 a frame. With counter
+  mode not modelled the program stopped at frame 16 (its first wait for an
+  NMI). No maskable interrupts are set up.
+- **Boot**: watchdog (0xF0 = 0xBB, 0xF1 = 0x4E), 0x1C-0x1F, the 7-segment
+  displays (0x20-0x23), the four ADC channels chosen once; its reply counts
+  0xCF, 0xCE, 0xCD down to **0xCC (ready) at frame 591**; the wheel's motor
+  is driven through 0x2E (control) and 0x2A (data): 0xFE torque (data
+  around 0x80), 0xFC (0x0A, 0x0B, ...), 0xFB gain (0x05 once, then 0x85,
+  0xE5, 0xFF), 0xFD, 0xF8-0xFA, 0xFF idle.
+- **The game uses the reply.** With `M3_DRIVE_REPLY=1` it shows "DRIVE BOARD
+  INITIALIZING / PLEASE HANDS OFF A MINUTES" under its settings (MOTOR POWER
+  80 %) at boot and waits for 0xCC; pictures differ at frames 300-1500, the
+  race the same by 5100. With the reply 0xFF (no board, as before) it still
+  sends its commands. Over 6000 frames both send the same commands (0xCB at
+  217, 0xC1, 0xC2 at 1324 the coin, 0xC4, 0x73 / 0xC6 at the race, then
+  0x60 / 0x64 73 / 69 times, 0x17 35, 0x3B 8, 0x6A 8...), except that with
+  the reply the game adds **0x80 and 0xB1** during the board's start.
+- **0xB1 limits the motor.** With it the torque data stays in 0x4B-0xB5;
+  without it 0x0C-0xF3 (514 torque writes either way, the same gains): it
+  looks like the MOTOR POWER setting (80 %), a guess to check.
+- **The torque in a race** swings around 0x80 by up to ~0x12 a frame or two
+  apart: the program servos towards a wheel position, and the wheel (our
+  steering, the ADC) does not move with the motor here; with a real wheel
+  the motor turns it. At the coin (frame 1324) a sweep 0x8F down to 0x77:
+  a wheel test.
+- Decided for step 1: the reply stays away from the game (the game as
+  before, no "hands off" wait); the strength comes from our setting.
+
 ## 10. The front end (stage 7; `src/ui/`, `src/main.cpp`)
 
 From SegaBassNative's (ours): `canvas.*` (text in Outfit packed with

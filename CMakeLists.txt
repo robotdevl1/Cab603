@@ -194,6 +194,7 @@ add_library(m3_core STATIC
   src/sound/sound_board.cpp
   src/sound/dsb2.cpp
   src/sound/dsbz80.cpp
+  src/board/drive_board.cpp
   src/sound/mpeg_audio.cpp
   src/recomp/ppc_emit.cpp
   src/recomp/jit.cpp
