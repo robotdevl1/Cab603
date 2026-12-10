@@ -40,7 +40,7 @@ jobs:
           tar -C dist -czf dist/Cab603-linux-x64.tar.gz Cab603
           if tar tzf dist/Cab603-linux-x64.tar.gz | grep -E '/(data|cache)/|\.bin$'; then echo "error: game data in the package"; exit 1; fi
           echo "needs glibc $(objdump -T "$OUT/cab603" | grep -oE 'GLIBC_[0-9.]+' | sort -t. -k2,2n -k3,3n -u | tail -1 | cut -d_ -f2) or newer"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: Cab603-linux-x64
           path: dist/Cab603-linux-x64.tar.gz
@@ -61,7 +61,7 @@ jobs:
         run: tools/build_windows.sh --package
       - name: Rename
         run: mv dist/Cab603-win64.zip dist/Cab603-windows-x64.zip
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: Cab603-windows-x64
           path: dist/Cab603-windows-x64.zip
@@ -73,7 +73,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v6
         with:
           path: dist
           merge-multiple: true
