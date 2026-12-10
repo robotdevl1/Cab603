@@ -37,6 +37,10 @@ interpreter and recompiler, working on the player's ROMs.
 Not in git (`.gitignore`): `roms/`, `ref/`, `data/`, `cache/`, `build/`, `build-win/`,
 `out/`, `save/`, `dist/`.
 
+The README's pictures and clips (screens of the game, made with the
+maintainer's own ROMs) are kept off `main`, on the orphan branch `media`,
+which holds nothing else and is never merged.
+
 ## The checks
 
 - **The repository and the programs**: `tools/dev/check_sharing.py`

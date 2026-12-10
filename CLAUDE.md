@@ -59,6 +59,10 @@ whole regions), docs in our own words. **Never:** ROMs or anything decoded,
 extracted or translated from them (`data/`, `cache/`, `build/`, `out/`,
 `dist/`, `ref/`, captures, screenshots, snapshots). Check a release is free
 of game bytes (stage 12: `tools/dev/check_sharing.py`, `docs/SHARING.md`).
+The one exception (maintainer, 2026-12-10): README pictures and clips live on
+the orphan branch `media` (never merged into `main`; README links to
+`https://github.com/robotdevl1/Cab603/raw/media/<file>`). The README keeps
+the special cars, the dome's way in and other secrets as hints only.
 
 Commits as `robotdevl1 <360178232+robotdevl1@users.noreply.github.com>`
 (local git config; check `git config user.email`). **Local only**: no remote,
