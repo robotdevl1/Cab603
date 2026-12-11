@@ -1438,6 +1438,38 @@ found out what the games themselves do, on our board, against Supermodel.
   RMS numbers above and in TECHNICAL 15 are from before (now half). Not
   checked: by ear (the maintainer, on the 780M PC).
 
+### The sound on its own thread (2026-12-11; `Model3::SoundWorker`, `model3.cpp`)
+
+- **Why**: the sound boards (Daytona's SCSP and 68000, the DSB2 or DSBZ80, Scud's
+  race tunes and SB's special board) ran line by line on the game thread, ~23%
+  of a frame on the Pixel 3 (TECHNICAL 17 phase 1). The maintainer chose
+  (2026-12-11) to run them on a thread of their own on every platform.
+- **How**: in frame N the main CPU's UART bytes (`0xF0080000`, offset 0) are
+  recorded with their line (`snd_writes`) instead of being handed over. At the
+  start of frame N+1 they go to the sound thread, which runs frame N line by
+  line (each byte given before the samples of its line, as inline) while the
+  main CPU runs frame N+1. At the end of frame N+1 `sound_wait()` waits for it
+  and takes its samples into `audio` and its replies (`to_main`, tagged with the
+  line that made them) into `snd_replies_due`; in frame N+2 a reply becomes
+  readable from the line after the one that made it (`uart_ready` /
+  `uart_reply`). So the sound lags one frame (~17 ms) and replies two frames
+  (~35 ms). The thread is idle between frames: the menus, the graft
+  (`dsb.swap_*`, `race_tune`), `special_sounds`, the volumes and `reset()`
+  touch the boards only then, without locks. The thread starts with the first
+  frame run with sound; `--no-sound` and unseen runs (`sound_enabled` off)
+  stay inline, as before.
+- **`M3_SOUND_INLINE=1`**: the old way, the sound on the game thread (to
+  compare with MAME or with recordings made before).
+- **Checked (laptop)**: runs repeat byte for byte (RAM and the WAV, two runs);
+  the main RAM after a 4000-frame PE race is the same as inline, and the same
+  for Scud Plus and Battle on the Edge (so the replies' lag does not change the
+  game here); the sound's level per frame matches inline one frame later
+  (difference ~4% of the level, against ~15% unshifted); the window's sound
+  has no gap (the same 0.6 s silence of the game's own as inline); a linked
+  headless race (two cabinets, /02). Speed, 4000 frames with sound, one at a
+  time: PE 21-23 s against 26.5 s inline; Scud 20.0 against 23.9; BotE 21.4
+  against 23.6.
+
 ## 7. Speed: the poll-loop skip (`src/cpu/ppc.cpp`)
 
 The game spends most of its time waiting. Sampling the PC at each run

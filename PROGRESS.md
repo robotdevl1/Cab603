@@ -56,7 +56,8 @@ is used), plus our own:
   board's own program (a wheel's force, a pad's rumble; TECHNICAL 9c),
   tested with a virtual wheel only.
 - **Sound**: the two SCSP chips (68000) and the DSB2 MPEG music and voice
-  board.
+  board, on a thread of their own one frame behind the main CPU (2026-12-11:
+  ~15% faster, the game's RAM unchanged; `M3_SOUND_INLINE=1` the old way).
 - **Scud Race Plus** (ours): see stage 11.
 - **Shareable**: first-run import of the player's zips; translation into a
   code cache on their machine; a portable Linux package; Windows.
@@ -145,6 +146,13 @@ Optional, for later (not planned):
   launch, into a cache. MIR (MIT) is the embedded compiler (x86-64, ARM64).
   The interpreter stays: the reference for the recompiler and the fallback
   for code found late (e.g. code copied to RAM).
+- **The sound one frame behind, on its own thread** (maintainer,
+  2026-12-11): on every platform, as there was no downside beyond older
+  recordings no longer matching: runs still repeat exactly, the game's RAM
+  after a race is the same as inline in all three games, and the sound is
+  ~17 ms later, which can't be heard. It makes the phone faster and the PCs
+  ~15% faster. `M3_SOUND_INLINE=1` keeps the exact old timing for MAME
+  comparisons.
 - **SegaBassNative's code copied in** (our own earlier Model 3 project, MIT),
   not a shared library yet; a shared Model 3 core can be split out later.
 - **Scud Race Plus**: (A) the game itself first, (B) its courses in

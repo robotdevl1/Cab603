@@ -20,3 +20,6 @@ M3_AUDIO_WAV=out/ui/a.wav M3_UI_SCRIPT=... timeout 20 build/cab603 ...          
 - The mix (TECHNICAL 6 "The mix"): SCSP at its 18-bit level (both games' DAC mode), the
   sound board halves it, DSB2 / DSBZ80 `MIX = 0.5`: effects 4:1 against MAME's balance.
 - Judge sound by numbers (rms, key-ons), not by listening through long WAVs.
+- The sound boards run on their own thread, one frame behind the main CPU (TECHNICAL 6 "The sound
+  on its own thread"); idle between frames, so touch them only outside `run_frame`.
+  `M3_SOUND_INLINE=1`: on the game thread, as before (MAME comparisons).
