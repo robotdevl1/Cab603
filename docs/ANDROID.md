@@ -172,8 +172,14 @@ first point. Bionic needed no fix (`mallinfo2` was already glibc-only).
   of dynamic rendering, classic barriers: ~4 render scopes and ~7 barrier /
   pipeline-info places; `VK_KHR_create_renderpass2` is offered), or the
   picture tested on a Vulkan 1.3 handheld. **The maintainer's choice.**
-  Current handhelds (Adreno 7xx) have 1.3, so a 1.1 path serves only old
-  phones.
+  Current handhelds (Adreno 7xx) have 1.3; Snapdragon 865-class handhelds
+  (Adreno 650) may offer only 1.1 with Qualcomm's driver, so a 1.1 path
+  serves them too. A device's version: `adb shell pm list features | grep
+  vulkan.version` (1.3 is 4206592 and up). Ruled out as test devices
+  (2026-12-11): Fire TV sticks (Fire OS ones have only Cortex-A55 cores,
+  too slow; the newest run Vega OS, not Android), iPhone / iPad (not
+  Android, and iOS forbids an app making code at run time: no recompiler).
+  Suggested to the maintainer: the 1.1 path, keeping the Pixel 3; not yet decided.
 
 - Build `cab603_headless` with `--gpu` and run a race on the phone's Vulkan
   from `adb shell` (offscreen pictures, no window). Pull a contact sheet and
