@@ -157,6 +157,11 @@ Optional, for later (not planned):
   the 3D is shown one board frame (~17 ms) after the 2D layers it came
   with, which is not seen; on the Pixel 3 it took a race from 37-44 board
   frames a second to the arcade's 57.5. `M3_SCENE_INLINE=1` keeps the old way.
+- **The texture filter compiled into the 3D shader** (2026-12-11, Android
+  phase 5c): each filter setting gets its own pipelines, so the shader holds
+  only that filter's code. Same pictures everywhere; on the Pixel 3 the
+  arcade filter's picture went from ~35 ms of GPU time to ~12 ms (race
+  pictures 20 -> 32-34 a second). Changing the filter remakes the pipelines.
 - **SegaBassNative's code copied in** (our own earlier Model 3 project, MIT),
   not a shared library yet; a shared Model 3 core can be split out later.
 - **Scud Race Plus**: (A) the game itself first, (B) its courses in

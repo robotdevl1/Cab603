@@ -13,6 +13,8 @@ build/cab603_headless --frames 3600 --shot 3600 --gpu 496x384 --dump-3d --out ou
 build/cab603_headless --from-3d out/x/f03600.pic --gpu 496x384 --variants --out out/y   # _vpN alone, _nocull
 M3_LIGHTING=0|1 M3_TEX_FILTER=0|1|2 M3_MSAA=1|2|4|8 ... --from-3d F.pic --gpu 992x768   # the look (0 0 1 = arcade)
 M3_DRAW_REPEAT=40 ... --from-3d F.pic --gpu 1920x1080 --wide      # ms a picture (GPU cost); M3_DRAW_NO_READ=1: without the read backs
+M3_LOG_GPU_TIME=1 M3_DRAW_REPEAT=40 M3_DRAW_NO_READ=1 ...           # + the GPU's own time by timestamps; M3_DRAW_GAP_MS=N: N ms idle after each picture
+M3_LOG_GPU_TIME=1 build/cab603 ... (app: --env M3_LOG_GPU_TIME=1)   # the window: a line every 5 s (GPU ms of the draw and the blit, the CPU's waits, recording, sheet uploads; TECHNICAL 17 "Phase 5c")
 M3_VK11=1 ...                                                     # the Vulkan 1.1 path (render passes) on a 1.3 GPU (TECHNICAL 17)
 VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation ...                 # Vulkan's checks (installed); clean except layer.frag's unused glow (TECHNICAL 17)
 M3_LAYERS=1 / M3_LAYERS_WIDE=1 ... --from-3d F.pic [--wide]       # tile layers alone

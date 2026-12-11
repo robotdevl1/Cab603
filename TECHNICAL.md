@@ -6976,3 +6976,57 @@ After the fixes: no errors on either path, window or headless.
   40 ms go on the Adreno 630 (GPU time or the CPU's recording; the render
   scale, the bloom, the shadows).
 
+### Phase 5c: the app's pictures (2026-12-11)
+
+- **Where a picture's time went** (`M3_LOG_GPU_TIME=1`, `--env` in the
+  app: a line every 5 s from the renderer, timestamps written round
+  `draw()`'s and `present()`'s submits, the CPU's waits timed): the Pixel 3's
+  PE race at 1440x720 (the app's 720 lines, no MSAA, no bloom, the arcade's
+  filter): ~20 pictures a second; the GPU **35-37 ms** a picture, the CPU's
+  recording 4.3 ms, the present's blit 0.6 ms, the acquire 0.1 ms, the tile
+  layers ~9 ms. The picture thread is serial: `present()` waits for the
+  draw's fence, the next `draw()` for the present's, so the CPU's part and
+  the GPU's never overlap; but the GPU was most of it.
+- **Not the GPU's clock**: `M3_DRAW_GAP_MS=N` (headless, with
+  `M3_DRAW_REPEAT`) idles N ms after each picture as a window does; the
+  GPU's own time stayed ~18 ms with gaps of 0, 10 or 20 ms. Not texture
+  uploads either (`sheets uploaded` in the line: 0-2 in 5 s of racing).
+- **The cost moves with the frame**: five frames of the same autopilot race
+  (`--dump-3d` on the laptop, timed on the phone with `--from-3d`): 17.6 to
+  34.6 ms at 1440x720, ~80,000 triangles each. The heavy frames (a wide view
+  over the stands) scale with pixels (34.6 ms at 1440x720, 13.4 at 720x360:
+  ~25 ms a million pixels over ~7 ms fixed); the light ones hardly (17.6
+  against 14). Both 3D viewports of a race frame are real content (the world;
+  the fence and far cars), not drawn twice.
+- **The shader's unused code was the cost.** Throwaway builds of
+  `model.frag`, timed on two frames (5200 heavy, 5800 light; ms, each pair
+  repeated to 0.1 ms): as it was 34.6 / 17.6; no `discard` 28-29 / 31.4; no
+  lighting 29.7 / 32.8; one texel fetch for the bilinear 25.3 / 26.5; all
+  three 7.0 / 7.6; no glow maths 33.0 / 31.9; **without the smooth and sharp
+  filters' code** (never run with the arcade filter: a uniform test skipped
+  it) **10.5 / 11.1**. Single cuts making the light frame slower, and dead
+  code costing 3x, point at the compiled shader (its registers, so how many
+  fragments the Adreno keeps in flight), not at the work done: a guess, the
+  driver's compiler gives no statistics here.
+- **The fix**: the filter is `model.frag`'s specialization constant
+  `FILTER`; the pipelines are made for the filter in use (`pipe_filter`) and
+  made again by `draw()` when the setting changes. Pictures the same to the
+  pixel on the laptop for filters 0, 1 and 2 (a race frame, against the
+  build before). On the phone with the arcade filter: 10.1-11.1 ms on three
+  race frames (17.6-34.6 before); smooth (1) still 28-34 ms (the phone's
+  default is the arcade's).
+- **The app's race after it**: the GPU 11.7-12.2 ms a picture, **~31
+  pictures a second** (20 before).
+- **A/B in the app** (four 5200-frame races back to back, `--env
+  M3_TEX_FILTER=1` / `0`, i.e. the slow shader against the fast one): smooth
+  19-21 pictures a second (GPU 33-37 ms), arcade **32-34** (GPU 11.4-12.8
+  ms). The board's time a frame in the race varied from run to run, not with
+  the filter: the first smooth race kept the arcade's pace (no slow-game
+  lines), the second ran 20.3-20.7 ms a frame, the arcade races 21.0-21.3 ms
+  (time dropped 2.8 / 9.7 s smooth, 9.2 / 12.6 s arcade). Phase 5b's run
+  measured 17.4-17.7 ms. Why the board is slower in some runs is not known
+  (the scheduler's core choice or the memory shared with the GPU: guesses).
+- **Next**: the board's 17.5 -> 21 ms in the race (which core the game
+  thread gets; `threads.txt` of an F10 dump), then overlap the picture
+  thread's CPU part with the GPU (draw and blit in one submit, two command
+  buffers and fences), worth ~5 ms a picture.
