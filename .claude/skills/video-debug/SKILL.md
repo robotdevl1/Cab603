@@ -12,7 +12,8 @@ when it is made.
 build/cab603_headless --frames 3600 --shot 3600 --gpu 496x384 --dump-3d --out out/x --save out/s --no-sound
 build/cab603_headless --from-3d out/x/f03600.pic --gpu 496x384 --variants --out out/y   # _vpN alone, _nocull
 M3_LIGHTING=0|1 M3_TEX_FILTER=0|1|2 M3_MSAA=1|2|4|8 ... --from-3d F.pic --gpu 992x768   # the look (0 0 1 = arcade)
-M3_DRAW_REPEAT=40 ... --from-3d F.pic --gpu 1920x1080 --wide      # ms a picture (GPU cost)
+M3_DRAW_REPEAT=40 ... --from-3d F.pic --gpu 1920x1080 --wide      # ms a picture (GPU cost); M3_DRAW_NO_READ=1: without the read backs
+M3_VK11=1 ...                                                     # the Vulkan 1.1 path (render passes) on a 1.3 GPU (TECHNICAL 17)
 M3_LAYERS=1 / M3_LAYERS_WIDE=1 ... --from-3d F.pic [--wide]       # tile layers alone
 M3_PAL_INDEX=1 M3_LAYERS=1 ... --from-3d F.pic                   # layers with palette index n as colour (R,G,B 5 bits each)
 M3_PRINT_SIDES / M3_PRINT_FRUSTUM / M3_PRINT_SPREAD / M3_PRINT_VP=1  # debug prints (SPREAD: also each HUD viewport's extent and shift)

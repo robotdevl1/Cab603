@@ -164,7 +164,7 @@ int main(int argc, char** argv) {
     int pw = 0, ph = 0;
     SDL_GetWindowSizeInPixels(win, &pw, &ph);
     if (!gpu.attach_surface(surface, pw, ph, err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
-    printf("GPU: %s\n", gpu.device_name.c_str());
+    printf("GPU: %s%s\n", gpu.device_name.c_str(), gpu.vulkan11() ? " (Vulkan 1.1: render passes)" : "");
     auto set_output = [&](int w, int h) {
         m3::RenderSettings rs;
         rs.width = std::max(w, 64); rs.height = std::max(h, 48);

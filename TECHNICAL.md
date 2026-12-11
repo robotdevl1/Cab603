@@ -6524,10 +6524,11 @@ under Wine (a menu and a race picture).
 - `tools/build_android.sh` configures CMake with the NDK's toolchain file
   (`arm64-v8a`) into `build-android/` and builds only `cab603_headless`.
   The CMake option `D2_HEADLESS_ONLY=ON` skips SDL and the window program.
-- The minimum API level is **33**, not 31: `cab603_headless` links the
-  renderer, which calls Vulkan 1.3's `vkCmdBeginRendering` /
-  `vkCmdEndRendering` directly, and the NDK's `libvulkan.so` stub has those
-  names only from API 33. The phone (API 34) runs it.
+- The minimum API level is **31** (Android 12). At phase 1 it was 33,
+  because the renderer called Vulkan 1.3's `vkCmdBeginRendering` /
+  `vkCmdEndRendering` directly and the NDK's `libvulkan.so` stub has those
+  names only from API 33; since phase 2 they are looked up with
+  `vkGetDeviceProcAddr` (only on a 1.3 GPU), so 31 links.
 - Bionic built everything else as it is: `mallinfo2` (memory lines) was
   already only for glibc, so on Android the heap figures print -1.
 - To run it: `adb push build-android/cab603_headless data/dayto2pe
@@ -6583,5 +6584,74 @@ of game time:
 `pm list features` gives `vulkan.version=4198400` (1.1); `cmd gpu vkjson`:
 Adreno 630, device API 1.1.128, no `VK_KHR_dynamic_rendering`, no
 `VK_KHR_synchronization2` (`VK_KHR_create_renderpass2` is there). Our renderer
-requires 1.3 (`vk_renderer.cpp` skips older devices): `--gpu` cannot run on
-this phone as it is. Choice for phase 2 in `docs/ANDROID.md`.
+required 1.3 at phase 1 (`vk_renderer.cpp` skipped older devices). The
+maintainer chose a Vulkan 1.1 path (below).
+
+### Phase 2: the Vulkan 1.1 path (2026-12-11; `src/video/vk_passes.cpp`)
+
+- A GPU below 1.3 is taken (1.1 at least); among GPUs of one kind a 1.3 one
+  is preferred. Below 1.3 (or with `M3_VK11=1`, for testing on the PC) the
+  renderer draws with **render passes and framebuffers** in place of
+  dynamic rendering; the start line says `(Vulkan 1.1: render passes)`.
+- How: the drawing code still fills `VkRenderingInfo` /
+  `VkPipelineRenderingCreateInfo` and calls `begin_rendering` /
+  `end_rendering` / `pipeline_target`. On the 1.1 path those make (and keep)
+  a render pass for the attachments' formats, sample count, load / store
+  ops and layouts, and a framebuffer for the views (dropped in
+  `destroy_targets`). Pipelines get a render pass of the same formats and
+  samples (compatible: load ops and layouts do not count); a multisampled
+  one has resolve targets, as every multisampled pass of ours does.
+- Each attachment keeps one layout from start to end of a render pass (its
+  initial = final layout): the barriers round the passes do the
+  transitions, as with dynamic rendering, and also order the passes'
+  loads and stores (no subpass dependencies needed).
+- The depth layout is now `DEPTH_STENCIL_ATTACHMENT_OPTIMAL` on both paths
+  (`DEPTH_ATTACHMENT_OPTIMAL` is Vulkan 1.2); the 1.3 features
+  (dynamic rendering, synchronization2) are asked for only on the 1.3
+  path. Synchronization2 was never used (classic barriers throughout).
+- Shaders are built for `vulkan1.1` (SPIR-V 1.3) for both paths; nothing in
+  them needed newer.
+- Checked: on the laptop (HD 620) a BEGINNER race at 992x768 with 4x MSAA
+  and bloom, frames 600-4200 every 600: the 1.1 path's pictures are
+  **identical** to the 1.3 path's (0 pixels differ); with MSAA off and with
+  bloom off it runs without errors; the window's menu (its background's
+  own pass) draws the same (only the animation's moment differs). No
+  Vulkan validation layer is installed on this machine: not run under it.
+- On the Pixel 3 (Adreno 630): the same race's pictures match the laptop's
+  apart from GPU rounding: about 0.1-0.2% of the pixels differ, as thin
+  lines along the HUD's texel edges (nearest sampling at exactly 2x lands
+  on texel borders, rounded differently) and single pixels in the 3D.
+- That race ended at pc `2b7c` on the phone and `2b78` on the laptop: with
+  the whole cache compiled first (`M3_JIT_WAIT=1`) both end at `2b7c`. The
+  last instruction's place within the idle loop depends on which blocks
+  were ready yet (warm caches of 17.6k and 14.8k blocks); the pictures were
+  the same.
+
+### Phase 2: the Pixel 3's frame time (2026-12-11)
+
+Measured with `M3_DRAW_REPEAT=N M3_DRAW_NO_READ=1` on a race frame
+(`--from-3d`, BEGINNER at frame 4200, widescreen): N pictures drawn one after
+another, read back once; the line also gives the CPU's part of `draw()`.
+The phone's figures vary by 20-30% from run to run (its GPU clock); in ms:
+
+| Size | 4x MSAA + bloom | MSAA off, bloom on | MSAA off, bloom off |
+|---|---|---|---|
+| 2160x1080 | 126-132 | 66-72 | 56-62 |
+| 1920x1080 | 118 | 59 | 51 |
+| 1280x720 | 64 | 34 | 29-36 |
+| 960x540 | 45-52 | 25-29 | 21-32 |
+| 248x192 | | | 13 |
+
+- The CPU's part is ~3 ms at every size: the phone is **GPU-bound**, mostly
+  on pixels, with a floor of ~10 ms at a tiny size (vertex work).
+- At 1080p with MSAA and bloom off, the arcade's texture filter
+  (`M3_TEX_FILTER=0`) saves ~25% (51 to 37 ms); the arcade's lighting
+  (`M3_LIGHTING=0`) saves nothing measurable.
+- Bloom with 4x MSAA costs far more than either alone (2160x1080: +60 ms),
+  likely the tiler's on-chip memory: two multisampled colour targets and
+  depth make many more bins (a guess, not measured).
+- The laptop for comparison (HD 620, same frame): 1920x1080 full 26 ms,
+  plain 17 ms; 960x540 full 10 ms, plain 7 ms.
+- So on the Pixel 3 ~30 pictures a second at 720p plain at best; the game
+  runs on its own thread at full speed, the pictures drop. Phase 3 needs a
+  render scale and phone defaults (see `docs/ANDROID.md` phase 2).

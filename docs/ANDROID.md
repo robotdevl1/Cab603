@@ -1,4 +1,4 @@
-# The Android port: first look and plan (phase 1 passed)
+# The Android port: first look and plan (phases 1 and 2 passed)
 
 Written 2026-12-10 (first look) and 2026-12-11 (the plan). Nothing here has
 been built or tried yet: the facts about our code were checked in the source,
@@ -163,32 +163,30 @@ first point. Bionic needed no fix (`mallinfo2` was already glibc-only).
   time goes before building an app).
 - Log everything in TECHNICAL.md (its own `###` headings).
 
-### Phase 2: the picture on the phone, still no app
+### Phase 2: the picture on the phone, still no app (passed 2026-12-11)
 
-- **First (found in phase 1)**: the Pixel 3's Adreno 630 has Vulkan **1.1**
-  only, without `VK_KHR_dynamic_rendering` or `VK_KHR_synchronization2`;
-  our renderer needs 1.3 (it skips older devices). Either a 1.1 path in
-  `vk_renderer.cpp` and `bloom.cpp` (render passes and framebuffers in place
-  of dynamic rendering, classic barriers: ~4 render scopes and ~7 barrier /
-  pipeline-info places; `VK_KHR_create_renderpass2` is offered), or the
-  picture tested on a Vulkan 1.3 handheld. **The maintainer's choice.**
-  Current handhelds (Adreno 7xx) have 1.3; Snapdragon 865-class handhelds
-  (Adreno 650) may offer only 1.1 with Qualcomm's driver, so a 1.1 path
-  serves them too. A device's version: `adb shell pm list features | grep
-  vulkan.version` (1.3 is 4206592 and up). Ruled out as test devices
-  (2026-12-11): Fire TV sticks (Fire OS ones have only Cortex-A55 cores,
-  too slow; the newest run Vega OS, not Android), iPhone / iPad (not
-  Android, and iOS forbids an app making code at run time: no recompiler).
-  Suggested to the maintainer: the 1.1 path, keeping the Pixel 3; not yet decided.
-
-- Build `cab603_headless` with `--gpu` and run a race on the phone's Vulkan
-  from `adb shell` (offscreen pictures, no window). Pull a contact sheet and
-  compare with the laptop's at the same frames: the pictures should match
-  closely (GPU rounding aside).
-- Measure the renderer's time per frame at 2160x1080 and below, with bloom
-  on and off. If 1080p is too slow, plan a render scale (draw smaller,
-  scale up to the screen).
-- **Done when**: the pictures are right and the GPU's frame time is known.
+- **The Vulkan 1.1 path** (the maintainer's choice, 2026-12-11): the Pixel 3's
+  Adreno 630 has Vulkan 1.1 only, without dynamic rendering. The renderer
+  now draws with render passes and framebuffers on such GPUs
+  (`src/video/vk_passes.cpp`), made from the same descriptions the 1.3 path
+  uses; the drawing code is shared. It also serves Adreno 650-class
+  handhelds. On the PC `M3_VK11=1` forces it: pictures **identical** to the
+  1.3 path's. Details: TECHNICAL 17 "Phase 2".
+- The minimum Android API is back to **31** (the 1.3 calls are looked up at
+  run time, not linked).
+- `cab603_headless --gpu` on the phone: a race's pictures match the
+  laptop's apart from GPU rounding (thin lines on the HUD's texel edges).
+- **The GPU's frame time** on the Pixel 3 (TECHNICAL 17 "Phase 2: the
+  Pixel 3's frame time"): GPU-bound (the CPU's part ~3 ms); full settings
+  ~130 ms at 2160x1080; plain (no MSAA, no bloom) ~21-35 ms at 960x540 to
+  1280x720. **The Pixel 3 cannot reach 60 pictures a second** at any size
+  with this renderer; ~30 at 720p plain. The game runs on its own thread,
+  so the picture rate drops, not the game's speed. Current handhelds
+  (Adreno 740-class) are several times faster.
+- For phase 3: a render scale (draw at 540p-720p, scale up to the screen)
+  and phone defaults (MSAA off, bloom off, the arcade's texture filter);
+  tiler savings for later (MSAA targets in lazily allocated memory, pass A
+  and B in one render pass).
 
 ### Phase 3: the app
 
@@ -248,6 +246,5 @@ first point. Bionic needed no fix (`mallinfo2` was already glibc-only).
 
 ## Rough size
 
-Phase 0-1: two sessions (done; MIR's ARM64 code generator needed nothing) (more if MIR's ARM64 code generator needs
-fixing). Phases 2-4: a few sessions to something playable. Phases 5-6:
+Phase 0-1: two sessions (done; MIR's ARM64 code generator needed nothing). Phase 2: one session (done). Phases 3-4: a few sessions to something playable. Phases 5-6:
 polish, as long as wanted.

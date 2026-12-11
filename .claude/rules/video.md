@@ -8,7 +8,8 @@ paths:
 Files: `hud_spread.*` (wide HUD; car / AT-MT select spread), `dome.*` (the
 dome; a Scud course's scenery: one pack kind; SB's toys and the player's special cars recorded there,
 drawn by `scene.cpp`), `light_bake.*` (light along the track, baked into
-Scud packs), `bloom.cpp` (Settings > Bloom: the glow chain),
+Scud packs), `bloom.cpp` (Settings > Bloom: the glow chain), `vk_passes.cpp` (the
+Vulkan 1.1 path: render passes in place of dynamic rendering; TECHNICAL 17),
 `scenery_packs.*` (Scud packs in the window: load / make in the background).
 
 Work from `.pic` snapshots (`--from-3d`), not by running the game to the frame.

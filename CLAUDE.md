@@ -115,6 +115,14 @@ More: the rules for the area being edited; the skills.
 1. **One task per session**: do it, test, update the docs, commit; then the
    user can `/clear` (cheap) rather than `/compact` (reads everything).
    Before the 5-hour limit is near, docs current and committed.
+   **End every task with a hand-over** (maintainer, 2026-12-11): rewrite the
+   **Hand-over** block at the top of `local/HANDOVER.md`'s Current stage:
+   date and branch, what was just done (commit), **Next**: the one next task
+   with its first commands and where its plan lives, and what waits on the
+   maintainer; commit; the last reply says it is ready for `/clear`.
+   **"continue"** (or "continue with PROGRESS", "carry on", ...) after a
+   `/clear` means: read that block (and `git status`, `git log -3`) and
+   do its Next task without asking again, unless it waits on the maintainer.
 2. **Find out, don't guess**: MAME has the hardware (skill `mame-reference`);
    Supermodel second. Guesses are written as guesses.
 3. **Keep the context small**: get facts from tools that print a few lines

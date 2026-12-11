@@ -220,14 +220,14 @@ foreach(s model.vert model.frag layer.vert layer.frag ui.vert ui.frag bloom.vert
   set(src ${CMAKE_SOURCE_DIR}/src/video/shaders/${s})
   set(out ${SHADER_DIR}/${s}.inc)
   add_custom_command(OUTPUT ${out}
-    COMMAND ${GLSLC} -O --target-env=vulkan1.3 -mfmt=num -o ${out} ${src}
+    COMMAND ${GLSLC} -O --target-env=vulkan1.1 -mfmt=num -o ${out} ${src}
     DEPENDS ${src} COMMENT "glslc ${s}")
   list(APPEND SHADER_INCS ${out})
 endforeach()
 add_custom_target(shaders DEPENDS ${SHADER_INCS})
 
 # ---- the picture: the Real3D scene and our Vulkan renderer
-add_library(m3_video STATIC src/video/scene.cpp src/video/dome.cpp src/video/light_bake.cpp src/video/scenery_packs.cpp src/video/vk_renderer.cpp src/video/bloom.cpp src/video/hud_spread.cpp)
+add_library(m3_video STATIC src/video/scene.cpp src/video/dome.cpp src/video/light_bake.cpp src/video/scenery_packs.cpp src/video/vk_renderer.cpp src/video/vk_passes.cpp src/video/bloom.cpp src/video/hud_spread.cpp)
 add_dependencies(m3_video shaders)
 target_include_directories(m3_video PUBLIC ${VULKAN_HEADER_DIR} ${SHADER_DIR})
 target_link_libraries(m3_video PUBLIC m3_core ${VULKAN_LIB})
