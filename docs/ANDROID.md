@@ -108,6 +108,10 @@ worth doing.
 
 ### Phase 0: tools and the phone
 
+**Status (2026-12-11)**: rebased onto `main`; NDK r30 and platform 32
+installed, JDK 17 installed, the NDK's ARM64 compiler checked (TECHNICAL 17).
+Left: the phone seen by `adb`.
+
 - Rebase `android` onto the current `main` (local only).
 - On the development machine: the Android SDK command-line tools, the
   platform tools (`adb`), the NDK (a current r27-or-later), a JDK 17, and

@@ -6487,3 +6487,32 @@ under Wine (a menu and a race picture).
   game's frames. Checked: in-between pictures 6444-6451 before / after,
   the floating flames gone, every flame on its brazier. Also: the
   per-frame `getenv("M3_PRINT_SMOOTH")` reads made once.
+
+## 17. Android (local branch `android`; plan: `docs/ANDROID.md`)
+
+### Setup: the tools on the development machine (phase 0)
+
+- The Android SDK (command-line tools, `platform-tools` for `adb`) in the
+  usual SDK folder (`$ANDROID_HOME`, by default `~/Android/Sdk`).
+- The NDK, r27 or later. Installed with the SDK's own manager, run under a
+  JDK 17 (`JAVA_HOME` pointing at it; newer JDKs are not supported by the
+  SDK tools):
+  `sdkmanager --install "ndk;30.0.16248370" "platforms;android-32"`
+  (r30, the current stable one on 2026-12-11; `android-32` is Android 12L,
+  the test phone's). Older NDKs side by side are ignored: the build script
+  names the version.
+- The NDK's compiler for the phone is
+  `<ndk>/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang++`
+  (target ARM64, API level 31): checked to make an `aarch64` PIE executable.
+- JDK 17 is needed again in phase 3 (Gradle, the app).
+- `glslc` as for the PC build.
+
+### Setup: the phone
+
+- Settings > About phone > tap Build number 7 times; Developer options >
+  USB debugging on; plug in over USB and accept the computer's key
+  ("Always allow").
+- Check: `adb devices` lists it; `adb shell getprop ro.build.version.sdk`
+  answers (31 or 32 for Android 12 / 12L).
+- Charging over the laptop's USB is enough; the wall fast charger during
+  speed runs heats the phone and makes it slow down sooner.
