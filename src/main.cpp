@@ -275,8 +275,12 @@ int main(int argc, char** argv) {
     // (SDL sets the window property when the surface comes, but does not clear it when
     // it goes: in_background, set at once by an event watch, covers that)
     static std::atomic<bool> in_background{false};
+    // the app left (Android: home, screen off, a call): the game thread holds from the
+    // moment it is known (the main thread is blocked by SDL until the app is back) and
+    // until the main loop has seen the event (the pause menu opened first): away_hold
+    static std::atomic<bool> away_hold{false};
     SDL_AddEventWatch([](void*, SDL_Event* ev) {
-        if (ev->type == SDL_EVENT_WILL_ENTER_BACKGROUND) in_background = true;
+        if (ev->type == SDL_EVENT_WILL_ENTER_BACKGROUND) { in_background = true; away_hold = true; }
         else if (ev->type == SDL_EVENT_DID_ENTER_FOREGROUND) in_background = false;
         return true;
     }, nullptr);
@@ -540,6 +544,7 @@ int main(int argc, char** argv) {
             SDL_Event e;
             while (SDL_PollEvent(&e)) {
                 if ((e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) && e.key.key == SDLK_AC_BACK) e.key.key = SDLK_ESCAPE;   // Android's back
+                if (e.type == SDL_EVENT_DID_ENTER_BACKGROUND) away_hold = false;   // no race to pause yet: the game thread is not held for it
                 switch (e.type) {
                 case SDL_EVENT_QUIT: quit = true; break;
                 case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -892,6 +897,7 @@ int main(int argc, char** argv) {
         };
         double game_time = clock_s();
         int last_mode = mode;
+        bool away_saved = false;   // the app away: the EEPROM saved once
         int tune_playing = 0;   // the menu's (0x100 + n: Scud's board)
         std::vector<int16_t> tune_buf;
         // Scud's selects tune carried on from our course select over Daytona's
@@ -1015,6 +1021,17 @@ int main(int argc, char** argv) {
             menu_music(m);
             if (m == PAUSED && link_phase != 2) { SDL_Delay(5); continue; }   // linked, the race goes on under the pause menu
             if (board_hold && link_phase != 2) { SDL_Delay(5); game_time = clock_s() - frame_s; continue; }
+            // the app away: no frames (linked, the race goes on: the others wait for us);
+            // the EEPROM saved at once, as Android may end an app that is away without a word
+            if ((in_background || away_hold) && link_phase != 2) {
+                if (!away_saved) {
+                    away_saved = true;
+                    if (link_phase == 0) board.save_nvram(game_save(board.cfg.set));
+                    printf("app away: board held, EEPROM saved (frame %llu)\n", (unsigned long long)board.frame);
+                }
+                SDL_Delay(5); game_time = clock_s() - frame_s; continue;
+            }
+            away_saved = false;
             // our course select: the board waits at Daytona's until a course is picked
             if (scud_hook.asking && scud_course_dev < 0) {
                 if (scud_ask == 2) { scud_hook.choose(scud_chosen, scud_mirror); scud_ask = 0; }
@@ -1275,7 +1292,7 @@ int main(int argc, char** argv) {
                 menu_dsbz.run(int(board.audio.size() / 2), board.audio, 0);
                 menu_dsbz.volume = board.dsb.volume;
             }
-            if (m == GAME && audio && !board.audio.empty() && SDL_GetAudioStreamQueued(audio) < m3::SoundBoard::SAMPLE_RATE * 4 * 12 / 100)
+            if (m == GAME && audio && !board.audio.empty() && !in_background && SDL_GetAudioStreamQueued(audio) < m3::SoundBoard::SAMPLE_RATE * 4 * 12 / 100)
                 put_audio(board.audio);
             board.audio.clear();
             bool tex = false;
@@ -1562,6 +1579,10 @@ int main(int argc, char** argv) {
                 break;
             case SDL_EVENT_DID_ENTER_BACKGROUND:   // Android: the app was left (home, a call): the race waits
                 if (!menu && !no_menu) open_pause();
+                away_hold = false;   // the game thread goes on once the app is back (in_background)
+                break;
+            case SDL_EVENT_DID_ENTER_FOREGROUND:   // back: no stale sound from before
+                if (audio) SDL_ClearAudioStream(audio);
                 break;
             case SDL_EVENT_GAMEPAD_ADDED: if (SDL_Gamepad* g = SDL_OpenGamepad(e.gdevice.which)) menu_pads.push_back(g); break;
             case SDL_EVENT_DROP_FILE:   // zips dropped on the window: the ROMs screen takes them

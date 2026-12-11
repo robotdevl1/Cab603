@@ -6784,3 +6784,39 @@ After the fixes: no errors on either path, window or headless.
   On the phone: `adb pull /sdcard/Android/data/org.cab603.app/files/save/dumps`.
   Checked on Linux with a uinput pad shaped like an Xbox 360 pad (L3 + R3
   held 2 s: one dump, every file written).
+
+### Phase 5: the app away (2026-12-11; `src/main.cpp` `away_hold`)
+
+- **What happened before**: when the app is left (HOME, screen off, a call), SDL
+  blocks the main thread inside the event pump until it is back
+  (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses the audio device,
+  but our game thread ran on: the attract at full speed behind the menu, a race
+  on until the main thread saw `DID_ENTER_BACKGROUND` on return. And the
+  EEPROM was saved only at the end and at a game switch, while Android may end
+  an app that is away without any quit event.
+- **Now**: the event watch (it runs at once, on SDL's Android thread) sets
+  `in_background` and `away_hold` on `WILL_ENTER_BACKGROUND`. The game thread
+  holds while either is set (as for PREPARE's `board_hold`, the game clock kept
+  from jumping), and on the first held frame saves the EEPROM (not in a linked
+  session, whose EEPROM is the link's) and logs `app away: board held, EEPROM
+  saved`. `away_hold` lasts until the main loop has handled
+  `DID_ENTER_BACKGROUND` (the pause menu opened in a race), so the race does not
+  run on for a moment before the pause. The first start's ROMs screen clears it too.
+  A linked race (`link_phase 2`) is not held: the others are in lock-step with
+  us. Nothing is queued for the sound while away, and the audio stream is
+  cleared on `DID_ENTER_FOREGROUND`. `settings.ini` needed nothing: it is saved
+  on every change.
+- **Checked on the Pixel 3**: a scripted race, then HOME: the log line, the app at
+  0.0% CPU (`top`); back: the picture and the race on from where they were.
+  Screen off (POWER): 0.0% CPU.
+
+### Phase 5: Wi-Fi link play (`android/`)
+
+- The manifest had no `INTERNET` permission: linked play could not open a
+  socket on the phone. Now `INTERNET`, `ACCESS_NETWORK_STATE`,
+  `ACCESS_WIFI_STATE` and `CHANGE_WIFI_MULTICAST_STATE`.
+- The host's beacon is a UDP broadcast (`link.cpp`); Android's Wi-Fi drops
+  broadcast and multicast unless some app holds a `MulticastLock`.
+  `Cab603Activity` takes one (not counted) in `onResume` and lets it go in
+  `onPause`.
+- Not checked yet with a PC across Wi-Fi.
