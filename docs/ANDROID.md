@@ -1,4 +1,4 @@
-# The Android port: first look and plan (phases 1 and 2 passed, 3 all but the pad and the sound)
+# The Android port: first look and plan (phases 1 and 2 passed, 3 and 4 all but the pad and the sound)
 
 Written 2026-12-10 (first look) and 2026-12-11 (the plan). Nothing here has
 been built or tried yet: the facts about our code were checked in the source,
@@ -218,6 +218,15 @@ sound not heard): a race with a pad, with sound. Details: TECHNICAL 17
   menu, and a BEGINNER race plays with a pad, with sound, on the phone.
 
 ### Phase 4: the zips and the menus
+
+**Status (2026-12-11): done but for a real pad on the phone.** From a
+cleared app with the zip in the phone's Download folder, driven by key
+events alone: "Choose zips…", Android's picker, the copy into the app, the
+import, PREPARE, the menus, Play, coin and start to the course select. The
+picker's copies are removed once made; Fullscreen hidden and the texts made
+for a phone; the state dump on both sticks pressed in, held 1 s. Waits on
+the maintainer: the same with a real pad (with phase 3's sound check).
+Details: TECHNICAL 17 "Phase 4".
 
 - An "Import zips" entry in the menus on Android: the system file picker,
   copy into `roms/`, our import, the PREPARE screen as on the PC.

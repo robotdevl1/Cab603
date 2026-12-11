@@ -48,6 +48,7 @@
 #include <thread>
 #include <vector>
 #include <sys/stat.h>
+#include <dirent.h>
 
 namespace {
 
@@ -62,7 +63,8 @@ void usage() {
            "        Up accelerate, Down brake, A / Z shift up / down (4-speed lever), V change view\n"
            "        (F5-F8 views 1-4), 1 start, 5 coin, F2 test, F3 service; fixed: Esc pause menu,\n"
            "        F9 widescreen on/off, F10 state dump (SAVE/dumps/), F11 fullscreen, F12 picture. Pads: left stick, triggers,\n"
-           "        shoulders shift, Y view, X special (START in a race), Back coin, Start tapped =\n"
+           "        shoulders shift, Y view, X special (START in a race), Back coin, both sticks pressed in\n"
+           "        held 1 s state dump, Start tapped =\n"
            "        START, held = pause menu (in a Daytona 2 race: at once)\n");
 }
 
@@ -74,6 +76,99 @@ enum Mode { MENU, GAME, PAUSED, COURSES };
 
 // the pad's Start: a tap is the cabinet's START, held this long the pause menu
 constexpr double START_HOLD_S = 0.5;
+// both of a pad's sticks pressed in (L3 and R3) held this long: the state dump (F10's)
+constexpr double DUMP_HOLD_S = 1.0;
+
+// Zips chosen in Android's file picker come as content:// addresses, which
+// only SDL can read: copied on a thread of their own into roms/picked-NAME.zip
+// before the import (docs/ANDROID.md phase 4; TECHNICAL 17). The copies are
+// removed once no game waits for another zip (ZipCopy::remove_copies).
+class ZipCopy {
+public:
+    ~ZipCopy() { if (th.joinable()) th.join(); }
+    static bool needs(const std::string& path) { return path.rfind("content://", 0) == 0; }
+    bool busy() const { return running; }
+    // false if one is running
+    bool start(std::vector<std::string> uris, const std::string& dir) {
+        if (running) return false;
+        if (th.joinable()) th.join();
+        running = true; done = false; mb = 0;
+        th = std::thread([this, uris, dir] {
+            std::vector<std::string> out;
+            std::string e;
+            for (size_t i = 0; i < uris.size(); i++) {
+                std::string path = dir + "/picked-" + name_of(uris[i], int(i)), part = path + ".part";
+                if (!copy_one(uris[i], part)) { e = "could not read " + name_of(uris[i], int(i)) + " (" + SDL_GetError() + ")"; remove(part.c_str()); continue; }
+                if (!plat::replace_file(part, path)) { e = "could not write " + path; remove(part.c_str()); continue; }
+                printf("zips: copied %s to %s\n", uris[i].c_str(), path.c_str());
+                out.push_back(path);
+            }
+            std::lock_guard<std::mutex> l(mu);
+            copied = out; error = e;
+            done = true; running = false;
+        });
+        return true;
+    }
+    // a finished copy's news (once): the files made, what went wrong
+    bool finished(std::vector<std::string>& files, std::string& err) {
+        if (!done.exchange(false)) return false;
+        std::lock_guard<std::mutex> l(mu);
+        files = copied; err = error;
+        return true;
+    }
+    int megabytes() const { return mb; }
+    // the copies in dir (picked-*.zip, this run's and earlier runs') removed; none while copying
+    void remove_copies(const std::string& dir) {
+        if (running) return;
+        std::vector<std::string> gone;
+        if (DIR* d = opendir(dir.c_str())) {
+            while (dirent* e = readdir(d)) if (strncmp(e->d_name, "picked-", 7) == 0) gone.push_back(dir + "/" + e->d_name);
+            closedir(d);
+        }
+        for (auto& p : gone) if (remove(p.c_str()) == 0) printf("zips: removed the copy %s\n", p.c_str());
+    }
+private:
+    // the zip's own name from the address's last part (Android's documents:
+    // "primary%3ADownload%2Fdayto2pe.zip"), else a number
+    static std::string name_of(const std::string& uri, int n) {
+        std::string s;
+        for (size_t i = uri.rfind('/') + 1; i < uri.size(); i++) {
+            if (uri[i] == '%' && i + 2 < uri.size()) { s += char(strtol(uri.substr(i + 1, 2).c_str(), nullptr, 16)); i += 2; }
+            else s += uri[i];
+        }
+        size_t cut = s.find_last_of("/:");
+        if (cut != std::string::npos) s = s.substr(cut + 1);
+        std::string low = s;
+        for (char& c : low) c = char(std::tolower((unsigned char)c));
+        bool ok = low.size() > 4 && low.compare(low.size() - 4, 4, ".zip") == 0;
+        for (char c : s) ok &= c != '\\' && c >= ' ';
+        return ok ? s : std::to_string(n + 1) + ".zip";
+    }
+    bool copy_one(const std::string& uri, const std::string& to) {
+        SDL_IOStream* in = SDL_IOFromFile(uri.c_str(), "rb");
+        if (!in) return false;
+        FILE* f = fopen(to.c_str(), "wb");
+        bool ok = f != nullptr;
+        std::vector<char> buf(1 << 20);
+        long long total = 0;
+        while (ok) {
+            size_t n = SDL_ReadIO(in, buf.data(), buf.size());
+            if (n == 0) { ok = SDL_GetIOStatus(in) == SDL_IO_STATUS_EOF; break; }
+            ok = fwrite(buf.data(), 1, n, f) == n;
+            total += (long long)n;
+            mb = int(total >> 20);
+        }
+        if (f && fclose(f) != 0) ok = false;
+        SDL_CloseIO(in);
+        return ok && total > 0;
+    }
+    std::thread th;
+    std::atomic<bool> running{false}, done{false};
+    std::atomic<int> mb{0};
+    std::mutex mu;
+    std::vector<std::string> copied;
+    std::string error;
+};
 
 } // namespace
 
@@ -337,6 +432,8 @@ int main(int argc, char** argv) {
     std::mutex roms_mu;                        // the file dialog's answer comes on another thread
     std::vector<std::string> roms_chosen;
     std::string roms_news;                     // the last import's outcome, shown on the screen
+    bool roms_again = false;                   // files added while an import ran: look again after it
+    ZipCopy zip_copy;                          // Android: the picker's content:// zips copied into roms/ first
     auto roms_start = [&]() { if (roms_job.start(roms_paths, data_root)) roms_news.clear(); };
     auto roms_add = [&](const std::string& path) {
         if (std::find(roms_paths.begin(), roms_paths.end(), path) == roms_paths.end()) roms_paths.push_back(path);
@@ -358,19 +455,36 @@ int main(int argc, char** argv) {
         {
             std::lock_guard<std::mutex> l(roms_mu);
             if (!roms_chosen.empty()) {
-                for (auto& p : roms_chosen) roms_add(p);
+                std::vector<std::string> uris;
+                for (auto& p : roms_chosen) { if (ZipCopy::needs(p)) uris.push_back(p); else roms_add(p); }
                 roms_chosen.clear();
-                roms_start();
+                if (uris.empty()) roms_start();
+                else if (!zip_copy.start(uris, "roms")) roms_news = "Still copying: choose them again when it is done.";
+            }
+        }
+        {   // zips from Android's file picker copied: imported as files
+            std::vector<std::string> files;
+            std::string e;
+            if (zip_copy.finished(files, e)) {
+                roms_again = !files.empty();   // in roms/, which every import looks in
+                if (!e.empty()) roms_news = "Not copied: " + e;
             }
         }
         std::vector<std::string> wrote;
         std::string e;
         bool news = roms_job.finished(wrote, e);
         if (news) {
+#ifdef __ANDROID__
+            // the picker's copies kept only while a game still waits for another zip
+            bool waiting = false;
+            for (auto& st : roms_job.last_scan()) waiting |= !m3::roms::made(data_root, st.set) && st.own && !st.complete();
+            if (!waiting && !roms_again && !zip_copy.busy()) zip_copy.remove_copies("roms");
+#endif
             if (!e.empty()) roms_news = "Not made: " + e;
             else if (!wrote.empty()) { roms_news = "Made: "; for (size_t i = 0; i < wrote.size(); i++) roms_news += (i ? ", " : "") + m3::roms::description(wrote[i]); }
             else roms_news = "Nothing new in these zips.";
         }
+        if (roms_again && !roms_job.busy()) { roms_again = false; roms_start(); }   // after the one running
         ui::RomsView& v = fe.roms;
         v.games.clear();
         auto scan = roms_job.last_scan();
@@ -388,8 +502,9 @@ int main(int argc, char** argv) {
             }
             v.games.push_back(g);
         }
-        v.busy = roms_job.busy();
-        v.status = v.busy ? roms_job.doing() : roms_news;
+        v.busy = roms_job.busy() || zip_copy.busy();
+        v.status = zip_copy.busy() ? "Copying the zips from the phone\xe2\x80\xa6 " + std::to_string(zip_copy.megabytes()) + " MB"
+                 : v.busy ? roms_job.doing() : roms_news;
         return news && !wrote.empty();
     };
     bool roms_open = false;                    // the main loop: the ROMs screen shown last frame
@@ -400,6 +515,7 @@ int main(int argc, char** argv) {
         std::vector<SDL_Event> later;   // controllers found meanwhile: handed to the main loop
         std::vector<SDL_Gamepad*> pads;
         bool quit = false, preparing = false, prepared = false;
+        int stick_y = 0;   // the left stick's last step (-1 up, 1 down, 0 back in the middle)
         const Uint64 c0 = SDL_GetPerformanceCounter(), cf = SDL_GetPerformanceFrequency();
         double last = 0;
         while (!quit) {
@@ -448,6 +564,13 @@ int main(int argc, char** argv) {
                     case SDL_GAMEPAD_BUTTON_DPAD_UP: in.nav.push_back(ui::Nav::Up); break;
                     case SDL_GAMEPAD_BUTTON_DPAD_DOWN: in.nav.push_back(ui::Nav::Down); break;
                     default: break;
+                    }
+                    break;
+                case SDL_EVENT_GAMEPAD_AXIS_MOTION:   // the left stick up / down: a step each time it is pushed out
+                    if (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY) {
+                        int dir = e.gaxis.value < -18000 ? -1 : e.gaxis.value > 18000 ? 1 : 0;
+                        if (dir && dir != stick_y) { in.pad = true; in.nav.push_back(dir < 0 ? ui::Nav::Up : ui::Nav::Down); }
+                        if (dir || std::abs(int(e.gaxis.value)) < 9000) stick_y = dir;
                     }
                     break;
                 case SDL_EVENT_MOUSE_MOTION:
@@ -1193,6 +1316,8 @@ int main(int argc, char** argv) {
     bool shot_now = false;
     std::string dump_pic_dir;          // the state dump's picture goes here (F10)
     double title_until = 0;            // the window's title says where the dump went until then
+    std::string corner_note;           // a line in the top right corner until note_until (the dump's folder)
+    double note_until = 0;
     auto dump_now = [&]() {   // F10: the state dump (src/ui/state_dump.h)
         const std::string dir = ui::StateDump::make_folder(save);
         if (dir.empty()) { printf("state dump: could not make a folder in %s/dumps\n", save.c_str()); return; }
@@ -1224,7 +1349,10 @@ int main(int argc, char** argv) {
         slow_note(slow_stamp() + " state dump (F10): " + dir);
         SDL_SetWindowTitle(win, (window_title(cur_set) + " - state saved: " + dir).c_str());
         title_until = clock_s() + 8;
+        corner_note = "State dump: " + dir;   // a phone has no window title (shown once the dump's picture is taken)
     };
+    double sticks_down = -1;           // a pad's L3 and R3 both down since (the state dump at DUMP_HOLD_S)
+    bool sticks_fired = false;
     double start_down = -1;            // the pad's Start: when it went down (in the game)
     bool start_passing = false;        // ... down on a select screen: the cabinet's START held while it is
     bool pad_start_held = false;       // the pad's Start is down (anywhere; our course select's mirror pick)
@@ -1546,6 +1674,13 @@ int main(int argc, char** argv) {
         }
         if (!running) break;
         if (!menu && start_down >= 0 && !start_passing && now - start_down >= START_HOLD_S) open_pause();
+        {   // both sticks pressed in, held: the state dump (F10 on a pad; docs/ANDROID.md phase 4)
+            bool both = false;
+            for (SDL_Gamepad* g : menu_pads) both |= SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_LEFT_STICK) && SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_RIGHT_STICK);
+            if (!both) { sticks_down = -1; sticks_fired = false; }
+            else if (sticks_down < 0) sticks_down = now;
+            else if (!sticks_fired && now - sticks_down >= DUMP_HOLD_S) { sticks_fired = true; dump_now(); }
+        }
         {
             std::lock_guard<std::mutex> l(input_mutex);
             controls.racing = board_racing.load();   // the Special action holds START in a race only
@@ -1911,15 +2046,23 @@ int main(int argc, char** argv) {
             fps_shown = float(double(fps_frames) * double(freq) / double(tn - fps_t));
             fps_t = tn; fps_frames = 0;
         }
-        if (settings.show_fps) {
+        const bool note_on = now < note_until;
+        if (settings.show_fps || note_on) {
             canvas.begin(float(now));
-            float s = canvas.s();
-            char b[32];
-            snprintf(b, sizeof b, "%.0f fps", double(fps_shown));
-            float tw = canvas.measure(ui::SMALL, b);
-            float x = canvas.W() - tw - 44 * s, y = 20 * s;
-            canvas.rect(x - 16 * s, y, tw + 32 * s, 36 * s, ui::Color(0.02f, 0.04f, 0.08f, 0.6f), 18 * s);
-            canvas.text(ui::SMALL, x, y + (36 * s - canvas.line_h(ui::SMALL)) * 0.5f, b, ui::Color(1, 1, 1, 0.85f));
+            float s = canvas.s(), y = 20 * s;
+            auto pill = [&](const char* b) {   // a line in the top right corner
+                float tw = canvas.measure(ui::SMALL, b);
+                float x = canvas.W() - tw - 44 * s;
+                canvas.rect(x - 16 * s, y, tw + 32 * s, 36 * s, ui::Color(0.02f, 0.04f, 0.08f, 0.6f), 18 * s);
+                canvas.text(ui::SMALL, x, y + (36 * s - canvas.line_h(ui::SMALL)) * 0.5f, b, ui::Color(1, 1, 1, 0.85f));
+                y += 48 * s;
+            };
+            if (settings.show_fps) {
+                char b[32];
+                snprintf(b, sizeof b, "%.0f fps", double(fps_shown));
+                pill(b);
+            }
+            if (note_on) pill(corner_note.c_str());
             overlay = &canvas.frame();
         }
         {
@@ -1950,6 +2093,7 @@ int main(int argc, char** argv) {
             char name[64];
             snprintf(name, sizeof name, "/f%06llu.png", (unsigned long long)f.frame);
             std::string path = dump_pic_dir.empty() ? dir + name : dir + "/picture.png";
+            if (!dump_pic_dir.empty()) note_until = clock_s() + 4;   // the dump's note after its picture
             dump_pic_dir.clear();
             if (write_png(path.c_str(), px.data(), rs.width, rs.height)) printf("picture: %s\n", path.c_str());
             shot_now = false;

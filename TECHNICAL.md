@@ -1820,7 +1820,8 @@ resting at the top, as most wheels' pedals: 255 at rest, 0 pressed),
 ### 9b3. The state dump (F10; `src/ui/state_dump.*`, `src/platform/threads.*`, 2026-12-09)
 For slow play seen only on the player's machine (bug 18: SB's frame rate
 falling to single digits, the CPU at 100%). F10 (fixed, everywhere in the
-window) makes `<save>/dumps/YYYYMMDD-HHMMSS/` and writes:
+window; on a pad both sticks pressed in, L3 and R3, held 1 s: the phone, 17
+"Phase 4") makes `<save>/dumps/YYYYMMDD-HHMMSS/` and writes:
 - `info.txt`: set, window mode, frames, pictures, GPU name, window / drawn
   size, msaa, bloom, widescreen, smoothing; the threads' time so far.
 - `history.csv`: the picture thread keeps a row a second for ten minutes
@@ -6735,3 +6736,51 @@ After the fixes: no errors on either path, window or headless.
   reads `errno` after work that allocates; on Android something in between
   sets it. Only a warning; the number is used as parsed (the board was exact
   on ARM64 in phase 1). Harmless; not silenced.
+
+### Phase 4: the zips and the menus (2026-12-11; `src/main.cpp` `ZipCopy`, `src/ui/frontend.cpp`)
+
+- **Zips from the phone's files**: the ROMs screen's "Choose zips…" calls
+  `SDL_ShowOpenFileDialog` as on the PC; SDL 3.2 makes it Android's
+  `ACTION_OPEN_DOCUMENT` (the "zip" filter becomes the MIME type
+  `application/zip`: other files are greyed; several may be picked) and
+  answers with `content://` addresses (from Downloads:
+  `content://com.android.providers.downloads.documents/document/raw%3A%2Fstorage%2Femulated%2F0%2FDownload%2Fdayto2pe.zip`).
+  Our importer reads plain files only, but `SDL_IOFromFile` opens
+  `content://`: `ZipCopy` (main.cpp) copies each on a thread of its own in
+  1 MB blocks to `roms/picked-<name>.zip` (`.part` first, then
+  `plat::replace_file`; the name from the address's last part, decoded, when
+  it ends in `.zip`, else a number). The ROMs screen shows "Copying the zips
+  from the phone… N MB" meanwhile; when done the import looks in `roms/`
+  again (after the one running, if any: `roms_again`). Sets are known by
+  their chips' CRCs, so the copy's name does not matter.
+- **The copies removed** (Android only): when an import finishes and no
+  game is left waiting for another zip (a set not made with some of its own
+  chips found but not all: scudplus without scud.zip), every `roms/picked-*`
+  is removed, this run's and earlier ones'. Zips the player put in `roms/`
+  (adb, USB) are never removed.
+- **Checked on the Pixel 3** (the app cleared with `pm clear`, the zip in
+  the phone's Download folder, the app driven by `input keyevent` and `tap`):
+  the ROMs screen, Enter on "Choose zips…", the picker (Downloads: only the
+  zip selectable), the copy (89 MB, a few seconds), the import, the copy
+  removed, PREPARE (the logo, ~45 s), the title, the main menu, Settings,
+  Back, Play, coin (5) and start (1): the game's course select.
+- **Rows for the phone** (`#ifdef __ANDROID__` in `items()`): no
+  Fullscreen; Quit "Close the app."; Play's help names the pad's Back and
+  Start; Widescreen's and the Controls page's Back help without F9 / F11;
+  "on this phone" for "on this computer"; the ROMs page names the app's
+  folder (`Android/data/org.cab603.app/files/roms/`).
+- **The pad in the menus**: the main loop already took the D-pad, the left
+  stick, A / B, L1 / R1 and Android's Back (as Escape); the first start's own
+  loop (the ROMs screen with no game made yet) now takes the left stick
+  up / down too (a step each time it is pushed out, past 18000 of 32767).
+  Touch reaches the menus as mouse clicks (SDL's default). Link play's
+  address row opens Android's on-screen keyboard (`SDL_StartTextInput`); the
+  races heard need no typing. Not checked with a real pad on the phone.
+- **The state dump on a pad**: both sticks pressed in (L3 and R3) held 1 s
+  (`DUMP_HOLD_S`), on every platform (9b3). Not Back + Start: Start held
+  opens the pause menu. Neither stick button is bound by default. The note
+  "State dump: <folder>" shows in the top right corner for 4 s once the
+  dump's picture is taken (a phone has no window title; not in the picture).
+  On the phone: `adb pull /sdcard/Android/data/org.cab603.app/files/save/dumps`.
+  Checked on Linux with a uinput pad shaped like an Xbox 360 pad (L3 + R3
+  held 2 s: one dump, every file written).

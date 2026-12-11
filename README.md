@@ -158,7 +158,7 @@ very welcome:
   It needs TCP 9178 and UDP 9179 open.
 
 **If play slows down**, the program logs it to `save/slow.log`. Press **F10**
-while it is slow and keep playing for about 5 seconds: the program saves a
+(on a pad: both sticks pressed in, held a second) while it is slow and keep playing for about 5 seconds: the program saves a
 dump to `save/dumps/<date-time>/`. Attach the log or the folder to an issue.
 (`ram.bin` in a dump is made from your ROMs, so share it with the developer
 only.)
