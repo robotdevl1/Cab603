@@ -54,3 +54,7 @@ dome or (Courses on) a Scud pack is missing, and takes the first key of a script
 
 Scripted inputs (`--press`, `src/tools/press.h`): `F-U:NAME`, names coin start
 test service view1..4 gear1..4 left right gas brake aN=HEX iN=HEX.
+
+`--env NAME=VALUE` sets a debug switch from the command line (the Android app's
+launch has no environment: `--es args "'--env M3_SOUND_INLINE=1 ...'"`).
+`M3_LOG_BEACON=1`: link play's beacon packets and the port's bind.

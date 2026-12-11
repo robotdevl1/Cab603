@@ -6745,7 +6745,8 @@ After the fixes: no errors on either path, window or headless.
   capabilities, acquire or present) marks the surface lost; `present()` then
   asks `VkRenderer::remake_surface` (SDL again) each picture until there is a
   window, and makes the swapchain anew. Checked: HOME, then back: the picture
-  returns. In a race leaving opens the pause menu (DID_ENTER_BACKGROUND).
+  returns. (The note here said leaving opens the pause menu in a race: it
+  did not, as SDL 3.2 never queues the app's life events; phase 5 below.)
 - **The swapchain on a phone held sideways**: not pre-rotated (preTransform
   IDENTITY, the compositor turns it). The Pixel 3 gives the surface's size
   already sideways (2160x1080, transform 90): used as it is. Present then
@@ -6817,38 +6818,104 @@ After the fixes: no errors on either path, window or headless.
   Checked on Linux with a uinput pad shaped like an Xbox 360 pad (L3 + R3
   held 2 s: one dump, every file written).
 
-### Phase 5: the app away (2026-12-11; `src/main.cpp` `away_hold`)
+### Phase 5: the app away (2026-12-11; `src/main.cpp` `away_hold`, `came_back`)
 
 - **What happened before**: when the app is left (HOME, screen off, a call), SDL
   blocks the main thread inside the event pump until it is back
   (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses the audio device,
   but our game thread ran on: the attract at full speed behind the menu, a race
-  on until the main thread saw `DID_ENTER_BACKGROUND` on return. And the
-  EEPROM was saved only at the end and at a game switch, while Android may end
-  an app that is away without any quit event.
-- **Now**: the event watch (it runs at once, on SDL's Android thread) sets
-  `in_background` and `away_hold` on `WILL_ENTER_BACKGROUND`. The game thread
-  holds while either is set (as for PREPARE's `board_hold`, the game clock kept
-  from jumping), and on the first held frame saves the EEPROM (not in a linked
-  session, whose EEPROM is the link's) and logs `app away: board held, EEPROM
-  saved`. `away_hold` lasts until the main loop has handled
-  `DID_ENTER_BACKGROUND` (the pause menu opened in a race), so the race does not
-  run on for a moment before the pause. The first start's ROMs screen clears it too.
-  A linked race (`link_phase 2`) is not held: the others are in lock-step with
-  us. Nothing is queued for the sound while away, and the audio stream is
-  cleared on `DID_ENTER_FOREGROUND`. `settings.ini` needed nothing: it is saved
-  on every change.
-- **Checked on the Pixel 3**: a scripted race, then HOME: the log line, the app at
-  0.0% CPU (`top`); back: the picture and the race on from where they were.
-  Screen off (POWER): 0.0% CPU.
+  on with nobody playing. The EEPROM was saved only at the end and at a game
+  switch, while Android may end an app that is away without any quit event.
+- **SDL 3.2 never queues the app's life events** (`SDL_SendAppEvent`:
+  `TERMINATING`, `LOW_MEMORY`, `WILL/DID_ENTER_BACKGROUND/FOREGROUND` go only to
+  event watches, "handled in this call stack"). A `case` for them in the
+  event loop never runs: the old pause-on-leaving never worked.
+- **Now**: the event watch sets `in_background` and `away_hold` on
+  `WILL_ENTER_BACKGROUND`, clears `in_background` and sets `came_back` on
+  `DID_ENTER_FOREGROUND`. The game thread holds while either of the first two is
+  set, ahead of the pause menu's own hold (as PREPARE's `board_hold` does, the
+  game clock kept from jumping), and on the first held frame saves the EEPROM (not in a
+  linked session, whose EEPROM is the link's) and logs `app away: board held,
+  EEPROM saved` (flushed: the log survives a kill). The main loop, at the top of
+  each pass, takes `came_back`: in a race it opens the pause menu, clears the
+  audio stream, then clears `away_hold` and logs `app back`. So the board
+  stays held until the pause menu is up. A linked race (`link_phase 2`) is not
+  held: the others are in lock-step with us. Nothing is queued for the sound
+  while away. `settings.ini` needed nothing: it is saved on every change.
+- **PREPARE's jobs** (the logos, the dome, Scud packs) go on while the app is
+  away (~200% CPU): they are made once, and stopping them would only make the
+  player wait longer. Android may end the app; they start again next time.
+- **Checked on the Pixel 3**: HOME in the attract, in the menus and in a race;
+  away, the app at 0.0% CPU (`top`); back, the board goes on (the state dump's
+  board frame moving), in a race with the pause menu up. Screen off
+  (POWER): 0.0%. HOME, then `am kill`: the EEPROM file written at the HOME
+  second, the app starts again normally.
 
 ### Phase 5: Wi-Fi link play (`android/`)
 
 - The manifest had no `INTERNET` permission: linked play could not open a
   socket on the phone. Now `INTERNET`, `ACCESS_NETWORK_STATE`,
   `ACCESS_WIFI_STATE` and `CHANGE_WIFI_MULTICAST_STATE`.
-- The host's beacon is a UDP broadcast (`link.cpp`); Android's Wi-Fi drops
+- The host's beacon is a UDP broadcast (`link.cpp`); Android's Wi-Fi may drop
   broadcast and multicast unless some app holds a `MulticastLock`.
   `Cab603Activity` takes one (not counted) in `onResume` and lets it go in
-  `onPause`.
-- Not checked yet with a PC across Wi-Fi.
+  `onPause` (`dumpsys wifi`: "Multicast Locks held: cab603-link").
+- **The test phone's ROM blocks new apps' network**: the Pixel 3 runs a
+  privacy ROM (SDK 34) with a per-app firewall ("Datura Firewall", its own
+  Firewall app). New apps get no network: `dumpsys netpolicy` showed
+  `Restricted networking mode: true` and our uid with `policy=262144
+  (REJECT_ALL)`, so every socket failed (the join: "Connection timed out"),
+  while `adb shell nc` reached the laptop. The maintainer agreed
+  (2026-12-11) to turn it on for the app: App info > Mobile data usage >
+  Datura Firewall > Cab603 on (now "Default settings", like their other
+  apps). A player on such a ROM must do the same: a line for the README's
+  Android notes when the app is published.
+- **Checked** (2026-12-11): the laptop hosting (`cab603_headless --link host`
+  on 192.168.1.42); the phone's Link play page lists "192.168.1.42 · 1 PC"
+  from the beacon; the join; both boards started in lock-step (the phone's
+  board ran on at the game's "you can play at this seat" prompt while the
+  host raced alone). A two-car race with the phone was not driven (its coin
+  and start by key events at the right moment): for a session with a pad.
+- `M3_LOG_BEACON=1`: every packet on the beacon's port, and whether the port
+  was bound. A failed bind is now logged once (`Lobby::search` tries again
+  every frame).
+- `--env NAME=VALUE` (the window, every platform): sets a debug switch where
+  the environment can't be set, as for the app's launch (`--es args "'--env
+  M3_SOUND_INLINE=1 ...'"`; the log's first line says `env: ...`). Note:
+  `grep 'a\|b'` inside `adb shell` does not work (the quoting is lost): filter
+  on the PC side (`adb shell cat F | grep -E 'a|b'`).
+
+### Phase 5: long play and speed in the app (2026-12-11)
+
+- **22 minutes** of PE BEGINNER races back to back (`--drive 2900`, coin and
+  start every 24000 frames), F10 dumps at 10 and 22 minutes (`history.csv`,
+  a row a second): no crash; 53694 board frames in 1314 s (~71% of the
+  arcade's pace on average); memory 1243 -> 1302 MB resident (VmHWM
+  1.73 GB; the phone had ~650 MB available). The board took 13-17 ms a
+  frame in the attract (game mode 05) and **24-29 ms in a race (0x11)**,
+  so races ran at ~30 board frames a second (about half speed); 16-22
+  pictures a second.
+- **Not heat**: the gold cores were at their full clock at the dump (2803
+  MHz). Temperatures: `dumpsys thermalservice`'s "Current temperatures from
+  HAL" block (the first block it prints is a stale cache: the per-minute log
+  of this run read that one and is useless).
+- **Where the race's time goes** (same phone, same race with the autopilot,
+  ms a frame): headless without pictures 18.9 (board and sound; 92% of real
+  time); headless `--gpu` 25.7 (the scene and the picture on the same
+  thread); the app: the board alone ~24, the scene another 7-9 on the game
+  thread. Without the autopilot (the car against the wall) the race is
+  lighter (14.4). The app's game thread is at 99% of a gold core (the dump's
+  `threads.txt`); the picture thread (SDLThread) ~35%, sound ~19%.
+- **The sound thread in the app** (`--env M3_SOUND_INLINE=1`, runs
+  alternated): 27, 26.6 and 33 board frames a second in the race: no clear
+  difference, while headless it is clear (94% -> 120%, without the
+  autopilot). In the app something else holds the game thread back: the
+  board takes ~25% longer than headless with the picture thread and the GPU
+  beside it (shared memory bandwidth? a guess), and the scene is built on
+  the game thread.
+- **Scud Race Plus and the dome on the phone**: both race (Scud: the board
+  16 ms a frame in its race; the dome's race as PE's).
+- **Next for speed (plan first)**: build the scene off the game thread
+  (handed over like the tile memories), then measure the board alone in
+  the app again; and find out, with `--pc-hist` on the phone, what a race
+  with traffic costs the board.

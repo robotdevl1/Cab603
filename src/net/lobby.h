@@ -37,6 +37,7 @@ public:
 private:
     Beacon beacon_out, beacon_in;
     int listen_port = -1;
+    bool listen_failed_logged = false;
     std::string set_;
     uint32_t id_ = 0;
     std::chrono::steady_clock::time_point last_beacon{};

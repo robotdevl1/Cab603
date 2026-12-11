@@ -1,6 +1,8 @@
 // Linked play over the LAN (see link.h).
 #include "link.h"
 #include "../platform/sock.h"
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 namespace net {
@@ -234,7 +236,9 @@ bool Beacon::open_listen(int port) {
     a.sin_family = AF_INET;
     a.sin_port = htons(uint16_t(port + 1));
     a.sin_addr.s_addr = htonl(INADDR_ANY);
-    return plat::sock_bind(fd, (sockaddr*)&a, sizeof a) == 0;
+    const bool ok = plat::sock_bind(fd, (sockaddr*)&a, sizeof a) == 0;
+    if (getenv("M3_LOG_BEACON")) fprintf(stderr, "beacon: listening on UDP %d: %s\n", port + 1, ok ? "yes" : "no");
+    return ok;
 }
 
 bool Beacon::poll(Found& f) {
@@ -243,6 +247,8 @@ bool Beacon::poll(Found& f) {
         sockaddr_in from{};
         plat::sock_len fl = sizeof from;
         long n = plat::sock_recvfrom(fd, m, sizeof m, (sockaddr*)&from, &fl);
+        static const bool log_beacon = getenv("M3_LOG_BEACON") != nullptr;   // debug: every packet on the beacon's port
+        if (log_beacon) fprintf(stderr, "beacon: %ld bytes from %s\n", n, inet_ntoa(from.sin_addr));
         if (n != 29 || get32(m) != MAGIC || (m[4] << 8 | m[5]) != VERSION) continue;
         char ip[INET_ADDRSTRLEN];
         inet_ntop(AF_INET, &from.sin_addr, ip, sizeof ip);

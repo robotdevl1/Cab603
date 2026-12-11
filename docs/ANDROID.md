@@ -99,7 +99,9 @@ on the laptop (TECHNICAL.md 8), so it should fit.
 **Measured (phase 1)**: a BEGINNER race on the Pixel 3 at ~124% of real
 time without sound and ~95% with it; the laptop ~268% without sound. As
 estimated: borderline. Moving the sound off the game thread would very
-likely put the Pixel 3 over real time (an idea for phase 5, not done).
+likely put the Pixel 3 over real time. **Done in phase 5** (every platform,
+TECHNICAL 6 "The sound on its own thread"): a headless race on the Pixel 3
+went from ~94% to ~120% of real time.
 
 Being borderline on the Pixel 3 is acceptable: correct and close to full
 speed there means comfortable on a current handheld (Snapdragon 8 Gen 2 /
@@ -248,6 +250,14 @@ Details: TECHNICAL 17 "Phase 4".
   Wi-Fi between the phone and a PC (the UDP beacon may need Android's
   multicast lock).
 - **Done when**: an hour of mixed play with no crash, and the speed known.
+- **Status (2026-12-11)**: the app away (board held, EEPROM saved, the pause
+  menu on return), the sound on its own thread, Wi-Fi link play (heard,
+  joined; the ROM's firewall had to allow the app), Scud and the dome, 22
+  minutes of races with no crash: done (TECHNICAL 17 "Phase 5"). Left: the
+  races run at about half speed in the app (the board ~24 ms a frame beside
+  the picture thread, the scene on the game thread): phase 5b, the scene off
+  the game thread (plan first); a two-car race and an hour of mixed play with
+  a real pad.
 
 ### Phase 6: packaging (later, when the maintainer decides)
 

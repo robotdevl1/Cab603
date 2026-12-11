@@ -1,6 +1,8 @@
 // The link's lobby (see lobby.h).
 #include "lobby.h"
 #include "../platform/threads.h"
+#include "../platform/sock.h"
+#include <cstdio>
 #include <random>
 
 namespace net {
@@ -11,6 +13,10 @@ void Lobby::search(int p, const std::string& set) {
     set_ = set;
     if (listen_port == p) return;
     listen_port = beacon_in.open_listen(p) ? p : -1;
+    if (listen_port < 0 && !listen_failed_logged) {   // said once: search() tries again every frame
+        fprintf(stderr, "link: cannot hear races on UDP port %d: %s\n", p + 1, plat::sock_error_text(plat::sock_error()).c_str());
+        listen_failed_logged = true;
+    }
     heard.clear();
 }
 
