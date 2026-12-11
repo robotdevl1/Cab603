@@ -228,6 +228,7 @@ int main(int argc, char** argv) {
     // Scud Race's courses' scenery packs (loaded during the car select; made here or by the Preparer)
     m3::SceneryPacks& scud_packs = *new m3::SceneryPacks(data_root + "/scudplus");
     ui::Preparer& prep = *new ui::Preparer(data_root, scud_packs);
+    dome.fill_flipbook_holes = true;   // (both loads below are the dome's: TECHNICAL 15 "The waterfall goes out")
     prep.dome_load = [dome_vrom](std::string& e) { return dome.load(m3::dome_pack_path(), dome_vrom, e); };
     prep.dome_ready = []() { dome_ready = true; };
     // M3_SCUD_COURSE=N (developer): course N every time, no screen

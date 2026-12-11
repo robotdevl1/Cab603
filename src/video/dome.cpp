@@ -9,6 +9,7 @@
 #include "../board/model3.h"
 #include "../board/d2_eeprom.h"
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <set>
 #include <cmath>
@@ -30,6 +31,14 @@ constexpr size_t PLAY_ROOM = 300;        // it starts again at the nearest sampl
 constexpr float PLAY_SYNC = 6.0f;        // further from its camera than this, it moves to the nearest sample close by
 constexpr int64_t PLAY_BACK = 60, PLAY_AHEAD = 300;   // (that many samples back and ahead: the same lap of the recording)
 constexpr float PLAY_FAR = 12.0f;        // none of those this near: the recording went another way there (the pit lane): a near sample of another lap
+// PLAY_FIRST: the playhead never takes sample 0. The recorder's first frame
+// has none of the moving sections it found from the second on (the dome's:
+// 24 against 30, no waterfall ring). The big waterfall after the Troop sign
+// is near the recording's start; on a line wide of recorded lap 1 there
+// (12.8 away, over PLAY_FAR) the nearest sample was sample 0, ahead of the
+// car, and the playhead stepped to 1 and went back to 0 each frame: the
+// waterfall went out for 7 frames, on laps that ran wide there (the
+// maintainer's log, 2026-12-11; TECHNICAL 15 "The waterfall goes out").
 constexpr uint32_t OBJ_STILL = 8;        // an object seen in fewer samples is moving (make_scenery_pack)
 
 template <class T> bool put(FILE* f, const std::vector<T>& v) {
@@ -70,7 +79,12 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
         if (const char* h = getenv("M3_OBJ_HIDE")) sscanf(h, "%x-%x", &lo, &hi);
         return std::pair<uint32_t, uint32_t>(lo, hi);
     }();
-    auto hidden = [&](uint32_t i) { return i >= course_sections && sections[i] >= obj_hide.first && sections[i] < obj_hide.second; };
+    static const std::pair<uint32_t, uint32_t> sec_hide = [] {   // debug: M3_SEC_HIDE=LO-HI: moving course sections of those nodes not drawn (which is which)
+        unsigned lo = 0, hi = 0;
+        if (const char* h = getenv("M3_SEC_HIDE")) sscanf(h, "%x-%x", &lo, &hi);
+        return std::pair<uint32_t, uint32_t>(lo, hi);
+    }();
+    auto hidden = [&](uint32_t i) { return i >= course_sections ? sections[i] >= obj_hide.first && sections[i] < obj_hide.second : sections[i] >= sec_hide.first && sections[i] < sec_hide.second; };
     std::vector<uint64_t> u(words, 0);
     uint32_t nearest = best[0].second;   // (if the recording is shorter than PLAY_ROOM)
     float nd = best[0].first;
@@ -110,7 +124,7 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
     auto nearest_all = [&](float& bd) {   // the nearest sample with PLAY_ROOM after it (not the end of the recording: the finish line is near the start)
         int64_t p = nearest;
         bd = INFINITY;
-        for (size_t i = 0; i + PLAY_ROOM < n; i++)
+        for (size_t i = 1; i + PLAY_ROOM < n; i++)   // (not sample 0: PLAY_FIRST)
             if (const float d = dist2(int64_t(i)); d < bd) { bd = d; p = int64_t(i); }
         return p;
     };
@@ -122,7 +136,7 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
         // behind (or ahead), and things the game switches on by place (Scud
         // MEDIUM's temple flames) came on that late (TECHNICAL 15)
         if (dist2(play) > PLAY_SYNC * PLAY_SYNC) {
-            const int64_t lo = std::max<int64_t>(0, play - PLAY_BACK), hi = std::min<int64_t>(int64_t(n) - 1, play + PLAY_AHEAD);
+            const int64_t lo = std::max<int64_t>(1, play - PLAY_BACK), hi = std::min<int64_t>(int64_t(n) - 1, play + PLAY_AHEAD);
             float bd = dist2(play);
             for (int64_t s = lo; s <= hi; s++)
                 if (const float d = dist2(s); d < bd) { bd = d; play = s; }
@@ -145,7 +159,7 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
     for (uint32_t w = 0; w < words; w++)
         for (uint64_t m = b[w]; m; m &= m - 1) {
             uint32_t i = w * 64 + uint32_t(__builtin_ctzll(m));
-            if (moving[i]) out.push_back(i);
+            if (moving[i] && !hidden(i)) out.push_back(i);
         }
     if (objs)
         for (uint32_t j = obj_first[size_t(play)]; j < obj_first[size_t(play) + 1]; j++) {
@@ -171,6 +185,71 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
 static bool flipbook(uint32_t drawn, uint32_t runs) {
     static const bool off = getenv("M3_NO_FLIPBOOK") != nullptr;   // debug: the rule off (compare)
     return !off && drawn >= 8 && runs * 3 > drawn * 2;   // runs average under 1.5 samples
+}
+
+// The recording's holes in the flipbooks. The dome's two-tier waterfall on
+// the left early in the lap (nodes 0xBF712-0xBFF8C) is a ring of frames, one
+// or two drawn a sample, each coming round every 16; but the recording has
+// short holes where BotE drew less of its course and its ring stood still
+// (samples 822-828 and 2324-2330, the same place on recorded laps 2 and 3:
+// x -135, z 205-217, just before the waterfall clears the rock; the ring 7
+// behind after them). The playhead's one sample there had no water: the
+// waterfall went out for a moment as we drove past, on every lap once the
+// playhead followed those laps of the recording rather than the first (the
+// maintainer, 2026-12-10; TECHNICAL 15 "The waterfall goes out"). The still
+// sections missing there do not show: the nearest samples' union draws them.
+// A sample with no flipbook frame at all whose neighbours have some within
+// FILL_HOLE samples on both sides takes the frames of the sample one turn of
+// the ring before it (the commonest gap between one frame's samples): the
+// water flows on through the hole. Flipbooks in different places are grouped
+// by place (flipbook_groups) and filled each on its own.
+// at: the samples of each frame of one group (in the pack's sample order);
+// n: samples. Returns (hole sample, sample to copy the group's frames from).
+static std::vector<std::pair<uint32_t, uint32_t>> flipbook_holes(const std::vector<const std::vector<uint32_t>*>& at, uint32_t n) {
+    static const bool off = getenv("M3_NO_FLIPBOOK_FILL") != nullptr;   // debug: the holes left (compare)
+    constexpr uint32_t FILL_HOLE = 12;
+    std::vector<std::pair<uint32_t, uint32_t>> out;
+    if (off) return out;
+    std::unordered_map<uint32_t, uint32_t> count;
+    uint32_t period = 0, best = 0;
+    std::vector<uint8_t> on(n, 0);
+    for (const auto* v : at)
+        for (size_t k = 0; k < v->size(); k++) {
+            on[(*v)[k]] = 1;
+            if (k && ++count[(*v)[k] - (*v)[k - 1]] > best) { best = count[(*v)[k] - (*v)[k - 1]]; period = (*v)[k] - (*v)[k - 1]; }
+        }
+    // a ring drawn about one frame a sample while in view (the waterfall: 16
+    // frames, period 16); not a thing drawn a few samples a turn (the
+    // spinning wheel: 23 instances, period 120, its gaps its own)
+    if (period < 2 || best < 8 || period > 2 * at.size()) return out;
+    for (uint32_t s = 1; s < n; s++) {
+        if (on[s] || !on[s - 1]) continue;   // a hole starts at s
+        uint32_t e = s;
+        while (e < n && !on[e]) e++;
+        if (e < n && e - s <= FILL_HOLE && e - s < period && s >= period)
+            for (uint32_t g = s; g < e; g++) out.push_back({g, g - period});
+        if (getenv("M3_PRINT_FLIPBOOK") && e < n && e - s <= FILL_HOLE && e - s < period && s >= period) fprintf(stderr, "dome: flipbook hole %u-%u (period %u, %zu frames)\n", s, e - 1, period, at.size());
+        s = e;
+    }
+    return out;
+}
+
+// flipbook frames grouped by place: an instance within FLIPBOOK_NEAR units of
+// a group's first joins it. place(i): the instance's translation (3 floats)
+static std::vector<std::vector<uint32_t>> flipbook_groups(const std::vector<uint32_t>& ids, const std::function<const float*(uint32_t)>& place) {
+    constexpr float FLIPBOOK_NEAR = 40.0f;
+    std::vector<std::vector<uint32_t>> groups;
+    for (uint32_t i : ids) {
+        const float* p = place(i);
+        bool put = false;
+        for (auto& g : groups) {
+            const float* q = place(g[0]);
+            const float dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2];
+            if (dx * dx + dy * dy + dz * dz < FLIPBOOK_NEAR * FLIPBOOK_NEAR) { g.push_back(i); put = true; break; }
+        }
+        if (!put) groups.push_back({i});
+    }
+    return groups;
 }
 
 // Blinking nodes: Scud's LED boards (BEGINNER NIGHT's START board: an unlit
@@ -235,6 +314,27 @@ void DomePack::find_moving() {
         const auto& e = by_node[sections[i]];
         moving[i] = (e.first > 20 && e.second < uint64_t(e.first) * 12) || flipbook(drawn[i], runs[i]) || blink.blinks(sections[i]);
     }
+    size_t filled = 0;   // flipbook samples filled (flipbook_holes)
+    if (fill_flipbook_holes) {
+        std::vector<std::vector<uint32_t>> at(sections.size());
+        for (size_t s = 0; s < samples(); s++)
+            for (uint32_t w = 0; w < words; w++)
+                for (uint64_t m = bits[s * words + w]; m; m &= m - 1) {
+                    const uint32_t i = w * 64 + uint32_t(__builtin_ctzll(m));
+                    if (flipbook(drawn[i], runs[i])) at[i].push_back(uint32_t(s));
+                }
+        std::vector<uint32_t> ids;
+        for (size_t i = 0; i < sections.size(); i++) if (!at[i].empty()) ids.push_back(uint32_t(i));
+        for (const auto& g : flipbook_groups(ids, [&](uint32_t i) { return &mats[size_t(i) * 12 + 9]; })) {
+            std::vector<const std::vector<uint32_t>*> ga;
+            for (uint32_t i : g) ga.push_back(&at[i]);
+            for (const auto& [h, from] : flipbook_holes(ga, uint32_t(samples()))) {
+                for (uint32_t i : g)
+                    if (bits[size_t(from) * words + i / 64] >> (i % 64) & 1) bits[size_t(h) * words + i / 64] |= 1ull << (i % 64);
+                filled++;
+            }
+        }
+    }
     // the objects after the course's sections, moving or still as the pack
     // says (make_scenery_pack), or flipbook frames
     course_sections = sections.size();
@@ -249,6 +349,7 @@ void DomePack::find_moving() {
                 if (obj_last[i] + 1 != s) obj_runs[i]++, obj_blink.run(i, obj_nodes[i], uint32_t(s));
                 obj_last[i] = uint32_t(s);
             }
+    if (print_flipbook) fprintf(stderr, "dome: flipbook holes filled: %zu samples\n", filled);
     if (print_flipbook) {
         size_t a = 0, b = 0;
         for (size_t i = 0; i < course_sections; i++) a += flipbook(drawn[i], runs[i]);

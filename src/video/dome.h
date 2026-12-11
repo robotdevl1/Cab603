@@ -172,6 +172,11 @@ struct DomePack {
     // ones of the nearest samples, the moving ones of the playhead's sample
     void choose(const float cam[3], std::vector<uint32_t>& out) const;
     void find_moving();
+    // the recording's short holes in its course sections' flipbooks filled at
+    // load (the dome's waterfall going out as we drive past: dome.cpp
+    // flipbook_holes). Set by the dome's loads only: Scud's packs' flipbooks
+    // (some blink every other frame in the arcade) were not looked at
+    bool fill_flipbook_holes = false;
     bool save(const std::string& path) const;
     bool load(const std::string& path, const std::string& vrom_path, std::string& err);
     static bool current(const std::string& path);   // a pack of this version is there

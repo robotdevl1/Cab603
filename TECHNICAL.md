@@ -2318,6 +2318,48 @@ columns); the layers above the 3D only their 496 middle columns.
   marquee the full width. 4:3 is drawn as before; car select (badge lines
   at -22) is unchanged, wide too. `M3_LAYERS_WIDE` (debug) writes the
   layers as drawn at the window's width; `M3_PRINT_SPREAD`.
+- **The marquee's skip** (2026-12-11, the maintainer: ROLLING START!! "cycles
+  past about two times and the third-ish one skips a bit"; `MarqueeTrack`
+  in `tilegen.cpp`). The banner's lines climb 5 a frame round the 512 as
+  above, but at the rolling start's camera cut the game puts them back to
+  0 (dome run with `--drive 3000`: 448, 453, **0**, 5, 10 at frames
+  3470-3474; the only jump in 3290-3690). In 4:3 the stencil is a window
+  that follows one banner across the picture (layer 1's columns open from
+  the right, `fff0` .. `0000`, then close from the right, `0001` ..
+  `3fff`, `fffe`: a pass about every 174 frames) and has it hidden at the
+  reset, so the board never shows it. Wide, every copy is shown: all of
+  them jumped ~58 pixels (`--wide` shots, the band's shift between
+  frames: -5 each frame, +32 then -37 at 3472-3473). And that frame the
+  value, 0, equalled the layer's own x, so the line was not taken as
+  moved: drawn through its stencil, the banner went out for a frame.
+  Now, widescreen only, each layer's line keeps its last value, its step
+  and an offset: a step more than 2 off the last one while the line moves
+  is a jump, taken up by the offset so the copies go on in step; one
+  frame whose value equals the register's keeps a moving line moving (two
+  in a row, or the line scroll off, end it and clear the offset). Checked:
+  -5 every frame 3441-3520 across the reset, the banner there at 3472; it
+  goes with the countdown as before; 4:3 identical (109 frames).
+- **The marquee's end** (2026-12-11, the maintainer: "nice if it ended in
+  the centre before the banner disappears"; then "it must be a constant
+  speed throughout"). After the third pass the game holds the banner's
+  lines at 453 with the stencil hiding the whole line (3666-3724), then
+  turns the line scroll off (register 0x80008000 -> 0x80000000 at ~3725).
+  4:3 shows nothing from 3666; wide showed the copies standing still for a
+  second wherever they were. Now, wide only, a held line hidden whole by
+  its stencil goes on at its own step (5 a frame) and stops on the last
+  whole step before a copy's art is in the middle of the picture (under a
+  step short), there till the line is taken down. An easing in (faster,
+  then slowing) was tried first and turned down. The art's middle: the
+  opposite of the widest empty run of map columns in the line as first
+  drawn wide (every column is in a line wider than 512). Only lines the
+  board once showed whole (stencil all open; their values' middle, 497
+  here, is the fallback target, good to the stencil's 32-pixel columns)
+  and only while the board hides them all. At its speed it may not reach
+  the centre in the hold (512 at most to go, 58 frames x 5): it then goes
+  with the line, still moving. Checked (1024x384 wide, every frame drawn
+  from 3360: headless draws the tile layers only on frames it shoots, and
+  the tracker needs them all): -5 every frame to 3683, still 3684-3722 with
+  the banner centred, gone at 3723.
 - **Screens that cover the picture** (`cover_sides`): an above layer
   drawn over 99% of the 496x384 (SEGA PRESENTS on black, the white SEGA
   flash, fades) has its sides filled with each line's end pixels and is
@@ -5571,6 +5613,74 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   the rule off: the same but for flapping banners (BD's START, an
   EXPERT sign) now drawn in one pose instead of several. Not checked:
   the window on the 780M PC.
+
+### The waterfall goes out (2026-12-10; the maintainer's report)
+
+- **Seen** (the window, the dome): on some laps, not always from the
+  first, the waterfall went out for a moment as the car drove past it;
+  once it had, it did so on every lap after.
+- **Which waterfall**: first taken to be the two-tier one on the left early
+  in the lap, coming out from behind the rock (`M3_SEC_HIDE=LO-HI`, debug:
+  the playhead's course sections of those nodes not drawn; nodes
+  0xBF712-0xBFF8C, 103 instances, the pack's only flipbook frames). A
+  ring of 16 frames, one or two drawn a sample, each again every 16
+  samples. **The one the maintainer meant** (2026-12-11) is the big one
+  on the right after the Troop sign, before PALM ROCK VALLEY: nodes
+  0xC0018-0xC08D8, flipbook rings; its cause was the playhead, below.
+- **Cause: holes in the recording**. The ring is missing from samples
+  822-828 and 2324-2330: the same place on recorded laps 2 and 3 (camera
+  x -141..-133, z 205-217), just before the waterfall clears the rock.
+  BotE drew less of its course in those samples (many still sections
+  are missing too) and its ring stood still (a frame seen at 819 came
+  again at 842, not 835). Still sections do not show it (the nearest
+  samples' union), but moving ones are drawn from the playhead's sample
+  only (12 "Moving things"), so for 7 frames there was no water. Lap 1 of
+  the recording passes that place before its start: no hole. The
+  playhead follows whichever recorded lap is near; once it ran on laps
+  2-3 there it did so every lap. On the autopilot's line (`--drive 3000`,
+  the low chase camera) the playhead crosses 2324-2330 at frames
+  4091-4097 every lap, ~9 frames before the waterfall shows (4106): out
+  of sight. Recorded lap 2's camera there is higher (y 13.8 against
+  7.8-9.5), and BotE drew the ring on both sides of each hole, so it is
+  in view from there: a higher camera or a later playhead shows the hole.
+- **Fix** (`dome.cpp` `flipbook_holes`, `flipbook_groups`, in
+  `find_moving` at load: no pack remade): flipbook frames grouped by place
+  (within 40 units); for a group drawn about one frame a sample (its
+  commonest gap between one frame's samples, the period, at most twice
+  its frames), a run of samples with none of its frames, at most 12 long
+  and shorter than the period, with frames on both sides, takes the
+  frames of the sample one period before. The water flows on through the
+  hole (819 bf758, ..., 822 bf8fc, 823 bf988, ... 828 bfc44, 829 the ring
+  again). `M3_PRINT_FLIPBOOK` lists the holes; `M3_NO_FLIPBOOK_FILL`
+  (debug) leaves them. Only the dome's pack (`DomePack::fill_flipbook_holes`,
+  set by the window's and the headless tool's dome loads): Scud's packs
+  have holes of their own (MEDIUM, BEGINNER NIGHT: some flipbooks blink
+  every other frame in the arcade), not looked at.
+- **Checked** (headless): the dome fills 14 samples (the two holes);
+  without the period limit the spinning wheel (23 instances, period 120)
+  was filled too, now not. In a race through the hole the playhead's
+  sample has the ring frame (2 moving against 1). Not checked: the
+  window with the maintainer's camera, where it was seen.
+- **The big waterfall: the playhead on sample 0** (fixed 2026-12-11, from
+  the maintainer's `M3_PRINT_DOME=1` log of a race where it went out on
+  lap 2). It is three flipbook rings of 16 (instances at about 350 67 56,
+  321 97 -14 and 261 156 -56), drawn from sample 1 of the recording. On a
+  line 12.8 from recorded lap 1 there (over PLAY_FAR) the playhead looked
+  for the nearest sample in the whole recording: sample 0, 11.1 away and
+  ahead of the car. Sample 0 is the recorder's first frame and has none of
+  the rings (24 moving sections against sample 1's 30). Each frame the
+  playhead stepped to 1, found 0 nearer and went back: 7 frames with no
+  waterfall (log rows 2048-2054, the video's flash: both sheets gone with
+  the waterfall straight ahead). It depends on the line, so only some laps.
+  The autopilot's line is nearer the recording and never went there. Now
+  the playhead never takes sample 0 (`PLAY_FIRST` in `dome.cpp`; the window
+  and the whole-recording search start at 1). Checked: the maintainer's
+  camera path replayed through the playhead rules (2022 of 2240 frames as
+  logged, the rest float rounding): before, the rings out for 2048-2053;
+  after, drawn throughout (the playhead holds sample 1 a few frames, the
+  water's animation pausing ~0.1 s there). Earlier guesses here (holes in
+  the recording by `nodes.txt` from `M3_PRINT_SAMPLES`) were wrong: that
+  list did not match the pack's own bits for these sections.
 
 ### The bridge lamps flicker (2026-12-07; the maintainer's report, item 2)
 
