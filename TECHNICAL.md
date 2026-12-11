@@ -6655,3 +6655,23 @@ The phone's figures vary by 20-30% from run to run (its GPU clock); in ms:
 - So on the Pixel 3 ~30 pictures a second at 720p plain at best; the game
   runs on its own thread at full speed, the pictures drop. Phase 3 needs a
   render scale and phone defaults (see `docs/ANDROID.md` phase 2).
+
+### The Vulkan validation layer's findings (2026-12-11)
+
+Run with `VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation` (Arch package
+`vulkan-validation-layers`) on the laptop: headless `--gpu` and the window,
+a race on both the 1.3 path and the 1.1 path (`M3_VK11=1`).
+- **Fixed, the window**: one "render finished" semaphore was signalled every
+  frame while the swapchain could still hold it from the last present
+  (`VUID-vkQueueSubmit-pSignalSemaphores-00067`). Now one per swapchain image
+  (`sem_done[idx]`, made with the swapchain); `sem_acquire` stays single,
+  as the frame's fence is waited before the next acquire.
+- **Fixed, headless**: the device enabled `VK_KHR_swapchain` without the
+  instance having `VK_KHR_surface` (`VUID-vkCreateDevice-...-01387`). Now only
+  when the instance was made with a surface extension (`want_swapchain`).
+- **Left**: `layer.frag` writes its glow output (location 1) also in passes
+  with one colour attachment (`ShaderOutputNotConsumed`, a warning): the
+  spec discards such writes; not worth a second shader.
+- `M3_VK11=0` used to turn the 1.1 path on (only "set" was checked); now
+  `0` means off.
+After the fixes: no errors on either path, window or headless.
