@@ -55,6 +55,12 @@ which holds nothing else and is never merged.
   CMakeLists' commit tags and a download hash; none in the game files.
   (A counting run in Scud's program, 0x0169, 0x016A, ..., also sits in the
   fonts: why counting runs are skipped.)
+- **The Android package** (branch `android`): `check_sharing.py` also opens
+  `build-android-app/cab603.apk` and `dist/*.apk` and looks through every file
+  inside the same way, and reports any named like game data (`.bin`, `.zip`,
+  `data/`, `roms/`, `cache/`). The APK holds only our library, SDL's Java
+  classes and our icon; the player's zips go in the app's own folder on the
+  phone. Last run 2026-12-11: none found.
 - **The package**: `tools/build_ubuntu24.sh` refuses a shareable package
   with `data/` or `cache/` in it, any `.bin`, or pieces of a program ROM
   inside `cab603` (TECHNICAL 16). `--with-data` makes one with this machine's

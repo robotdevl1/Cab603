@@ -30,7 +30,10 @@
 #include "platform/console.h"
 #include "platform/threads.h"
 #include "ui/state_dump.h"
-#include <SDL3/SDL_main.h>   // Windows: WinMain calls our main
+#include <SDL3/SDL_main.h>   // Windows: WinMain calls our main; Android: SDL's activity calls it
+#ifdef __ANDROID__
+#include <unistd.h>
+#endif
 #include <algorithm>
 #include <cctype>
 #include <array>
@@ -76,6 +79,16 @@ constexpr double START_HOLD_S = 0.5;
 
 int main(int argc, char** argv) {
     plat::attach_parent_console();   // Windows: print into the command prompt it was started from
+#ifdef __ANDROID__
+    // the app (docs/ANDROID.md phase 3): everything in its own files folder
+    // (Android/data/<app id>/files: roms/, data/, save/, cache/), which adb can
+    // reach; what the program prints goes to log.txt there
+    if (const char* home = SDL_GetAndroidExternalStoragePath()) {
+        if (chdir(home) != 0) return 1;
+        for (const char* d : {"roms", "data", "save", "cache"}) plat::make_dir(d);
+        if (freopen("log.txt", "w", stdout)) { setvbuf(stdout, nullptr, _IOLBF, 0); dup2(fileno(stdout), 2); }
+    }
+#endif
     std::string data = "data/dayto2pe", save = "save";
     bool data_given = false;   // --data: that set for this run (the menu's Game not used)
     bool force_window = false, force_full = false, force_43 = false, no_menu = false;
@@ -145,6 +158,9 @@ int main(int argc, char** argv) {
     };
     save_settings();   // so the file lists every setting and binding
 
+#ifdef __ANDROID__
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");   // else SDL lets a resizable window turn upright
+#endif
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC)) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
     SDL_WindowFlags flags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (settings.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
@@ -159,15 +175,48 @@ int main(int argc, char** argv) {
     std::vector<const char*> exts(sdl_exts, sdl_exts + n_ext);
     m3::VkRenderer gpu;
     if (!gpu.init(exts, err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
+    // Android: the app's window may not be there yet (the phone locked, the app
+    // left at once): making a surface without one crashes in the driver
+    // (SDL sets the window property when the surface comes, but does not clear it when
+    // it goes: in_background, set at once by an event watch, covers that)
+    static std::atomic<bool> in_background{false};
+    SDL_AddEventWatch([](void*, SDL_Event* ev) {
+        if (ev->type == SDL_EVENT_WILL_ENTER_BACKGROUND) in_background = true;
+        else if (ev->type == SDL_EVENT_DID_ENTER_FOREGROUND) in_background = false;
+        return true;
+    }, nullptr);
+    auto have_native_window = [&]() {
+#ifdef __ANDROID__
+        return !in_background && SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr) != nullptr;
+#else
+        return true;
+#endif
+    };
+    while (!have_native_window()) { SDL_PumpEvents(); SDL_Delay(50); }
     VkSurfaceKHR surface;
     if (!SDL_Vulkan_CreateSurface(win, gpu.instance(), nullptr, &surface)) { fprintf(stderr, "surface: %s\n", SDL_GetError()); return 1; }
     int pw = 0, ph = 0;
     SDL_GetWindowSizeInPixels(win, &pw, &ph);
     if (!gpu.attach_surface(surface, pw, ph, err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
+    gpu.remake_surface = [&]() -> VkSurfaceKHR {   // Android: the window comes back after the app was left
+        VkSurfaceKHR s = VK_NULL_HANDLE;
+        if (!have_native_window()) return VK_NULL_HANDLE;
+        return SDL_Vulkan_CreateSurface(win, gpu.instance(), nullptr, &s) ? s : VK_NULL_HANDLE;
+    };
     printf("GPU: %s%s\n", gpu.device_name.c_str(), gpu.vulkan11() ? " (Vulkan 1.1: render passes)" : "");
+    // the picture's size: the window's, or fewer lines scaled up (render_height); the
+    // menus are laid out at that size too, pointer positions scaled to it (ui_k)
+    int ow = pw, oh = ph;
+    float ui_k = 1.0f;
     auto set_output = [&](int w, int h) {
         m3::RenderSettings rs;
-        rs.width = std::max(w, 64); rs.height = std::max(h, 48);
+        ow = w; oh = h;
+        if (settings.render_height > 0 && settings.render_height < h) {
+            oh = settings.render_height;
+            ow = int(int64_t(w) * oh / h);
+        }
+        ui_k = h > 0 ? float(oh) / float(h) : 1.0f;
+        rs.width = std::max(ow, 64); rs.height = std::max(oh, 48);
         rs.widescreen = settings.widescreen;
         rs.max_aspect = ui::Settings::aspect_of(settings.max_aspect);
         rs.lighting = settings.lighting;
@@ -197,7 +246,7 @@ int main(int argc, char** argv) {
         else canvas.set_logo({}, 0, 0);   // the name in type
     };
     auto layout = [&]() {
-        if (canvas.layout(pw, ph)) gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
+        if (canvas.layout(ow, oh)) gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
     };
     layout();
     // Scud's course pictures for our course select (photos 0-4, cards 5-9),
@@ -358,7 +407,7 @@ int main(int argc, char** argv) {
             float dt = float(now - last);
             last = now;
             ui::Input in;
-            float density = SDL_GetWindowPixelDensity(win);
+            float density = SDL_GetWindowPixelDensity(win) * ui_k;   // pointer positions in the menus' pixels
             // tests: M3_ROMS_DROP="T:PATH|PATH" drops those files on this screen at T seconds
             static const char* roms_drop = getenv("M3_ROMS_DROP");
             if (roms_drop && now >= atof(roms_drop)) {
@@ -374,6 +423,7 @@ int main(int argc, char** argv) {
             }
             SDL_Event e;
             while (SDL_PollEvent(&e)) {
+                if ((e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) && e.key.key == SDLK_AC_BACK) e.key.key = SDLK_ESCAPE;   // Android's back
                 switch (e.type) {
                 case SDL_EVENT_QUIT: quit = true; break;
                 case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -1340,7 +1390,7 @@ int main(int argc, char** argv) {
         if (prep.pictures_new.exchange(false)) load_course_pictures();
         const bool menu = mode != GAME;
         ui::Input in;
-        float density = SDL_GetWindowPixelDensity(win);
+        float density = SDL_GetWindowPixelDensity(win) * ui_k;   // pointer positions in the menus' pixels
         for (auto& k : ui_script)
             if (k.t >= 0 && now >= k.t && !k.text.empty()) {
                 SDL_Event ev{};
@@ -1368,6 +1418,7 @@ int main(int argc, char** argv) {
             }
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+            if ((e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) && e.key.key == SDLK_AC_BACK) e.key.key = SDLK_ESCAPE;   // Android's back
             if (e.type == SDL_EVENT_JOYSTICK_REMOVED) force.removed(e.jdevice.which);   // before Controls closes it
             controls.event(e);
             switch (e.type) {
@@ -1380,6 +1431,9 @@ int main(int argc, char** argv) {
                 break;
             case SDL_EVENT_WINDOW_ENTER_FULLSCREEN: case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
                 settings.fullscreen = e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN;
+                break;
+            case SDL_EVENT_DID_ENTER_BACKGROUND:   // Android: the app was left (home, a call): the race waits
+                if (!menu && !no_menu) open_pause();
                 break;
             case SDL_EVENT_GAMEPAD_ADDED: if (SDL_Gamepad* g = SDL_OpenGamepad(e.gdevice.which)) menu_pads.push_back(g); break;
             case SDL_EVENT_DROP_FILE:   // zips dropped on the window: the ROMs screen takes them
@@ -1687,6 +1741,7 @@ int main(int argc, char** argv) {
                 if (settings.widescreen != stored.widescreen) keep_widescreen = false;
                 if (bool(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) != settings.fullscreen) SDL_SetWindowFullscreen(win, settings.fullscreen);
                 set_output(pw, ph);
+                layout();   // the resolution may have changed the menus' size
                 apply_volume();
                 menu_tune = settings.menu_music;
                 menu_tune_scud = settings.scud_menu_music;

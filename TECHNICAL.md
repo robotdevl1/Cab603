@@ -6675,3 +6675,63 @@ a race on both the 1.3 path and the 1.1 path (`M3_VK11=1`).
 - `M3_VK11=0` used to turn the 1.1 path on (only "set" was checked); now
   `0` means off.
 After the fixes: no errors on either path, window or headless.
+
+### Phase 3: the app (2026-12-11; `android/`, `tools/build_android.sh --app`)
+
+- **The build**: our CMake builds `cab603` as `libmain.so` on Android
+  (`add_library SHARED`, `OUTPUT_NAME main`; SDL 3.2.26 fetched and static
+  inside, `c++_static`), in `build-android-app/`; the script strips it with
+  the NDK's `llvm-strip` (41 MB -> 6 MB) into `build-android-app/jniLibs/`,
+  then runs Gradle on `android/` with **SDL's own Gradle wrapper and Java
+  files from the fetched SDL source** (`-Pcab603.sdlJava`, `-Pcab603.jniLibs`,
+  `-Pcab603.buildDir`: nothing of SDL in git, always the same version as the
+  library). Gradle runs no native build. JDK 17 (`JAVA17_HOME`, default
+  `/usr/lib/jvm/java-17-openjdk`); the first run downloads Gradle 8.12 and
+  the Android Gradle plugin 8.7.3. compileSdk 33 (installed), minSdk 31.
+  The manifest's `grammaticalGender` config change needs compileSdk 34: left out.
+  The old debug APK is deleted first (Gradle updates it in place, keeping
+  the old library's bytes as a hole: 41 MB instead of 6).
+- **The app**: id `org.cab603.app`; `Cab603Activity` extends `SDLActivity`,
+  loads only `main`, and takes the program's options from the launch
+  (`adb shell am start -n org.cab603.app/.Cab603Activity --es args "'--frames
+  3700 --press ...'"`: tests, as on the PC). Debug-signed (sideloaded).
+- **Start-up** (`main.cpp`, `__ANDROID__`): `chdir` to
+  `SDL_GetAndroidExternalStoragePath()` (`/sdcard/Android/data/org.cab603.app/files`,
+  which `adb push` reaches), `roms/ data/ save/ cache/` made, stdout and
+  stderr to `log.txt` there. `SDL_HINT_ORIENTATIONS` = landscape both ways:
+  without it SDL asks for orientation 13 (any) for a resizable window,
+  overriding the manifest. Android's back key is taken as Escape.
+- **The window may not be there**: started with the phone locked, Android
+  takes the surface away at once and `SDL_Vulkan_CreateSurface` crashed in
+  the driver (a null `ANativeWindow`). The first surface now waits for SDL's
+  window property `SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER`; SDL sets it again
+  when the surface comes back but never clears it when it goes, so an event
+  watch also keeps `in_background` (WILL_ENTER_BACKGROUND ..
+  DID_ENTER_FOREGROUND).
+- **Leaving the app**: `VK_ERROR_SURFACE_LOST_KHR` (from the surface's
+  capabilities, acquire or present) marks the surface lost; `present()` then
+  asks `VkRenderer::remake_surface` (SDL again) each picture until there is a
+  window, and makes the swapchain anew. Checked: HOME, then back: the picture
+  returns. In a race leaving opens the pause menu (DID_ENTER_BACKGROUND).
+- **The swapchain on a phone held sideways**: not pre-rotated (preTransform
+  IDENTITY, the compositor turns it). The Pixel 3 gives the surface's size
+  already sideways (2160x1080, transform 90): used as it is. Present then
+  answers `VK_SUBOPTIMAL_KHR` every time; that is not taken as a reason to
+  remake the swapchain when we chose not to pre-rotate (`sc_turned`).
+- **Render scale**: `render_height` (settings.ini; the Display menu's
+  "Resolution": Full, 1080, 720, 540): the picture drawn that many lines high
+  and scaled up by the present's blit; the menus are laid out at that size
+  too, pointer positions scaled (`ui_k`). Phone defaults (`Settings()` on
+  Android): 720 lines, no MSAA, no bloom, the arcade's texture filter.
+  Checked on the PC: a 1280x720 window with 540 draws 960x540.
+- **On the Pixel 3** (debug APK, scripted race, `log.txt`): first run 82.6%
+  of arcade speed (the code cache being made), second 88.2% (the board
+  13-14 ms a frame in the menus, ~20 ms late in the race); the pictures
+  ~20 a second at 720 lines (renderer 35-40 ms a picture). SDL: "Low latency
+  audio enabled" (AAudio). The screen is kept on (`KEEP_SCREEN_ON`, SDL's
+  default).
+- **MIR's "number ... is out of range" warnings** in the app's log while
+  translating: its C front end sets `errno = 0`, parses the number, and
+  reads `errno` after work that allocates; on Android something in between
+  sets it. Only a warning; the number is used as parsed (the board was exact
+  on ARM64 in phase 1). Harmless; not silenced.

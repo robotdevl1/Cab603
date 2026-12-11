@@ -1,4 +1,4 @@
-# The Android port: first look and plan (phases 1 and 2 passed)
+# The Android port: first look and plan (phases 1 and 2 passed, 3 all but the pad and the sound)
 
 Written 2026-12-10 (first look) and 2026-12-11 (the plan). Nothing here has
 been built or tried yet: the facts about our code were checked in the source,
@@ -189,6 +189,18 @@ first point. Bionic needed no fix (`mallinfo2` was already glibc-only).
   and B in one render pass).
 
 ### Phase 3: the app
+
+**Status (2026-12-11): built and run on the Pixel 3; the pad and the sound
+wait on the maintainer.** `tools/build_android.sh --app` makes a 6 MB APK
+(`build-android-app/cab603.apk`, no game data: the sharing check opens it).
+On the phone the app imports `dayto2pe.zip` pushed into `files/roms/`, makes
+the logo, shows the title menu in landscape, full screen, the screen kept on;
+a scripted BEGINNER race (the launch's `--es args`) plays with pictures right
+at 1440x720 (the render scale), the recompiler running from the app (88% of
+arcade speed with its cache made, 83% the first time); leaving the app and
+coming back gets the picture back. Not checked here (no pad on the phone,
+sound not heard): a race with a pad, with sound. Details: TECHNICAL 17
+"Phase 3".
 
 - `android/`: our own small Gradle project (Android Gradle plugin, the SDL
   Java activity from SDL's source, a manifest, an icon of our own) that
