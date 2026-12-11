@@ -1,106 +1,222 @@
-# An Android port: first look (not started)
+# The Android port: first look and plan (not started)
 
-Notes from a first look on 2026-12-10, before any planning or building.
-This is an estimate from reading the code and the build, not from a
-build: nothing here has been tried yet. The target is an Android handheld
-(a portable game system with built-in controls), not a touch-screen phone.
+Written 2026-12-10 (first look) and 2026-12-11 (the plan). Nothing here has
+been built or tried yet: the facts about our code were checked in the source,
+the rest is an estimate until phase 1 below has run. This work lives only on
+the local branch `android` until the maintainer says otherwise.
 
 **Summary**: a medium-sized job, not a rewrite. Most of the program carries
-over. The open question is whether our recompiler works correctly and fast
-enough on ARM64, and that can be checked cheaply before any Android work.
+over. The deciding question is whether our recompiler is exact and fast
+enough on ARM64; phase 1 answers it cheaply, before any Android app exists.
+
+**The test device**: one phone, a **Google Pixel 3** running **CalyxOS**
+(Android 12 based, no Google services). Everything is tested there: the
+handhelds the port aims at later are faster ARM64 machines of the same kind,
+so what works on the Pixel 3 works on them. The app is installed with
+`adb install` (no store); it needs no Google services.
 
 ## What carries over
 
 - **SDL3** (window, input, audio) supports Android: it ships an Android
-  Studio / Gradle project with a small Java activity (`SDLActivity`) that
-  loads the program as a native library. A handheld's built-in controls
-  show up as an ordinary gamepad.
-- **Vulkan**: our renderer asks for very little (only
-  `VK_KHR_swapchain`, no optional device features, no compressed texture
-  formats), so any recent Adreno GPU's Vulkan 1.1 is enough. The shaders
-  are already SPIR-V, made at build time (`glslc`).
+  Gradle project with a small Java activity (`SDLActivity`) that loads the
+  program as a native library (`libmain.so`). Pads show up as ordinary
+  gamepads.
+- **Vulkan**: our renderer asks for very little (only `VK_KHR_swapchain`, no
+  optional device features, no compressed texture formats), so the Pixel 3's
+  Adreno 630 (Vulkan 1.1) is enough. The shaders are SPIR-V made at build time
+  by the host's `glslc`, which cross-builds unchanged.
 - **No x86-only code**: no SSE intrinsics or inline assembly in `src/`;
   Musashi (68000), the Z80 core and the MPEG audio decoder are portable C/C++.
-- **The recompiler**: MIR supports ARM64 (PROGRESS.md), and the build
-  already uses `-ffp-contract=off` so ARM's fused multiply-add cannot make
-  the interpreter and the translated code differ (TECHNICAL.md 8).
-- **CMake** builds with the Android NDK's toolchain file: the program
-  becomes a `.so` inside the app.
+- **The recompiler**: MIR has an ARM64 code generator, and it flushes the
+  instruction cache after writing code (`__builtin___clear_cache` in its
+  code publishing). The build already uses `-ffp-contract=off`, so ARM's
+  fused multiply-add cannot make the interpreter and the translated code
+  differ (TECHNICAL.md 8).
+- **The cache** `cache/<set>/blocks.bin` holds the game's block addresses
+  and words, not machine code: the same file works on any CPU.
+- **Cross-building**: CMake already builds Musashi's table maker with the
+  host's compiler when cross-compiling (as for Windows).
+- **`cab603_headless` does not link SDL**: it can run on the phone from
+  `adb shell` with no app at all.
+- **The widescreen work**: the Pixel 3's screen is 2160x1080 (2:1), inside
+  our 4:3-32:9 range, so the wide picture and the spread HUD apply as they are.
 
-## What needs work
+## What needs work (found in the code)
 
-1. **Storage and the ROMs**. The program reads and writes paths relative
-   to where it runs: `roms`, `save`, `cache`, `data/<set>`
-   (`src/main.cpp`, `src/ui/frontend.h`, `src/tools/headless.cpp`). On
-   Android these must move to the app's own storage (`SDL_GetPrefPath` or
-   the app's internal and external files folders). The player's zips must
-   come in through Android's file picker (Storage Access Framework: Android
-   11 and later do not let apps browse shared folders freely), then go
-   through our import (`src/board/romset_import.*`) as now. This is the
-   main Android-only piece of work.
-2. **The recompiler on ARM64 is untested**. It has run only on x86-64
-   (Linux, and Windows through MinGW). TECHNICAL.md 8's notes on MIR's
-   internals (the kept code allocator, the `.lcN` data items read in
-   place) describe its x86-64 code generator; ARM64's may differ.
-   `M3_JIT_CHECK=1` (every block's first runs compared with the
-   interpreter) is the tool for finding out. If MIR has ARM64 bugs, this
-   is the slowest part.
-3. **Executable memory**: the recompiler's allocator maps memory and
-   makes it executable (`mmap` / `mprotect`). Android allows this for
-   anonymous memory (other emulators' JITs do it); check it on a recent
-   Android version.
-4. **Small things**:
-   - `src/platform/threads.cpp` reads `/proc` files for diagnostics
-     (`/proc/loadavg` and others may be refused on Android): they must
-     fail quietly.
-   - Menus and Settings were made with keyboard and mouse at hand in
-     places; check everything can be reached with the pad alone.
-   - The first launch's work (scenery packs, light baking) may be slow and
-     hot on a handheld; a way to bring those over from a PC run may be
-     better.
-   - The app's lifecycle: pausing when Android sends it to the
-     background, and the Vulkan surface being lost and made again.
+1. **Paths**: the program uses paths relative to where it runs: `roms`,
+   `save`, `cache`, `data/<set>` (`src/main.cpp`, `src/ui/frontend.h`,
+   `src/board/model3.cpp`, `src/tools/headless.cpp`). The least change: at
+   start on Android, `chdir` to the app's own external files folder
+   (`SDL_GetAndroidExternalStoragePath()`, i.e.
+   `Android/data/<app id>/files`), so every relative path keeps working. That
+   folder can be reached from a PC over USB and by `adb`, which helps testing.
+2. **Bringing in the zips**: Android 11 and later do not let apps browse
+   shared folders. The player picks their zips with the system file picker
+   (`SDL_ShowOpenFileDialog`, which returns `content://` addresses that
+   `SDL_IOFromFile` can open on Android); we copy them into `roms/` and run
+   our import (`src/board/romset_import.*`) as now. For testing, `adb push`
+   into the folder above is enough.
+3. **Executable memory**: `src/recomp/jit.cpp` maps code memory and makes it
+   writable and executable at once while MIR writes (`mmap` / `mprotect`
+   with `PROT_WRITE | PROT_EXEC`). Android allows this to apps (other
+   emulators' recompilers do it), but `adb shell` and an app run under
+   different security rules: check it in both (phases 1 and 3). If an app is
+   refused, the fallback is a W^X switch (write, then make read+execute) in
+   `code_protect`, which MIR already calls on both sides.
+4. **Bionic (Android's C library) differences**: `src/platform/threads.cpp`
+   uses `mallinfo2()` (glibc only; Bionic has `mallinfo()`) and reads
+   `/proc/loadavg`, `/proc/meminfo`, `/proc/self/*` for the F10 dump and
+   `--mem-every`: these must build, and fail quietly where refused.
+5. **SDL for Android**: the CMake file finds the system's SDL3 or fetches
+   it (`D2_FETCH_SDL`); for Android it is built from source with the NDK,
+   and its Java files go into the app (zlib licence: THIRD_PARTY.md).
+6. **The app's life**: pause the board and the sound when Android sends the
+   app to the background (`SDL_EVENT_WILL_ENTER_BACKGROUND` /
+   `DID_ENTER_FOREGROUND`); the Vulkan surface is destroyed while in the
+   background and must be made again with the swapchain. Android's Back
+   button arrives as a key: it must act as the menus' back, not quit.
+7. **Pad-only menus**: menus and Settings were made with a keyboard and mouse
+   at hand in places; everything must be reachable with a pad alone (a
+   USB-C or Bluetooth pad on the phone; touch controls are not planned).
+8. **First launch**: the PREPARE screen's jobs (logos, the dome pack, Scud's
+   packs, the light bake) and the recompiler's ahead-compiling of ~40,000
+   cached blocks run on the phone's cores: measure them; they may be slow
+   and hot.
 
 ## Speed: the deciding question
 
-TECHNICAL.md 8 measured a race at ~383% of real time with the recompiler
-on the maintainer's laptop, and the interpreter alone at ~34%. So:
+TECHNICAL.md 8 measured a race at ~383% of real time with the recompiler on
+the development laptop, the interpreter alone at ~34%. The Pixel 3's
+Snapdragon 845 has 4 fast cores (Cortex-A75 class, 2.8 GHz), very roughly a
+third of a laptop core each: **around real time, borderline**, if the
+recompiler works; the interpreter alone is far too slow. Phones slow down
+when hot, so speed is watched over a whole race, not a few seconds. It has
+8 cores in all, 4 of them slow ones: thread counts that come from
+`hardware_concurrency()` (the recompiler, the light bake, the packs) may need
+to count only the fast cores. 4 GB of memory: a race with the GPU was ~1 GB
+on the laptop (TECHNICAL.md 8), so it should fit.
 
-- **The recompiler must work on ARM64**: without it nothing is playable.
-- A Snapdragon 8 Gen 2 / 8 Gen 3 / G3x Gen 2 class handheld (AYN Odin 2,
-  AYN Thor, Retroid Pocket 5 and similar): a fast core is very roughly
-  half to two-thirds of a recent laptop core, so full speed with room to
-  spare, if the recompiler works.
-- The GPU side (bloom, the wide picture) should be fine at a handheld's
-  own screen resolution.
+Being borderline on the Pixel 3 is acceptable: correct and close to full
+speed there means comfortable on a current handheld (Snapdragon 8 Gen 2 /
+G3x class). Being correct is the part that must pass.
 
-## Test devices at hand
+## The plan
 
-- **Anbernic RG35XX H**: not usable. Allwinner H700 (4x Cortex-A53 at
-  1.5 GHz, roughly 1/5 to 1/8 of a laptop core: ~50-75% of real time at
-  best), 1 GB RAM, Mali-G31 (Vulkan on Linux experimental at best), and it
-  runs Linux-based firmware, not Android.
-- **Google Pixel 3**: worth trying. Snapdragon 845 (Cortex-A75-based
-  cores at 2.8 GHz, very roughly 1/3 of a laptop core: around real
-  time, borderline), Adreno 630 with real Vulkan 1.1, 4 GB RAM, Android
-  12. Phones slow down when hot, so watch speed over a whole race. Needs a
-  USB-C or Bluetooth pad (no touch controls planned). Its cores are
-  ARM64 like the handhelds', so it settles the recompiler's correctness
-  either way: correct and near full speed on an 845 means comfortable on a
-  current handheld.
+Each phase is about one session's work and ends in a check that is passed or
+failed on the phone. Do them in order: phase 1 decides whether the rest is
+worth doing.
 
-## The likely first steps (to be made into a proper plan)
+### Phase 0: tools and the phone
 
-1. Build the headless tool (`src/tools/headless.cpp`) for ARM64 with the
-   NDK and run it on the Pixel 3 (adb shell or Termux) with
-   `M3_JIT_CHECK=1`, then without it for speed. No Android app, no
-   window: tests the CPU side and the recompiler on ARM64 alone.
-   (An ARM64 Linux machine or a cloud ARM64 instance would do the same.)
-2. If that passes: wrap the program in SDL's Android project, move
-   storage to the app's folders, add the ROM import through the file
-   picker, then run it on the device.
-3. Then: the pad-only menus, the app's lifecycle, first-launch work,
-   packaging (an APK; nothing of any game inside, as `docs/SHARING.md`).
+- Rebase `android` onto the current `main` (local only).
+- On the development machine: the Android SDK command-line tools, the
+  platform tools (`adb`), the NDK (a current r27-or-later), a JDK 17, and
+  `glslc` (already used). Write the setup into TECHNICAL.md (a new section)
+  as steps, no machine-specific paths.
+- On the phone: developer options and USB debugging on; `adb devices` sees
+  it. A pad that works with it (USB-C or Bluetooth) for later phases.
+- **Done when**: `adb shell getprop ro.build.version.sdk` answers (31 or 32
+  is expected for Android 12).
 
-Rough size, if step 1 passes: a few days of focused work to something
-playable, then polish.
+### Phase 1: the board on ARM64, no app
+
+- `tools/build_android.sh`: configures CMake with the NDK's toolchain file
+  (`arm64-v8a`, a minimum API level of 31 for now), building only
+  `cab603_headless` into `build-android/`, like `tools/build_windows.sh`
+  builds into `build-win/`. SDL is not needed for this target: make the SDL
+  lookup skippable for headless-only builds.
+- Fix what Bionic refuses to build (`mallinfo2`, anything else found).
+- Push the binary and this machine's `data/dayto2pe/` (made by our import:
+  never leaves the two machines) to `/data/local/tmp/cab603/` with `adb`,
+  and run there from `adb shell`.
+- Checks, in order (the check-exact skill's runs, with the phone's results
+  pulled back and compared on the PC):
+  1. The **interpreter** (`M3_NO_JIT=1`): its PC file and RAM dump
+     (`M3_PC_FILE`, `--dump-ram`) after 3000 frames equal the laptop's
+     byte for byte (our runs repeat exactly, so any difference is an ARM
+     difference in our C++: float rounding, signed shifts, char signedness).
+  2. The **recompiler, block by block**: `M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1`.
+  3. The **recompiler, whole runs**: PC file and RAM dump equal to the
+     interpreter's (as `tools/dev/jit_exact.sh` does on the PC; a version of
+     it that runs over `adb`).
+  4. **Speed**: a race with the recompiler (`--no-sound`, the usual BEGINNER
+     presses), % of real time printed, over 3600+ frames, then again with
+     the phone warm. Also the time to ahead-compile the block cache.
+- **Done when**: 1-3 exact, 4 measured. **Stop and rethink** if the
+  recompiler is not exact (the cause may be in MIR's ARM64 code generator:
+  that is research, not porting) or far below real time (look for where the
+  time goes before building an app).
+- Log everything in TECHNICAL.md (its own `###` headings).
+
+### Phase 2: the picture on the phone, still no app
+
+- Build `cab603_headless` with `--gpu` and run a race on the phone's Vulkan
+  from `adb shell` (offscreen pictures, no window). Pull a contact sheet and
+  compare with the laptop's at the same frames: the pictures should match
+  closely (GPU rounding aside).
+- Measure the renderer's time per frame at 2160x1080 and below, with bloom
+  on and off. If 1080p is too slow, plan a render scale (draw smaller,
+  scale up to the screen).
+- **Done when**: the pictures are right and the GPU's frame time is known.
+
+### Phase 3: the app
+
+- `android/`: our own small Gradle project (Android Gradle plugin, the SDL
+  Java activity from SDL's source, a manifest, an icon of our own) that
+  builds `libmain.so` from the same CMake file (`cab603` as a shared library
+  on Android) and makes an APK. A neutral app id with no personal names.
+  The APK holds **no game data** (docs/SHARING.md; the sharing check
+  extended to look inside APKs).
+- Start-up on Android: `chdir` to the app's external files folder (above),
+  with `roms/`, `save/`, `cache/`, `data/` inside it.
+- Executable memory checked again inside the app (point 3 above).
+- Sound through SDL (AAudio underneath): check its latency and that the
+  sound thread keeps up.
+- Landscape only, full screen, the screen kept on while playing.
+- **Done when**: with zips pushed by `adb`, the app imports them, shows the
+  menu, and a BEGINNER race plays with a pad, with sound, on the phone.
+
+### Phase 4: the zips and the menus
+
+- An "Import zips" entry in the menus on Android: the system file picker,
+  copy into `roms/`, our import, the PREPARE screen as on the PC.
+- Every menu and Settings page reachable with the pad alone; the Back button
+  as back; settings that make no sense on a phone (window size, ...) hidden
+  there.
+- The F10 state dump on a pad combination (dumps land in `save/dumps/`,
+  pulled with `adb`).
+- **Done when**: a fresh install, with only the phone and a pad, gets from
+  the zips to a race.
+
+### Phase 5: the app's life and long play
+
+- Background and back (home button, screen off, a call): the board and the
+  sound pause and continue; the Vulkan surface and swapchain made again.
+- Heat and speed over 20+ minutes of races; thread counts on the fast cores;
+  frame pacing (the game's ~57.5 Hz against the phone's 60 Hz screen).
+- Both games (Daytona USA 2 PE, Scud Race Plus), the dome, linked play over
+  Wi-Fi between the phone and a PC (the UDP beacon may need Android's
+  multicast lock).
+- **Done when**: an hour of mixed play with no crash, and the speed known.
+
+### Phase 6: packaging (later, when the maintainer decides)
+
+- A signed release APK (the signing key kept off the repository), built by a
+  script like the other packages, and in time CI. README and PROGRESS.md on
+  `main` only when the maintainer decides the port is ready to show.
+
+## Rules that still hold
+
+- Clean room: our own code; other people's Android ports of Model 3 games
+  (or their recompilers) are not looked at, run or copied.
+- Nothing of any game in the repository or the APK: the player's zips are
+  imported on the phone, as on the PC.
+- Nothing identifying in this branch: no names, e-mails, home paths or
+  device serial numbers in code, scripts, docs or commit messages.
+- The branch stays local: not pushed until the maintainer asks.
+
+## Rough size
+
+Phase 0-1: one or two sessions (more if MIR's ARM64 code generator needs
+fixing). Phases 2-4: a few sessions to something playable. Phases 5-6:
+polish, as long as wanted.
