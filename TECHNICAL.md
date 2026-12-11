@@ -668,14 +668,15 @@ yet (stage 7).
   blue car from behind): the sky reflection on the rear and side glass,
   the cabin faintly behind. Not compared with an arcade.
 
-### 5a. The window's two threads (`src/main.cpp`)
+### 5a. The window's threads (`src/main.cpp`)
 
 #### The game thread
 
 - **The game thread** runs board frames at 57.52 Hz (sleeping when ahead,
   dropping time when 0.25 s behind), copies the keyboard's inputs in (the
-  `--press` script over them), builds the 3D scene when a display list has
-  ended (into a pooled `shared_ptr<Scene>`, reused once nobody holds it),
+  `--press` script over them), hands the 3D scene to the scene thread when a
+  display list has ended (below; a pooled `shared_ptr<Scene>`, reused once
+  nobody holds it),
   queues the sound, copies the texture sheets (8 MB) under a lock when the
   game changed them (111 times in a 3000-frame race), copies the tile
   memories (`TileMem`, 1.2 MB) and publishes through a triple buffer.
@@ -702,6 +703,32 @@ yet (stage 7).
   the limit (board ~14 ms a frame with sound, scene ~3 ms, against 17.4).
   Headless, one thread: 127% with sound, 139% without (`--press` race).
   The board's time is the PowerPC interpreter: stage 5.
+
+#### The scene thread (2026-12-11, Android phase 5b)
+
+- **The 3D scene is built on a thread of its own** (`scene`; `src/main.cpp`).
+  At a display list's end the game thread fills the `Scene`'s own fields
+  from the board (dome, objects, toy cars, mirror, lap board), as before.
+  It brings a copy of the Real3D's memories up to date and leaves both in
+  a one-job mailbox; a newer job replaces one not yet taken. The scene
+  thread builds the scene, and the game thread publishes the newest built
+  one with each frame's tiles. So the 3D trails the 2D layers by one board
+  frame (17 ms; not seen in the pictures compared). `M3_SCENE_INLINE=1`
+  builds on the game thread as before.
+- **Only the changed pages are copied**: `Real3D` keeps a stamp per 4 KB
+  page of culling RAM, display list RAM and polygon RAM, set at the board's
+  four write places (the CPU's writes at 0x8e / 0x98, the DMA to 0x8c /
+  0x8e / 0x98; `power_on` stamps all). `Real3D::scene_copy()` is a copy
+  without texture memories; `refresh_from(live)` copies the pages whose
+  stamps differ and raises the live stamp, so later writes differ from
+  every copy. Copies come from a pool (free when nobody else holds them).
+  The board never reads the stamps: the recompiler is still exact
+  (`jit_exact.sh 3000`).
+- **Measured on this laptop** (PE BEGINNER race with the autopilot): ~100 KB
+  copied a frame (422 MB over 4200 frames), which is 0.2 s of the game
+  thread in all, against 13.8 s of scene building there before.
+- **At the board's restart** (power on, another set) the game thread waits
+  for the scene thread to be idle and drops its job and its newest scene.
 
 #### Profiling
 
@@ -6915,7 +6942,37 @@ After the fixes: no errors on either path, window or headless.
   the game thread.
 - **Scud Race Plus and the dome on the phone**: both race (Scud: the board
   16 ms a frame in its race; the dome's race as PE's).
-- **Next for speed (plan first)**: build the scene off the game thread
-  (handed over like the tile memories), then measure the board alone in
-  the app again; and find out, with `--pc-hist` on the phone, what a race
-  with traffic costs the board.
+- **Next for speed**: the scene off the game thread: done ("Phase 5b"
+  below).
+### Phase 5b: the scene off the game thread (2026-12-11)
+
+- **What changed**: the 3D scene is built on a thread of its own, from a copy
+  of the Real3D's memories that takes only the changed pages (TECHNICAL 5a
+  "The scene thread").
+- **The Pixel 3, a 7000-frame PE BEGINNER race with the autopilot** (the
+  hand-over's `am start ... --drive 2900` run, both ways one after the
+  other):
+
+  | | scene thread | `--env M3_SCENE_INLINE=1` |
+  |---|---|---|
+  | board frames a second in the race (5 s windows) | 55.6-57.5 | 37-44 |
+  | board ms a frame | 17.4-17.7 | 17.3-21.6 |
+  | the game thread's scene ms a frame (with the copy) | 0.0-0.1 | 4.5-6.2 |
+  | time dropped for being slow / frames late | 3.1 s / 1457 | 33.3 s / 3663 |
+  | slow-game lines | 4 (from frame 5913) | 19 |
+
+  The scene thread built for 34.8 s in all (~6 ms a scene); 726 MB copied
+  in 7000 frames (~100 KB a frame); 25 scenes replaced before they were
+  built. **The board keeps the arcade's pace in the race now**: the 4
+  slow-game lines still count frames over two frames late, but 280-284
+  board frames ran in each 5 s (57.5 a second is full pace). The board's
+  own time also fell in the late race (~21 ms -> 17.5 ms) with the scene
+  off its core (its caches? a guess). This run's inline numbers are better
+  than the earlier measurement (37-44 against ~30 frames a second); why is
+  not known (heat or other apps, a guess).
+- **What is left**: the pictures. ~20 a second in the race (the renderer
+  ~40 ms a picture, the tile layers ~9 ms) at the app's render scale,
+  while the board runs at full pace under them. Next: where the renderer's
+  40 ms go on the Adreno 630 (GPU time or the CPU's recording; the render
+  scale, the bloom, the shadows).
+

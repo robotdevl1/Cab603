@@ -153,6 +153,10 @@ Optional, for later (not planned):
   ~17 ms later, which can't be heard. It makes the phone faster and the PCs
   ~15% faster. `M3_SOUND_INLINE=1` keeps the exact old timing for MAME
   comparisons.
+- **The 3D scene built on its own thread** (2026-12-11, Android phase 5b):
+  the 3D is shown one board frame (~17 ms) after the 2D layers it came
+  with, which is not seen; on the Pixel 3 it took a race from 37-44 board
+  frames a second to the arcade's 57.5. `M3_SCENE_INLINE=1` keeps the old way.
 - **SegaBassNative's code copied in** (our own earlier Model 3 project, MIT),
   not a shared library yet; a shared Model 3 core can be split out later.
 - **Scud Race Plus**: (A) the game itself first, (B) its courses in

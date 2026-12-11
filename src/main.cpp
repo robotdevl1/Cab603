@@ -39,6 +39,7 @@
 #include <cctype>
 #include <array>
 #include <atomic>
+#include <condition_variable>
 #include <cstdio>
 #include <cstring>
 #include <map>
@@ -47,6 +48,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 #include <sys/stat.h>
 #include <dirent.h>
@@ -893,8 +895,60 @@ int main(int argc, char** argv) {
     std::shared_ptr<const m3::DomePack> sheets_hold;
     const m3::DomePack* sheets_given = nullptr;   // the pack whose sheets the renderer holds (pages 2-3)
 
+    // the scene thread (TECHNICAL 5a "The scene thread"): at a display list's end the
+    // game thread fills a Scene's own fields, brings a copy of the Real3D's memories up
+    // to date (the pages changed since) and leaves both in a one-job mailbox (a newer
+    // job replaces one not yet taken); this thread builds the scene, the newest built is
+    // what the game thread publishes. M3_SCENE_INLINE=1: built on the game thread as before.
+    const bool scene_inline = getenv("M3_SCENE_INLINE") != nullptr;
+    struct SceneJob { std::shared_ptr<m3::Scene> scene; std::shared_ptr<m3::Real3D> mem; };
+    std::mutex scene_mu;
+    std::condition_variable scene_cv;
+    SceneJob scene_job;                            // under scene_mu
+    bool scene_busy = false, scene_stop = false;   // under scene_mu
+    std::shared_ptr<const m3::Scene> scene_built;  // the newest built (under scene_mu)
+    double t_build = 0;                            // the scene thread's (under scene_mu)
+    uint64_t scenes_dropped = 0;                   // jobs replaced before they were taken (under scene_mu)
+    uint64_t copy_bytes = 0;                       // the game thread's: Real3D bytes copied for the scene thread
+    std::thread scene_thread;
+    if (!scene_inline)
+        scene_thread = std::thread([&]() {
+            plat::name_thread("scene");
+            std::unique_lock<std::mutex> l(scene_mu);
+            for (;;) {
+                scene_cv.wait(l, [&] { return scene_stop || scene_job.scene; });
+                if (scene_stop) break;
+                SceneJob j = std::move(scene_job);
+                scene_job = SceneJob{};
+                scene_busy = true;
+                l.unlock();
+                const double t = clock_s();
+                j.scene->build(*j.mem);
+                const double dt = clock_s() - t;
+                j.mem.reset();
+                l.lock();
+                scene_built = std::move(j.scene);
+                t_build += dt;
+                scene_busy = false;
+                scene_cv.notify_all();
+            }
+        });
+    // the scene thread idle and its work dropped (the board powered on again, another set loaded)
+    auto scene_drain = [&]() {
+        std::unique_lock<std::mutex> l(scene_mu);
+        scene_job = SceneJob{};
+        scene_cv.wait(l, [&] { return !scene_busy; });
+        scene_built.reset();
+    };
+
     std::thread game([&]() {
         plat::name_thread("game");
+        std::vector<std::shared_ptr<m3::Real3D>> mem_pool;   // copies of the Real3D's memories for the scene thread
+        auto free_mem = [&]() {
+            for (auto& p : mem_pool) if (p.use_count() == 1) return p;
+            mem_pool.push_back(std::make_shared<m3::Real3D>(m3::Real3D::scene_copy()));
+            return mem_pool.back();
+        };
         std::vector<std::shared_ptr<m3::Scene>> pool;
         std::shared_ptr<const m3::Scene> current = std::make_shared<m3::Scene>();
         auto free_scene = [&]() {
@@ -948,6 +1002,7 @@ int main(int argc, char** argv) {
         while (running) {
             int m = mode;
             if (restart) {
+                scene_drain();   // (its copies may hold the old VROM's address)
                 m3::scud_graft::undo(board, scud_hook.applied);   // Daytona's own bytes back before anything is reloaded
                 scud_hook = m3::scud_graft::Hook{};
                 scud_ask = 0;
@@ -1167,9 +1222,22 @@ int main(int argc, char** argv) {
                     const auto& sh = scud_hook.sp.shell;
                     sc->dome->shells_at({sh.p[0], sh.p[1], sh.p[2], sh.v[0], sh.v[1], sh.v[2]}, sc->objects);
                 }
-                sc->build(board.real3d);
-                current = sc;
+                if (scene_inline) {
+                    sc->build(board.real3d);
+                    current = sc;
+                } else {
+                    auto mem = free_mem();
+                    copy_bytes += mem->refresh_from(board.real3d);
+                    std::lock_guard<std::mutex> l(scene_mu);
+                    if (scene_job.scene) scenes_dropped++;
+                    scene_job = SceneJob{std::move(sc), std::move(mem)};
+                    scene_cv.notify_one();
+                }
                 board.frame_3d_ready = false;
+            }
+            if (!scene_inline) {
+                std::lock_guard<std::mutex> l(scene_mu);
+                if (scene_built) current = scene_built;
             }
             double c = clock_s();
             t_scene += c - b;
@@ -1220,13 +1288,16 @@ int main(int argc, char** argv) {
                 };
                 static std::string dir;
                 static uint64_t from = 0, dma0 = 0, scsi0 = 0, unk0 = 0;
-                static double wall0 = 0, board0 = 0, scene0 = 0, publish0 = 0, cpu0 = 0;
+                static double wall0 = 0, board0 = 0, scene0 = 0, publish0 = 0, cpu0 = 0, build0 = 0;
+                static uint64_t copy0 = 0, drop0 = 0;
+                auto build_now = [&]() { std::lock_guard<std::mutex> l(scene_mu); return std::make_pair(t_build, scenes_dropped); };
                 static JitCounts j0;
                 static std::vector<uint32_t> pcs;
                 if (dump_game.exchange(false)) {
                     { std::lock_guard<std::mutex> l(dump_mu); dir = dump_game_dir; }
                     if (FILE* f = fopen((dir + "/ram.bin").c_str(), "wb")) { fwrite(board.ram.data(), 1, board.ram.size(), f); fclose(f); }
                     from = board.frame; wall0 = clock_s(); board0 = t_board; scene0 = t_scene; publish0 = t_publish;
+                    std::tie(build0, drop0) = build_now(); copy0 = copy_bytes;
                     cpu0 = plat::process_cpu_s();
                     dma0 = board.dma_runs; scsi0 = board.scsi_runs; unk0 = board.unknown_reads + board.unknown_writes;
                     j0 = jit_counts();
@@ -1250,6 +1321,13 @@ int main(int argc, char** argv) {
                                    "3D scene %.2f, hand-over %.2f; the arcade's frame %.2f\n",
                                 (t_board - board0) / nf * 1e3, p.cpu / pn * 1e3, p.sound / pn * 1e3, p.music / pn * 1e3, p.special / pn * 1e3,
                                 (t_scene - scene0) / nf * 1e3, (t_publish - publish0) / nf * 1e3, frame_s * 1e3);
+                        if (scene_inline) fprintf(f, "the 3D scene built on the game thread (M3_SCENE_INLINE)\n");
+                        else {
+                            const auto [b1, d1] = build_now();
+                            fprintf(f, "the scene thread: building %.2f ms a frame, %llu scenes replaced before they were built; "
+                                       "the game thread's 3D scene time holds the copies: %.0f KB a frame\n",
+                                    (b1 - build0) / nf * 1e3, (unsigned long long)(d1 - drop0), double(copy_bytes - copy0) / nf / 1024.0);
+                        }
                         fprintf(f, "state: set %s, window mode %d (0 menu 1 game 2 paused 3 courses), game mode %02x, course %d, mirrored %d, special %d "
                                    "(its sound board %s), Scud race music %s, link phase %d, audio queued %d bytes\n",
                                 board.cfg.set.c_str(), int(mode), int(g_game_mode) & 0xff, int(g_course),
@@ -2132,10 +2210,18 @@ int main(int argc, char** argv) {
     }
     running = false;
     game.join();
+    if (scene_thread.joinable()) {
+        { std::lock_guard<std::mutex> l(scene_mu); scene_stop = true; }
+        scene_cv.notify_all();
+        scene_thread.join();
+    }
     if (dome_thread.joinable()) dome_thread.detach();   // still making the pack: it stops with the program (a .tmp file left)
     printf("time: game thread: board %.1f s, 3D scene %.1f s, hand-over %.1f s; picture thread: tile layers %.1f s, renderer %.1f s; "
            "%llu pictures, texture sheets changed %llu times\n",
            t_board, t_scene, t_publish, t_tiles, t_gpu, (unsigned long long)presents, (unsigned long long)sheet_version);
+    if (!scene_inline)
+        printf("scene thread: building %.1f s; the game thread's copies %.1f MB (in its 3D scene time), %llu scenes replaced before they were built\n",
+               t_build, double(copy_bytes) / 1048576.0, (unsigned long long)scenes_dropped);
     printf("motion smoothing: %llu pictures drawn between the board's\n", (unsigned long long)smooth_draws);
     const uint64_t nf = frames_run;
     if (!unthrottled) printf("time dropped for running slow: %.2f s; frames run late: %llu\n", dropped_s, (unsigned long long)behind_frames);

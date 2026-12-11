@@ -58,3 +58,4 @@ test service view1..4 gear1..4 left right gas brake aN=HEX iN=HEX.
 `--env NAME=VALUE` sets a debug switch from the command line (the Android app's
 launch has no environment: `--es args "'--env M3_SOUND_INLINE=1 ...'"`).
 `M3_LOG_BEACON=1`: link play's beacon packets and the port's bind.
+`M3_SCENE_INLINE=1`: the 3D scene built on the game thread (the old way; TECHNICAL 5a "The scene thread").

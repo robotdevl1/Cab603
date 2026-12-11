@@ -253,11 +253,12 @@ Details: TECHNICAL 17 "Phase 4".
 - **Status (2026-12-11)**: the app away (board held, EEPROM saved, the pause
   menu on return), the sound on its own thread, Wi-Fi link play (heard,
   joined; the ROM's firewall had to allow the app), Scud and the dome, 22
-  minutes of races with no crash: done (TECHNICAL 17 "Phase 5"). Left: the
-  races run at about half speed in the app (the board ~24 ms a frame beside
-  the picture thread, the scene on the game thread): phase 5b, the scene off
-  the game thread (plan first); a two-car race and an hour of mixed play with
-  a real pad.
+  minutes of races with no crash: done (TECHNICAL 17 "Phase 5"). Phase 5b: the
+  3D scene built on a thread of its own: the board now keeps the arcade's
+  pace in a PE race on the Pixel 3 (55.6-57.5 frames a second, against
+  37-44 with the scene on the game thread; TECHNICAL 17 "Phase 5b"). Left:
+  the pictures (~20 a second in a race: the renderer ~40 ms a picture); a
+  two-car race and an hour of mixed play with a real pad.
 
 ### Phase 6: packaging (later, when the maintainer decides)
 
