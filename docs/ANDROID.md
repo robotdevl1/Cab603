@@ -1,4 +1,4 @@
-# The Android port: first look and plan (not started)
+# The Android port: first look and plan (phase 1 passed)
 
 Written 2026-12-10 (first look) and 2026-12-11 (the plan). Nothing here has
 been built or tried yet: the facts about our code were checked in the source,
@@ -10,7 +10,7 @@ over. The deciding question is whether our recompiler is exact and fast
 enough on ARM64; phase 1 answers it cheaply, before any Android app exists.
 
 **The test device**: one phone, a **Google Pixel 3** running **CalyxOS**
-(Android 12 based, no Google services). Everything is tested there: the
+(found to be Android 14, API 34, at phase 0; no Google services). Everything is tested there: the
 handhelds the port aims at later are faster ARM64 machines of the same kind,
 so what works on the Pixel 3 works on them. The app is installed with
 `adb install` (no store); it needs no Google services.
@@ -96,6 +96,11 @@ when hot, so speed is watched over a whole race, not a few seconds. It has
 to count only the fast cores. 4 GB of memory: a race with the GPU was ~1 GB
 on the laptop (TECHNICAL.md 8), so it should fit.
 
+**Measured (phase 1)**: a BEGINNER race on the Pixel 3 at ~124% of real
+time without sound and ~95% with it; the laptop ~268% without sound. As
+estimated: borderline. Moving the sound off the game thread would very
+likely put the Pixel 3 over real time (an idea for phase 5, not done).
+
 Being borderline on the Pixel 3 is acceptable: correct and close to full
 speed there means comfortable on a current handheld (Snapdragon 8 Gen 2 /
 G3x class). Being correct is the part that must pass.
@@ -108,9 +113,9 @@ worth doing.
 
 ### Phase 0: tools and the phone
 
-**Status (2026-12-11)**: rebased onto `main`; NDK r30 and platform 32
-installed, JDK 17 installed, the NDK's ARM64 compiler checked (TECHNICAL 17).
-Left: the phone seen by `adb`.
+**Status (2026-12-11): done.** Rebased onto `main`; NDK r30 and platform 32
+installed, JDK 17 installed, the NDK's ARM64 compiler checked; the phone
+answers API **34** (CalyxOS on Android 14, not 12 as first thought) (TECHNICAL 17).
 
 - Rebase `android` onto the current `main` (local only).
 - On the development machine: the Android SDK command-line tools, the
@@ -123,6 +128,12 @@ Left: the phone seen by `adb`.
   is expected for Android 12).
 
 ### Phase 1: the board on ARM64, no app
+
+**Status (2026-12-11): passed.** Checks 1-3 exact, speed measured
+(TECHNICAL 17 "Phase 1"): a race at ~124% of real time without sound,
+**~95% with the sound** (it shares the game thread); the ahead compile of a
+warm block cache takes ~35 s. Built at API 33, not 31: see phase 2's
+first point. Bionic needed no fix (`mallinfo2` was already glibc-only).
 
 - `tools/build_android.sh`: configures CMake with the NDK's toolchain file
   (`arm64-v8a`, a minimum API level of 31 for now), building only
@@ -153,6 +164,16 @@ Left: the phone seen by `adb`.
 - Log everything in TECHNICAL.md (its own `###` headings).
 
 ### Phase 2: the picture on the phone, still no app
+
+- **First (found in phase 1)**: the Pixel 3's Adreno 630 has Vulkan **1.1**
+  only, without `VK_KHR_dynamic_rendering` or `VK_KHR_synchronization2`;
+  our renderer needs 1.3 (it skips older devices). Either a 1.1 path in
+  `vk_renderer.cpp` and `bloom.cpp` (render passes and framebuffers in place
+  of dynamic rendering, classic barriers: ~4 render scopes and ~7 barrier /
+  pipeline-info places; `VK_KHR_create_renderpass2` is offered), or the
+  picture tested on a Vulkan 1.3 handheld. **The maintainer's choice.**
+  Current handhelds (Adreno 7xx) have 1.3, so a 1.1 path serves only old
+  phones.
 
 - Build `cab603_headless` with `--gpu` and run a race on the phone's Vulkan
   from `adb shell` (offscreen pictures, no window). Pull a contact sheet and
@@ -221,6 +242,6 @@ Left: the phone seen by `adb`.
 
 ## Rough size
 
-Phase 0-1: one or two sessions (more if MIR's ARM64 code generator needs
+Phase 0-1: two sessions (done; MIR's ARM64 code generator needed nothing) (more if MIR's ARM64 code generator needs
 fixing). Phases 2-4: a few sessions to something playable. Phases 5-6:
 polish, as long as wanted.

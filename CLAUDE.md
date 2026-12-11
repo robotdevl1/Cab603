@@ -90,7 +90,7 @@ MIT (holder "robotdevl1").
 | `tools/mame/` | MAME Lua: `shots.lua`, `testmenu.lua`, `drive_replay.lua`, `link_single.lua`, `trace.lua`, sound probes |
 | `tools/build_windows.sh`, `tools/windows/` | the Windows build (toolchain file, manifest; TECHNICAL 16) |
 | `tools/build_ubuntu24.sh`, `tools/package/` | portable Linux package -> `dist/` (no game data by default, checked; `--with-data` holds this machine's: never shared) |
-| `roms/`, `ref/`, `data/`, `cache/`, `build/`, `build-win/`, `out/`, `save/`, `dist/` | made or kept on this machine; not in git |
+| `roms/`, `ref/`, `data/`, `cache/`, `build/`, `build-win/`, `build-android/`, `out/`, `save/`, `dist/` | made or kept on this machine; not in git |
 | `local/`, `CLAUDE.local.md` | the maintainer's notes, not in git: `HANDOVER.md` (the hand-over and the full log), `plans/`, local paths and folders off limits |
 | `.claude/rules/`, `.claude/skills/` | area notes (video, cpu-board, sound, ui); skills `study-routine`, `check-exact`, `mame-reference`, `video-debug` (headless commands, `M3_*` switches) |
 
@@ -106,6 +106,7 @@ tools/dev/fn.py ADDR [--set daytona2]        # one routine and its callers (neve
 tools/build_ubuntu24.sh [--with-data]        # the package: shareable (no game data); --with-data: the maintainer's own
 tools/build_windows.sh [--package]           # Windows, cross-compiled (MinGW-w64) -> build-win/, dist/Cab603-win64.zip
 tools/dev/win_check.sh [import|race|jit|window]   # the Windows build under Wine against Linux's
+tools/build_android.sh                       # (branch android) cab603_headless for ARM64 -> build-android/, run over adb (TECHNICAL 17)
 ```
 More: the rules for the area being edited; the skills.
 

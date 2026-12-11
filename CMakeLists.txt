@@ -19,6 +19,8 @@ endif()
 
 include(FetchContent)
 option(D2_FETCH_SDL "Fetch and build SDL3 (static) instead of the system's" OFF)
+# only cab603_headless (no SDL, no window): the Android board checks (tools/build_android.sh)
+option(D2_HEADLESS_ONLY "Build only cab603_headless, without SDL" OFF)
 
 # ---- Vulkan: system headers when present, else Khronos' headers (Apache-2.0)
 find_path(VULKAN_HEADER_DIR vulkan/vulkan.h)
@@ -51,7 +53,9 @@ else()
 endif()
 
 # ---- SDL3 (zlib)
-if(D2_FETCH_SDL)
+if(D2_HEADLESS_ONLY)
+  # no SDL: the window program is not built
+elseif(D2_FETCH_SDL)
   set(SDL_SHARED OFF CACHE BOOL "" FORCE)
   set(SDL_STATIC ON CACHE BOOL "" FORCE)
   set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
@@ -246,6 +250,9 @@ add_executable(cab603_headless src/tools/headless.cpp ${WIN_RC})
 target_link_libraries(cab603_headless cab603_ui)
 
 # ---- the game program
+if(D2_HEADLESS_ONLY)
+  return()
+endif()
 add_executable(cab603 src/main.cpp src/ui/controls.cpp src/ui/force.cpp src/ui/state_dump.cpp ${WIN_RC})
 if(WIN32)
   set_target_properties(cab603 PROPERTIES WIN32_EXECUTABLE ON)   # no console window behind the game

@@ -1676,7 +1676,7 @@ whole cache again (~11 s on this laptop) after MAIN MENU.
 
 ### The leftover memory growth: the cache compiled ahead (2026-12-09; the memory-growth plan)
 - **Measured from inside**: `cab603_headless --mem-every N` prints a line every
-  N frames: RSS, malloc's heap in use (glibc `mallinfo2` uordblks + hblkhd),
+  N frames: the seconds since the start (`t`, added 2026-12-11: speed per interval), RSS, malloc's heap in use (glibc `mallinfo2` uordblks + hblkhd),
   free in its arenas (fordblks), malloc's own mmaps, the recompiler's
   machine code mapped (`rec::code_bytes()`, counted in `code_map`), blocks
   ready / asked / invalidations (`plat::mem_use()`, `src/platform/threads.*`;
@@ -6516,3 +6516,72 @@ under Wine (a menu and a race picture).
   answers (31 or 32 for Android 12 / 12L).
 - Charging over the laptop's USB is enough; the wall fast charger during
   speed runs heats the phone and makes it slow down sooner.
+- The test phone (Pixel 3, CalyxOS) answered API **34** (Android 14), ABI
+  `arm64-v8a`, 3.6 GB of memory (2026-12-11).
+
+### Phase 1: the build for the phone (`tools/build_android.sh`)
+
+- `tools/build_android.sh` configures CMake with the NDK's toolchain file
+  (`arm64-v8a`) into `build-android/` and builds only `cab603_headless`.
+  The CMake option `D2_HEADLESS_ONLY=ON` skips SDL and the window program.
+- The minimum API level is **33**, not 31: `cab603_headless` links the
+  renderer, which calls Vulkan 1.3's `vkCmdBeginRendering` /
+  `vkCmdEndRendering` directly, and the NDK's `libvulkan.so` stub has those
+  names only from API 33. The phone (API 34) runs it.
+- Bionic built everything else as it is: `mallinfo2` (memory lines) was
+  already only for glibc, so on Android the heap figures print -1.
+- To run it: `adb push build-android/cab603_headless data/dayto2pe
+  /data/local/tmp/cab603/` (the import's output from this machine: it never
+  leaves the PC and the phone), a SINGLE EEPROM beside it, then from
+  `adb shell` in that folder as on the PC (`data/…`, `cache/…` relative).
+  Results pulled back with `adb pull` and compared with `cmp` on the PC.
+
+### Phase 1: the board is exact on ARM64 (2026-12-11)
+
+All on the Pixel 3, against the same runs on the laptop:
+1. Interpreter (`M3_NO_JIT=1`), 3000 frames, the check-exact skill's presses:
+   PC file and RAM dump **equal to the laptop's** byte for byte. So none of
+   float rounding, shifts or `char` signedness differs (`-ffp-contract=off`
+   holds on clang for ARM64 too). Phone 41.6 s, laptop 26.6 s.
+2. Recompiler block by block (`M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1`, 600 frames):
+   8565 blocks checked, **0 failed**. MIR's ARM64 code generator needs no change.
+3. Recompiler whole runs (`jit_exact.sh`'s presses, 3000 frames; and across a
+   power on, `M3_REBOOT_AT=1500`, 3200 frames): PC file and RAM **equal** to
+   the interpreter's.
+- On the phone c2mir prints `warning -- number N is out of range` for plain
+  constants (`0`, `4u`, …) while compiling blocks; never on the PC. Harmless:
+  c2mir reads `errno` after `strtoull`, but allocating the number's node in
+  between can leave `errno` set under Bionic; the value is already parsed and
+  used (the checks above pass). Noise on stderr only.
+- After a power on (`M3_REBOOT_AT`) the summary prints "0.0% translated" and
+  "poll loops skipped 147.7%": the same on the PC, the counters' bookkeeping
+  across the power on, not an Android fault.
+
+### Phase 1: speed on the Pixel 3 (2026-12-11)
+
+A BEGINNER race (`--press 1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-…:gas`),
+10800 frames, the recompiler, warm block cache, read from the `--mem-every`
+lines (which now carry `t`, seconds since the start); 600 frames are ~10.4 s
+of game time:
+- Without sound: ~8.4 s per 600 race frames, **~124% of real time**
+  (the laptop: ~268%).
+- With the sound board emulated (it runs on the game thread, in the window
+  too): ~22 s per 1200 frames, **~95%**. Pinned to the four fast cores
+  (`taskset f0`): the same, so Android's scheduler already keeps the game on
+  them.
+- The ahead compile of the warm cache (~15.9k blocks; `M3_JIT_WAIT=1`): ~35 s
+  with the 3 worker threads (the laptop, 1 worker: ~77 s). A cold start
+  compiles as it goes (4808 blocks took 83 s of compile time in 600 frames).
+- Memory: ~450-460 MB resident in a race (up to ~940 MB briefly while the
+  cache compiles); the phone has 3.6 GB.
+- Not measured: a long hot run for throttling (phone temperatures are not
+  readable from `adb shell` without root; `dumpsys thermalservice` did not
+  update). For phase 5.
+
+### Phase 1: the Pixel 3's Vulkan is 1.1
+
+`pm list features` gives `vulkan.version=4198400` (1.1); `cmd gpu vkjson`:
+Adreno 630, device API 1.1.128, no `VK_KHR_dynamic_rendering`, no
+`VK_KHR_synchronization2` (`VK_KHR_create_renderpass2` is there). Our renderer
+requires 1.3 (`vk_renderer.cpp` skips older devices): `--gpu` cannot run on
+this phone as it is. Choice for phase 2 in `docs/ANDROID.md`.

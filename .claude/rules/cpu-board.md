@@ -38,7 +38,7 @@ frame; `DriveBoard::motor` the decoded motor, + pushes right: TECHNICAL
 build/cab603_headless --frames 2400 --out out/a --save out/s --no-sound --pc-hist 1200   # where time goes
 build/cab603_headless ... --insn-hist 2000                         # busiest blocks
 M3_NO_JIT=1 / M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1 / M3_JIT_WAIT=1 # recompiler off / checked / all compiled first
-build/cab603_headless ... --mem-every 1000                         # memory lines: RSS, heap, free, recompiler code MB, blocks (M3_JIT_NO_TRIM=1: no malloc_trim when idle)
+build/cab603_headless ... --mem-every 1000                         # memory lines: t (seconds, speed per interval), RSS, heap, free, recompiler code MB, blocks (M3_JIT_NO_TRIM=1: no malloc_trim when idle)
 tools/dev/mem_matrix.sh [FRAMES] [KIND...]                     # long runs' memory by kind -> out/mem/KIND.txt (TECHNICAL 8 "The leftover memory growth")
 M3_IO_HIST=1 / M3_IO_LOG=0-3000                                # device accesses by page / I/O board ports
 M3_NO_JIT=1 M3_RAM_WATCH=1001a7[,LEN] ...                      # who reads/writes RAM (LEN in decimal; M3_NO_PATCH=1: unpatched)
