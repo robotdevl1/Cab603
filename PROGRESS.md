@@ -145,7 +145,8 @@ Open:
   and our patches to MIR (logical immediates in its ARM64 back end, then a
   byte-swap instruction, `rev`) to 10.2 and 9.0 ms (TECHNICAL 8 "Logical
   immediates in MIR's ARM64 back end", "A byte-swap instruction in MIR"; still not
-  enough when hot); Scud on ARM64: a NaN's sign differs between the
+  enough when hot; next, fewer block entries: TECHNICAL 17 "Block entry on
+  ARM64 after steps 1-3"); Scud on ARM64: a NaN's sign differs between the
   interpreter and the translated code in five blocks (TECHNICAL 8 "Scud
   on ARM64: a NaN's sign", effect on play not known); the app crashes if started
   while the phone is locked.

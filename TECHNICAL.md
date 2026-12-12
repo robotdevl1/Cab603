@@ -7557,3 +7557,35 @@ The race on the Pixel 3 (`hl_inl`, PE BEGINNER, `--drive 2900`, kept code),
   patch to MIR; the Pixel 3's race board 10.7 -> 10.2 ms a frame (-5.4%).
 - **Step 3 done** (8 "A byte-swap instruction in MIR"): a second patch,
   `bswap` / `bswaps` (`rev` on ARM64); the Pixel 3's race board 10.1 -> 9.0 ms a frame (-11.4%).
+
+### Block entry on ARM64 after steps 1-3: arriving at a block, not its prologue (2026-12-12)
+
+How found: `tools/dev/kept_profile.py` on the Pixel 3's race (`hl_bs`, kept
+code `code-v5`, PE BEGINNER, `--drive 2900`, 25 s from 45 s after start;
+`simpleperf dump` run on the phone and filtered here, as the phone's grep
+rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
+(headless race, 6000 frames, autopilot; removed after).
+- **The profile**: 57,875 samples, 54.0% in translated code; of those,
+  entry 19.4%, `mov #imm` 8.2% (was 18.7%), exit 3.4%, `mov wN, wN` 2.5%,
+  code-hit tests 9.5%. Of the entry, 7,161 samples (22.9% of the
+  translated code's) are on each block's **first instruction** (`sub sp`):
+  the cost of getting there (the dispatcher's indirect call, branch and
+  instruction-cache misses over ~20 MB of code, sample skid), not the
+  register saves after it. `Cpu::run` itself is 10.5% of the process. So
+  moving from one block to the next is ~23% of all samples.
+- **Spills are smaller**: loads / stores on MIR's stack frame 5.3% of the
+  translated samples, the context's 3.1%. Blocks touching many registers
+  copy them context -> stack at entry (0x1b08, an `lmw`-like run).
+- **How blocks end** (laptop, 470M ends): 64% at a conditional branch;
+  25% of all fall through (the next block starts at the next
+  instruction), 23% jump back, 16% to the block's own start, nearly all
+  short loops (<= 9 instructions), which leave the chain every turn so the
+  poll skip can see them; only 1.2M of those turns are CTR loops.
+- **One wait loop is most of them**: 0x4c9a0 (`cmplw r2,r0; lbz r2,0(r3);
+  beq 0x4c9a0`; r3 = 0x73798e, main RAM, r0 = r2 = 0): 39M turns. The poll
+  skip says "not pure" (`poll_loop_pure`: r2 is read before the turn writes
+  it, a value carried over), but the loop is rotated: once a turn leaves r2
+  as it was, every later turn does the same until an interrupt.
+- Plan (`local/plans/arm64-codegen.md` step 4): 4a the poll skip for such
+  loops and no chain break for loops known not to be polls; 4b blocks that
+  run on past a conditional branch not taken; 4c loops inside a block.
