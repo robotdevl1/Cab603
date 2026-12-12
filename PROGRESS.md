@@ -148,8 +148,9 @@ Open:
   enough when hot); fewer block entries (TECHNICAL 17 "Block entry on
   ARM64 after steps 1-3"): the poll skip now takes rotated wait loops and
   the chain runs through loops it never takes, 8.8 ms (TECHNICAL 8 "The
-  poll skip for rotated loops"; next, blocks that run on past a branch not
-  taken); Scud on ARM64: a NaN's sign differs between the
+  poll skip for rotated loops"); blocks that run on past a branch not
+  taken cut the calls by 17% but not the time (TECHNICAL 8 "Blocks that
+  run on past a bc not taken"; not kept); Scud on ARM64: a NaN's sign differs between the
   interpreter and the translated code in five blocks (TECHNICAL 8 "Scud
   on ARM64: a NaN's sign", effect on play not known); the app crashes if started
   while the phone is locked.

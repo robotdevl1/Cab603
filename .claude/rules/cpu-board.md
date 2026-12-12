@@ -40,6 +40,10 @@ frame; `DriveBoard::motor` the decoded motor, + pushes right: TECHNICAL
   `M3_CODE_CACHE_LOG=1` says which blocks could not be kept and why. A
   prelude change drops the whole file (its key); a block's C change drops
   that block.
+- A change to how blocks are formed (`Jit::note`) must change `blocks.bin`'s
+  magic ("2DB1") and `KEPT_VERSION`: compiled-ahead and kept blocks go in
+  whenever memory matches, whatever the list's shape (TECHNICAL 8 "Blocks
+  that run on past a bc not taken").
 - c2mir's strict aliasing is switched off in `Jit::work` (every memory
   operand alias 0 before `MIR_link`): the game's memory has no types, so a
   `u64` store and a `u32` load of the same bytes must stay in order.

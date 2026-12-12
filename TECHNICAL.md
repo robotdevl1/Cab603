@@ -2073,6 +2073,41 @@ extends where a 64-bit value is wanted), and c2mir builtins for them:
   slice + RAM): PE, BotE, Scud exact; laptop `jit_exact.sh 3000` EXACT,
   `M3_REBOOT_AT=1500` 3200 EXACT; Pixel 3 `ex6.sh` EXACT fresh and kept.
 
+### Blocks that run on past a bc not taken: fewer calls, no faster (2026-12-12; ARM64 codegen step 4b; not kept)
+
+- **Tried**: a block went on past a conditional `bc` without link (taken:
+  `npc = target; n = idx + 1; goto out`); the block told the dispatcher
+  how it left in `ctx.io` (1 a device access, 2 a stop the interpreter
+  takes over, 3 a short `bc` back taken, which is all the poll skip needs,
+  `bpc = start + 4 (k - 1)`), so `k < len` no longer meant a stop.
+  `last_bc` became a count of a block's short loops (cleared only when its
+  one loop is never skippable). Exact: `jit_exact` 3000 and across a
+  reboot, BotE and Scud JIT against interpreter, `M3_JIT_CHECK` 3000
+  frames 0 failed for all three, Windows under Wine the same, Pixel 3
+  fresh and kept EXACT.
+- **Past every bc** (backward ones too): laptop 3600 frames calls 303.5M
+  -> 255.7M (-16%), 5.9 -> 7.1 instructions a call, but 10.3 -> 10.75 s
+  (+4%): a loop's block now carries the code after the loop, so every
+  turn loads and stores more registers.
+- **Past forward bcs only** (backward ones end the block as before):
+  laptop calls -12% (267.4M), linked 69.0% -> 64.9%, time the same
+  (9.06-9.75 s against 9.17-9.23 s); entries from `Cpu::run` unchanged
+  (94M). Pixel 3 race (frames 3000-7000, kept code each, 90 s rests): 8.84
+  / 9.54 / 8.77 ms a frame against 9.49 / 8.74 / 8.76 (one slow run each:
+  the same); calls -17% (707.7M -> 588.4M); kept file 20.5 -> 33.7 MB.
+- **So**: the cost on arriving at a block (TECHNICAL 17 "Block entry on
+  ARM64 after steps 1-3") is not the number of calls: a taken exit inside a
+  longer block pays the same entry and exit, plus more register loads at
+  entry. Not kept (bigger kept file, slower compile, no gain); the patch
+  is in the maintainer's notes. Step 4c (loops inside a block) would cut
+  calls the same way and is not planned on these numbers.
+- **Found on the way**: blocks compiled ahead from `blocks.bin` (and kept
+  code) are put in whenever memory matches, whatever the list's shape. A
+  list a different block rule made (a branch inside it that the current
+  emitter treats as an end) compiled to code that ran on past that branch:
+  jit_exact failed with the first variant's cache present. A rule change
+  must change `blocks.bin`'s magic ("2DB1") and the kept file's version.
+
 ### Scud on ARM64: a NaN's sign differs between the interpreter and translated code (2026-12-12; open)
 
 Found with `M3_JIT_CHECK=1` on the Pixel 3 (the first Scud check on
@@ -7636,5 +7671,7 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   it, a value carried over), but the loop is rotated: once a turn leaves r2
   as it was, every later turn does the same until an interrupt.
 - Plan (`local/plans/arm64-codegen.md` step 4): 4a the poll skip for such
-  loops and no chain break for loops known not to be polls; 4b blocks that
-  run on past a conditional branch not taken; 4c loops inside a block.
+  loops and no chain break for loops known not to be polls (done, section
+  8); 4b blocks that run on past a conditional branch not taken (tried:
+  fewer calls, no faster; section 8 "Blocks that run on past a bc not
+  taken"); 4c loops inside a block (not planned).
