@@ -131,6 +131,11 @@ Open:
   14's lit board (blink, or solid); the attract's fence; MEDIUM's AI
   bumping (`AI_PACE` in `scud_graft.cpp`). The spark light: approved.
 
+- Android (branch `android`): on a Pixel 3 the races run at ~97.5% of
+  the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage
+  2"); heat over long play still to be measured; the app crashes if
+  started while the phone is locked.
+
 Optional, for later (not planned):
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through
   each other; seen most with SUPER BEGINNER's toys). New behaviour: plan

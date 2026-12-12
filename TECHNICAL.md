@@ -6846,6 +6846,11 @@ After the fixes: no errors on either path, window or headless.
   when the surface comes back but never clears it when it goes, so an event
   watch also keeps `in_background` (WILL_ENTER_BACKGROUND ..
   DID_ENTER_FOREGROUND).
+  **Still open (2026-12-12)**: started by `am start` with the phone
+  locked (secure lock showing), the app still crashed at once in
+  `Android_Vulkan_CreateSurface` (SDL_main's first surface; tombstone on
+  the SDLThread), with an empty `log.txt`. Not looked into; unlocked, it
+  starts.
 - **Leaving the app**: `VK_ERROR_SURFACE_LOST_KHR` (from the surface's
   capabilities, acquire or present) marks the surface lost; `present()` then
   asks `VkRenderer::remake_surface` (SDL again) each picture until there is a
@@ -7168,5 +7173,63 @@ The start's compiling (stage 1's heat) is gone after the first start: the
 machine code is kept in `cache/<set>/code-android-arm64.bin` (8 "The kept
 code"). Headless on the Pixel 3: start 46 s (compiling the 17,937 blocks
 on the gold cores) -> 2 s (0.53 s loading); loaded code EXACT against the
-phone's interpreter. Not measured yet: the app's start and the gold cap
-(`thermal-cpufreq-4`) at its race's start.
+phone's interpreter. The app (measured in stage 2, below): the first start
+compiles and writes the 22 MB code file and still raced at 97.4% of the
+arcade's pace; later starts load it (no compiling) and reach the game in
+at most ~8 s; the gold cap stayed 0 at the race's start and through it.
+
+### Full speed, stage 2: the board's profile on the Pixel 3 (2026-12-12)
+
+Plan `local/plans/android-fullspeed.md`, stage 2. The phone cool (the gold
+cap `thermal-cpufreq-4` 0 before and after every run), on USB at 100%
+battery (not charging), the kept code loaded.
+
+- **Race speed, headless** (PE BEGINNER, autopilot `--drive 2900`, sound
+  on, no pictures): to frame 2900 20.4 s, to 6900 66.0 s, so **11.4 ms a
+  board frame in the race** (budget 17.4). Frame 3000 is the course's
+  "decided" screen, 4500 mid-race (lap 1, 301 km/h): the window is the race.
+- **The app's race** (5200 frames, `am start ... --drive 2900`): 97.4% of
+  the arcade's pace on the first start (compiling), 97.4% on the second
+  (kept code), then three races back to back with no rest: 97.7, 97.7,
+  97.5%; each ~2 s dropped and 68-85 frames late in all, no "slow game"
+  line in any (no 5 s window behind), board 57.6 s for 5200 frames
+  (11.1 ms average with the attract); the cap stayed 0 throughout (~8
+  minutes of play; battery 30 C after).
+- **Why stage 1's 17.5-21 ms are not seen now** is not known. Guesses:
+  stage 1's runs heated the phone by charging (its limiter was on then)
+  and by the start's compiling on the gold cores; stage 1b's generated
+  code differs too. Not tested A/B.
+- **The profile** (`simpleperf record -p PID --duration 40`, attached 30 s
+  into a headless 8000-frame run, 208,067 samples; `report --sort comm`,
+  then `--comms cab603_headless --sort symbol`; the NDK's simpleperf pushed
+  to `/data/local/tmp`). Threads: the game thread 77.2%, sound 19.2%, the
+  three `jit` threads 3.6% (333 blocks not in the kept file, compiled in
+  the race). Within the game thread:
+
+  | where | share of the game thread |
+  |---|---|
+  | translated code (anonymous memory, "unknown") | 59.5% |
+  | `ppc::Cpu::run`: the loop calling one block after another | 17.6% |
+  | memory helpers `h_ld32/h_st32/h_ld64/h_st64/h_ld16` | 4.6% |
+  | `h_codehit` (each store checked against translated code) | 3.9% |
+  | float helpers `h_rs/h_fromf/h_fprf/h_bitsd/h_dbits/h_tof`, `d2_fctiw` | 4.2% |
+  | the drive board (`DriveBoard`, `z80_step`) | ~2% |
+  | Model 3 devices (`read64/write64`, `real3d_dma`, 315-5881) | ~1.6% |
+  | poll-loop skipping (`skip_poll_loop`, `exits_after`) | 1.3% |
+  | the interpreter (`step`, `op31`, `Bus::r32`) | ~1.6% |
+
+  The recompiler's own count: 99.6% of instructions run translated, 865 M
+  block calls of **6.3 instructions** on average, so `Cpu::run`'s share is
+  the return to the loop after each short block (the interrupt and DEC
+  checks, the table lookup, the budget, `tick`), not interpreting (0.4% of
+  instructions; inferred from the counts, not annotated). Poll loops
+  skipped: 77.8% of the CPU's cycles (so stage 5d is already working).
+- **The sound thread** (beside the board; the board waits 0 ms for it):
+  `Scsp::dsp_step` 45% of it, `Scsp::sample` 5.8%, the 68000 and its reads
+  ~14%, the DSB2 ~7% (MPEG 1.9%), `__rt_sigprocmask` 2.6%.
+- **Decision**: the board is no longer what holds the phone back when cool
+  (11.4 ms of 17.4). Stage 5 waits. If more board speed is wanted later
+  (heat, slower phones): 5a, in this order: blocks that jump to the next
+  block without returning to `Cpu::run` (block linking, up to ~17%), then
+  inline fast paths for `h_codehit`, RAM loads / stores and the float
+  conversions (~12%). Next is a long-play check (heat over 20 minutes).
