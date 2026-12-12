@@ -133,8 +133,10 @@ Open:
 
 - Android (branch `android`): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage
-  2"); heat over long play still to be measured; the app crashes if
-  started while the phone is locked.
+  2"); over 21 minutes 98.3%, but from ~15 minutes the heat (gold cores
+  at ~60% of their clock) slows the race to ~87% (TECHNICAL 17 "stage
+  2b"); next the recompiler's block linking; the app crashes if started
+  while the phone is locked.
 
 Optional, for later (not planned):
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through

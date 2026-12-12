@@ -7233,3 +7233,45 @@ battery (not charging), the kept code loaded.
   block without returning to `Cpu::run` (block linking, up to ~17%), then
   inline fast paths for `h_codehit`, RAM loads / stores and the float
   conversions (~12%). Next is a long-play check (heat over 20 minutes).
+
+### Full speed, stage 2b: 21 minutes of races in the app, heat (2026-12-12)
+
+Plan `local/plans/android-fullspeed.md`. The app (kept code), PE, 72000
+frames: coin and start every 24000 frames (races from 2900, 26900, 50900),
+`--drive 2900`, gas held to 900 frames before the next coin; the phone on
+USB (99%, not charging), cool at the start (gold cap 0, CPUs ~33 C,
+battery 27 C). `dumpsys thermalservice` sampled every 30 s (the "Current
+temperatures from HAL" block; `thermal-cpufreq-4` the gold cores' cap).
+```
+P=""; for b in 0 24000 48000; do P="$P$((b+1300)):coin,$((b+1400)):start,$((b+1500))-$((b+1560)):start,$((b+2200))-$((b+2260)):start,$((b+2900))-$((b+23900)):gas,"; done
+adb shell rm -f /sdcard/Android/data/org.cab603.app/files/log.txt   # else an old "game frames in" ends the wait
+adb shell am start -W -n org.cab603.app/.Cab603Activity --es args "'--frames 72000 --drive 2900 --press ${P%,}'"
+```
+
+- **The whole run: 72000 frames in 1273.7 s, 98.3% of the arcade's pace**;
+  21.9 s dropped for running slow, 12112 frames late; no crash; 45499
+  pictures (35.7 a second on average).
+- **The heat**: the gold cap 0 for the first ~4 minutes (gold up to 78 C
+  in race 1), then 9, from ~11.5 minutes 13 (one sample 11), 13 at the end;
+  the silver cap (`thermal-cpufreq-0`) 0 throughout. Battery 27 -> 37 C.
+  The gold cores' frequency table (`cpu4/cpufreq/scaling_available_frequencies`,
+  with 2803 MHz on top) puts cap 9 at ~2.0 GHz and **cap 13 at ~1.69 GHz,
+  60% of full**, if the cap counts steps down that table (inferred: it
+  fits the board below, not read from the driver).
+  `scaling_max_freq` does not show the cap.
+- **The board under the cap**: races 1 and 2 (cap 0-9, then 9-13) were
+  never 5 s behind; race 3 (cap 13, from ~15 minutes) ran its board at
+  **17.7-20.0 ms a frame** (28 "slow game" windows of 5 s, about 140 s
+  behind, ~87% of the pace in them); the attract between races 16.4-17.5
+  ms (20 windows). 11.4 ms x 2803/1690 = 18.9 ms: the board scales with
+  the clock. The sound thread's work stayed 5.5-6.6 ms; the board never
+  waited for it.
+- **The pictures under the cap**: 9 "slow pictures" lines (from ~7
+  minutes): 19.8-25.5 pictures a second while the board kept 57.4-59.3,
+  the picture thread's **tile layers 25-45 ms a picture** (renderer 5-14
+  ms): the CPU-built tile layers are the pictures' weak point when hot.
+- **Decision**: heat does slow the phone after ~15 minutes, so the board
+  needs less work: **stage 5a next** (block linking first: up to ~17% of
+  the game thread, stage 2's profile; then inline fast paths for
+  `h_codehit`, RAM loads / stores and the float conversions). The tile
+  layers (stage 4) after, for the pictures when hot.
