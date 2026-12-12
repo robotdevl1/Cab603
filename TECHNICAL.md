@@ -7030,3 +7030,56 @@ After the fixes: no errors on either path, window or headless.
   thread gets; `threads.txt` of an F10 dump), then overlap the picture
   thread's CPU part with the GPU (draw and blit in one submit, two command
   buffers and fences), worth ~5 ms a picture.
+
+### Full speed, stage 1: the board's spread is the phone's heat (2026-12-12)
+
+The question (plan `local/plans/android-fullspeed.md`, stage 1): why the
+board took 17.5 ms a frame in some of the Pixel 3's races and 20-21 ms in
+others. **Not the core choice: heat.** Measured with the app's PE race
+(5200 frames, the autopilot), sampling every 5 s each thread's share of a
+core and its last core (`/proc/PID/task/*/stat`), the gold cluster's clock,
+and the thermal service's cooling devices (`adb shell dumpsys
+thermalservice`: `Thermal Status`, `thermal-cpufreq-4` = the gold cores'
+cap, 0 = none).
+
+- **The game thread runs at 100% of a core in the race** (it moves between
+  gold cores 4-7 every few seconds; scene ~28%, sound ~23%, the window's
+  thread ~60%). So a slower frame is more CPU time, not waiting.
+- **Not the sound thread**: the board's wait for it at the frame's end is
+  0.0 ms a frame (now in the "slow game" line: "waiting for the sound
+  thread", and "its work", the sound thread's ms a frame).
+- **Not the picture thread's load**: pictures capped at 20 a second
+  (`M3_PICTURE_MS=50`) left the board as slow as uncapped (A/B/A/B).
+- **Pinning makes nothing better**: the game thread alone on core 7
+  (`M3_GAME_CPU=7`), or with scene, sound and the window's thread on 4-6:
+  24-26 ms (the phone was warm by then).
+- **The races slow as the phone warms**: back to back 17.2 (cold), 20.7,
+  21.4, 26, 26, 24 ms; with `Thermal Status` 0 ~21 ms and the sound's work
+  5.0 ms, with status 1 ~24 ms and 5.9 ms: both threads ~17% slower, a
+  clock cap. `scaling_cur_freq` kept saying 2.65 GHz; the cooling device
+  `thermal-cpufreq-4` showed the cap (9-13 in a warm race). The battery's
+  charging limiter was on too (charging over USB during tests heats it).
+- **The start's compiling heats it first**: the recompiler compiles the
+  whole block cache at each start (9200 blocks), three `jit` threads at
+  100% of three gold cores for ~50 s, i.e. until about the race's start;
+  even from cold (cap 0) the cap was 9 by 60 s.
+- **The JIT on the silver cores** (`M3_JIT_CPU=0-3`): the cap stayed 0
+  until ~85 s and the board ran **17.8 ms** a frame at the race's start,
+  then 21 ms as the race's own heat raised the cap to 9 (the compiling then
+  took > 100 s, still running through the race).
+- **So**: at full clock the board is ~17.5 ms a frame, right at the 17.4 ms
+  budget, and any heat drops it to 20-24. Fixes are less work (the plan's
+  stages 2 and 5), less heat at the start (compiled code kept between
+  starts, or the compiling on the silver cores), and less heat overall
+  (stages 3-4 make the picture thread cheaper, not hotter, if pictures are
+  capped at the board's pace).
+- **Testing from now on**: note `thermal-cpufreq-4` with each race and start
+  races from a cool phone (cap 0); compare A/B runs alternately, never in
+  blocks. The runner: a bash loop as Phase 5c's, plus a sampler of
+  `/proc/<pid>/task/*/{comm,stat}` (fields 14+15 CPU ticks, 39 the core)
+  and the `dumpsys thermalservice` line.
+- **Test switches added** (read once at the thread's start, Linux and
+  Android; ignored on Windows): `M3_GAME_CPU`, `M3_SCENE_CPU`,
+  `M3_SOUND_CPU`, `M3_JIT_CPU`, `M3_MAIN_CPU` (the window's thread), each a
+  core list like `4,6-7` (`plat::pin_thread`, `plat::parse_cpus`);
+  `M3_PICTURE_MS=N` (the window: at most one picture every N ms).

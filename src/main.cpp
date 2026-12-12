@@ -224,6 +224,7 @@ int main(int argc, char** argv) {
         else if (a == "--help" || a == "-h") { usage(); return 0; }
         else { fprintf(stderr, "unknown option %s\n", a.c_str()); usage(); return 2; }
     }
+    plat::pin_thread(plat::parse_cpus(getenv("M3_MAIN_CPU")));   // the window's thread: menus, pictures (a test switch)
 
     if (list_pads) {
         if (!SDL_Init(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
@@ -914,6 +915,7 @@ int main(int argc, char** argv) {
     if (!scene_inline)
         scene_thread = std::thread([&]() {
             plat::name_thread("scene");
+            plat::pin_thread(plat::parse_cpus(getenv("M3_SCENE_CPU")));
             std::unique_lock<std::mutex> l(scene_mu);
             for (;;) {
                 scene_cv.wait(l, [&] { return scene_stop || scene_job.scene; });
@@ -943,6 +945,7 @@ int main(int argc, char** argv) {
 
     std::thread game([&]() {
         plat::name_thread("game");
+        plat::pin_thread(plat::parse_cpus(getenv("M3_GAME_CPU")));   // read once (a test switch: TECHNICAL 17 "Full speed, stage 1")
         std::vector<std::shared_ptr<m3::Real3D>> mem_pool;   // copies of the Real3D's memories for the scene thread
         auto free_mem = [&]() {
             for (auto& p : mem_pool) if (p.use_count() == 1) return p;
@@ -1242,10 +1245,10 @@ int main(int argc, char** argv) {
             double c = clock_s();
             t_scene += c - b;
             {   // the slow-play report, game thread: frames more than two frames late over a 5 s stretch
-                static double w_start = 0, w_board = 0, w_board_max = 0, w_scene = 0;
+                static double w_start = 0, w_board = 0, w_board_max = 0, w_scene = 0, w_snd_wait0 = 0, w_snd_work0 = 0;
                 static uint64_t w_frames = 0, w_late = 0;
                 if (m == GAME && !fast) {
-                    if (!w_frames) w_start = c;
+                    if (!w_frames) w_start = c, w_snd_wait0 = board.snd_wait_s, w_snd_work0 = board.snd_work_s;
                     w_frames++; w_board += b - a; w_scene += c - b; w_board_max = std::max(w_board_max, b - a);
                     if (now - game_time > 2 * frame_s) w_late++;
                     if (c - w_start >= 5) {
@@ -1253,10 +1256,11 @@ int main(int argc, char** argv) {
                             bool making = false;
                             for (int n = 0; n < m3::SceneryPacks::COURSES; n++) making |= scud_packs.state(n) == m3::SceneryPacks::MAKING;
                             char line[400];
-                            snprintf(line, sizeof line, "%s slow game: %llu of %llu frames late in %.1f s; board %.1f ms a frame (max %.1f), scene %.1f ms; "
+                            snprintf(line, sizeof line, "%s slow game: %llu of %llu frames late in %.1f s; board %.1f ms a frame (max %.1f; waiting for the sound thread %.1f, its work %.1f), scene %.1f ms; "
                                      "frame %llu, mode %02x, course %d, special %d (its sound board %s), Scud pack being made %s",
                                      slow_stamp().c_str(), (unsigned long long)w_late, (unsigned long long)w_frames, c - w_start,
-                                     w_board / w_frames * 1e3, w_board_max * 1e3, w_scene / w_frames * 1e3, (unsigned long long)board.frame,
+                                     w_board / w_frames * 1e3, w_board_max * 1e3, (board.snd_wait_s - w_snd_wait0) / w_frames * 1e3,
+                                     (board.snd_work_s - w_snd_work0) / w_frames * 1e3, w_scene / w_frames * 1e3, (unsigned long long)board.frame,
                                      board.ram[0x105005], scud_hook.racing(), scud_hook.special_now(board),
                                      board.special_sound && board.special_sound->alone() ? "on" : "off", making ? "yes" : "no");
                             slow_note(line);
@@ -2207,6 +2211,13 @@ int main(int argc, char** argv) {
         ui_shot(now);
         gpu.present();
         t_gpu += clock_s() - tb;
+        {   // M3_PICTURE_MS=N: at most a picture every N ms (a test switch: the board's speed against the picture thread's load)
+            static const double gap = getenv("M3_PICTURE_MS") ? atof(getenv("M3_PICTURE_MS")) / 1e3 : 0;
+            static double last = 0;
+            const double t = clock_s();
+            if (gap > 0 && t - last < gap) SDL_DelayPrecise(Uint64((gap - (t - last)) * 1e9));
+            last = clock_s();
+        }
     }
     running = false;
     game.join();
