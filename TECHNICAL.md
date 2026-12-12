@@ -7390,6 +7390,44 @@ race, kept code made by each build (new: 25.6 MB, 72.7 s to make; old
 No gain on the phone (laptop -12%). simpleperf, 30 s of the race,
 `--sort dso`: before, translated code 64.1% + the helpers ~13.6% (in the
 binary) = 77.7%; after, translated code alone 77.7%: the inlined bodies cost
-what the calls did. Not checked, the likely reason: MIR has no byte-swap
-instruction, so `ld32` / `st32` are shifts and ors where clang's helper
-was a load and one `rev`; `Cpu::run` unchanged at ~11.4%.
+what the calls did (why: the next heading, MIR's ARM64 code); `Cpu::run`
+unchanged at ~11.4%.
+
+### Why the inlined helpers did not help on ARM64: MIR's ARM64 code (2026-12-12)
+
+How found (`tools/dev/kept_profile.py`): the kept code file
+(`code-android-arm64.bin`, version 2) is one executable map in the process (`load_code`), so
+simpleperf's sample addresses (`simpleperf dump`, the `ip` lines) minus the
+map's start (`/proc/PID/maps`, the one anonymous r-x map of the file's
+size) give offsets into the file's regions laid end to end; each block's
+code runs from its offset to the next block's. The NDK's `llvm-objcopy -I
+binary -O elf64-littleaarch64` then `llvm-objdump -D` disassembles them.
+The race on the Pixel 3 (`hl_inl`, PE BEGINNER, `--drive 2900`, kept code),
+20 s from 45 s after start: 99,597 samples, 59.5% in translated code
+(all threads counted); 290 of 5,164 blocks hold half of that.
+
+- **What MIR's ARM64 back end lacks** (`mir-gen-aarch64.c`, our MIR
+  `dc2c763`): no logical immediates (`and` / `orr` / `eor` only register
+  forms), so every mask (`& 7`, `& 0xff00`, `& 0xffff`) is a `mov xN, #imm`
+  first; no byte reverse (MIR has no byte-swap instruction at all), so each
+  `bs32` is 11 instructions where clang's helper was one `rev`; a 32-bit
+  result used as an index gets a `mov wN, wN` (zero extension).
+- **Where the translated code's samples fall** (instruction classes; the
+  classes overlap a little, samples skid): constants made by `mov #imm`
+  for a logical op or compare 18.7%; block entry (callee-saved registers
+  saved, the guest registers loaded from the context) 15.8% and exit 2.8%;
+  byte swaps 13.6%; the code-hit checks of stores ~10.5%; `mov wN, wN` 2.8%.
+- **A hot block**: 0xc8e0 (the hottest, 13 PowerPC instructions: `stfsu` and
+  `stfs` of f20-f31 to the stack) is 1,140 ARM64 instructions; each store's
+  usual path is ~65: the code-hit test (three bitmap bytes looked up, each
+  index and bit with masks built by `mov`), the page lookup, the range
+  check, the float conversion, the swap, the store. As calls (before), the
+  swap and code-hit were a branch to clang's short code; inlined, MIR's
+  longer code costs about the same: so no gain on the phone, while x86's MIR
+  has immediate forms and the calls there cost more (laptop -12%).
+- **What could be cut** (plan `local/plans/arm64-codegen.md`): the code-hit's
+  middle lookup (`h_k`) is the first or the last line whenever `len` <= 64
+  (every access but `stmw` / `lmw`), so two lookups do; logical immediates
+  in MIR's ARM64 back end (a patch to MIR); a `rev` for the swaps (a MIR
+  instruction, or a helper in the context table on ARM64 only); fewer
+  block entries (more linking).

@@ -138,7 +138,9 @@ Open:
   2b"); block linking took the race's board from 11.7 to 11.0 ms a
   frame (TECHNICAL 17 "stage 5a"); the recompiler's helpers inlined
   (TECHNICAL 8 "The helpers as macros") made the laptop's race 12% faster
-  but the phone's no faster (still not enough when hot); the app crashes if started
+  but the phone's no faster (MIR's ARM64 code is long: no byte
+  reverse, masks built by extra moves; TECHNICAL 17 "Why the inlined
+  helpers did not help on ARM64"; still not enough when hot); the app crashes if started
   while the phone is locked.
 
 Optional, for later (not planned):
