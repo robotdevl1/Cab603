@@ -127,7 +127,7 @@ if(NOT mir_POPULATED)
 endif()
 # our patches to MIR (src/recomp/mir-patches, TECHNICAL 8 "Logical immediates in MIR's ARM64 back end"):
 # applied once to the fetched source (a source already patched is left alone); their names go into the kept code's key
-set(MIR_PATCHES aarch64-logical-imm)
+set(MIR_PATCHES aarch64-logical-imm bswap-insn)
 foreach(p ${MIR_PATCHES})
   set(pf ${CMAKE_SOURCE_DIR}/src/recomp/mir-patches/${p}.patch)
   execute_process(COMMAND git apply --reverse --check ${pf} WORKING_DIRECTORY ${mir_SOURCE_DIR}

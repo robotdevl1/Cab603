@@ -72,6 +72,8 @@ build/cab603_headless --gpu --data data/scudplus ...               # Scud Plus, 
 gprof build: `cmake -S . -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O2 -g -pg" -DCMAKE_EXE_LINKER_FLAGS=-pg`, run in its folder, `gprof -b -p`.
 - MIR is patched (`src/recomp/mir-patches/*.patch`, listed in CMake's
   `MIR_PATCHES`, applied to the fetched source, their names in the kept
-  code's key). A new patch: make it with `git -C build/_deps/mir-src diff`,
-  add its name to `MIR_PATCHES`; changing a patch means a new name (the key).
+  code's key). A new patch: `git -C build/_deps/mir-src add -A` (the
+  patches before it applied), edit, `git diff` > the new patch, `git
+  reset`; add its name to `MIR_PATCHES` (in order); changing a patch means
+  a new name (the key). `bswap-insn` gives `__builtin_bswap32/64` (one insn).
   ARM64 back end changes are tested on the phone (`ex*.sh`, `ab*.sh`).

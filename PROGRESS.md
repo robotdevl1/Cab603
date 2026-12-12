@@ -142,8 +142,9 @@ Open:
   reverse, masks built by extra moves; TECHNICAL 17 "Why the inlined
   helpers did not help on ARM64"); the code-hit test with two lookups
   took it to 10.7 ms (TECHNICAL 8 "The code-hit test with two lookups")
-  and our patch to MIR's ARM64 back end (logical immediates) to 10.2 ms
-  (TECHNICAL 8 "Logical immediates in MIR's ARM64 back end"; still not
+  and our patches to MIR (logical immediates in its ARM64 back end, then a
+  byte-swap instruction, `rev`) to 10.2 and 9.0 ms (TECHNICAL 8 "Logical
+  immediates in MIR's ARM64 back end", "A byte-swap instruction in MIR"; still not
   enough when hot); Scud on ARM64: a NaN's sign differs between the
   interpreter and the translated code in five blocks (TECHNICAL 8 "Scud
   on ARM64: a NaN's sign", effect on play not known); the app crashes if started

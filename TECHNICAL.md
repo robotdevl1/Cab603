@@ -1979,6 +1979,51 @@ first: 18.7% of the translated code's samples on the Pixel 3.
   (next heading). Laptop `jit_exact.sh 3000` EXACT; Windows builds (the
   patch applied to a clean MIR source).
 
+### A byte-swap instruction in MIR (2026-12-12; `src/recomp/mir-patches/bswap-insn.patch`)
+
+Plan `local/plans/arm64-codegen.md` step 3. MIR had no byte swap, so the
+prelude's `bs32` (every guest load and store: the game is big-endian) was
+c2mir's shifts, masks and ors: 11 ARM64 instructions, 13.6% of the
+translated code's samples on the Pixel 3. Our second patch to MIR (after
+`aarch64-logical-imm`; both in `MIR_PATCHES`, both names in the kept key)
+adds two instructions, `bswap` (64 bits) and `bswaps` (the low 32 bits;
+like the other `...S` instructions the upper half is not defined: c2mir
+extends where a 64-bit value is wanted), and c2mir builtins for them:
+- **Where**: `mir.h` (the codes, after `LDNEG`), `mir.c` (descriptions),
+  `mir-interp.c` (MIR's interpreter: dispatch label and a case each),
+  `mir-gen.c` (GVN folds a constant operand), `mir2c` (prints
+  `__builtin_bswap..`), c2mir (`__builtin_bswap32` / `__builtin_bswap64`:
+  one integer argument, `unsigned` / `unsigned long long` result, one
+  instruction, usable in a condition like any value; `__has_builtin` knows
+  them). Back ends: ARM64 `rev Wd, Wn` / `rev Xd, Xn`; x86-64 `bswap`
+  (`0F C8+r`, one operand read and written: in the back end's list of
+  instructions whose output is their input). x86's encoder put the `+r`
+  register into the first opcode byte; it now goes into the last (the
+  only other user, `mov r, imm64`, has a one-byte opcode). Other back ends
+  (ppc64, s390x, riscv64) have no pattern: not built here.
+- **The prelude**: `bs32(v)` is `__builtin_bswap32((u32)(v))`, `bs16(v)` is
+  `__builtin_bswap32((u32)(v)) >> 16` (the low 16 bits swapped, upper
+  bits ignored as before), `bs64` is `__builtin_bswap64`. `BS32E` is gone.
+- **Making the patch**: `git -C build/_deps/mir-src add -A` with the first
+  patch applied, edit, `git diff` (only the new changes), `git reset`. Both
+  patches apply in order to a clean clone and each passes CMake's
+  `git apply --reverse --check`.
+- **Measured**: Pixel 3 race (`ab6.sh`, as step 2's `ab5.sh`: frames
+  3000-7000, `--drive 2900`, kept code each, alternately, 90 s rests)
+  8.98, 8.96, 8.99 ms a frame against 10.13, 10.18, 10.11 for step 2
+  (-11.4%). Kept file on the phone 23.2 -> 20.5 MB.
+  Laptop race (3600 frames `M3_JIT_WAIT=1`, each build its own folder
+  and kept file, alternately) 10.49, 10.63, 10.73 s against 10.91, 10.91
+  s for the build before (~-2%).
+- **Checked**: laptop `jit_exact.sh 3000` EXACT, `M3_REBOOT_AT=1500` 3200
+  EXACT; laptop `M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1` 600 frames PE 3392
+  runs, BotE 1968, Scud 895, 0 failed; the Pixel 3 3000 frames EXACT
+  fresh and from the kept file (`ex5.sh`); phone JIT_CHECK (`jc5.sh`) PE
+  8484 runs 0 failed, BotE 4533 0 failed, Scud 2726 10 failed (the same
+  NaN-sign blocks 0x4f680-0x4f690 as before, next heading); Windows
+  build under Wine (`win_check.sh jit`) the same pictures and EEPROM as
+  Linux. MIR's interpreter and mir2c cases are not run by us.
+
 ### Scud on ARM64: a NaN's sign differs between the interpreter and translated code (2026-12-12; open)
 
 Found with `M3_JIT_CHECK=1` on the Pixel 3 (the first Scud check on
@@ -7510,3 +7555,5 @@ The race on the Pixel 3 (`hl_inl`, PE BEGINNER, `--drive 2900`, kept code),
   board on the Pixel 3 11.0 -> 10.7 ms a frame (-2.9%), laptop -2.5%.
 - **Step 2 done** (8 "Logical immediates in MIR's ARM64 back end"): our
   patch to MIR; the Pixel 3's race board 10.7 -> 10.2 ms a frame (-5.4%).
+- **Step 3 done** (8 "A byte-swap instruction in MIR"): a second patch,
+  `bswap` / `bswaps` (`rev` on ARM64); the Pixel 3's race board 10.1 -> 9.0 ms a frame (-11.4%).
