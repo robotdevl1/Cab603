@@ -1941,6 +1941,60 @@ an `stmw` of 16 registers or fewer; `codehit` stays for longer `stmw`.
   with the code compiled fresh and loaded from the kept file. Windows not
   run (the change is in the generated C only, the same on every system).
 
+### Logical immediates in MIR's ARM64 back end (2026-12-12; `src/recomp/mir-patches/aarch64-logical-imm.patch`)
+
+Plan `local/plans/arm64-codegen.md` step 2 (the maintainer's OK to patch
+MIR). MIR's ARM64 back end had `and` / `orr` / `eor` only with three
+registers, so every mask (the code-hit test's line index and bit, the
+page lookup, the swaps' byte masks) cost a `mov` (or `mov` + `movk`)
+first: 18.7% of the translated code's samples on the Pixel 3.
+- **The patch** (our own, applied to MIR's fetched source by CMake: `git
+  apply`, skipped when already applied; its name goes into the kept code's
+  key, `M3_MIR_TAG`): pattern lines `and` / `orr` / `eor` `Rd, Rn, #imm`
+  (64-bit, operand letter `G`) and `Wd, Wn, #imm` (32-bit, `g`) beside the
+  register forms, and `logical_const_p`: a value is a bitmask immediate when
+  it repeats in elements of 2-64 bits and an element is one run of ones,
+  rotated (a 32-bit value is first doubled into 64 bits; all zeros and all
+  ones are not encodable). It returns the N bit (element 64), `immr` (the
+  rotation) and `imms` (the element size and ones - 1). The letters are not
+  hex digits: the replacement parser reads hex as the opcode.
+  MIR's passes keep a constant in an instruction when the back end has a
+  pattern for it (`target_insn_ok_p`), so no other change was needed.
+- **Checked off line**: every valid (N, immr, imms) decoded by the ARM
+  rule (our own decoder) gives 5334 distinct 64-bit and 1302 32-bit values
+  (the known counts); `logical_const_p` returns an encoding of each that
+  decodes back to it, and refuses 2 million random and near-miss values
+  not in the sets; six instructions' words agree with `llvm-mc`.
+- **Measured**: Pixel 3 race (`ab5.sh`: frames 3000-7000 with `--drive
+  2900`, kept code each, alternately, 90 s rests, gold cap 0) 10.15,
+  10.14, 10.18 ms a frame against 10.74, 10.71, 10.75 for step 1 (-5.4%).
+  Kept file on the phone 24.9 -> 23.2 MB (-7%: the `mov`s gone). The
+  laptop's code is unchanged (x86's back end is not patched; only the
+  kept file's key changes, so it is made again once).
+- **Checked**: the Pixel 3 3000 frames EXACT with the code compiled fresh
+  and loaded from the kept file (`ex4.sh`); `M3_JIT_CHECK=1
+  M3_NO_JIT_CACHE=1` on the phone: PE 600 frames 8494 runs 0 failed, BotE
+  1200 frames 4482 runs 0 failed, Scud 2000 frames 2779 runs 10 failed:
+  the same 10 (blocks 0x4f680-0x4f690) without the patch, a NaN's sign
+  (next heading). Laptop `jit_exact.sh 3000` EXACT; Windows builds (the
+  patch applied to a clean MIR source).
+
+### Scud on ARM64: a NaN's sign differs between the interpreter and translated code (2026-12-12; open)
+
+Found with `M3_JIT_CHECK=1` on the Pixel 3 (the first Scud check on
+ARM64); there before the MIR patch (`hl_ch` the same). Blocks 0x4f680,
+0x4f684, 0x4f688, 0x4f68c, 0x4f690 (Scud's float code, `fmadds` /
+`fmuls` family, the same entry each a few instructions on), each
+twice: FPRs hold a quiet NaN whose high word is `7ff80000` after the
+interpreter and `fff80000` after the translated code (one register the
+other way round). The laptop's check passes the same blocks. Not
+looked into yet: which side follows the PowerPC (a 603 makes the default
+NaN `7ff8...`; ARM's default NaN is also positive, x86's negative, so
+the interpreter or the generated C probably relies on x86's sign
+somewhere, or propagates an input NaN's sign differently). Whether it
+changes Scud's play on the phone is not known (the race ran on).
+
+
 ## 9. The controls (stage 6; `src/ui/`)
 
 ### 9a. The cabinet's inputs (read from the game's own INPUT TEST)
@@ -7454,3 +7508,5 @@ The race on the Pixel 3 (`hl_inl`, PE BEGINNER, `--drive 2900`, kept code),
   block entries (more linking).
 - **Step 1 done** (8 "The code-hit test with two lookups"): the race's
   board on the Pixel 3 11.0 -> 10.7 ms a frame (-2.9%), laptop -2.5%.
+- **Step 2 done** (8 "Logical immediates in MIR's ARM64 back end"): our
+  patch to MIR; the Pixel 3's race board 10.7 -> 10.2 ms a frame (-5.4%).

@@ -77,7 +77,7 @@ MIT (holder "robotdevl1").
 
 | Path | What |
 |---|---|
-| `src/cpu/`, `src/recomp/` | PowerPC 603 interpreter; recompiler (`ppc_emit` block -> C, `jit` MIR threads, `cache/<set>/blocks.bin`, the kept machine code `code-<os>-<arch>.bin`) |
+| `src/cpu/`, `src/recomp/` | PowerPC 603 interpreter; recompiler (`ppc_emit` block -> C, `jit` MIR threads, `cache/<set>/blocks.bin`, the kept machine code `code-<os>-<arch>.bin`; `mir-patches/`: our patches to MIR, applied by CMake) |
 | `src/board/` | Model 3 board (`model3.*`), devices, EEPROM, program patches, Real3D memories, 315-5881, comm board, the Scud graft and SB's bowling (files: rule cpu-board) |
 | `src/video/` | tile generator, scene walk, Vulkan renderer, wide HUD, the dome and Scud packs, light bake, bloom (files: rule video) |
 | `src/sound/` | SCSP, sound 68000 (Musashi), DSB2, DSBZ80 (Z80, Scud) |

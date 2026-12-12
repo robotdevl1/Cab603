@@ -125,6 +125,21 @@ FetchContent_GetProperties(mir)
 if(NOT mir_POPULATED)
   FetchContent_Populate(mir)
 endif()
+# our patches to MIR (src/recomp/mir-patches, TECHNICAL 8 "Logical immediates in MIR's ARM64 back end"):
+# applied once to the fetched source (a source already patched is left alone); their names go into the kept code's key
+set(MIR_PATCHES aarch64-logical-imm)
+foreach(p ${MIR_PATCHES})
+  set(pf ${CMAKE_SOURCE_DIR}/src/recomp/mir-patches/${p}.patch)
+  execute_process(COMMAND git apply --reverse --check ${pf} WORKING_DIRECTORY ${mir_SOURCE_DIR}
+                  RESULT_VARIABLE already OUTPUT_QUIET ERROR_QUIET)
+  if(NOT already EQUAL 0)
+    execute_process(COMMAND git apply ${pf} WORKING_DIRECTORY ${mir_SOURCE_DIR} RESULT_VARIABLE r)
+    if(NOT r EQUAL 0)
+      message(FATAL_ERROR "MIR patch ${p} did not apply")
+    endif()
+  endif()
+  string(APPEND MIR_KEY "+${p}")
+endforeach()
 add_library(mir STATIC ${mir_SOURCE_DIR}/mir.c ${mir_SOURCE_DIR}/mir-gen.c ${mir_SOURCE_DIR}/c2mir/c2mir.c)
 # no 128 MB code reservation per context: the recompiler makes a context per batch and keeps its code (TECHNICAL 8 "The recompiler's memory")
 target_compile_definitions(mir PRIVATE MIR_CODE_RESERVE_SIZE=0)
@@ -210,7 +225,7 @@ if(WIN32)
   target_link_libraries(m3_core PUBLIC ws2_32)   # the link's sockets
 endif()
 target_compile_options(m3_core PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
-target_compile_definitions(m3_core PRIVATE M3_MIR_TAG="${MIR_GIT_TAG}")
+target_compile_definitions(m3_core PRIVATE M3_MIR_TAG="${MIR_GIT_TAG}${MIR_KEY}")
 
 
 # ---- shaders: GLSL -> SPIR-V as C arrays (glslc -mfmt=num)
