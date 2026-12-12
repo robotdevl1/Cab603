@@ -1528,6 +1528,14 @@ The skip (`Cpu::skip_poll_loop`, on unless `M3_NO_POLL_SKIP`): at a short
   `0x5438-0x5444`, a timeout): the body is pure, so one turn is run as if k
   turns had passed and everything is put back (`exits_after`); halving
   finds the first turn that leaves, and the skip stops just before it.
+- a **rotated** loop (a register read before the turn writes it, e.g.
+  0x4c9a0 `cmplw r2,r0; lbz r2,0(r3); beq`) that reads no timer is pure
+  **at a fixed point** (`POLL_FIXED`, 2026-12-12): before each skip one turn
+  is run (`fixed_point`, state put back); if it leaves every GPR and CR as
+  they were, with no device read and no exit, every later turn is the same
+  one until memory changes, and the skip goes on as above. A counter or a
+  pointer (the `strlen`) never passes. Section 8 "The poll skip for
+  rotated loops".
 
 **Checked**: the PC at every slice end (425,095 of them in 1000 frames) and
 the whole RAM at frame 1000 are the same as the interpreter's without the
@@ -1537,6 +1545,12 @@ to the slice end (the boot ran 11 frames late), the `strlen` counted as
 pure, the skip over a just-pending DEC exception. Speed: the attract from
 ~45-50% of real time to ~110% on this laptop (73-78% of the cycles
 skipped).
+
+The check (skill `check-exact` 1) must run the "on" side with
+`M3_NO_POLL_SKIP` unset, not empty: any `M3_NO_*` set at all, even to "",
+turns its switch off. The skill's loop set it empty for both runs (found
+2026-12-12, so for a while it compared the skip off against itself);
+it now uses `env ${v:+M3_NO_POLL_SKIP=1}`.
 
 Debug switches: `M3_POLL_LOG` (each loop's verdict), `M3_POLL_ONLY=hex`
 (skip only that loop head), `M3_SKIP_LOG=cycle` (each skip from then),
@@ -2023,6 +2037,41 @@ extends where a 64-bit value is wanted), and c2mir builtins for them:
   NaN-sign blocks 0x4f680-0x4f690 as before, next heading); Windows
   build under Wine (`win_check.sh jit`) the same pictures and EEPROM as
   Linux. MIR's interpreter and mir2c cases are not run by us.
+
+### The poll skip for rotated loops; no chain break at loops it never takes (2026-12-12; ARM64 codegen step 4a; `Cpu::skip_poll_loop`)
+
+- **What**: `poll_loop_pure` now gives three verdicts (`POLL_NO`,
+  `POLL_PURE`, `POLL_FIXED`). A loop that reads a register before the
+  turn writes it (a rotated loop) and reads no timer (`mftb`, `mfdec`) is
+  `POLL_FIXED`: before each skip, `fixed_point` runs one turn from the
+  loop's head (no tick, state and `io_reads` put back) and the skip goes
+  on only if GPRs and CR come back unchanged, with no device read and no
+  exit. Then every later turn is the same one until memory changes, which
+  happens only where the skip stops anyway (section 7). With a timer read
+  a carried value could go stale while time is jumped, so those stay
+  `POLL_NO`.
+- **The chain**: `skip_poll_loop` returns true for a loop it can never
+  take (CTR loop, `bcl`, `POLL_NO`); the chain then clears that block's
+  `last_bc`, so later turns of that loop run linked instead of leaving the
+  chain for a skip that never comes. `last_bc` is used for nothing else;
+  a block compiled again sets it afresh. The generated code is unchanged
+  (same kept-file key).
+- **Loops found**: PE 0x4c9a0-0x4c9a8 (the RAM-flag wait, 39M turns in a
+  6000-frame race), 0x350b8, 0xb9bd8 (the `strlen`: verdict `POLL_FIXED`
+  but the pointer moves, so the fixed-point test always fails); BotE
+  0x4c6cc, 0x3022c, 0x3f97c; Scud none (`M3_POLL_LOG=1`).
+- **Measured**: laptop, 3600 frames `M3_JIT_WAIT=1` (mostly boot and
+  attract, race from 2900), alternately: 11.0 / 11.5 / 11.5 s -> 9.75 /
+  10.03 / 10.05 s (-12%); block calls 342.5M -> 303.5M, linked 52.4% ->
+  69.0% (calls from `Cpu::run` 163M -> 94M); cycles skipped 81.4% ->
+  82.5%. Pixel 3 (`ab7.sh`: `hl_pl` against `hl_bs`, both kept code
+  `code-v5`, frames 3000-7000 with `--drive 2900`, 90 s rests): 8.78, 8.73
+  ms a frame (one run 9.40, slow throughout, boot too) against 8.99, 9.05,
+  9.00 (-2.5%); frames 0-3000 13.97 s against 15.88 s (-12%); linked
+  70.6% -> 83.4%.
+- **Checked**: skip on against off (interpreter, 3000 frames, PC every
+  slice + RAM): PE, BotE, Scud exact; laptop `jit_exact.sh 3000` EXACT,
+  `M3_REBOOT_AT=1500` 3200 EXACT; Pixel 3 `ex6.sh` EXACT fresh and kept.
 
 ### Scud on ARM64: a NaN's sign differs between the interpreter and translated code (2026-12-12; open)
 
