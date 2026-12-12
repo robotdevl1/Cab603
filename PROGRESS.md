@@ -140,7 +140,9 @@ Open:
   (TECHNICAL 8 "The helpers as macros") made the laptop's race 12% faster
   but the phone's no faster (MIR's ARM64 code is long: no byte
   reverse, masks built by extra moves; TECHNICAL 17 "Why the inlined
-  helpers did not help on ARM64"; still not enough when hot); the app crashes if started
+  helpers did not help on ARM64"); the code-hit test with two lookups
+  took it to 10.7 ms (TECHNICAL 8 "The code-hit test with two lookups";
+  still not enough when hot); the app crashes if started
   while the phone is locked.
 
 Optional, for later (not planned):

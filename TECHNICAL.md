@@ -1920,6 +1920,27 @@ table (`h_codehit` 4.0%, `h_ld32` 2.2%, `h_st32` 1.6%, `h_rs` / `h_fromf` /
   not set by our allocator (keeping `errno` across `ctx_malloc` / `ctx_free`
   changed nothing). Harmless: the values are right (the checks above).
 
+### The code-hit test with two lookups (2026-12-12; `ppc_emit.cpp` `prelude`, `codehit2`)
+
+Plan `local/plans/arm64-codegen.md` step 1. `codehit(cb, ea, len)` looks up
+the translated-code bitmap (one bit a 64-byte line) for the first line
+`a`, the last `z` and the middle `k = (a + z) / 2`, so `stmw` (up to 128
+bytes, three lines) needs no loop. When `len` <= 64, `z - a` <= 1 and `k`
+is `a`: the third lookup is wasted. `codehit2` drops it; the emitter uses
+it for every store (1, 2, 4, 8 bytes), `dcbz` (32, aligned) and
+an `stmw` of 16 registers or fewer; `codehit` stays for longer `stmw`.
+- **Measured**: Pixel 3 race (`ab4.sh`: 3000-7000 with `--drive 2900`,
+  kept code each, alternately, gold cap 0) 10.72, 10.69, 10.67 ms a frame
+  after against 11.01, 11.35, 11.01 before (-2.9% median); laptop race
+  (3600 frames `M3_JIT_WAIT=1`, each build its own folder and kept file)
+  12.47, 12.37, 12.74 s before, 12.22, 12.21, 12.19 s after (-2.5%). Kept
+  file: laptop 69.9 -> 67.5 MB, phone 25.6 -> 24.9 MB; first start 165 -> 160 s.
+- **Checked**: `jit_exact.sh 3000` EXACT, `M3_REBOOT_AT=1500` 3200 EXACT;
+  `M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1` PE 600 frames 1198 blocks, BotE 140,
+  Scud 2000 frames (race) 2575, 0 failed; the Pixel 3 3000 frames EXACT
+  with the code compiled fresh and loaded from the kept file. Windows not
+  run (the change is in the generated C only, the same on every system).
+
 ## 9. The controls (stage 6; `src/ui/`)
 
 ### 9a. The cabinet's inputs (read from the game's own INPUT TEST)
@@ -7431,3 +7452,5 @@ The race on the Pixel 3 (`hl_inl`, PE BEGINNER, `--drive 2900`, kept code),
   in MIR's ARM64 back end (a patch to MIR); a `rev` for the swaps (a MIR
   instruction, or a helper in the context table on ARM64 only); fewer
   block entries (more linking).
+- **Step 1 done** (8 "The code-hit test with two lookups"): the race's
+  board on the Pixel 3 11.0 -> 10.7 ms a frame (-2.9%), laptop -2.5%.
