@@ -1583,7 +1583,8 @@ alone). Only the CPU writes work RAM (the board's DMA goes to the Real3D).
   DEC can pass zero with EE on, it runs. So interrupts are taken at the same
   instruction as by the interpreter. After a block ending in a short
   backward `bc` taken, the poll-loop skip is tried exactly as after the
-  interpreter's `bc`. A block start is counted only after a branch, an
+  interpreter's `bc`. A block that ran to its end goes straight on to the
+  next ready block ("Block linking" below). A block start is counted only after a branch, an
   exception, a stop or an untranslated instruction (no copies of a block's
   tail); at 8 counts (`M3_JIT_HOT`) it is asked for.
 - `jit.*`: the worker thread(s) take requests in batches (up to 400),
@@ -1840,6 +1841,50 @@ writes it).
   frames); `win_check.sh kept` (made, then loaded) the same pictures and
   EEPROM as Linux. Not yet: the app's start on the phone and the gold cap
   at its race's start.
+
+### Block linking: blocks run one after another in the dispatcher (2026-12-12; stage 5a; `Cpu::run`)
+
+Plan `local/plans/block-linking.md`. The Pixel 3's profile (17 "Full speed,
+stage 2") put 17.6% of the game thread in `Cpu::run` between blocks of 6.3
+instructions.
+- **MIR has no ordinary tail call**: `__builtin_jcall` (`MIR_JCALL`) jumps
+  without a return address and is only for functions with no arguments and no
+  result that leave by `__builtin_jret` (MIR.md "MIR_JCALL and MIR_JRET":
+  for threaded interpreters; c2mir rejects arguments). Our blocks are
+  `u32 f(struct ctx*)`, so "a block jumps to the next" in the generated code would
+  need nested calls (the host stack growing by a frame a block, up to ~400 in
+  a slice of one scan line) or a new no-argument ABI (the context in a global
+  register, a MIR-made entry, the kept code taught JCALL / JRET). Not done.
+- **Done instead, in the dispatcher**: after a block ran to its end (not
+  stopped early, no device access), `Cpu::run` stays in an inner loop: the
+  next pc's entry from `ntab`, and if it is ready and fits in the budget it
+  runs at once. Leaves the loop as the outer loop would: a device access (`io`),
+  a stop before an instruction (`forced`), a block ending in a short branch back
+  taken (the poll-loop skip must see each turn: called there as before), no
+  ready block, no room. Not with `M3_JIT_CHECK` (the old path, block by block).
+- **Why it is exact**: nothing the outer loop checks between instructions
+  can change between two blocks. MSR (EE) changes only by `mtmsr` / `rfi`,
+  never translated; the interrupt line, `stop` and the page table only through
+  device accesses, which end the chain; with EE on, DEC cannot pass zero within
+  the budget, and the budget moves by k exactly as the slice's end and DEC's
+  zero do (`budget -= k`); blocks are put in only at a slice's start (`poll`)
+  and dropped only by the interpreter's stores.
+- **The clock once a chain**: the per-block `tick` (an integer divide by
+  `tb_divider` on ARM64, a hot spot in `Cpu::run`'s profile) is replaced by
+  `pending`, the instructions run and not yet ticked: each block gets
+  `tbf = tb_frac + pending` (its time base and DEC reads are the state's
+  plus `(tbf + idx) / TBDIV`) and `synced = -pending` (a device access ticks
+  `idx - synced`, `io_sync`), and `pending = k - synced` after it; one `tick`
+  when the chain ends or before the poll skip. Generated code unchanged (the
+  kept code stays valid).
+- **Measured**: the race (`jit_exact.sh`'s presses, 3000 frames) 55.9% of
+  block entries linked, 70.6% in the BEGINNER race with the autopilot. Laptop
+  (headless race 3600 frames, `M3_JIT_WAIT=1`, old and new alternately): no
+  change seen (14.6-15.4 s both). Pixel 3: 17 "Full speed, stage 5a".
+- **Checked**: `jit_exact.sh 3000` EXACT, with `M3_REBOOT_AT=1500` 3200
+  EXACT; `M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1` 600 frames 6732 runs, 0 failed;
+  the Pixel 3 3000 frames EXACT against its interpreter; `win_check.sh jit`
+  the same pictures and EEPROM. The headless summary prints `linked N (x%)`.
 
 ## 9. The controls (stage 6; `src/ui/`)
 
@@ -7275,3 +7320,26 @@ adb shell am start -W -n org.cab603.app/.Cab603Activity --es args "'--frames 720
   the game thread, stage 2's profile; then inline fast paths for
   `h_codehit`, RAM loads / stores and the float conversions). The tile
   layers (stage 4) after, for the pictures when hot.
+
+### Full speed, stage 5a: block linking on the Pixel 3 (2026-12-12)
+
+Plan `local/plans/block-linking.md`; how it works: 8 "Block linking". The
+headless race on the phone (PE BEGINNER, `--drive 2900`, sound on, kept code,
+`--mem-every 1000`: the time from frame 3000 to 7000), builds alternately
+with 60-90 s between runs, the gold cap 0 (`dumpsys thermalservice`):
+
+| build | 4000 race frames | a frame |
+|---|---|---|
+| before | 46.79, 46.84, 46.79, 46.89 s | 11.71 ms |
+| linked, tick per block | 44.97, 44.77, 45.26, 44.88 s | 11.24 ms |
+| linked, tick per chain | 43.91, 43.92, 43.77 s | **10.96 ms (-6.4%)** |
+
+(One more "tick per chain" run, the sixth in a row without a rest, took
+45.0 s with its boot slowed too: heat, not counted.) 70.6% of block entries
+linked. A profile of the first linked build (simpleperf, 30 s of the race):
+`Cpu::run` still ~14% of all samples, its hot spots the divide in `tick`
+(gone in the second build), the return from the block and the next entry's
+load; then `h_codehit` 4.0%, `h_ld32` 2.2%, `h_st32` 1.6%, `h_rs` 1.4%,
+`h_fromf` 0.9%, `h_fprf` 0.7%. Under stage 2b's cap 13 the race's board
+would be ~18.2 ms (10.96 x 2803/1690), still over 17.4: the next step is the
+helpers' inline fast paths (the plan's step after linking).

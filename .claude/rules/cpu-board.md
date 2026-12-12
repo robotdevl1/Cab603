@@ -27,6 +27,10 @@ frame; `DriveBoard::motor` the decoded motor, + pushes right: TECHNICAL
   data items' records (`keep_data`; c2mir's `.lcN` float constants are read
   in place). After touching `Jit::work`, run `check-exact` several times
   (heap reuse makes a freed read show only sometimes).
+- Block linking (`Cpu::run`'s inner loop, TECHNICAL 8 "Block linking"): blocks
+  run one after another with the clock ticked once a chain (`pending`, via
+  `tbf` / `synced`). Anything new that a translated block can change (MSR, the
+  interrupt line, pages) other than through a device access must end the chain.
 - The kept code (`cache/<set>/code-<os>-<arch>.bin`, TECHNICAL 8 "The kept
   code"): the generated C must not refer to anything outside the block's
   code (no imports, no float literals, no new calls MIR may leave in): put

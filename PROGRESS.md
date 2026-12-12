@@ -135,7 +135,9 @@ Open:
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage
   2"); over 21 minutes 98.3%, but from ~15 minutes the heat (gold cores
   at ~60% of their clock) slows the race to ~87% (TECHNICAL 17 "stage
-  2b"); next the recompiler's block linking; the app crashes if started
+  2b"); block linking took the race's board from 11.7 to 11.0 ms a
+  frame (TECHNICAL 17 "stage 5a"); next the recompiler's helpers inlined
+  (still not enough when hot); the app crashes if started
   while the phone is locked.
 
 Optional, for later (not planned):
