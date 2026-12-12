@@ -136,8 +136,9 @@ Open:
   2"); over 21 minutes 98.3%, but from ~15 minutes the heat (gold cores
   at ~60% of their clock) slows the race to ~87% (TECHNICAL 17 "stage
   2b"); block linking took the race's board from 11.7 to 11.0 ms a
-  frame (TECHNICAL 17 "stage 5a"); next the recompiler's helpers inlined
-  (still not enough when hot); the app crashes if started
+  frame (TECHNICAL 17 "stage 5a"); the recompiler's helpers inlined
+  (TECHNICAL 8 "The helpers as macros") made the laptop's race 12% faster
+  but the phone's no faster (still not enough when hot); the app crashes if started
   while the phone is locked.
 
 Optional, for later (not planned):

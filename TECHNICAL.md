@@ -1797,19 +1797,12 @@ writes it).
   (three 64-byte lines at most: `stmw` writes <= 128 bytes).
 - **Calls MIR leaves in**: MIR stops inlining once a function has grown
   1.5x past 200 instructions, which a block's prologue reaches soon: with
-  MIR's defaults 40% of the 43,000 functions kept a call to a prelude
-  helper (`bs32`, `ld32`, `codehit`, `fromf`, ...), even blocks of 4
-  instructions; blocks of 8+ in 85-98% of cases. Lifting the limit
-  (`always_inline`, or `MIR_MAX_FUNC_INLINE_GROWTH`) is **wrong code**:
-  `M3_JIT_CHECK` failures at 0x34bdc (two `fctiwz` and their stores), and
-  link + gen 87 -> 164 s. So the emitter has a second form (`emit_block`
-  `indirect`): the helpers called through the context's table
-  (`helper_table()`, the same helpers in C++, `NativeCtx::helpers`, by
-  `#define` around the function). Blocks of 8+ instructions get it at
-  once; a smaller block whose code still holds a call is compiled again in
-  that form (after the queue: its first code runs meanwhile). The race's
-  speed is unchanged (headless 3600 frames, loaded vs the old build
-  alternately: 13.7 / 14.1 vs 14.1 / 13.8 s).
+  the helpers as inline functions 40% of the 43,000 blocks kept a call to
+  one (blocks of 8+ instructions in 85-98% of cases). Until stage 5a step 2
+  those blocks called the helpers through a table in the context (the
+  `indirect` form); now the helpers are macros and nothing is called (below,
+  "The helpers as macros"). The old note that lifting the inline limit gave
+  wrong code at 0x34bdc was C's strict aliasing in c2mir, not the limit.
 - **Capture**: `code_map` notes the maps MIR asks for during the batch
   (one context per batch, so they hold only its code and thunks); a kept
   block records its map and the offset of its code (`call_addr`, the code
@@ -1885,6 +1878,47 @@ instructions.
   EXACT; `M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1` 600 frames 6732 runs, 0 failed;
   the Pixel 3 3000 frames EXACT against its interpreter; `win_check.sh jit`
   the same pictures and EEPROM. The headless summary prints `linked N (x%)`.
+
+### The helpers as macros: no calls in translated code (2026-12-12; stage 5a step 2; `ppc_emit.cpp` `prelude`)
+
+Plan `local/plans/inline-helpers.md`. The Pixel 3's profile had ~13% of the
+game thread in the helpers translated blocks called through the context's
+table (`h_codehit` 4.0%, `h_ld32` 2.2%, `h_st32` 1.6%, `h_rs` / `h_fromf` /
+`h_fprf` ~3%).
+- **Macros, not functions**: the prelude's `bs32` ... `codehit` are
+  `#define`s, expanded by c2mir's preprocessor, so MIR's inliner and its
+  growth limit are not involved and no block calls anything. An argument used
+  more than once is held in a GNU statement expression's local (`({ u32 h_v
+  = (v); ... })`, `h_` names no block uses; c2mir accepts them unless
+  pedantic); the puns through compound literals of the unions (`((union
+  du){ .d = (x) }).u`; parameters named `x`, as `.u` / `.d` would be taken
+  for them). The `indirect` form, `helper_table()`, `NativeCtx::helpers` and
+  the "compiled again" pass are gone; the kept file is version 2 (old files
+  dropped whole). `M3_CODE_CACHE_LOG=1`: every block movable.
+- **c2mir's strict aliasing** (found here): c2mir gives each memory access
+  an alias class by its C type (`get_type_alias`: every basic type but the
+  char types), and MIR takes two classes that differ for memory that cannot
+  overlap (`may_alias_p` in `mir-gen.c`). With `st64` and `ld32` inlined in
+  one function, block 0x34bdc (`fctiwz`, `stfd` to r1+8, `lwz` from r1+0xc,
+  twice) read the old word: `M3_JIT_CHECK` failed there, as when the inline
+  limit was lifted before. The game's memory has no types, so after c2mir
+  every memory operand of the batch's functions gets alias 0 ("may alias
+  anything") before `MIR_link` (`Jit::work`). MIR is not patched.
+- **Measured, laptop**: the race (headless 3600 frames, `M3_JIT_WAIT=1`,
+  each build its own kept file, alternately) 13.1, 13.1, 13.7 s before,
+  11.4, 11.7, 11.7 s after (-12%). Pixel 3: no change (17 "Full speed, stage 5a", step 2). The first start (nothing kept, PE, 600
+  frames `M3_JIT_WAIT=1`) 90 -> 149 s, the kept file 52 -> 70 MB (Windows
+  66 MB); loading unchanged (<1 s).
+- **Checked**: `jit_exact.sh 3000` EXACT with the file made fresh and
+  loaded, `M3_REBOOT_AT=1500` 3200 EXACT; `M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1`
+  600 frames 6784 runs 0 failed, BotE 4536 and Scud 1395 runs (1200 frames)
+  0 failed; `win_check.sh jit` and `kept` the same pictures and EEPROM; the
+  Pixel 3 3000 frames (kept code loaded) EXACT against its interpreter.
+- **c2mir's "number N is out of range" warnings** (`3u`, `8`, `0xffffu`: a
+  few on the laptop, 40-120 a first start on the phone, also before this
+  change): c2mir parses the number right and then reads a stale `errno`;
+  not set by our allocator (keeping `errno` across `ctx_malloc` / `ctx_free`
+  changed nothing). Harmless: the values are right (the checks above).
 
 ## 9. The controls (stage 6; `src/ui/`)
 
@@ -7343,3 +7377,19 @@ load; then `h_codehit` 4.0%, `h_ld32` 2.2%, `h_st32` 1.6%, `h_rs` 1.4%,
 `h_fromf` 0.9%, `h_fprf` 0.7%. Under stage 2b's cap 13 the race's board
 would be ~18.2 ms (10.96 x 2803/1690), still over 17.4: the next step is the
 helpers' inline fast paths (the plan's step after linking).
+
+**Step 2, the helpers as macros** (8 "The helpers as macros"): the same
+race, kept code made by each build (new: 25.6 MB, 72.7 s to make; old
+22.1 MB), alternately with 90 s rests, gold cap 0:
+
+| build | 4000 race frames | a frame |
+|---|---|---|
+| linked (607bcef) | 43.90, 43.75, 43.75 s | 10.95 ms |
+| helpers as macros | 44.25, 44.27, 44.41 s | 11.08 ms (+1%) |
+
+No gain on the phone (laptop -12%). simpleperf, 30 s of the race,
+`--sort dso`: before, translated code 64.1% + the helpers ~13.6% (in the
+binary) = 77.7%; after, translated code alone 77.7%: the inlined bodies cost
+what the calls did. Not checked, the likely reason: MIR has no byte-swap
+instruction, so `ld32` / `st32` are shifts and ors where clang's helper
+was a load and one `rev`; `Cpu::run` unchanged at ~11.4%.

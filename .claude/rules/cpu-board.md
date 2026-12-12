@@ -35,10 +35,14 @@ frame; `DriveBoard::motor` the decoded motor, + pushes right: TECHNICAL
   code"): the generated C must not refer to anything outside the block's
   code (no imports, no float literals, no new calls MIR may leave in): put
   functions and constants in the context (`NativeCtx`, the prelude's
-  `struct ctx` in the same order), helpers in both the prelude and
-  `helper_table()`. `M3_CODE_CACHE_LOG=1` says which blocks could not be
-  kept and why. A prelude change drops the whole file (its key); a block's
-  C change drops that block.
+  `struct ctx` in the same order), helpers as macros in the prelude (never
+  functions: MIR leaves calls in; TECHNICAL 8 "The helpers as macros").
+  `M3_CODE_CACHE_LOG=1` says which blocks could not be kept and why. A
+  prelude change drops the whole file (its key); a block's C change drops
+  that block.
+- c2mir's strict aliasing is switched off in `Jit::work` (every memory
+  operand alias 0 before `MIR_link`): the game's memory has no types, so a
+  `u64` store and a `u32` load of the same bytes must stay in order.
 - Timing varies ~10% here: compare runs back to back, nothing else busy.
 - Step-dependent board code: `cfg.step` (0x15 Scud Plus, 0x21 Daytona 2); a
   change for one step must leave the other's runs unchanged.
