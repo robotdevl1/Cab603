@@ -7163,6 +7163,27 @@ After the fixes: no errors on either path, window or headless.
   sets it. Only a warning; the number is used as parsed (the board was exact
   on ARM64 in phase 1). Harmless; not silenced.
 
+### Rebuilding the app and putting it on the phone (how-to)
+
+For a test with a pad, from the laptop (branch `android`):
+1. `git checkout android && git log -1 --oneline` (the build is of this commit).
+2. `tools/build_android.sh --app` (about a minute after the first time;
+   needs the NDK and JDK 17 as above) -> `build-android-app/cab603.apk`.
+3. The phone on USB with debugging on (`adb devices` lists it), then
+   `adb install -r build-android-app/cab603.apk` (`-r` keeps the app's
+   folder: the made games, saves, settings and the kept code stay).
+4. Start "Cab603" from the phone's launcher. The first race after a new
+   build is slower for a while: the kept code is made again when the
+   recompiler changed (its key holds the build's version and MIR patches).
+5. The pad: pair a Bluetooth pad in Android's settings (or plug a USB-C one)
+   before starting the app. Menus: D-pad or left stick, A choose, B or Back
+   return; Start held: pause menu; L3 + R3 held 1 s: a state dump, then
+   `adb pull /sdcard/Android/data/org.cab603.app/files/save/dumps`.
+   `adb pull /sdcard/Android/data/org.cab603.app/files/log.txt` for the log.
+6. A new phone, or after uninstalling: the ROMs screen's "Choose zips…"
+   picks the zips from the phone's files (phase 4), or
+   `adb push dayto2pe.zip /sdcard/Android/data/org.cab603.app/files/roms/`.
+
 ### Phase 4: the zips and the menus (2026-12-11; `src/main.cpp` `ZipCopy`, `src/ui/frontend.cpp`)
 
 - **Zips from the phone's files**: the ROMs screen's "Choose zips…" calls
