@@ -1608,7 +1608,9 @@ alone). Only the CPU writes work RAM (the board's DMA goes to the Real3D).
   asked for, written at exit. At start they are compiled ahead; each is
   put in as soon as it is compiled if its code is in memory (else parked
   until the game asks for it); a block asked for while still in the queue
-  moves to its front.
+  moves to its front. Their machine code is kept too, beside it
+  (`code-<os>-<arch>.bin`, "The kept code" below): only blocks missing
+  from that file are compiled at start.
 - `-ffp-contract=off` for the whole build: GCC must not fuse a*b+c in the
   interpreter where MIR does not (exactness on FMA machines, ARM64).
 
@@ -1762,6 +1764,82 @@ whole cache again (~11 s on this laptop) after MAIN MENU.
   calls `malloc_trim(0)` when its queue empties (glibc only;
   `M3_JIT_NO_TRIM=1` not): Scud 791 -> 599 MB, with the GPU 1072 -> 876 MB,
   flat after. `jit_exact.sh 3000` EXACT.
+
+### The kept code: compiled blocks loaded at start (2026-12-12; stage 1b; `src/recomp/jit.cpp`)
+
+Every start compiled the whole block cache again (`blocks.bin` holds the
+PowerPC words only): ~50 s of three gold cores on the Pixel 3, heating it
+into its clock cap before the race (17 "Full speed, stage 1"); ~41 s of
+three laptop threads. MIR's IR kept would have saved only ~27% (c2mir 18 s
+of 67 s), so the **machine code** is kept: `cache/<set>/code-<os>-<arch>.bin`
+(`linux-x86_64`, `win-x86_64`, `android-arm64`; made from the ROMs on the
+player's machine, never shared; `M3_NO_CODE_CACHE=1` neither reads nor
+writes it).
+
+- **What MIR bakes into code** (read in MIR's source): an item's address
+  only through a reference operand (`mir-gen.c` `get_ref_value`): imports,
+  data items (c2mir's `.lcN` float constants), and calls to functions it
+  did not inline (the call goes to the callee's thunk; x86-64 keeps the
+  thunk's address in the function's constant pool, a relative call only if
+  in reach); and switch tables (`abs_address_locs`). Everything else is
+  relative: x86-64's constants (sign masks) sit in a pool after the
+  function, read RIP-relative; ARM64's PC-relative.
+- **The check** (`not_movable`, run on every batch): a function whose MIR
+  (as inlined; `MIR_gen` restores it after making the code) has no
+  reference operand but a call's prototype, no SWITCH / LADDR / JMPI, in a
+  module without MIR's own helpers (`mir.*` imports, added while making
+  code), can be copied to any address. `M3_CODE_CACHE_LOG=1` prints per
+  batch how many are movable and why the others are not.
+- **The C made reference-free**: `sqrt` and `d2_fctiw` called through the
+  context (`NativeCtx::sqrt_fn`, `fctiw_fn`); the float constants 0, 1,
+  2^31, -2^31-1 read from `NativeCtx::k`; `codehit` without its loop
+  (three 64-byte lines at most: `stmw` writes <= 128 bytes).
+- **Calls MIR leaves in**: MIR stops inlining once a function has grown
+  1.5x past 200 instructions, which a block's prologue reaches soon: with
+  MIR's defaults 40% of the 43,000 functions kept a call to a prelude
+  helper (`bs32`, `ld32`, `codehit`, `fromf`, ...), even blocks of 4
+  instructions; blocks of 8+ in 85-98% of cases. Lifting the limit
+  (`always_inline`, or `MIR_MAX_FUNC_INLINE_GROWTH`) is **wrong code**:
+  `M3_JIT_CHECK` failures at 0x34bdc (two `fctiwz` and their stores), and
+  link + gen 87 -> 164 s. So the emitter has a second form (`emit_block`
+  `indirect`): the helpers called through the context's table
+  (`helper_table()`, the same helpers in C++, `NativeCtx::helpers`, by
+  `#define` around the function). Blocks of 8+ instructions get it at
+  once; a smaller block whose code still holds a call is compiled again in
+  that form (after the queue: its first code runs meanwhile). The race's
+  speed is unchanged (headless 3600 frames, loaded vs the old build
+  alternately: 13.7 / 14.1 vs 14.1 / 13.8 s).
+- **Capture**: `code_map` notes the maps MIR asks for during the batch
+  (one context per batch, so they hold only its code and thunks); a kept
+  block records its map and the offset of its code (`call_addr`, the code
+  itself: blocks no longer go through their thunk).
+- **The file**, written at exit when code was made (temporary file, then
+  `plat::replace_file`): a header (magic, version, a key: FNV-64 of the
+  prelude (the context's layout, the helpers), os-arch, MIR's tag from
+  CMake `MIR_GIT_TAG`, the optimisation level), each map's bytes (page
+  multiples), then per block: pc, word count (top bit: indirect form), map,
+  offset, an FNV-64 of the block's C (`emit_block` under a fixed name) and
+  its words. Each block's C is made again at load and compared, so an
+  emitter change drops just the blocks it changes (seen: the `codehit`
+  change dropped all and they were compiled again); a wrong key, short or
+  unreadable file: ignored, compiled as before.
+- **Load**: one map for all code (`code_map`), written, then read + run
+  (`code_protect`; Android allows this for anonymous maps, MIR does the
+  same), the instruction cache flushed; maps keep their 4 KB alignment
+  (ARM64's ADRP); each block into `done` with serial 0 (installed if its
+  code is in memory, else parked, as the blocks compiled ahead).
+- **Measured**: laptop PE 40,993-41,060 blocks, 50 MB, loaded in 0.43 s
+  (the C hashes included), start 41 s -> under 1 s; BotE 23,273 blocks
+  29 MB 0.26 s; Scud 21,477 blocks 32 MB 0.27 s. Windows (Wine) 41,060
+  blocks 0.78 s. Pixel 3: 17,937 blocks, 19 MB, 0.53 s; the headless start
+  46 s -> 2 s. The first start (nothing kept) 50 s on the laptop (41 s
+  before: the second compiles and the hashes).
+- **Checked**: `jit_exact.sh 3000` EXACT with the code loaded, with the file
+  away (made fresh) and `M3_NO_CODE_CACHE=1`; `M3_JIT_CHECK=1` on loaded
+  code no failures; the Pixel 3 loaded vs its interpreter EXACT (3000
+  frames); `win_check.sh kept` (made, then loaded) the same pictures and
+  EEPROM as Linux. Not yet: the app's start on the phone and the gold cap
+  at its race's start.
 
 ## 9. The controls (stage 6; `src/ui/`)
 
@@ -7083,3 +7161,12 @@ cap, 0 = none).
   `M3_SOUND_CPU`, `M3_JIT_CPU`, `M3_MAIN_CPU` (the window's thread), each a
   core list like `4,6-7` (`plat::pin_thread`, `plat::parse_cpus`);
   `M3_PICTURE_MS=N` (the window: at most one picture every N ms).
+
+### Full speed, stage 1b: the compiled code kept between starts (2026-12-12)
+
+The start's compiling (stage 1's heat) is gone after the first start: the
+machine code is kept in `cache/<set>/code-android-arm64.bin` (8 "The kept
+code"). Headless on the Pixel 3: start 46 s (compiling the 17,937 blocks
+on the gold cores) -> 2 s (0.53 s loading); loaded code EXACT against the
+phone's interpreter. Not measured yet: the app's start and the gold cap
+(`thermal-cpufreq-4`) at its race's start.

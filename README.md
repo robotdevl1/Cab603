@@ -27,7 +27,8 @@ in true widescreen, through a modern Vulkan renderer.
 
 Cab603 **recompiles** the arcade game's PowerPC program into native code on
 your machine, and runs it inside a model of the Model 3 board written from
-scratch. The picture comes from a new Vulkan renderer, not a copy of the
+scratch. The code is compiled while you play the first time and kept, so
+later starts load it in about a second. The picture comes from a new Vulkan renderer, not a copy of the
 Real3D chip. You get the arcade's own game logic, physics and sound, drawn
 the way a PC game is drawn:
 

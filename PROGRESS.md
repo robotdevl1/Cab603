@@ -146,6 +146,13 @@ Optional, for later (not planned):
   launch, into a cache. MIR (MIT) is the embedded compiler (x86-64, ARM64).
   The interpreter stays: the reference for the recompiler and the fallback
   for code found late (e.g. code copied to RAM).
+- **The compiled code kept between starts** (maintainer, 2026-12-12): the
+  first start compiles the game's blocks (~50 s on a phone, ~40 s on a
+  laptop); their machine code is then kept on the player's machine
+  (`cache/<set>/code-<os>-<arch>.bin`, never shared) and loaded in under a
+  second at later starts. The generated code refers to nothing outside
+  itself, so it runs wherever it is loaded; a block whose code is not like
+  that is simply compiled again (TECHNICAL 8 "The kept code").
 - **The sound one frame behind, on its own thread** (maintainer,
   2026-12-11): on every platform, as there was no downside beyond older
   recordings no longer matching: runs still repeat exactly, the game's RAM

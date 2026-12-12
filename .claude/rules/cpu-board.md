@@ -27,6 +27,14 @@ frame; `DriveBoard::motor` the decoded motor, + pushes right: TECHNICAL
   data items' records (`keep_data`; c2mir's `.lcN` float constants are read
   in place). After touching `Jit::work`, run `check-exact` several times
   (heap reuse makes a freed read show only sometimes).
+- The kept code (`cache/<set>/code-<os>-<arch>.bin`, TECHNICAL 8 "The kept
+  code"): the generated C must not refer to anything outside the block's
+  code (no imports, no float literals, no new calls MIR may leave in): put
+  functions and constants in the context (`NativeCtx`, the prelude's
+  `struct ctx` in the same order), helpers in both the prelude and
+  `helper_table()`. `M3_CODE_CACHE_LOG=1` says which blocks could not be
+  kept and why. A prelude change drops the whole file (its key); a block's
+  C change drops that block.
 - Timing varies ~10% here: compare runs back to back, nothing else busy.
 - Step-dependent board code: `cfg.step` (0x15 Scud Plus, 0x21 Daytona 2); a
   change for one step must leave the other's runs unchanged.
@@ -38,6 +46,7 @@ frame; `DriveBoard::motor` the decoded motor, + pushes right: TECHNICAL
 build/cab603_headless --frames 2400 --out out/a --save out/s --no-sound --pc-hist 1200   # where time goes
 build/cab603_headless ... --insn-hist 2000                         # busiest blocks
 M3_NO_JIT=1 / M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1 / M3_JIT_WAIT=1 # recompiler off / checked / all compiled first
+M3_NO_CODE_CACHE=1 / M3_CODE_CACHE_LOG=1 / M3_JIT_TIMES=1     # kept code off / why blocks are not kept / batch and load times
 M3_GAME_CPU=7 M3_JIT_CPU=0-3 (M3_SCENE_CPU, M3_SOUND_CPU, M3_MAIN_CPU) # a thread kept on those cores (Linux/Android tests; TECHNICAL 17 "Full speed, stage 1")
 build/cab603_headless ... --mem-every 1000                         # memory lines: t (seconds, speed per interval), RSS, heap, free, recompiler code MB, blocks (M3_JIT_NO_TRIM=1: no malloc_trim when idle)
 tools/dev/mem_matrix.sh [FRAMES] [KIND...]                     # long runs' memory by kind -> out/mem/KIND.txt (TECHNICAL 8 "The leftover memory growth")

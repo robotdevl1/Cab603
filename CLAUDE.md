@@ -77,7 +77,7 @@ MIT (holder "robotdevl1").
 
 | Path | What |
 |---|---|
-| `src/cpu/`, `src/recomp/` | PowerPC 603 interpreter; recompiler (`ppc_emit` block -> C, `jit` MIR threads, `cache/<set>/blocks.bin`) |
+| `src/cpu/`, `src/recomp/` | PowerPC 603 interpreter; recompiler (`ppc_emit` block -> C, `jit` MIR threads, `cache/<set>/blocks.bin`, the kept machine code `code-<os>-<arch>.bin`) |
 | `src/board/` | Model 3 board (`model3.*`), devices, EEPROM, program patches, Real3D memories, 315-5881, comm board, the Scud graft and SB's bowling (files: rule cpu-board) |
 | `src/video/` | tile generator, scene walk, Vulkan renderer, wide HUD, the dome and Scud packs, light bake, bloom (files: rule video) |
 | `src/sound/` | SCSP, sound 68000 (Musashi), DSB2, DSBZ80 (Z80, Scud) |
@@ -106,7 +106,7 @@ build/cab603_headless --frames 3600 --shot-every 300 --out out/r --save out/s --
 tools/dev/fn.py ADDR [--set daytona2]        # one routine and its callers (never whole listings)
 tools/build_ubuntu24.sh [--with-data]        # the package: shareable (no game data); --with-data: the maintainer's own
 tools/build_windows.sh [--package]           # Windows, cross-compiled (MinGW-w64) -> build-win/, dist/Cab603-win64.zip
-tools/dev/win_check.sh [import|race|jit|window]   # the Windows build under Wine against Linux's
+tools/dev/win_check.sh [import|race|jit|kept|window]   # the Windows build under Wine against Linux's
 tools/build_android.sh [--app]               # (branch android) cab603_headless for ARM64 -> build-android/, run over adb; --app: the APK -> build-android-app/cab603.apk (TECHNICAL 17)
 ```
 More: the rules for the area being edited; the skills.

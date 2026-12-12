@@ -117,9 +117,10 @@ target_compile_options(z80core PRIVATE -w)
 set_target_properties(z80core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ---- MIR (MIT): the C compiler the recompiler uses on the player's machine
+set(MIR_GIT_TAG dc2c763f1c8bc746102ce87933d866335f9e6c06)   # also in the kept code's header (jit.cpp)
 FetchContent_Declare(mir
   GIT_REPOSITORY https://github.com/vnmakarov/mir.git
-  GIT_TAG dc2c763f1c8bc746102ce87933d866335f9e6c06)
+  GIT_TAG ${MIR_GIT_TAG})
 FetchContent_GetProperties(mir)
 if(NOT mir_POPULATED)
   FetchContent_Populate(mir)
@@ -209,6 +210,7 @@ if(WIN32)
   target_link_libraries(m3_core PUBLIC ws2_32)   # the link's sockets
 endif()
 target_compile_options(m3_core PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+target_compile_definitions(m3_core PRIVATE M3_MIR_TAG="${MIR_GIT_TAG}")
 
 
 # ---- shaders: GLSL -> SPIR-V as C arrays (glslc -mfmt=num)
