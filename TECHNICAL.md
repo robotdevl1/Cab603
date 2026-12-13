@@ -6938,7 +6938,7 @@ under Wine (a menu and a race picture).
   the floating flames gone, every flame on its brazier. Also: the
   per-frame `getenv("M3_PRINT_SMOOTH")` reads made once.
 
-## 17. Android (local branch `android`; plan: `docs/ANDROID.md`)
+## 17. Android (on `main` since 2026-12-13; plan: `docs/ANDROID.md`)
 
 ### Setup: the tools on the development machine (phase 0)
 
@@ -7212,6 +7212,40 @@ For a test with a pad, from the laptop (branch `android`):
 6. A new phone, or after uninstalling: the ROMs screen's "Choose zips…"
    picks the zips from the phone's files (phase 4), or
    `adb push dayto2pe.zip /sdcard/Android/data/org.cab603.app/files/roms/`.
+
+### The APK in CI and its signing key (2026-12-13; `.github/workflows/release.yml`)
+
+- **The job** (`android`, beside `linux` and `windows`; a `v*` tag publishes
+  all three): Ubuntu 24.04, Temurin JDK 17 (`setup-java`; passed on as
+  `JAVA17_HOME`), the NDK version read from `tools/build_android.sh`'s
+  `NDK_VERSION`, platform 33 and build-tools 34.0.0 by the runner's
+  `sdkmanager`, then `tools/build_android.sh --app [--release]` ->
+  `Cab603-android-arm64.apk`. The APK is checked for files named like game
+  data (CI has no game files for `check_sharing.py`).
+- **Version**: on a tag, `versionName` = the tag without its `v`,
+  `versionCode` = the workflow's run number (always rising), through
+  `CAB603_VERSION_NAME` / `_CODE` -> `-Pcab603.versionName` / `versionCode`
+  (`android/app/build.gradle`; 0.1 / 1 when not given).
+- **Signing**: `--release` makes Gradle's release build (not debuggable,
+  unsigned) and signs it with `apksigner` (the newest build-tools) from
+  `CAB603_KEYSTORE` (a PKCS12 file), `CAB603_KEYSTORE_PASS` (store and key
+  the same), `CAB603_KEY_ALIAS` (default `cab603`). CI takes them from the
+  repository secrets `ANDROID_KEYSTORE_BASE64` (the file, base64),
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (optional). Without the
+  secrets CI makes a debug-signed APK and warns. Android installs an update
+  only when it has the same key as the app installed: the key is made once and
+  kept (losing it means players uninstall, losing their saves), and a
+  release-signed APK does not install over the debug-signed one on the
+  Pixel 3 (uninstall first, or keep testing with debug builds).
+- Making the key, once (the maintainer's machine, kept outside the project):
+  `keytool -genkeypair -keystore cab603-release.p12 -storetype PKCS12
+  -alias cab603 -keyalg RSA -keysize 4096 -validity 10000 -dname CN=Cab603`,
+  then `base64 -w0 cab603-release.p12` into the secret.
+- Checked locally (2026-12-13): `--release` with a throwaway key gave a
+  signed, non-debuggable APK with the version given (`aapt dump badging`,
+  `apksigner verify`); the debug build unchanged (0.1 / 1, debuggable). A
+  release-signed APK not run on the phone yet; the CI job not run yet (needs
+  a push).
 
 ### Phase 4: the zips and the menus (2026-12-11; `src/main.cpp` `ZipCopy`, `src/ui/frontend.cpp`)
 

@@ -1,5 +1,5 @@
-# Builds Cab603 for Linux and Windows on Ubuntu 24.04 and, for a v* tag,
-# publishes both packages as a GitHub release. Run it by hand (Actions >
+# Builds Cab603 for Linux, Windows and Android (ARM64) on Ubuntu 24.04 and,
+# for a v* tag, publishes the three packages as a GitHub release. Run it by hand (Actions >
 # Release > Run workflow) for a build only: the packages are kept as the
 # run's artifacts. The packages hold no part of any game (TECHNICAL 16).
 name: Release
@@ -66,9 +66,55 @@ jobs:
           name: Cab603-windows-x64
           path: dist/Cab603-windows-x64.zip
 
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            gcc cmake ninja-build python3 git glslc
+          # the NDK version tools/build_android.sh asks for, and what Gradle builds against
+          NDK=$(sed -n 's/^NDK_VERSION=//p' tools/build_android.sh)
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;$NDK" "platforms;android-33" "build-tools;34.0.0" >/dev/null
+      - name: Build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CAB603_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CAB603_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          export JAVA17_HOME="$JAVA_HOME"   # from setup-java
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            export CAB603_VERSION_NAME="${GITHUB_REF_NAME#v}" CAB603_VERSION_CODE="$GITHUB_RUN_NUMBER"
+          fi
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            # signed with the project's key: updates install over earlier releases
+            export CAB603_KEYSTORE="$RUNNER_TEMP/cab603.p12"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$CAB603_KEYSTORE"
+            [ -n "$CAB603_KEY_ALIAS" ] || unset CAB603_KEY_ALIAS
+            tools/build_android.sh --app --release
+            rm -f "$CAB603_KEYSTORE"
+          else
+            echo "::warning::no ANDROID_KEYSTORE_BASE64 secret: a debug-signed APK"
+            tools/build_android.sh --app
+          fi
+          mkdir -p dist
+          cp build-android-app/cab603.apk dist/Cab603-android-arm64.apk
+          if unzip -l dist/Cab603-android-arm64.apk | grep -E '(data|roms|cache)/|\.(bin|zip)$'; then echo "error: game data in the package"; exit 1; fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Cab603-android-arm64
+          path: dist/Cab603-android-arm64.apk
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows]
+    needs: [linux, windows, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -81,5 +127,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/Cab603-linux-x64.tar.gz dist/Cab603-windows-x64.zip \
+          gh release create "$GITHUB_REF_NAME" dist/Cab603-linux-x64.tar.gz dist/Cab603-windows-x64.zip dist/Cab603-android-arm64.apk \
             --repo "$GITHUB_REPOSITORY" --title "Cab603 $GITHUB_REF_NAME" --generate-notes

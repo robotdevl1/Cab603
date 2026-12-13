@@ -105,7 +105,8 @@ the menus. Nothing here tells you what you'll find.
 | | Package | Needs |
 |---|---|---|
 | 🐧 **Linux** | `Cab603-linux-x64.tar.gz` | glibc 2.39+ (Ubuntu 24.04, Fedora, Bazzite, SteamOS…), a Vulkan driver |
-| 🪟 **Windows** | `Cab603-windows-x64.zip` | Windows 10/11 64-bit, a Vulkan 1.3 driver |
+| 🪟 **Windows** | `Cab603-windows-x64.zip` | Windows 10/11 64-bit, a Vulkan 1.1 driver |
+| 🤖 **Android** (early) | `Cab603-android-arm64.apk` | Android 12+ on ARM64 with Vulkan 1.1, a game pad; a recent phone for full speed |
 
 **2. Bring your own ROMs.** Cab603 contains **no part of any game**. You need your own MAME sets:
 
@@ -119,7 +120,8 @@ the menus. Nothing here tells you what you'll find.
 drop them on the window), and start `cab603.sh` or `Cab603.exe`. On the first
 start it makes everything it needs from your ROMs, on your machine, in a
 minute or two. To play on a Steam Deck or in Big Picture, add `cab603.sh` to
-Steam as a non-Steam game.
+Steam as a non-Steam game. On Android, install the APK, then pick your zips
+from the ROMs screen's **Choose zips…**.
 
 <p align="center">
 <img src="https://github.com/robotdevl1/Cab603/raw/media/menu.jpg" width="80%" alt="Cab603's main menu">
@@ -189,9 +191,15 @@ tools/build_ubuntu24.sh          # -> dist/Cab603/ and dist/Cab603.tar.gz
 tools/build_windows.sh --package # -> dist/Cab603-win64.zip
 ```
 
+**Android** (ARM64; the NDK and JDK 17, TECHNICAL.md section 17):
+
+```sh
+tools/build_android.sh --app     # -> build-android-app/cab603.apk
+```
+
 Each package is checked for game data before it is made. GitHub Actions
-(`.github/workflows/release.yml`) builds the releases on Ubuntu 24.04
-whenever a `v*` tag is pushed.
+(`.github/workflows/release.yml`) builds the releases (Linux, Windows,
+Android) on Ubuntu 24.04 whenever a `v*` tag is pushed.
 
 Developers can also run the ROM import without the window:
 
