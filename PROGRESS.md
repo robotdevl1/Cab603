@@ -150,9 +150,10 @@ Open:
   the chain runs through loops it never takes, 8.8 ms (TECHNICAL 8 "The
   poll skip for rotated loops"); blocks that run on past a branch not
   taken cut the calls by 17% but not the time (TECHNICAL 8 "Blocks that
-  run on past a bc not taken"; not kept); Scud on ARM64: a NaN's sign differs between the
-  interpreter and the translated code in five blocks (TECHNICAL 8 "Scud
-  on ARM64: a NaN's sign", effect on play not known); the app crashes if started
+  run on past a bc not taken"; not kept); a multiply-add's NaN result now
+  follows the PowerPC (the first NaN operand A, B, C) in the interpreter
+  and the translated code alike, ~1% on the phone (found as a Scud check failure
+  on ARM64; TECHNICAL 8 "Scud on ARM64: a NaN's sign"); the app crashes if started
   while the phone is locked.
 
 Optional, for later (not planned):

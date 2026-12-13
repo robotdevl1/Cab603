@@ -2108,21 +2108,50 @@ extends where a 64-bit value is wanted), and c2mir builtins for them:
   jit_exact failed with the first variant's cache present. A rule change
   must change `blocks.bin`'s magic ("2DB1") and the kept file's version.
 
-### Scud on ARM64: a NaN's sign differs between the interpreter and translated code (2026-12-12; open)
+### Scud on ARM64: a NaN's sign differs between the interpreter and translated code (2026-12-12; fixed 2026-12-13)
 
-Found with `M3_JIT_CHECK=1` on the Pixel 3 (the first Scud check on
-ARM64); there before the MIR patch (`hl_ch` the same). Blocks 0x4f680,
-0x4f684, 0x4f688, 0x4f68c, 0x4f690 (Scud's float code, `fmadds` /
-`fmuls` family, the same entry each a few instructions on), each
-twice: FPRs hold a quiet NaN whose high word is `7ff80000` after the
-interpreter and `fff80000` after the translated code (one register the
-other way round). The laptop's check passes the same blocks. Not
-looked into yet: which side follows the PowerPC (a 603 makes the default
-NaN `7ff8...`; ARM's default NaN is also positive, x86's negative, so
-the interpreter or the generated C probably relies on x86's sign
-somewhere, or propagates an input NaN's sign differently). Whether it
-changes Scud's play on the phone is not known (the race ran on).
+Found with `M3_JIT_CHECK=1` on the Pixel 3: blocks 0x4f680-0x4f690 of
+Scud (`fadds f1,f1,f1; fneg f1,f1; fmadds f12,f12,f1,f15; ...`) left
+quiet NaNs `7ff8...` after the interpreter and `fff8...` after the
+translated code. The block's inputs (printed on the phone): f1, f15,
+f16, f17 all the positive quiet NaN, f12-f14 zero. So `fmadds
+f12,f12,f1,f15` has two NaN operands: f1 (negated by the fneg) and f15.
 
+**The cause: which NaN wins was left to the host.** The PowerPC gives
+the first NaN operand in the order **A, B, C** (quieted, sign kept; for
+fnmadd / fnmsub too, which do not negate a NaN), and when the NaN is
+born (inf - inf, 0 x inf, sqrt of a negative) the default NaN
+`7ff8000000000000`. Our C `a * c + b` gives whichever operand the host's
+add instruction favours, and the compiler is free to swap the add's
+operands: clang on ARM64 (the interpreter) put b first, MIR put the
+product first. On x86 both picked c, which is also wrong; and x86's own
+default NaN is `fff8...`, so every born NaN differed from the 603 on
+the PC.
+
+**The fix, for the multiply-adds only** (fmadd, fmsub, fnmadd, fnmsub,
+single and double): when the result is NaN it becomes the PowerPC's
+(`nan_of` in ppc.cpp for the interpreter; the generated C calls the same
+out of line, `{ double h_t = ...; if (h_t != h_t) h_t = c->nan_fn(xo5,
+a, b, c); ... }`, `NativeCtx::nan_fn` = `ppc::ppc_nan`, `rs(...)` for the
+single forms). After it: laptop `jit_exact` 3000 and across a reboot
+EXACT; JIT_CHECK failed 0 for PE, BotE and Scud on the laptop and the
+Pixel 3 (Scud had 10 there); Windows under Wine the same as Linux.
+
+What it costs (Pixel 3, PE race frames 3000-7000 with kept code, against
+the code before, which runs 35.2-35.3 s from a cool start): every float
+arithmetic operation fixed, inline in the generated C (`np1`..`np3`
+macros): 37.4 s, +6%, kept file 20.5 -> 23.6 MB; every operation, the
+fix out of line: 36.8-36.9 s, +4%, 22.6 MB; the multiply-adds only, out
+of line (kept): 35.6 s at best, about +1%, 21.9 MB.
+
+Still left to the host (no check fails on either host): fadd / fsub /
+fmul / fdiv with two NaN operands (the compiler may swap a commutative
+add's or multiply's operands; nothing seen), and born NaNs outside the
+multiply-adds on x86 (`fff8...`, the 603 `7ff8...`; the same in the
+interpreter and translated code, so only against a real 603). Neither
+is known to change the play. Not handled (both hosts quiet it the same way, so no check fails): `lfs`
+of a signalling NaN; the 603 converts it to double without quieting,
+the host's float-to-double conversion sets the quiet bit.
 
 ## 9. The controls (stage 6; `src/ui/`)
 

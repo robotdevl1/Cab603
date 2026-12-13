@@ -47,6 +47,11 @@ frame; `DriveBoard::motor` the decoded motor, + pushes right: TECHNICAL
 - c2mir's strict aliasing is switched off in `Jit::work` (every memory
   operand alias 0 before `MIR_link`): the game's memory has no types, so a
   `u64` store and a `u32` load of the same bytes must stay in order.
+- A multiply-add's NaN result is the PowerPC's (first NaN operand in the
+  order A, B, C, quieted; else 7ff8...): `nan_of` in the interpreter, the
+  same out of line (`c->nan_fn`) in the generated C; the other float
+  operations leave it to the host, 1% vs 4% on the phone (TECHNICAL 8
+  "Scud on ARM64: a NaN's sign"). Interpreter and emitter must agree.
 - Timing varies ~10% here: compare runs back to back, nothing else busy.
 - Step-dependent board code: `cfg.step` (0x15 Scud Plus, 0x21 Daytona 2); a
   change for one step must leave the other's runs unchanged.
