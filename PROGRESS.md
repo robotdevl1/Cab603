@@ -153,12 +153,17 @@ Open:
   run on past a bc not taken"; not kept); a multiply-add's NaN result now
   follows the PowerPC (the first NaN operand A, B, C) in the interpreter
   and the translated code alike, ~1% on the phone (found as a Scud check failure
-  on ARM64; TECHNICAL 8 "Scud on ARM64: a NaN's sign"); the app crashes if started
-  while the phone is locked.
-  Next for Android: Scud Race Plus measured and brought to the arcade's
-  pace in the app (it runs; making its scenery packs halves the game's
-  speed meanwhile, and its sound board's cost on the phone is not known);
-  the release APK's signing key.
+  on ARM64; TECHNICAL 8 "Scud on ARM64: a NaN's sign"). Started while the
+  phone is locked, the app now waits for its window (it crashed before).
+  Scud's scenery packs are the same bytes on every system, and Daytona on
+  Scud's five courses runs on the phone as on the PC; our course select works
+  in the app.
+  Open: on a 4 GB phone (the Pixel 3) Android stops the app while
+  SUPER BEGINNER's pack is made beside the game (memory; the way to fix it
+  is the maintainer's choice). Phones with 8 GB or more are the target; speed
+  on the Pixel 3 is no longer the aim.
+  Next for Android: Scud's courses and Scud Race Plus raced in the app; the
+  release APK's signing key.
 
 Optional, for later (not planned):
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through
