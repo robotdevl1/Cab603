@@ -5092,8 +5092,16 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
       held, Enter) -> "Scud Race's 0, mirrored" and a mirrored race; a
       PadStart held + Return, START held + the accelerator ("Up") mirrored;
       a hold let go before Enter plain; a tap of either Start picks
-      nothing (the screen still up 2 s later). Not done: left / right sounds (Scud swaps a few
-      effects; we leave the mix). Linked play: our select is off there.
+      nothing (the screen still up 2 s later). Linked play: our select is off there.
+    - **Sound** (2026-12-13, the maintainer, for headphones): the window
+      swaps the board's left and right samples while `Hook::mirrored()`
+      (before `put_audio`, the carried tune too), so it ends with the race
+      (RESULTS and the selects as they were). Scud's own reverse swaps
+      only a few effects; we swap the whole mix. `cab603_headless` leaves
+      its sound alone. Checked: `M3_SCUD_COURSE=3 [M3_MIRROR=1]
+      M3_AUDIO_WAV=...` to frame 4200, the left-right balance in 0.5 s
+      steps: +0.83 correlated between the runs before the race, -0.76
+      in it.
 
 ### SB's special cars in the graft
 

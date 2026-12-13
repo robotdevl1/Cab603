@@ -1501,6 +1501,10 @@ int main(int argc, char** argv) {
                 menu_dsbz.run(int(board.audio.size() / 2), board.audio, 0);
                 menu_dsbz.volume = board.dsb.volume;
             }
+            // a mirrored Scud race: left and right swapped with the picture
+            // (only while racing it: Hook::mirrored, so the result screens are not)
+            if (board.cfg.set == "dayto2pe" && scud_hook.mirrored(board))
+                for (size_t i = 0; i + 1 < board.audio.size(); i += 2) std::swap(board.audio[i], board.audio[i + 1]);
             if (m == GAME && audio && !board.audio.empty() && !in_background && SDL_GetAudioStreamQueued(audio) < m3::SoundBoard::SAMPLE_RATE * 4 * 12 / 100)
                 put_audio(board.audio);
             board.audio.clear();
