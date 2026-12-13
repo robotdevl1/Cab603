@@ -7818,4 +7818,40 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   was made no longer ends the program: `present()` makes it again when the
   window is back. The PC keeps `SDL_Vulkan_CreateSurface`.
 - **Checked**: started under the lock screen, the app stays up waiting (no
-  tombstone).
+  tombstone); unlocked, it made its swapchain and ran (600 frames).
+
+### SUPER BEGINNER's pack on a 4 GB phone (2026-12-13; `src/video/dome.cpp`)
+
+- **Seen**: our course select in the app works on the Pixel 3 (the
+  select, SB picked, "Preparing the course's scenery" with its bar), but
+  the app is killed while SB's pack is made: Android's `lowmemorykiller`
+  ("device is low on swap ... thrashing"), the app at ~1.9-2.0 GB resident
+  and 1.3-1.5 GB in swap; no tombstone (the phone's screen shows the game
+  gone). The same from the launcher (menus, the attract), at ~80 s.
+- **Peak memory of making a pack** (headless `--make-scenery N`, VmHWM):
+  BEGINNER DAY 489 MB, EXPERT 506 MB, SUPER BEGINNER **1.74 GB** (phone
+  and laptop alike): SB's four special cars are recorded from four boards
+  run at once at the end (`record_special`, ~420 MB each).
+- **Fix 1**: at most one special-car board at once per 2 GB of the
+  machine's memory past the first 2 (`plat::physical_memory`; 4 GB: one,
+  8 GB: three, 12 GB and more: four; `M3_SPECIAL_RUNS=N` for tests). One at
+  a time: the same pack (byte-identical), the peak 659 MB on the laptop
+  (46 -> 55 s) and **622 MB on the Pixel 3** (90 -> 99 s).
+- **Still killed in the app** on the Pixel 3 after fix 1: the app itself
+  holds 1.3-1.6 GB of native heap (`dumpsys meminfo`; 1.29 GB at 15 s,
+  1.55 GB at 45 s with Courses off, growing while the recompiler makes the
+  kept code again after a new build) against 419 MB for the board alone
+  headless; a pack maker's board adds ~0.4-0.6 GB, and Android with its
+  other apps leaves too little of the 4 GB. On the laptop the window holds
+  ~1.05 GB (Courses off) and ~1.48 GB while a pack is made. Packs 0-3 were
+  made in the app on 2026-12-12 (lower peaks); SB's was not.
+- **Where the memory is** (a board): ROM data read into the heap (PE's
+  `crom_bank` 128 MB, `vrom` 64 MB as words, sound ROMs 32 MB); a second
+  set for the pack maker's board, the dome pack with BotE's VROM. Not yet
+  broken down further on the phone (no heap profiler there; bionic's heap
+  figures are -1 in `--mem-every`).
+- **Open**: SB's pack on a 4 GB phone. Ways: the ROMs mapped from their
+  files (pages Android can drop instead of swapping; an architecture
+  change: plan first); or on small machines the game's board released while
+  packs are made (PREPARE alone); or packs made on the PC and copied. The
+  target phones (8 GB and more) are not affected by the same limits.

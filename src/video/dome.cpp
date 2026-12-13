@@ -1428,9 +1428,19 @@ bool make_scenery_pack(const std::string& data, const ScenerySource& src, const 
         // same but for that slot, which Daytona never draws
         constexpr int CAT = 1;
         std::vector<Real3D> smem(4);
-        {
+        // a board each (~420 MB with its translated code): all four at once took
+        // SB's pack to 1.7 GB, and Android killed the app making it on a 4 GB
+        // phone beside the game (TECHNICAL 17 "SUPER BEGINNER's pack on a 4 GB
+        // phone"): at most one at once per 2 GB of the machine's memory past
+        // the first 2 (4 GB: one; 8 GB: three; 12 GB: all four); M3_SPECIAL_RUNS=N
+        static const int at_once = [] {
+            if (const char* e = getenv("M3_SPECIAL_RUNS")) return std::clamp(atoi(e), 1, 4);
+            const int64_t gb = plat::physical_memory() >> 30;
+            return gb <= 0 ? 4 : std::clamp(int(gb / 2) - 1, 1, 4);   // unknown: as before
+        }();
+        for (int k0 = 0; k0 < 4; k0 += at_once) {
             std::vector<std::thread> runs;
-            for (int k = 0; k < 4; k++)
+            for (int k = k0; k < std::min(4, k0 + at_once); k++)
                 runs.emplace_back([&, k] { plat::name_thread("special maker"); ok[k] = record_special(data, k, sp[k], check_mem || k == CAT ? &smem[k] : nullptr, serr[k]); });
             for (auto& t : runs) t.join();
         }
