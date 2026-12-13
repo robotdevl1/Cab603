@@ -155,6 +155,10 @@ Open:
   and the translated code alike, ~1% on the phone (found as a Scud check failure
   on ARM64; TECHNICAL 8 "Scud on ARM64: a NaN's sign"); the app crashes if started
   while the phone is locked.
+  Next for Android: Scud Race Plus measured and brought to the arcade's
+  pace in the app (it runs; making its scenery packs halves the game's
+  speed meanwhile, and its sound board's cost on the phone is not known);
+  the release APK's signing key.
 
 Optional, for later (not planned):
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through
