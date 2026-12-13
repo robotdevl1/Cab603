@@ -7889,6 +7889,16 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   code compiled afresh (a new build): 2.0 GB anonymous and 1.3 GB in swap at
   ~60 s; after, in the race, ~0.4 GB anonymous. Tight on 4 GB still: the
   first start after a new build is the worst case.
+- **The other courses in the app** (packs made, kept code warm, our select by
+  script, the autopilot to 7000 frames): MEDIUM and EXPERT both raced with
+  their scenery (ruins and canyon; the town and its tunnel), laps counted,
+  **92.7% of the arcade's pace**, at most 542 / 606 MB anonymous and nothing
+  swapped.
+- **Scud Race Plus itself in the app** (2026-12-13, after 2e; `game =
+  scudplus`, gas held: the autopilot reads Daytona's car and cannot steer
+  Scud's): mission select, BEGINNER's race drawn (bridge, harbour); 7000
+  frames at **99.9% of the arcade's pace**, no slow-game lines, at most 841 MB
+  anonymous.
 - **Was open**: SB's pack on a 4 GB phone. Ways considered: the ROMs mapped from their
   files (pages Android can drop instead of swapping; an architecture
   change: plan first); or on small machines the game's board released while
