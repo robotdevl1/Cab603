@@ -34,6 +34,9 @@
 #include <SDL3/SDL_main.h>   // Windows: WinMain calls our main; Android: SDL's activity calls it
 #ifdef __ANDROID__
 #include <unistd.h>
+#include <jni.h>
+#include <android/native_window_jni.h>
+#include <vulkan/vulkan_android.h>
 #endif
 #include <algorithm>
 #include <cctype>
@@ -302,17 +305,54 @@ int main(int argc, char** argv) {
         return true;
 #endif
     };
-    while (!have_native_window()) { SDL_PumpEvents(); SDL_Delay(50); }
-    VkSurfaceKHR surface;
-    if (!SDL_Vulkan_CreateSurface(win, gpu.instance(), nullptr, &surface)) { fprintf(stderr, "surface: %s\n", SDL_GetError()); return 1; }
-    int pw = 0, ph = 0;
-    SDL_GetWindowSizeInPixels(win, &pw, &ph);
-    if (!gpu.attach_surface(surface, pw, ph, err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
-    gpu.remake_surface = [&]() -> VkSurfaceKHR {   // Android: the window comes back after the app was left
+    // the surface: on Android made here from a window we hold ourselves (SDL_Vulkan_CreateSurface
+    // reads SDL's window, which the activity's thread sets to null when the surface goes, while the
+    // property above stays: started with the phone locked, the window went between the check and
+    // the call and the driver crashed on a null window; TECHNICAL 17 "Started with the phone locked")
+    auto make_surface = [&]() -> VkSurfaceKHR {
         VkSurfaceKHR s = VK_NULL_HANDLE;
         if (!have_native_window()) return VK_NULL_HANDLE;
+#ifdef __ANDROID__
+        JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+        jobject act = static_cast<jobject>(SDL_GetAndroidActivity());
+        if (!env || !act) return VK_NULL_HANDLE;
+        jclass cls = env->GetObjectClass(act);   // Cab603Activity: SDLActivity's static getNativeSurface
+        jmethodID m = env->GetStaticMethodID(cls, "getNativeSurface", "()Landroid/view/Surface;");
+        jobject js = m ? env->CallStaticObjectMethod(cls, m) : nullptr;
+        if (env->ExceptionCheck()) { env->ExceptionClear(); js = nullptr; }
+        ANativeWindow* w = js ? ANativeWindow_fromSurface(env, js) : nullptr;   // our own reference (null: no surface)
+        if (js) env->DeleteLocalRef(js);
+        env->DeleteLocalRef(cls);
+        env->DeleteLocalRef(act);
+        if (!w) return VK_NULL_HANDLE;
+        auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
+        auto create = gipa ? reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(gipa(gpu.instance(), "vkCreateAndroidSurfaceKHR")) : nullptr;
+        VkAndroidSurfaceCreateInfoKHR ci{};
+        ci.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
+        ci.window = w;
+        if (!create || create(gpu.instance(), &ci, nullptr, &s) != VK_SUCCESS) s = VK_NULL_HANDLE;
+        ANativeWindow_release(w);   // the Vulkan surface holds its own
+        return s;
+#else
         return SDL_Vulkan_CreateSurface(win, gpu.instance(), nullptr, &s) ? s : VK_NULL_HANDLE;
+#endif
     };
+    VkSurfaceKHR surface = VK_NULL_HANDLE;
+#ifdef __ANDROID__
+    while (!(surface = make_surface())) { SDL_PumpEvents(); SDL_Delay(50); }
+#else
+    if (!(surface = make_surface())) { fprintf(stderr, "surface: %s\n", SDL_GetError()); return 1; }
+#endif
+    int pw = 0, ph = 0;
+    SDL_GetWindowSizeInPixels(win, &pw, &ph);
+    if (!gpu.attach_surface(surface, pw, ph, err)) {
+#ifdef __ANDROID__
+        if (err.empty()) printf("surface: lost while the swapchain was made; made again when the window is back\n");
+        else
+#endif
+        { fprintf(stderr, "%s\n", err.c_str()); return 1; }
+    }
+    gpu.remake_surface = make_surface;   // Android: the window comes back after the app was left
     printf("GPU: %s%s\n", gpu.device_name.c_str(), gpu.vulkan11() ? " (Vulkan 1.1: render passes)" : "");
     // the picture's size: the window's, or fewer lines scaled up (render_height); the
     // menus are laid out at that size too, pointer positions scaled to it (ui_k)

@@ -7796,3 +7796,26 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   (`hl_det`) are byte-identical. Against the packs made before, BEGINNER
   DAY's `vlight` moved 217 bytes (one ray each): no version bump, as
   older packs are as good (not remade).
+
+### Started with the phone locked (2026-12-13; `src/main.cpp` `make_surface`)
+
+- **The crash** (open since 2026-12-12, phase 3): started by `am start`
+  under a secure lock screen, the app died at once in the driver's
+  `CreateAndroidSurfaceKHR` (fault address 0x98) from
+  `Android_Vulkan_CreateSurface`. SDL 3.2's `onNativeSurfaceDestroyed`
+  (the activity's thread, under `Android_ActivityMutex`) releases the
+  window and sets `native_window` to null, but leaves the window property
+  `SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER` set; `SDL_Vulkan_CreateSurface`
+  reads `native_window` without that lock. Our check (the property, and
+  `in_background`, which the event watch sets only when SDL pumps) passed and
+  the window was gone by the call: a null window to the driver.
+- **Fix**: on Android the surface is ours: SDLActivity's static
+  `getNativeSurface()` through JNI, `ANativeWindow_fromSurface` (our own
+  reference: null when there is no surface), `vkCreateAndroidSurfaceKHR`,
+  then our reference released (the Vulkan surface holds one). No window: try
+  again every 50 ms (the first surface) or at the next picture
+  (`remake_surface`). A swapchain that fails because the surface went while it
+  was made no longer ends the program: `present()` makes it again when the
+  window is back. The PC keeps `SDL_Vulkan_CreateSurface`.
+- **Checked**: started under the lock screen, the app stays up waiting (no
+  tombstone).
