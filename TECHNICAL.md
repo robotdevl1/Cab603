@@ -7759,3 +7759,40 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   8); 4b blocks that run on past a conditional branch not taken (tried:
   fewer calls, no faster; section 8 "Blocks that run on past a bc not
   taken"); 4c loops inside a block (not planned).
+
+### Scud's courses on the phone, the board (2026-12-13)
+
+- **Daytona with Scud's five courses grafted in** (`--scud-course N --drive
+  3000`, 7000 frames, sound on, the PE SINGLE EEPROM): the Pixel 3's
+  headless runs (`hl_nan3`, c2c7ed3) and the laptop's give **the same
+  autopilot lines** (position, speed, lap, damage every 300 frames) on every
+  course; laps counted (BD 1, MEDIUM 1, BN 1, EXPERT 0 at 6900, SB 2). The
+  phone ran them at 184-232% of real time without pictures (the laptop
+  123-129% with five at once).
+- Headless needs the course's pack in `cache/scudplus/` even without
+  `--gpu` (it stops with "--dome / --scenery: ... none"): on the phone, copy
+  the app's packs to `/data/local/tmp/cab603/cache/scudplus/` or
+  `--make-scenery N` there (SUPER BEGINNER 90 s on the Pixel 3, 5 threads).
+
+### Scud's packs on the phone: the light bake's tree (2026-12-13; `src/video/light_bake.cpp`)
+
+- **Seen**: the packs the app made on the Pixel 3 (2026-12-12) were not the
+  laptop's: BEGINNER DAY's 149 bytes apart, all in `vlight` (the baked
+  light per vertex, 367384 bytes), each by +-15 or 16 of 255, that is one
+  sky ray of the 16 seen or not. SUPER BEGINNER's was the same. The laptop makes the same pack each time.
+- **Why**: the light bake's ray tree is split with `std::nth_element` by
+  the triangles' centres. Which order equal centres end in, and the
+  order inside each half, is the library's own (libstdc++ on Linux and
+  MinGW, libc++ on Android), so the leaves held their triangles in another
+  order. `hit` keeps the first of two hits at exactly the same distance,
+  and the triangle's "self-lit" flag (`self_lit_is_sky`) then counted the
+  ray as sky on one system and not on the other.
+- **Fix**: ties broken by the triangle's number and each leaf's triangles
+  sorted, so the tree is the same everywhere. The fans' `cos` / `sin` are
+  our own too (`det_sincos`: reduced to [-pi, pi], a Taylor series in
+  double): glibc's and bionic's float `cos` / `sin` gave the same packs
+  here, but nothing promises that (Windows' C library too).
+- **Checked**: all five packs made on the laptop and on the Pixel 3
+  (`hl_det`) are byte-identical. Against the packs made before, BEGINNER
+  DAY's `vlight` moved 217 bytes (one ray each): no version bump, as
+  older packs are as good (not remade).

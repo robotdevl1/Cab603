@@ -15,6 +15,25 @@ namespace m3 {
 
 namespace {
 
+// cos / sin of the fans' angles the same on every system (the C library's float
+// cos and sin differ by an ulp between glibc and Android's bionic, so ARM64 phones
+// made packs a few bytes apart; TECHNICAL 17 "Scud's packs on the phone"): reduced
+// to [-pi, pi] and a Taylor series in double (no FMA: -ffp-contract=off), rounded once
+float det_sincos(float a, bool want_sin) {
+    constexpr double TWO_PI = 6.283185307179586;
+    double x = double(a);
+    x -= TWO_PI * std::floor(x / TWO_PI + 0.5);
+    const double x2 = x * x;
+    double term = want_sin ? x : 1.0, sum = term;
+    for (int n = want_sin ? 2 : 1; n < 16; n++) {
+        term *= -x2 / double(want_sin ? (2 * n - 1) * (2 * n - 2) : (2 * n) * (2 * n - 1));
+        sum += term;
+    }
+    return float(sum);
+}
+float det_cos(float a) { return det_sincos(a, false); }
+float det_sin(float a) { return det_sincos(a, true); }
+
 struct Box {
     float lo[3] = {1e30f, 1e30f, 1e30f}, hi[3] = {-1e30f, -1e30f, -1e30f};
     void add(const float* p) { for (int k = 0; k < 3; k++) { lo[k] = std::min(lo[k], p[k]); hi[k] = std::max(hi[k], p[k]); } }
@@ -53,12 +72,19 @@ struct Tree {
             cb.add(&cen[size_t(ids[i]) * 3]);
         }
         nodes[me].box = box;
-        if (b - a <= 4) { nodes[me].first = a; nodes[me].count = b - a; return me; }
+        // the same tree on every system: nth_element's order is the library's own
+        // (libstdc++ and Android's libc++ differ), so ties go by the triangle's
+        // number and a leaf's triangles are sorted (else a ray meeting two at the
+        // same distance took another one on the phone: TECHNICAL 17 "Scud's packs on the phone")
+        if (b - a <= 4) { std::sort(ids.begin() + a, ids.begin() + b); nodes[me].first = a; nodes[me].count = b - a; return me; }
         int axis = 0;
         for (int k = 1; k < 3; k++) if (cb.hi[k] - cb.lo[k] > cb.hi[axis] - cb.lo[axis]) axis = k;
         const uint32_t mid = (a + b) / 2;
         std::nth_element(ids.begin() + a, ids.begin() + mid, ids.begin() + b,
-                         [&](uint32_t x, uint32_t y) { return cen[size_t(x) * 3 + axis] < cen[size_t(y) * 3 + axis]; });
+                         [&](uint32_t x, uint32_t y) {
+                             const float cx = cen[size_t(x) * 3 + axis], cy = cen[size_t(y) * 3 + axis];
+                             return cx < cy || (cx == cy && x < y);
+                         });
         split(in, cen, ids, a, mid);
         const uint32_t r = split(in, cen, ids, mid, b);
         nodes[me].right = r;
@@ -158,7 +184,7 @@ void bake_scenery(const DomePack& pack, const Tree& tree, float up, bool self_li
     std::vector<float> fan(size_t(SKY) * 3);   // about +z
     for (int i = 0; i < SKY; i++) {
         const float r = std::sqrt((i + 0.5f) / SKY), a = i * 2.39996323f;
-        fan[i * 3] = r * std::cos(a); fan[i * 3 + 1] = r * std::sin(a); fan[i * 3 + 2] = std::sqrt(std::max(0.0f, 1.0f - r * r));
+        fan[i * 3] = r * det_cos(a); fan[i * 3 + 1] = r * det_sin(a); fan[i * 3 + 2] = std::sqrt(std::max(0.0f, 1.0f - r * r));
     }
     (void)up;
     std::atomic<size_t> next{0};
@@ -196,7 +222,7 @@ void bake_scenery(const DomePack& pack, const Tree& tree, float up, bool self_li
                         for (int i = 0; i < SUN; i++) {
                             const float r = i ? 0.035f : 0.0f, an = i * 2.0943951f;
                             float d[3];
-                            for (int k = 0; k < 3; k++) d[k] = sun[k] + r * (std::cos(an) * sb[k] + std::sin(an) * se[k]);
+                            for (int k = 0; k < 3; k++) d[k] = sun[k] + r * (det_cos(an) * sb[k] + det_sin(an) * se[k]);
                             float tm = SUN_FAR;
                             if (tree.hit(o, d, tm) < 0) seen++;
                         }
@@ -256,7 +282,7 @@ double bake_probes(const DomePack& pack, std::vector<float>& probes, bool self_l
     float fan[SKY][3];
     for (int i = 0; i < SKY; i++) {
         const float r = std::sqrt((i + 0.5f) / SKY), a = i * 2.39996323f;
-        fan[i][0] = r * std::cos(a); fan[i][2] = r * std::sin(a); fan[i][1] = up * std::sqrt(std::max(0.0f, 1.0f - r * r));
+        fan[i][0] = r * det_cos(a); fan[i][2] = r * det_sin(a); fan[i][1] = up * std::sqrt(std::max(0.0f, 1.0f - r * r));
     }
     // per sample LANES probes across the road (the recorded run keeps to one
     // line; the road is up to ~40 units wide): the run's own place and 6 and
@@ -323,7 +349,7 @@ double bake_probes(const DomePack& pack, std::vector<float>& probes, bool self_l
                         for (int i = 0; i < SUN; i++) {
                             const float r = i ? 0.035f : 0.0f, an = i * 0.8975979f;
                             float dir[3];
-                            for (int k = 0; k < 3; k++) dir[k] = d[k] + r * (std::cos(an) * b[k] + std::sin(an) * e[k]);
+                            for (int k = 0; k < 3; k++) dir[k] = d[k] + r * (det_cos(an) * b[k] + det_sin(an) * e[k]);
                             float tm = SUN_FAR;
                             if (tree.hit(o, dir, tm) < 0) sun++;
                         }
