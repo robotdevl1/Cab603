@@ -252,7 +252,7 @@ target_link_libraries(m3_video PUBLIC m3_core ${VULKAN_LIB})
 target_compile_options(m3_video PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
 # ---- the front end without SDL: menus, their drawing, settings, the logo
-add_library(cab603_ui STATIC src/ui/canvas.cpp src/ui/frontend.cpp src/ui/settings.cpp src/ui/bindings.cpp src/ui/logo.cpp src/ui/course_pictures.cpp src/ui/prepare.cpp ${FONT_SRCS})
+add_library(cab603_ui STATIC src/ui/canvas.cpp src/ui/frontend.cpp src/ui/settings.cpp src/ui/bindings.cpp src/ui/logo.cpp src/ui/course_pictures.cpp src/ui/prepare.cpp src/ui/backdrop.cpp ${FONT_SRCS})
 target_include_directories(cab603_ui PUBLIC ${stb_SOURCE_DIR})
 target_link_libraries(cab603_ui PUBLIC m3_video)
 target_compile_options(cab603_ui PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wno-missing-field-initializers>)

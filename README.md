@@ -117,11 +117,19 @@ the menus. Nothing here tells you what you'll find.
 | `scudplus.zip` + `scud.zip` | **Scud Race Plus**, and Scud's courses in Daytona |
 
 **3. Run it.** Unpack the package anywhere, put your zips in `roms/` (or
-drop them on the window), and start `cab603.sh` or `Cab603.exe`. On the first
+drop them on the window), and start `cab603.sh` or `Cab603.exe`. If you
+already keep them for an emulator, Cab603 finds them there too:
+EmuDeck's or RetroDECK's `Emulation/roms/model3` (or `mame`, `arcade`) and
+MAME's `roms` folder. On the first
 start it makes everything it needs from your ROMs, on your machine, in a
 minute or two. To play on a Steam Deck or in Big Picture, add `cab603.sh` to
 Steam as a non-Steam game. On Android, install the APK, then pick your zips
 from the ROMs screen's **Choose zips…**.
+
+Want your own picture behind the menus? Put a PNG or JPEG in the
+`background/` folder next to the program, or use Settings > **Choose a
+picture…** (on Android, the only way). **Menu picture** switches between it
+and the animated background.
 
 <p align="center">
 <img src="https://github.com/robotdevl1/Cab603/raw/media/menu.jpg" width="80%" alt="Cab603's main menu">

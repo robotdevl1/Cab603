@@ -6742,6 +6742,64 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   `tools/romsets.json` (MAME's ROM list: CRCs, keys) now credited in
   THIRD_PARTY.md.
 
+### The common ROM folders (2026-12-13; `roms::common_folders`)
+
+- **What**: after `roms/` and the zips chosen or dropped, the import also
+  looks in the folders other programs keep arcade zips in, last, so the
+  player need not copy them into ours (the maintainer's wish: EmuDeck's
+  `~/Emulation/roms/model3` on Bazzite). There only zips **named** as a known
+  set or its parent are opened (`dayto2pe`, `daytona2`, `scudplus`, `scud`,
+  any case): a whole MAME collection (tens of thousands of zips) is not read.
+  Chips found earlier win, so `roms/` comes first. The ROMs screen lists the
+  folders found under "Also looked in" (home shown as `~`). Not on Android
+  (the app sees only its own folder). `cab603_headless --import ROOT` with no
+  paths does the same (prints `also (by name): ...`).
+- **Where** (those that exist): Linux: `~/Emulation/roms/` (EmuDeck) and
+  `~/retrodeck/roms/` (RetroDECK), their subfolders named `model3`,
+  `supermodel`, `mame` or `arcade` in any case, Model 3's first; the same
+  under `/run/media/*/` and `/run/media/*/*/` and `/media/...` (an SD card or
+  drive: the Deck's card is `/run/media/mmcblk0p1`); `~/.mame/roms`,
+  `~/mame/roms`, MAME's Flatpak `~/.var/app/org.mamedev.MAME/.mame/roms`.
+  Windows: `%USERPROFILE%\Emulation\roms\...`, `%USERPROFILE%\mame\roms`,
+  and on every fixed or removable drive `X:\Emulation\roms\...` (EmuDeck
+  for Windows), `X:\RetroBat\roms\...`, `X:\MAME\roms`
+  (`SetErrorMode` so an empty card reader asks nothing). The folder names
+  are what these programs are known to use; the Windows ones are a guess
+  not checked on a real EmuDeck or RetroBat install.
+- **Checked** (2026-12-13): a scratch HOME with `Emulation/roms/Model3/dayto2pe.zip`
+  and `Emulation/roms/mame/{scud,scudplus,renamed,junk}.zip`: dayto2pe and
+  scudplus made, the renamed and junk zips not opened; under Wine a
+  `C:\Emulation\roms\Model3\dayto2pe.zip` was found and made; the ROMs
+  screen's rows seen in the window.
+
+### The menu's own picture (2026-12-13; `src/ui/backdrop.*`, `Canvas::set_backdrop`)
+
+- **What**: a PNG or JPEG of the player's behind the menus in place of the
+  animated background. The folder `background/` (next to `roms/`; made at
+  start; on Android in the app's own folder) holds them; Settings > Display
+  > **Menu picture** cycles Animated and each picture there; **Choose a
+  picture…** opens the system's file dialog (Android: its document picker,
+  the usual way there, since the app's folder is hard to reach on Android
+  11+) and copies the picked file in (`backdrop_copy_in` in main.cpp,
+  through SDL so `content://` works); a picture dropped on the window does
+  the same. Setting `menu_picture` in settings.ini: empty = the first
+  picture in the folder (so one put there is used without a visit to the
+  settings), `none` = animated, else a file name (gone: the first).
+- **How it is drawn**: stb_image now also reads JPEG (`STBI_ONLY_JPEG`;
+  UTF-8 paths on Windows). `set_backdrop` halves a big photo (box filter)
+  until under ~4.7 MP and makes it opaque; `layout` crops it to the window's
+  shape (centred, it fills the window), resamples it to the window's size
+  (at most the atlas's 2048 wide, or the rows the atlas has left) and packs
+  it last in the UI atlas. `Canvas::background` then draws it with a 25 %
+  dark veil instead of the shader's background (no background pass); the
+  menus' own left shade stays. The folder is read again every 2 s in the
+  menus (size and time: a picture replaced under the same name is read again).
+- **Checked** (2026-12-13): a 3000x2000 JPEG: title and main menu over it,
+  cropped top and bottom at 16:9; Menu picture cycled to Animated (saved as
+  `none`); the copy-in of a path and Android's `content://` names
+  (`primary%3APictures%2Fmy%20car.JPG` -> `my car.JPG`). Linux, the Windows
+  cross-build and the Android app build; not run on Windows or the phone.
+
 ### The project's name: Cab603 (2026-12-10)
 
 The project had a working name built on the game's while it was private. Before it is

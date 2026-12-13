@@ -46,7 +46,8 @@ is used), plus our own:
   title screen, at high resolution) with a thin **white outline**; our own
   background art; menu music from the arcade's music board (tunes the game
   itself never plays), decoded from the ROM. OPTIONS: display (aspect,
-  fullscreen, menu colour yellow / blue / red), graphics, sound, controls
+  fullscreen, menu colour yellow / blue / red, a picture of the player's
+  behind the menus from `background/` or picked in the menu), graphics, sound, controls
   (rebinding), GAME (the arcade's operator settings, kept in the EEPROM:
   difficulty, game mode, laps, country, vocal, attract sound, free play,
   wheel force, beginner course) and NETWORK.
@@ -59,7 +60,8 @@ is used), plus our own:
   board, on a thread of their own one frame behind the main CPU (2026-12-11:
   ~15% faster, the game's RAM unchanged; `M3_SOUND_INLINE=1` the old way).
 - **Scud Race Plus** (ours): see stage 11.
-- **Shareable**: first-run import of the player's zips; translation into a
+- **Shareable**: first-run import of the player's zips (from `roms/`, the
+  window, or the folders EmuDeck, RetroDECK and MAME keep them in); translation into a
   code cache on their machine; a portable Linux package; Windows.
 
 ## The stages (all done)

@@ -20,6 +20,8 @@ M3_UI_SCRIPT="28:Right,29:Right,31:Return" timeout 400 build/cab603 --save out/c
 T=out/t1; mkdir -p $T/roms && ln -sf $PWD/roms/dayto2pe.zip $T/roms/ && cd $T && M3_UI_SHOTS_ROMS=0.8 timeout 40 $OLDPWD/build/cab603 --size 960x540 --unthrottled --shot-dir shots   # the first start's ROMs screen (no data/ there; shots/roms.png), then the title
 M3_UI_SCRIPT="2:Return,3:Down,3.2:Down,3.4:Down,3.6:Down,3.8:Down,4:Return" ...  # main menu (one game) -> ROMs (looks in roms/ again)
 M3_ROMS_DROP="2:$PWD/roms/dayto2pe.zip" ...                     # (first start's ROMs screen) those files dropped at 2 s
+HOME=$PWD/out/nohome ...   # the import also reads the common ROM folders (~/.mame/roms here; TECHNICAL 16): an empty HOME tests roms/ alone (Windows: %USERPROFILE%, drives)
+mkdir -p background && cp PIC.jpg background/ ...   # the menu's own picture (backdrop.h; Settings > Menu picture, 15 Downs into Settings); remove it after (save/settings.ini menu_picture)
 M3_UI_SHOTS_PREPARE=12 ...                                       # (first start) a picture of the PREPARE screen at 12 s (shots/prepare.png)
 build/cab603 --controllers; M3_LOG_PAD=1 build/cab603 ...               # pads and wheels
 M3_LOG_PAD=1 tools/dev/vwheel.py --press "3-4:steer=0.5,5-6:gas,7:up" -- build/cab603 --save S --size 960x540 --unthrottled --frames 1200   # a virtual wheel ("cabinet:" lines; bindings jaxis0-@Cab603 virtual wheel...; the keyboard may be a joystick too)
