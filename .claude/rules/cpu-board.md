@@ -86,3 +86,7 @@ gprof build: `cmake -S . -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMA
   reset`; add its name to `MIR_PATCHES` (in order); changing a patch means
   a new name (the key). `bswap-insn` gives `__builtin_bswap32/64` (one insn).
   ARM64 back end changes are tested on the phone (`ex*.sh`, `ab*.sh`).
+- The ROMs the program only reads (`crom_bank`, `vrom`, sound `samples`, DSB
+  `mpeg`, a pack's VROM) are `plat::RomFile` mappings of their files: read
+  only, a write faults (TECHNICAL 2e). `crom` (8 MB) is in memory (patched,
+  the graft writes it). `M3_NO_MMAP=1`: read into memory as before.

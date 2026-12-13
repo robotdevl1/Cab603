@@ -510,14 +510,12 @@ bool DomePack::load(const std::string& path, const std::string& vrom_path, std::
         err = path + ": not a dome pack of this version";
         return false;
     }
-    FILE* v = fopen(vrom_path.c_str(), "rb");
-    if (!v) { err = vrom_path + ": missing"; return false; }
-    vrom.assign(0x1000000, 0);
-    size_t got = fread(vrom.data(), 4, vrom.size(), v);
-    fclose(v);
-    if (got == 0) { err = vrom_path + ": empty"; return false; }
-    mem.vrom = vrom.data();
-    mem.vrom_words = uint32_t(vrom.size());
+    // mapped from the file, as the board's (TECHNICAL 2 "The ROMs mapped from their files"):
+    // the game's board and a pack of the same set share its pages
+    vrom = std::make_shared<plat::RomFile>();
+    if (!vrom->open(vrom_path, 0x4000000)) { err = vrom_path + ": missing or the wrong size"; return false; }
+    mem.vrom = reinterpret_cast<const uint32_t*>(vrom->data());
+    mem.vrom_words = uint32_t(vrom->size() / 4);
     for (uint32_t id : obj_ids) if (id >= obj_nodes.size()) { err = path + ": a bad object"; return false; }
     find_moving();
     find_track_loop();

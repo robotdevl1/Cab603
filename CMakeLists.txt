@@ -206,6 +206,7 @@ add_library(m3_core STATIC
   src/platform/fs.cpp
   src/platform/console.cpp
   src/platform/threads.cpp
+  src/platform/rom_file.cpp
   ${ROMSETS_C}
   src/net/link.cpp
   src/net/lobby.cpp

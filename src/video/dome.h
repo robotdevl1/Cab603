@@ -11,6 +11,8 @@
 // running BotE on our board to its BEGINNER race (make_dome_pack); never
 // shared.
 #pragma once
+#include <memory>
+#include "../platform/rom_file.h"
 #include "../board/real3d.h"
 #include "../board/scud_bowling.h"
 #include <cstdint>
@@ -47,7 +49,7 @@ inline uint32_t scud_map_node(int course) {
 
 struct DomePack {
     Real3D mem;                        // BotE's culling RAM, polygon RAM, sheets; vrom points at `vrom`
-    std::vector<uint32_t> vrom;
+    std::shared_ptr<plat::RomFile> vrom;   // the set's vrom.bin, mapped (read only; copies of the pack share it)
     std::vector<uint32_t> sections;    // section instances: the node (culling RAM word)
     std::vector<float> mats;           // and its matrix relative to the camera (12 floats each)
     std::vector<float> cams;           // camera positions, 3 floats a sample

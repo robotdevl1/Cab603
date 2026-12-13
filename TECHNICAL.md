@@ -250,6 +250,37 @@ boot; `M3_LINK_SIM=1` turns the simulated board on without a network.
   car and AT/MT selects (MIX course offered) and then waits on "please
   wait" for the others.
 
+### 2e. The ROMs mapped from their files (2026-12-13; `src/platform/rom_file.*`)
+
+- **What**: the ROMs the program only reads are mapped from their files
+  (`plat::RomFile`: `mmap(PROT_READ, MAP_PRIVATE)` + `MADV_RANDOM` on Linux and
+  Android, `CreateFileMappingA` / `MapViewOfFile` on Windows), not read into
+  the heap: the board's `crom_bank` (128 MB) and `vrom` (64 MB, used in place
+  as little-endian words: the hosts are; the 64 MB copy at load is gone), the
+  sound board's `samples`, the DSB's `mpeg` (`Dsb2`, `Dsbz80`), and each
+  `DomePack`'s VROM (the dome, a Scud pack; a `shared_ptr` so copies of a pack
+  share it). `crom.bin` (8 MB) stays in memory: it is patched and the Scud
+  graft writes into it. Where mapping fails, or `M3_NO_MMAP=1`, the file is
+  read into memory as before.
+- **Why**: page-cache pages: only those read are in memory, the system drops
+  them under pressure instead of swapping, and two mappings of one file share
+  them (the pack maker's board and a loaded Scud pack). Found as the 4 GB
+  phone's app killed while SB's pack was made (TECHNICAL 17).
+- **Read only**: the CPU's read pages point into the mapping (`Cpu::map` with
+  a const pointer: never writable). A write to these ROMs faults: never
+  write them.
+- **Checked**: `check-exact` (poll skip, JIT_CHECK 6711 blocks 0 failed,
+  jit_exact 3000 and across a reboot, and with `M3_NO_MMAP=1`) EXACT; PE,
+  BotE, Scud and SB-graft `--gpu` pictures identical to the build before;
+  Scud packs 0 and 4 byte-identical; Windows under Wine (`win_check.sh race`)
+  as Linux; on the Pixel 3 mapping works from the app's own folder on
+  `/sdcard`.
+- **Memory** (laptop headless `--gpu`, heap at frame 4000, before -> after):
+  PE race 667 -> 444 MB, BotE 850 -> 667, Scud 532 -> 320, SB graft 764 ->
+  469. A PE race without pictures: anonymous 424 -> 195 MB, with 71 MB of the
+  mapped ROMs resident. The Pixel 3, headless PE race: RSS 419 -> 222 MB,
+  the same speed (21.0 s against 21.1-23.7 s for 4000 frames).
+
 ## 3. MAME as the reference (`dayto2pe`)
 
 - **The first boot hangs on purpose**: a new EEPROM has GAME ASSIGNMENTS >
@@ -7850,7 +7881,15 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   set for the pack maker's board, the dome pack with BotE's VROM. Not yet
   broken down further on the phone (no heap profiler there; bionic's heap
   figures are -1 in `--mem-every`).
-- **Open**: SB's pack on a 4 GB phone. Ways: the ROMs mapped from their
+- **Fix 2: the ROMs mapped from their files** (TECHNICAL 2e). The app on
+  the Pixel 3, Courses on, SB's pack missing, SB picked from our select by
+  script, the race with the autopilot to 7000 frames: **not killed**; the
+  pack made in the app (byte-identical), the race in the toy room (bus, tank,
+  bowling score, laps 3/6). The peak while the pack was made and both boards'
+  code compiled afresh (a new build): 2.0 GB anonymous and 1.3 GB in swap at
+  ~60 s; after, in the race, ~0.4 GB anonymous. Tight on 4 GB still: the
+  first start after a new build is the worst case.
+- **Was open**: SB's pack on a 4 GB phone. Ways considered: the ROMs mapped from their
   files (pages Android can drop instead of swapping; an architecture
   change: plan first); or on small machines the game's board released while
   packs are made (PREPARE alone); or packs made on the PC and copied. The
