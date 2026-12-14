@@ -7350,6 +7350,11 @@ For a test with a pad, from the laptop (branch `android`):
   `apksigner verify`); the debug build unchanged (0.1 / 1, debuggable). A
   release-signed APK not run on the phone yet; the CI job not run yet (needs
   a push).
+- Checked in CI (2026-12-14, run 49259684215, by hand on `main`): the three
+  jobs pass; the APK is signed with the project's key (CN=Cab603, the same
+  certificate as the maintainer's local `--release` build), not debuggable,
+  0.1 / 1. The maintainer installed the local release build on the Pixel 3
+  (the debug app uninstalled first).
 
 ### Phase 4: the zips and the menus (2026-12-11; `src/main.cpp` `ZipCopy`, `src/ui/frontend.cpp`)
 
