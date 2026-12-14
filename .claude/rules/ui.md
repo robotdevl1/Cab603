@@ -50,7 +50,12 @@ opened from it show tabs (L1 / R1, Q / E): a new page goes in `FrontEnd::pages`.
 
 The arcade look's pieces (`data/<set>/font.png`, `title.scene`) are made by the logo's job;
 `Canvas::game_text(GAME_ROW, ...)` draws the game's font (Outfit until it is made); the title
-picture is drawn by `title_refresh` (main.cpp) on a menu when the size changes. A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window remakes
+picture is drawn by `title_refresh` (main.cpp) on a menu when the size changes. The pause menu
+and its pages are drawn in that look (`draw_arcade_pause`, `draw_game_rows`; TECHNICAL 10c) when
+the font is there; lay it out in the font's cells (`game_k`), not `s()`: the font's sizes are whole
+multiples. Glyphs the font lacks: our own row in `game_font.cpp` (`OWN`, codes 0x80 on).
+`M3_UI_SCRIPT="2:Return,3:Return,12:Escape,13.5:Down,15:Return" M3_UI_SHOTS="13,17"` (pause, then Settings).
+A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window remakes
 older ones (`data/<set>/logo.version`). Menu colours: `ACCENTS` (frontend.cpp) and the banners in `ui.frag`.
 
 PREPARE ("Preparing your games", `src/ui/prepare.*`) opens at start-up when a logo, the

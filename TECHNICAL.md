@@ -2814,6 +2814,48 @@ while `font.png` or `title.scene` is missing; a failure leaves
   `title.scene` in DIR the same way and draws `title.png` from the file
   (`M3_LOG_TITLE=1`: the frame taken).
 
+#### The pause menu in the arcade look (2026-12-14; `src/ui/frontend.cpp` `draw_arcade_pause`, `draw_game_rows`)
+
+Plan step 4, first part. When the game's font is made (`Canvas::game_font_ok`),
+the pause menu and the pages opened from it are drawn in the game's look
+(`FrontEnd::arcade_pause`); without the font, today's look as before.
+
+- **Layout** (in the 16:9 middle of any window shape; sizes from the font's
+  whole multiples, not the window's scale, so 960x540's 2x font still fits):
+  the race's picture darkened (no desaturation: that needs the shader); a
+  chequered band (two rows of 24-px squares at 1080) across the whole width at
+  y 148 with a red line under it, **PAUSE** in the font at 5x on a black box
+  over it; the logo top right over the band's end. Under it two panels
+  (black at 72%, an amber line top and bottom): the pause rows on the left,
+  on the right the page that is open, or a still preview of the page the
+  chosen row opens (Settings, Game options, Controls), or the row's name and
+  what it does. Under the panels the chosen row's hint (2x, wrapped, at most
+  two lines) and the keys (↑↓ MOVE, ◀▶ CHANGE, A/ENTER SELECT, B/ESC BACK,
+  L1R1/QE PAGE); the game's HUD under them is darkened more.
+- **Rows**: labels upper case at 3x, amber; the chosen row a dark red bar
+  with ▶ before it and its text white; on a page the pause row that opened
+  it stays red, dimmer. Toggles `◀ ON  ▶` / `◀ OFF ▶` (OFF grey), choices
+  `◀ VALUE ▶` in a column 14 characters from the right (moved left for a
+  longer value), sliders `[==========] 80` (filled cells in the row's
+  colour, the rest dark grey), section names at 2x amber with a thin line.
+  A label too long for its room is drawn whole at 2x (e.g. PICTURE WIDTH at
+  960x540; at 1080 all of Settings fits at 3x but WHEEL TURN FOR FULL LOCK).
+  Controls: the KEYBOARD / PAD OR WHEEL names at the panel's top, the
+  bindings at 2x.
+- **Scrolling**: a page scrolls as before, but only whole rows are drawn
+  (no clipping in the canvas), so a gap up to a row can show at the top.
+- **Mouse**: the rows are targets as before; on a page, the pause list's
+  Settings / Game options / Controls rows are page tabs (`tab_hits`).
+- **Glyphs of our own**: the sheet the canvas packs has a 7th row after the
+  game's six (`game_sheet_with_own`, codes 0x80-0x83): '%', up and down
+  arrows, a middle dot, drawn in the font's style (2-pixel strokes, a black
+  outline round them, 8-neighbour). `game_font_code` also takes ← → ‹ › as
+  ◀ ▶; `game_plain` (used by `game_text` / `game_measure`) turns "…" into
+  "...", dashes into '-', curly quotes plain, Latin-1 letters without accents.
+  The font has lower case (the hint lines keep it).
+- `FrontEnd::items_for(Screen)`: any screen's rows (the preview); `items()`
+  is the current screen's.
+
 ### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
 
 Found by changing one setting at a time in the game's own TEST menu (GAME

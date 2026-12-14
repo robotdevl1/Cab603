@@ -145,14 +145,16 @@ Open:
   in the tile RAM, TECHNICAL 10c, made on the player's machine like the
   logo), a title picture drawn again from the attract's action at the
   window's own size (a still with slight movement, not the live attract),
-  the game's panels and chequered band; the default, today's look kept as
-  an option. Chosen: frame 1990 of the attract for the title (cropped:
+  the game's panels and chequered band; the only look in the end (today's
+  goes once every screen has moved over). Chosen: frame 1990 of the attract for the title (cropped:
   less road, the logo in the sky above the cars), the game's
   8x16 font for every menu (toggles and sliders from its characters).
   Made so far (2026-12-14): the font and the title picture, from the
   logo's run on the player's machine, and the title screen drawn with them
   (the picture at the window's size, PRESS START BUTTON in the game's
-  font); the main and pause menus' restyle and Settings > Menu look next.
+  font); the pause menu and the pages opened from it (Settings, Game
+  options, Controls) in the game's font, in a panel beside the pause list;
+  the main menu next.
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage
