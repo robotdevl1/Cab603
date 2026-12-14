@@ -8023,3 +8023,26 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   change: plan first); or on small machines the game's board released while
   packs are made (PREPARE alone); or packs made on the PC and copied. The
   target phones (8 GB and more) are not affected by the same limits.
+
+
+### Scud's packs on a 4 GB phone, two at once (2026-12-14; `SceneryPacks::makers`)
+
+- **Seen** (the maintainer, 2026-12-14 10:05-10:20, the release-signed app set up afresh, Courses on): the
+  app killed while Scud's packs were made on the first start. Not SB: log.txt
+  ends at "Scud course 0's scenery: making it" and "course 1's" right after,
+  and logcat has `lowmemorykiller` killing `org.cab603.app` (2.07 GB resident,
+  1.46 GB swap; "device is low on swap ... thrashing"), the recompiler making
+  the kept code at the same time (c2mir's warnings in the log).
+- **Why**: `SceneryPacks::makers()` gave one maker per 4 hardware threads:
+  the Pixel 3 has 8, so two makers (a board each, ~0.5 GB) beside the app.
+  On 2026-12-13 the packs were made one by one from our select (only the
+  wanted course), so this was not seen.
+- **Fix**: also at most one maker per 2 GB of memory past the first 4 (the
+  phone's 3.5 GB: one; 8 GB: two; 16+ GB: the threads decide). The laptop
+  (4 threads) and the SER8 (16 threads, 24 GB: three) are unchanged.
+- **Checked** on the Pixel 3 with v0.1.3's app from the release (a new
+  build, so the kept code made again) started with `--env M3_PACK_MAKERS=1`
+  (what the fix gives it), Courses on, no packs: the five made one after
+  another in ~11 min (10:29-10:40), the app never killed; 1.6 GB resident and
+  ~30 MB swap at the start (the kept code and course 0), then 0.65-0.9 GB.
+  The fix itself reaches the phone in the next release.

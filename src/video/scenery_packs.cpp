@@ -25,11 +25,16 @@ bool SceneryPacks::made(int n) {
 }
 
 int SceneryPacks::makers() {
-    // each maker is a board with its recompiler's threads: one per 4 hardware threads
-    // (tests: M3_PACK_MAKERS=N, 1-4)
+    // each maker is a board with its recompiler's threads (~0.5 GB): one per 4 hardware
+    // threads, and one per 2 GB of memory past the first 4 (a 4 GB phone: one; two at once
+    // there, beside the app compiling its kept code, got it killed: TECHNICAL 17
+    // "Scud's packs on a 4 GB phone, two at once") (tests: M3_PACK_MAKERS=N, 1-4)
     static const int n = [] {
         if (const char* e = getenv("M3_PACK_MAKERS")) return std::clamp(atoi(e), 1, 4);
-        return std::clamp(int(std::thread::hardware_concurrency()) / 4, 1, 3);
+        const int by_threads = int(std::thread::hardware_concurrency()) / 4;
+        const int64_t gb = (plat::physical_memory() + (256 << 20)) >> 30;   // a "4 GB" phone reports a little less
+        const int by_memory = gb > 0 ? int((gb - 4) / 2) : 3;
+        return std::clamp(std::min(by_threads, by_memory), 1, 3);
     }();
     return n;
 }
