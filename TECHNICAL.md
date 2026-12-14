@@ -2777,6 +2777,43 @@ words) and `tools/dev/pic_font.py` (the glyphs drawn with their palette).
   with an extinguisher), 3350 (#41 from behind). The attract's run is the
   same frame for frame in ours, so the numbers hold for a SINGLE EEPROM.
 
+#### The font and the title picture made on the player's machine (2026-12-14; `src/ui/game_font.*`, `src/ui/title_picture.*`)
+
+Plan steps 2 and 3. Both come from the logo's run (`ui::run_to_logo`, a
+board of its own from power on, a new EEPROM made SINGLE, no inputs), so the
+PREPARE job "its logo" makes them too (`Preparer::logo_missing` is true
+while `font.png` or `title.scene` is missing; a failure leaves
+`font.failed` / `title.failed` so it is not tried every start).
+
+- **The clock is fixed** in that run (`rtc.fixed` = 2000-01-01, as
+  `cab603_headless`): with the real clock the attract went another way
+  (frame 1990 showed the cars behind #00, not the two side by side) and the
+  vertex counts changed from run to run. Fixed, two runs write the same
+  `title.scene` and `font.png` byte for byte. The logo at 4400 is not
+  affected.
+- **The font is gone by the title screen**: at 4400 the logo's tiles fill
+  that part of the RAM, so the glyphs are cut at frame **2000**
+  (`GAME_FONT_FRAME`), in the attract's race. `font.png` is 128x96, codes
+  0x20-0x7f in 16 columns, 8x16 each: index 1 (the outline) black, 2 (the
+  body) white, the rest clear, so the canvas's tint colours the body. Checked:
+  an A has a body, the space none, no index above 2.
+- **The title picture** keeps the scene built at frame **1990** (the first
+  3D frame from 1990 on) and the two texture sheets of that moment, in
+  `data/<set>/title.scene`: a header (sizes of `SceneVertex`,
+  `SceneViewport`, `SceneInstance`: a build with other structures makes it
+  again) and the vectors deflated with miniz: ~4 MB (65301 opaque + 7812
+  translucent vertices). Viewports of priority 3 (the AM Annex emblem) are
+  emptied. The window draws it with its renderer at 1.2x its picture's size,
+  wide (`widescreen`, no HUD spread, the player's filter / lighting /
+  bloom), reads it back and keeps the top, across centred at 0.568 of the
+  width: the maintainer's crop. 960x540 in ~60-115 ms on the laptop's HD 620,
+  1920x1080 in ~145 ms; drawn again only when the window's size changes,
+  on a menu. It goes into the canvas's atlas (2048 wide): wider windows get
+  it scaled down (a texture of its own is open).
+- `cab603_headless --arcade-pieces DIR --gpu WxH` makes `font.png` and
+  `title.scene` in DIR the same way and draws `title.png` from the file
+  (`M3_LOG_TITLE=1`: the frame taken).
+
 ### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
 
 Found by changing one setting at a time in the game's own TEST menu (GAME

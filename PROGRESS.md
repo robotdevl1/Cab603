@@ -149,6 +149,10 @@ Open:
   an option. Chosen: frame 1990 of the attract for the title (cropped:
   less road, the logo in the sky above the cars), the game's
   8x16 font for every menu (toggles and sliders from its characters).
+  Made so far (2026-12-14): the font and the title picture, from the
+  logo's run on the player's machine, and the title screen drawn with them
+  (the picture at the window's size, PRESS START BUTTON in the game's
+  font); the main and pause menus' restyle and Settings > Menu look next.
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage

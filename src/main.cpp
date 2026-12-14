@@ -27,6 +27,8 @@
 #include "board/scud_graft.h"
 #include "board/romset_import.h"
 #include "ui/backdrop.h"
+#include "ui/game_font.h"
+#include "ui/title_picture.h"
 #include "net/lobby.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
@@ -41,6 +43,7 @@
 #include <vulkan/vulkan_android.h>
 #endif
 #include <algorithm>
+#include <chrono>
 #include <cctype>
 #include <array>
 #include <atomic>
@@ -419,6 +422,10 @@ int main(int argc, char** argv) {
     if (!canvas.init(err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
     std::string logo_path;
     bool have_logo = false;
+    std::unique_ptr<m3::Scene> title_scene;          // the title picture's scene (title_picture.h), when made
+    std::vector<uint16_t> title_sheet0, title_sheet1;
+    int title_drawn_w = 0, title_drawn_h = 0;         // the size it was drawn at
+    bool title_sheets_used = false;                   // drawn: the game's sheets to be sent again
     auto load_logo = [&](const std::string& set) {
         logo_path = data_root + "/" + set + "/logo.png";
         std::vector<uint32_t> px;
@@ -426,9 +433,35 @@ int main(int argc, char** argv) {
         have_logo = ui::load_png(logo_path, px, lw, lh);
         if (have_logo) canvas.set_logo(px, lw, lh);
         else canvas.set_logo({}, 0, 0);   // the name in type
+        // the menus' arcade look: the game's font and the title picture (made
+        // with the logo, ui::Preparer; drawn at the window's size by title_refresh)
+        std::vector<uint32_t> font;
+        int fw = 0, fh = 0;
+        if (ui::load_png(ui::game_font_path(data_root + "/" + set), font, fw, fh) && fw == ui::GAME_FONT_W && fh == ui::GAME_FONT_H)
+            canvas.set_game_font(std::move(font));
+        else canvas.set_game_font({});
+        title_scene.reset();
+        title_drawn_w = title_drawn_h = 0;
+        canvas.set_title({}, 0, 0);
+        auto ts = std::make_unique<m3::Scene>();
+        if (ui::load_title_scene(ui::title_scene_path(data_root + "/" + set), *ts, title_sheet0, title_sheet1)) title_scene = std::move(ts);
+        else { title_sheet0 = {}; title_sheet1 = {}; }
     };
     auto layout = [&]() {
         if (canvas.layout(ow, oh)) gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
+    };
+    // the title picture drawn again for the window's size (the menus only:
+    // ~60-150 ms on an HD 620); the game's sheets go again with its next frame
+    auto title_refresh = [&]() {
+        if (!title_scene || (title_drawn_w == ow && title_drawn_h == oh)) return;
+        title_drawn_w = ow; title_drawn_h = oh;
+        std::vector<uint32_t> px;
+        const auto t0 = std::chrono::steady_clock::now();
+        if (!ui::draw_title_picture(gpu, *title_scene, title_sheet0, title_sheet1, ow, oh, px)) return;
+        title_sheets_used = true;
+        canvas.set_title(std::move(px), ow, oh);
+        layout();
+        printf("title picture: %dx%d in %.0f ms\n", ow, oh, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
     };
     layout();
     // Scud's course pictures for our course select (photos 0-4, cards 5-9),
@@ -1994,6 +2027,8 @@ int main(int argc, char** argv) {
         // run to its title captured here; the PREPARE screen's rows
         {
             const std::string lg = take_logo();
+            if (menu) title_refresh();
+            if (title_sheets_used) { sheet_drawn = ~0ull; title_sheets_used = false; }
             if (!lg.empty()) {
                 sheet_drawn = ~0ull;   // the game's sheets sent again with its next frame
                 if (lg == cur_set) {

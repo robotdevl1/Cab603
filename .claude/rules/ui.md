@@ -27,6 +27,7 @@ build/cab603 --controllers; M3_LOG_PAD=1 build/cab603 ...               # pads a
 M3_LOG_PAD=1 tools/dev/vwheel.py --press "3-4:steer=0.5,5-6:gas,7:up" -- build/cab603 --save S --size 960x540 --unthrottled --frames 1200   # a virtual wheel ("cabinet:" lines; bindings jaxis0-@Cab603 virtual wheel...; the keyboard may be a joystick too)
 SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_LOG_FORCE=1 tools/dev/vwheel.py --ff F --press "28:coin,30:start,52-120:gas,68-71:steer=-0.5" -- build/cab603 --save S --frames 4800 --no-menu --size 960x540   # force feedback (TECHNICAL 9c4, 9c5; Scud: game = scudplus in S); the SDL variable: a window without focus gets no joystick events: F logs SDL's uploads; coin / start / accel bound to the wheel too (jbutton11, jbutton9, jaxis2~-): a --press script resets the analog inputs every frame
 build/cab603_headless --logo out/logo.png --save out/s --no-sound --out out/lg
+build/cab603_headless --arcade-pieces out/arc --gpu 1920x1080 --no-sound   # the arcade look's font.png + title.scene (as PREPARE makes them, ~17 s) and title.png drawn from it (M3_LOG_TITLE=1: the frame)
 build/cab603_headless --data data/scudplus --logo out/scud_logo.png --save out/scs --no-sound --out out/lg   # Scud's (tile layers, frame 4300)
 mkdir -p out/cp && build/cab603_headless --course-pictures out/cp      # Scud's five course photos + lit cards (course<N>.png, _card; 8 s)
 ```
@@ -47,7 +48,9 @@ After `Canvas::set_logo` / `set_pictures`, call `layout()` (they zero the scale)
 Main menu: logo top right, list from y 180 (9 rows fit at 16:9, ~2 more would). Pages
 opened from it show tabs (L1 / R1, Q / E): a new page goes in `FrontEnd::pages`.
 
-A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window remakes
+The arcade look's pieces (`data/<set>/font.png`, `title.scene`) are made by the logo's job;
+`Canvas::game_text(GAME_ROW, ...)` draws the game's font (Outfit until it is made); the title
+picture is drawn by `title_refresh` (main.cpp) on a menu when the size changes. A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window remakes
 older ones (`data/<set>/logo.version`). Menu colours: `ACCENTS` (frontend.cpp) and the banners in `ui.frag`.
 
 PREPARE ("Preparing your games", `src/ui/prepare.*`) opens at start-up when a logo, the
