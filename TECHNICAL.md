@@ -675,6 +675,44 @@ yet (stage 7).
   c0 / c2 / c4) and MEDIUM's grafted race 6514-6619 unchanged or nearly.
   The window starts and runs. Not checked: the 780M PC.
 
+#### Translucency layers: layer 0 too
+
+- **Translucency layers: layer 0 too** (2026-12-14; the maintainer, on the
+  780M PC: on the attract's last corner the cars still show in front of
+  the white fence rail and netting right in front of the camera). Not
+  "Contour depth" again: at frames ~3720-3750 the rail (viewport 1, 2.1
+  units away, tex0 0x0e9838, texture alpha, word 6 bit 17 clear: layer 0)
+  is translucent, not contour, so it wrote no depth; the cars behind it
+  (viewports 3 and 8, ~60 units) are opaque and covered, but their
+  translucent parts, drawn after it, were blended over it: the shadows
+  under them (tex0 0x1ec812, layer 1), a black 7f000000 polygon (layer
+  0) and the AI cars' glass ("The AI cars' windows", layer 1). MAME
+  (frame for frame here, `ref/mame-snap/fen`) shows none of them through
+  the rail.
+- **The board** (Supermodel `New3D.cpp`, read only): each translucent
+  layer is drawn from the opaque depth with depth writes, its nearest
+  polygon per pixel kept, layer 0 as well as layer 1. **Ours now**: per
+  priority, after the contour pass, layer 0 gets a depth-only pass too
+  and then its colour where that depth is met; layer 1 after it as
+  before, now tested against layer 0's nearest as well (so the glass and
+  shadows behind the rail stay behind it). Layer 0's depth pass counts
+  only **its nearly solid texels (alpha >= 0.75**, `pipe_alpha_depth0`,
+  model.frag's `DEPTH_ALPHA` specialization constant): with every texel
+  (1/32 up), as layer 1, the soft fire, smoke and extinguisher spray of
+  the attract's crash hid each other and thinned out; at 0.75 the fire
+  keeps its look and the spray is cut only behind solid flames.
+  `M3_LAYER0_ALL=1` (debug): layer 0 blended whole, as before;
+  `M3_LAYER0_ALPHA=a`: the threshold.
+- **Checked** (headless, old against new, `compare -fuzz 3%`): the 80
+  attract frames 50-4000: 29 identical; changes in the crash's fire and
+  smoke (2450-2950, up to 1700 pixels of 190000) and the fence (3700-3800):
+  at 3740 the rail now hides the cars' glass and shadows as MAME's does
+  (MAME still shows the skid marks faintly through it: it blends every
+  translucent polygon). PE race (21 frames): sparks behind sparks
+  hidden. Scud (32 frames of a pack run): 12 identical; the Hornet's
+  rear window shows less glare (only its nearest layer-0 glass kept),
+  sparks. Not checked: the 780M PC.
+
 #### The AI cars' windows
 
 - **The AI cars' windows** (2026-12-08; the maintainer's bug 8: the AI cars' rear
@@ -3068,6 +3106,32 @@ Not checked: a whole lap of every course, nor the window.
   judged at the edges. Checked: 32 frames (every 4th, 3070-3198) of the
   screen at 21:9, both top and bottom flames, no strip; the title screens
   (frames 4320-4400) as before.
+
+### THE HEAT IS BACK: BACK landed off centre in widescreen (2026-12-14)
+
+- **Seen** (the maintainer, on the 780M PC): in the attract, BACK of
+  THE HEAT IS BACK does not land centred. **Why**: BACK is layer 2's
+  line-scroll lines (rows 256-383, line scroll on, register x 0). It
+  slides in (frames 1066-1080: from the left to x 230 of 496 and back)
+  and then shakes as it lands: the lines' value goes 8, 5, 8, 11, 8 ...
+  a frame each (1081-1110), then stays at 8. The widescreen marquee
+  tracker (`MarqueeTrack`, "The marquee's skip") took each turn of the
+  shake for a marquee's jump and added it to its offset, so BACK walked
+  right by about 3 pixels a frame through the shake and landed ~115
+  output pixels right of centre at 640x360 (~125 of 496 picture pixels).
+  4:3 was right. **Now** a change of at most 16 pixels against the
+  line's last step is a shake: the step is taken, the offset left alone.
+  The rolling start's reset (453 -> 0: +59, the same way as its +5 steps)
+  is still a jump.
+- **Checked** (headless, `--gpu 640x360 --wide`, every frame 1076-1125):
+  BACK shakes about x 190 and rests there, as 4:3 maps it. ROLLING START
+  (dome run, 1024x384 wide, every frame 3360-3730): -5 a frame across the
+  reset at 3472, still and centred 3684-3722, gone at 3723, as before.
+- **Where BACK rests, against the references**: ours (4:3) x 110-377 of
+  496, i.e. line x 8 moves the map 8 pixels left (Supermodel's reading of
+  the line table, read only: the same); MAME rests at 102 (its line
+  scroll moves by twice the value). THE HEAT spans 51-461; the words are
+  italic, so BACK looks a little left of THE HEAT in all three.
 
 ## 12. The dome (stage 9; Battle on the Edge's BEGINNER scenery)
 
