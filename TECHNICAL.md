@@ -7338,6 +7338,13 @@ For a test with a pad, from the laptop (branch `android`):
   `keytool -genkeypair -keystore cab603-release.p12 -storetype PKCS12
   -alias cab603 -keyalg RSA -keysize 4096 -validity 10000 -dname CN=Cab603`,
   then `base64 -w0 cab603-release.p12` into the secret.
+- **The NDK in CI** (2026-12-14): GitHub's runner sets `ANDROID_NDK_HOME`
+  to its own NDK (27.3), whose `bits/page_size.h` defines a `PAGE_MASK`
+  macro that breaks `Bus::PAGE_MASK` in `src/cpu/ppc.h`. The script now
+  takes the pinned `NDK_VERSION` under the SDK whenever it is installed
+  (the workflow installs it) and `ANDROID_NDK_HOME` only otherwise.
+- A run started by hand (not a tag) keeps version 0.1 / 1, like a local
+  build; only a tag sets the version from the tag and the run number.
 - Checked locally (2026-12-13): `--release` with a throwaway key gave a
   signed, non-debuggable APK with the version given (`aapt dump badging`,
   `apksigner verify`); the debug build unchanged (0.1 / 1, debuggable). A
