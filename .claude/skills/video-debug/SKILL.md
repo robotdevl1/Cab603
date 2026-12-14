@@ -21,6 +21,7 @@ M3_LAYERS=1 / M3_LAYERS_WIDE=1 ... --from-3d F.pic [--wide]       # tile layers 
 M3_PAL_INDEX=1 M3_LAYERS=1 ... --from-3d F.pic                   # layers with palette index n as colour (R,G,B 5 bits each)
 M3_PRINT_SIDES / M3_PRINT_FRUSTUM / M3_PRINT_SPREAD / M3_PRINT_VP=1  # debug prints (SPREAD: also each HUD viewport's extent and shift)
 M3_SMOOTH_T=0.5 ... --shot F                                      # smoothing half way (M3_PRINT_SMOOTH)
+M3_SMOOTH_T=0.5 M3_PRINT_SMOOTH_VP=8 [M3_SMOOTH_NO_REMATCH=1] ... --shot F   # one viewport's instances: matched, turned (place only), camera motion; NO_REMATCH: repeated keys by screen place only (before 2026-12-14; TECHNICAL 5b "the player car's wheels swapped")
 M3_SMOOTH_T=0.5 M3_PRINT_SMOOTH_FAR=1 [M3_SMOOTH_IN_TURN=1] [M3_SMOOTH_SLIDE=12] ...   # pairs' move in the world beyond the camera's (>1; over SLIDE unpaired: flipbook flames); IN_TURN: one key matched in order, not nearest place
 M3_TRANS_LAYERS=0 ... --from-3d F.pic                            # translucency layer 1 (word 6 bit 17) blended whole as layer 0 (default: its nearest only, as the board; TECHNICAL 5 "Translucency layers")
 M3_LAYER0_ALL=1 / M3_LAYER0_ALPHA=0.75 ... --from-3d F.pic           # layer 0 blended whole (before 2026-12-14) / the least alpha of a layer-0 texel kept as its nearest (TECHNICAL 5 "Translucency layers: layer 0 too")

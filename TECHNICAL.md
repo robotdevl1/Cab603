@@ -537,7 +537,9 @@ MAME, and its own findings) with what Step 1.5+ / Daytona 2 needs:
   (2026-12-05): the glass (format 0, translucency 16/32, translucency mode
   0) is drawn by MAME at its texels' 1-bit alpha only (its textured
   translucent path ignores the polygon's translucency), so MAME's glass
-  is opaque; Supermodel blends it at the polygon's 16/32 as we do. Kept.
+  is opaque; Supermodel blends it at the polygon's 16/32 as we do. Kept
+  (the maintainer, 2026-12-14, on the in-car view's swirl: fine as
+  Supermodel draws it).
 
 #### Contour depth
 
@@ -892,6 +894,43 @@ The board makes 57.52 pictures a second; screens refresh at 60, 120, 144 Hz.
   counts the placed (4-264 a frame on MEDIUM); `M3_SMOOTH_NO_PLACE`
   (debug) draws them as before. Not seen in the window (smoothing is off
   with `--unthrottled`); the maintainer checks on the 780M PC.
+
+#### Smoothing: the player car's wheels swapped
+
+- **Smoothing: the player car's wheels swapped** (2026-12-14; the
+  maintainer: in the attract, just after the green flag, the player car
+  seen from the side in the pack has a wheel drawn wrong, "in front of
+  the body", flickering on and off). Seen in the window with the
+  maintainer's saves (frames 1687-1716, the yellow #41 beside #32 and
+  #31): a second tyre beside the front wheel in about half the pictures;
+  none with smoothing off. Headless, PE attract with MAME's SINGLE EEPROM
+  (`M3_SMOOTH_T=0.5`, frames 1730-1770): the same at 1730.
+- **Why**: the player car's wheels are one model per side (keys
+  0x99d4f1e4 / 0x99d4f1d0 in viewport 8, the body 0x99d287.. once), two
+  instances each, front and rear. `scene_between` matched a key's
+  instances to the previous frame's by nearest place on the screen; with
+  the camera passing the car that put the front wheel with the rear one
+  (`M3_PRINT_SMOOTH_FAR`: "2.8 in the world", one wheelbase, under the
+  12-unit unpairing limit), and the in-between picture drew a wheel
+  between the axles. Its rotation is the new frame's (it turns too fast:
+  "A part that only turned too far"), so it looked like a second tyre.
+- **Now**: after the first matching, each key drawn 2-8 times in both
+  frames is matched again by where each instance would have been in the
+  frame before moving with the nearest thing drawn once in both frames
+  within 4 units (the car's body): its prev matrix predicted as cur x
+  inv(body cur) x body prev, the group's prev instances handed out nearest
+  first. No such neighbour: as before. `M3_SMOOTH_NO_REMATCH=1` (debug):
+  the old matching; `M3_PRINT_SMOOTH_VP=N` (debug): each instance of
+  viewport N, matched or not, turned, whether its viewport has a camera
+  motion. Cost (`M3_PRINT_SMOOTH`): ~0.5 ms of ~1.8 ms a picture's
+  smoothing on this laptop (2025 instances: sorted key lists, a scan of
+  the ~1850 once-drawn places for ~80 repeated instances).
+- **Checked**: the window with the maintainer's saves, 1687-1716: the
+  wheels whole in every shot; headless 1730-1770 every 2nd frame; the
+  attract 1300-4000 every 100 frames against `M3_SMOOTH_NO_REMATCH`: 24
+  of 28 pictures identical, the other 4 differ only at the player car's
+  wheels. Not checked: the 780M PC, Scud's packs (their repeated lamps
+  have still neighbours: the prediction is then the camera's motion).
 
 #### When
 

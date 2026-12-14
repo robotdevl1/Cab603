@@ -135,11 +135,10 @@ Open:
   IS BACK's landing and car select's doubled plate in widescreen (fixed
   2026-12-14, TECHNICAL 11 "Only marquees are drawn whole"); MEDIUM's AI
   bumping (`AI_PACE` in `scud_graft.cpp`). The spark light: approved.
-- The maintainer's report of 2026-12-14, open: the player car's wheels
-  just after the attract's green flag (not seen headless, smoothing on or
-  off: a video or an F10 dump wanted); the in-car windscreen's swirl
-  looks too opaque (ours blends it as Supermodel does, MAME more opaque:
-  lighter only if the maintainer chooses to go past both).
+- The maintainer's report of 2026-12-14: the player car's wheel drawn
+  wrong in the pack after the green flag: the smoothing matched the front
+  wheel to the rear one, fixed (TECHNICAL 5b); the in-car windscreen kept
+  as Supermodel draws it (the maintainer's choice).
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage
