@@ -2757,8 +2757,12 @@ words) and `tools/dev/pic_font.py` (the glyphs drawn with their palette).
   pattern is `(t << 1) | (t >> 15)`, so bit 15 picks the next pattern).
   Found from the attract's `CREDIT(S) 0` line (layer 0, map rows 45-46):
   C = 0xa3, R = 0xb2, ( = 0x88, 0 = 0x90, space 0x80. Upper and lower case,
-  digits, punctuation, & (0x7b), an "END" mark (0x7c), ◀ ▶ (0x7d, 0x7e); yellow
-  with a dark outline in palette bank 0x1e0. The map's 16-bit words read
+  digits, punctuation; yellow with a dark outline in palette bank 0x1e0: only indices 1 (a black
+  outline, 8,8,8) and 2 (the body, 240,192,0) are drawn, 0 is clear, so
+  one entry recolours it. Some codes hold other glyphs: `#` a colon, `$` a
+  semicolon, `%` a plus, `&` a full-width bar (rows 6-7), `*` an x, `-` a
+  low bar (rows 13-14), `|` the END mark, `{` an &, `}` ◀, `~` ▶; `@`,
+  `^`, `_` and the backquote are blank. The map's 16-bit words read
   as little-endian come out in pairs swapped against the screen's order.
 - **Other lettering** seen in the same RAM, not mapped yet: a square 8x16
   font, a rounded 16x16 font, the outlined HUD letters (PRESS START
