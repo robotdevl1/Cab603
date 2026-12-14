@@ -146,7 +146,8 @@ Open:
   logo), a title picture drawn again from the attract's action at the
   window's own size (a still with slight movement, not the live attract),
   the game's panels and chequered band; the default, today's look kept as
-  an option. Chosen: frame 1990 of the attract for the title, the game's
+  an option. Chosen: frame 1990 of the attract for the title (cropped:
+  less road, the logo in the sky above the cars), the game's
   8x16 font for every menu (toggles and sliders from its characters).
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
