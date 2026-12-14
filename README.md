@@ -124,7 +124,59 @@ MAME's `roms` folder. On the first
 start it makes everything it needs from your ROMs, on your machine, in a
 minute or two. To play on a Steam Deck or in Big Picture, add `cab603.sh` to
 Steam as a non-Steam game. On Android, install the APK, then pick your zips
-from the ROMs screen's **Choose zips…**.
+from the ROMs screen's **Choose zips…** (step by step below).
+
+<details>
+<summary><b>Android, step by step</b></summary>
+
+**Install the app**
+
+1. On the phone, open the [latest release](https://github.com/robotdevl1/Cab603/releases/latest)
+   in the browser and download `Cab603-android-arm64.apk`. Or download it on
+   a computer and copy it to the phone's **Download** folder (USB cable, phone
+   set to **File transfer**).
+2. Open the APK from the browser's downloads or the **Files** app. Android
+   asks you to allow installs from that app: **Settings**, turn on **Allow
+   from this source**, go back, then **Install**. If Play Protect warns about
+   an unknown app, choose **Install anyway**.
+3. Later versions install the same way, over the old one: your saves and
+   everything the app has made are kept. Uninstalling the app removes them.
+
+**Give it your zips**
+
+4. Put your zips on the phone: copy them into **Download** over USB, or keep
+   them on a USB stick or a cloud drive the Files app can open.
+5. Start Cab603. On the **ROMs** screen choose **Choose zips…** and pick them
+   (press and hold one to pick several): `dayto2pe.zip`, and `daytona2.zip`,
+   `scudplus.zip` and `scud.zip` if you have them. The app copies them in,
+   makes its games, and then removes its copies. Your originals can be
+   deleted afterwards: the app doesn't need them again.
+6. The first start makes everything from your zips on the phone: a few
+   minutes. Keep the app open until the title screen. Scud's courses in
+   Daytona are made the first time you choose one.
+
+**Play**
+
+7. Connect a game pad (Bluetooth or USB-C) before starting; the menus also
+   take touch. Start held opens the pause menu.
+8. Linked play needs the phone and the other players on the same Wi-Fi.
+   Some privacy ROMs block a new app's network: allow Cab603 in the
+   phone's firewall (App info > Mobile data / network).
+
+**For advanced users (adb, from a computer)**
+
+```
+adb install -r Cab603-android-arm64.apk          # install or update
+# start the app once (it makes its folder), then:
+adb push dayto2pe.zip daytona2.zip scudplus.zip scud.zip \
+  /sdcard/Android/data/org.cab603.app/files/roms/
+```
+Then **Look in roms/ again** on the ROMs screen. Zips put in that folder
+are kept. The app's log is `files/log.txt` in the same folder, and state dumps
+(both sticks pressed in for a second) go to `files/save/dumps/`
+(`adb pull /sdcard/Android/data/org.cab603.app/files/save/dumps`).
+
+</details>
 
 Want your own picture behind the menus? Put a PNG or JPEG in the
 `background/` folder next to the program, or use Settings > **Choose a
