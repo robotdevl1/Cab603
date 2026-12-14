@@ -144,8 +144,9 @@ Open:
   title, main and pause menus in the game's own look: its 8x16 font (found
   in the tile RAM, TECHNICAL 10c, made on the player's machine like the
   logo), a title picture drawn again from the attract's action at the
-  window's own size, the game's panels and chequered band. Waits on the
-  maintainer's choices (title picture, font).
+  window's own size (a still with slight movement, not the live attract),
+  the game's panels and chequered band; the default, today's look kept as
+  an option. Waits on the maintainer's choice of frame and font.
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage
