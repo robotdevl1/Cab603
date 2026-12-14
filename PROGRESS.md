@@ -166,7 +166,10 @@ Open:
   Scud Race Plus itself at full pace. Phones with 8 GB or more are the target;
   speed on the Pixel 3 is no longer the aim.
   Next for Android: the maintainer's test with a pad (Scud's courses, Scud
-  Race Plus, sound); the release APK's signing key.
+  Race Plus, sound). The release APK's signing key is made and in CI
+  (2026-12-14).
+  Next for linked play: the same Cab603 version on every PC (today only the
+  link's protocol number and the game are checked); planned.
 
 Optional, for later (not planned):
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through
