@@ -3107,25 +3107,33 @@ Not checked: a whole lap of every course, nor the window.
   screen at 21:9, both top and bottom flames, no strip; the title screens
   (frames 4320-4400) as before.
 
-### THE HEAT IS BACK: BACK landed off centre in widescreen (2026-12-14)
+### Only marquees are drawn whole: BACK and car select's plates (2026-12-14)
 
-- **Seen** (the maintainer, on the 780M PC): in the attract, BACK of
-  THE HEAT IS BACK does not land centred. **Why**: BACK is layer 2's
-  line-scroll lines (rows 256-383, line scroll on, register x 0). It
-  slides in (frames 1066-1080: from the left to x 230 of 496 and back)
-  and then shakes as it lands: the lines' value goes 8, 5, 8, 11, 8 ...
-  a frame each (1081-1110), then stays at 8. The widescreen marquee
-  tracker (`MarqueeTrack`, "The marquee's skip") took each turn of the
-  shake for a marquee's jump and added it to its offset, so BACK walked
-  right by about 3 pixels a frame through the shake and landed ~115
-  output pixels right of centre at 640x360 (~125 of 496 picture pixels).
-  4:3 was right. **Now** a change of at most 16 pixels against the
-  line's last step is a shake: the step is taken, the offset left alone.
-  The rolling start's reset (453 -> 0: +59, the same way as its +5 steps)
-  is still a jump.
-- **Checked** (headless, `--gpu 640x360 --wide`, every frame 1076-1125):
-  BACK shakes about x 190 and rests there, as 4:3 maps it. ROLLING START
-  (dome run, 1024x384 wide, every frame 3360-3730): -5 a frame across the
+- **Seen** (the maintainer, on the 780M PC): (1) in the attract, BACK of
+  THE HEAT IS BACK does not land centred; (2) at car select, moving the
+  cursor, the plate above the car (EASY / NORMAL / HARD / SPECIAL) shows a
+  copy of itself to its right. Both widescreen only; 4:3 right.
+- **Why**: the widescreen marquee tracker (`MarqueeTrack`, "The
+  marquee's skip", "The marquee's end") took every line moved by line
+  scroll for a marquee: drawn whole without its stencil (so the map's
+  neighbouring art shows: the next plate) and every change off its step
+  taken for a jump, added to an offset. BACK (layer 2, rows 256-383)
+  slides in (1066-1080: steps of 48 out to x 230 of 496 and back), then
+  shakes as it lands (8, 5, 8, 11, 8 ... a frame each, 1081-1110), rests
+  at 8: each turn of the shake moved it ~3 pixels right, and it landed
+  ~125 picture pixels right of centre. The plates (layer 1, rows ~60-90)
+  rest at 490 (-22); on a move they jump to 6, ease out to 58 (steps
+  8 .. 1), jump to 13 and ease back to 490 (-5 .. -1).
+- **Now** a line is a marquee only after **8 changes in a row by the same
+  step** (+-2; `MARQUEE_RUN`): ROLLING START!! (+5 a frame for ~174
+  frames a pass) is one, a slide, an easing or a shake is not; those are
+  drawn as 4:3, through their stencil, with no offset (their sides as any
+  other line's: `wide_sides`). A marquee's jump (the rolling start's
+  reset, 453 -> 0) is still taken up by the offset.
+- **Checked** (headless, wide, every frame drawn): car select 1990-2190
+  with three cursor moves (640x360): one plate each, no copies; BACK
+  (1076-1125) shakes about x 190 of 640 and rests there, as 4:3 maps it;
+  ROLLING START (dome run, 1024x384, 3360-3730): -5 a frame across the
   reset at 3472, still and centred 3684-3722, gone at 3723, as before.
 - **Where BACK rests, against the references**: ours (4:3) x 110-377 of
   496, i.e. line x 8 moves the map 8 pixels left (Supermodel's reading of

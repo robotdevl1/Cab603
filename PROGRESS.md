@@ -131,8 +131,9 @@ Open:
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,
   the hit's slowing x0.5, the sounds' level, the shell's reach); bugs 13 and
   14's lit board (blink, or solid); the attract's fence (fixed again
-  2026-12-14: translucent layer 0 kept nearest, TECHNICAL 5) and THE HEAT
-  IS BACK's landing in widescreen (fixed 2026-12-14, TECHNICAL 11); MEDIUM's AI
+  2026-12-14: translucent layer 0 kept nearest, TECHNICAL 5), THE HEAT
+  IS BACK's landing and car select's doubled plate in widescreen (fixed
+  2026-12-14, TECHNICAL 11 "Only marquees are drawn whole"); MEDIUM's AI
   bumping (`AI_PACE` in `scud_graft.cpp`). The spark light: approved.
 - The maintainer's report of 2026-12-14, open: the player car's wheels
   just after the attract's green flag (not seen headless, smoothing on or
