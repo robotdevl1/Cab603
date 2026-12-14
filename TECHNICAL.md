@@ -2744,6 +2744,35 @@ logo, the modes in `main.cpp`.
 - Not yet: the aspect choices beyond
   4:3 / wide.
 
+### 10c. The game's own font and the attract's pictures for the menus (study, 2026-12-14)
+
+For the "menus in game" plan (`local/plans/INGAME_MENU_PLAN.md`, branch
+`ingame-menu`). Found from `--dump-3d` `.pic`s of PE's attract (SINGLE
+EEPROM, frames 2000-4400) with `tools/dev/pic_tilemap.py` (the tile maps'
+words) and `tools/dev/pic_font.py` (the glyphs drawn with their palette).
+
+- **An 8x16 ASCII font** sits in the tile generator's RAM all through the
+  attract: character c is the 4-bit tile word `0x1e00 | (c + 0x60)` (its
+  top half) and the same with bit 15 set (its bottom half: the tile word's
+  pattern is `(t << 1) | (t >> 15)`, so bit 15 picks the next pattern).
+  Found from the attract's `CREDIT(S) 0` line (layer 0, map rows 45-46):
+  C = 0xa3, R = 0xb2, ( = 0x88, 0 = 0x90, space 0x80. Upper and lower case,
+  digits, punctuation, & (0x7b), an "END" mark (0x7c), ◀ ▶ (0x7d, 0x7e); yellow
+  with a dark outline in palette bank 0x1e0. The map's 16-bit words read
+  as little-endian come out in pairs swapped against the screen's order.
+- **Other lettering** seen in the same RAM, not mapped yet: a square 8x16
+  font, a rounded 16x16 font, the outlined HUD letters (PRESS START
+  BUTTON, TIPS TO WIN, INSERT COIN(S)), and whole italic words (TIME,
+  ATTACK, COURSE, RECORD). Much of the RAM is 8-bit tiles.
+- **Title pictures**: a frame's memories drawn again by `--from-3d` at
+  `--gpu 1920x1080 --wide` with the four layers' scroll words zeroed (the
+  `.pic`'s last 16 bytes: every layer's enable bit off) give the attract's
+  3D alone, sharp at that size, the sides filled in wide; only the AM Annex
+  emblem (a HUD viewport) is left. Good frames: 1950 (two cars side by
+  side), 2300 (a car flipping in smoke), 2700 (a burning car and a marshal
+  with an extinguisher), 3350 (#41 from behind). The attract's run is the
+  same frame for frame in ours, so the numbers hold for a SINGLE EEPROM.
+
 ### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
 
 Found by changing one setting at a time in the game's own TEST menu (GAME

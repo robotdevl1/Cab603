@@ -140,6 +140,13 @@ Open:
   wheel to the rear one, fixed (TECHNICAL 5b); the in-car windscreen kept
   as Supermodel draws it (the maintainer's choice).
 
+- **The menus "in game"** (planned 2026-12-14, branch `ingame-menu`): the
+  title, main and pause menus in the game's own look: its 8x16 font (found
+  in the tile RAM, TECHNICAL 10c, made on the player's machine like the
+  logo), a title picture drawn again from the attract's action at the
+  window's own size, the game's panels and chequered band. Waits on the
+  maintainer's choices (title picture, font).
+
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage
   2"); over 21 minutes 98.3%, but from ~15 minutes the heat (gold cores
