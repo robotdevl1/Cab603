@@ -7330,6 +7330,30 @@ After the fixes: no errors on either path, window or headless.
   sets it. Only a warning; the number is used as parsed (the board was exact
   on ARM64 in phase 1). Harmless; not silenced.
 
+### The app's icon (2026-12-14; `tools/dev/make_icon.py`)
+
+- Our own pixel art (the maintainer chose it from six drafts): a rev counter
+  drawn on a 64 x 64 grid. It has a chrome rim lit from the top left, a dial
+  from 0 to 9 that turns red from 7 (an amber then red band round the rim),
+  the needle at 7.5 with a shadow, "RPM", and an amber gear display showing
+  "2". The background is a carbon weave that darkens in four steps towards
+  the corners. No logo, lettering or car from any game.
+- `tools/dev/make_icon.py` draws it and writes the adaptive icon's two vector
+  drawables, `res/drawable/ic_tacho.xml` (the foreground) and
+  `ic_background.xml`, with one path per colour and one rectangle per run of
+  pixels, so it stays sharp at every density. `--preview F.ppm` also writes
+  the full 108 dp square. Edit the script and run it again; never edit the
+  XML by hand.
+- Placement: the viewport is 104 units (108 dp) and the dial sits at
+  20..84, 63 px or 65.4 dp across. That keeps it inside the adaptive icon's
+  66 dp safe circle, so no launcher's mask clips the rim. minSdk is 31, so
+  the adaptive icon (`mipmap-anydpi-v26`) is the only one needed. The earlier
+  chequered flag (`ic_flag.xml`) is gone.
+- Checked: the XML parses, the APK builds and contains both drawables, and
+  the preview looks right under a round mask. Not yet seen on a phone's home
+  screen: the phone holds the release-signed build, so a debug build cannot
+  replace it with `-r`. It arrives with the next release.
+
 ### Rebuilding the app and putting it on the phone (how-to)
 
 For a test with a pad, from the laptop (branch `android`):
