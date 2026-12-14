@@ -168,8 +168,9 @@ Open:
   Next for Android: the maintainer's test with a pad (Scud's courses, Scud
   Race Plus, sound). The release APK's signing key is made and in CI
   (2026-12-14).
-  Next for linked play: the same Cab603 version on every PC (today only the
-  link's protocol number and the game are checked); planned.
+  Linked play checks the Cab603 version (2026-12-14, protocol 4): every PC in
+  a race runs the same one, a player on another is told which; the version
+  is shown on the title screen and Link play. Not yet tried between two real PCs.
 
 Optional, for later (not planned):
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through

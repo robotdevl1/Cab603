@@ -13,6 +13,11 @@ namespace net {
 
 constexpr int DEFAULT_PORT = 9178;   // TCP; the host's beacon goes out on DEFAULT_PORT + 1 (UDP)
 
+// The version this PC gives in the hello and the beacon: cab603_version(), or M3_LINK_VERSION (tests).
+// Every PC in a race must give the same one (TECHNICAL 13).
+const std::string& link_version();
+enum class Refused : uint8_t { None, Protocol, Version, Game, Full };   // the host's answer
+
 class NetLink : public m3::LinkPort {
 public:
     ~NetLink() override;
@@ -44,7 +49,11 @@ private:
 };
 
 // The host's beacon on the LAN and the joiners' search for it
-struct Found { std::string address; int port = 0, joined = 0; std::string set; uint32_t id = 0; };
+struct Found {
+    std::string address; int port = 0, joined = 0; std::string set; uint32_t id = 0;
+    int protocol = 0; std::string version;           // the host's
+    std::string why_not() const;                     // empty: can be joined; else why not ("needs the same version")
+};
 class Beacon {
 public:
     Beacon() = default;

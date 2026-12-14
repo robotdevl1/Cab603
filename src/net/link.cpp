@@ -1,6 +1,8 @@
 // Linked play over the LAN (see link.h).
 #include "link.h"
 #include "../platform/sock.h"
+#include "../version.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -9,7 +11,7 @@ namespace net {
 
 namespace {
 constexpr uint32_t MAGIC = 0x44324c4b;   // "D2LK"
-constexpr uint16_t VERSION = 3;   // 2: the beacon carries the host's id; 3: blocks of 0x400 (Scud's)
+constexpr uint16_t VERSION = 4;   // 2: the beacon carries the host's id; 3: blocks of 0x400 (Scud's); 4: Cab603's version in the hello and beacon
 constexpr int BLOCK = m3::LinkPort::BLOCK, MAX = m3::LinkPort::MAX;
 
 void put32(uint8_t* p, uint32_t v) { p[0] = uint8_t(v >> 24); p[1] = uint8_t(v >> 16); p[2] = uint8_t(v >> 8); p[3] = uint8_t(v); }
@@ -39,7 +41,28 @@ bool recv_all(int fd, uint8_t* p, size_t n, int wait_ms) {
 }
 void no_delay(int fd) { plat::sock_set_int(fd, IPPROTO_TCP, TCP_NODELAY, 1); }
 std::string set_field(const std::string& s) { std::string r = s.substr(0, 15); r.resize(16, '\0'); return r; }
+// a version on the wire: length (1), then at most 32 bytes
+void put_text(std::vector<uint8_t>& m, const std::string& t) {
+    const size_t n = std::min<size_t>(t.size(), 32);
+    m.push_back(uint8_t(n));
+    m.insert(m.end(), t.begin(), t.begin() + long(n));
+}
 } // namespace
+
+const std::string& link_version() {
+    static const std::string v = [] {   // M3_LINK_VERSION: claim another version (tests); read once
+        const char* e = getenv("M3_LINK_VERSION");
+        return std::string(e && *e ? e : cab603_version()).substr(0, 32);
+    }();
+    return v;
+}
+
+std::string Found::why_not() const {
+    if (protocol < VERSION) return "an older Cab603";
+    if (protocol > VERSION) return "a newer Cab603";
+    if (version != link_version()) return "needs the same version";
+    return "";
+}
 
 NetLink::~NetLink() { close_all(); }
 
@@ -67,20 +90,48 @@ bool NetLink::host(int port, const std::string& set, std::string& err) {
     return true;
 }
 
-// hello (joiner -> host): MAGIC, VERSION, set[16]; answer: MAGIC, 0 = refused / 1 = waiting
+// hello (joiner -> host): MAGIC, VERSION (2), set[16], Cab603's version (length 1, text);
+// answer: MAGIC, 0 = refused / 1 = waiting, reason (1: Refused), the host's version (length 1, text).
+// Another protocol (older or newer) gets protocol 3's answer, MAGIC and 0, then the close: a
+// protocol 3 PC reads exactly that, and a protocol 4 joiner that gets nothing after it knows the
+// host is older (TECHNICAL 13 "The same Cab603 on every PC").
 bool NetLink::take(int wait_ms, std::string& err) {
     if (plat::sock_poll(listen_fd, POLLIN, wait_ms) <= 0) return false;
     int fd = plat::sock_accept(listen_fd);
     if (fd < 0) return false;
     no_delay(fd);
-    uint8_t h[4 + 2 + 16];
-    if (!recv_all(fd, h, sizeof h, 2000) || get32(h) != MAGIC) { plat::sock_close(fd); return false; }
-    uint8_t ans[5];
-    put32(ans, MAGIC);
-    bool ok = (h[4] << 8 | h[5]) == VERSION && std::string((const char*)h + 6, 16) == set_field(set_) && int(peers.size()) + 1 < MAX;
-    ans[4] = ok;
-    send_all(fd, ans, sizeof ans);
-    if (!ok) { plat::sock_close(fd); err = "link: a PC with another version or game was turned away"; return false; }
+    uint8_t h[4 + 2 + 16 + 1];
+    if (!recv_all(fd, h, 6, 2000) || get32(h) != MAGIC) { plat::sock_close(fd); return false; }
+    const int proto = h[4] << 8 | h[5];
+    if (proto != VERSION) {
+        recv_all(fd, h + 6, 16, 2000);   // protocol 3's hello is 22 bytes: read it all before closing
+        uint8_t ans[5];
+        put32(ans, MAGIC);
+        ans[4] = 0;
+        send_all(fd, ans, sizeof ans);
+        plat::sock_close(fd);
+        err = std::string("link: a PC with ") + (proto < VERSION ? "an older" : "a newer") + " Cab603 was turned away (this PC has " + link_version() + ")";
+        return false;
+    }
+    char v[33] = {};
+    if (!recv_all(fd, h + 6, 17, 2000) || (h[22] && !recv_all(fd, (uint8_t*)v, std::min<size_t>(h[22], 32), 2000))) { plat::sock_close(fd); return false; }
+    const std::string theirs(v, strnlen(v, 32));
+    Refused why = theirs != link_version() ? Refused::Version
+                : std::string((const char*)h + 6, 16) != set_field(set_) ? Refused::Game
+                : int(peers.size()) + 1 >= MAX ? Refused::Full : Refused::None;
+    std::vector<uint8_t> ans(4);
+    put32(ans.data(), MAGIC);
+    ans.push_back(why == Refused::None);
+    ans.push_back(uint8_t(why));
+    put_text(ans, link_version());
+    send_all(fd, ans.data(), ans.size());
+    if (why != Refused::None) {
+        plat::sock_close(fd);
+        err = why == Refused::Version ? "link: a PC with Cab603 " + theirs + " was turned away (this PC has " + link_version() + ")"
+            : why == Refused::Game ? "link: a PC with another game was turned away"
+            : "link: a PC was turned away: the race is full";
+        return false;
+    }
     peers.push_back(fd);
     return true;
 }
@@ -130,17 +181,33 @@ bool NetLink::join(const std::string& address, int port, const std::string& set,
         return false;
     }
     no_delay(host_fd);
-    uint8_t h[4 + 2 + 16];
-    put32(h, MAGIC);
+    std::vector<uint8_t> h(6);
+    put32(h.data(), MAGIC);
     h[4] = VERSION >> 8; h[5] = VERSION & 0xff;
-    memcpy(h + 6, set_field(set).data(), 16);
-    uint8_t ans[5];
-    if (!send_all(host_fd, h, sizeof h) || !recv_all(host_fd, ans, sizeof ans, 5000) || get32(ans) != MAGIC) {
+    const std::string sf = set_field(set);
+    h.insert(h.end(), sf.begin(), sf.end());
+    put_text(h, link_version());
+    uint8_t ans[4 + 1 + 1 + 1];
+    if (!send_all(host_fd, h.data(), h.size()) || !recv_all(host_fd, ans, 5, 5000) || get32(ans) != MAGIC) {
         err = "link: the host did not answer";
         return false;
     }
-    if (!ans[4]) { err = "link: the host runs another version or game"; return false; }
-    return true;
+    // an older host answers MAGIC and 0, then closes (see take)
+    if (!recv_all(host_fd, ans + 5, 2, 2000)) {
+        err = ans[4] ? "link: the host did not answer" : "link: the host runs an older Cab603: both need the same version (you have " + link_version() + ")";
+        return false;
+    }
+    char v[33] = {};
+    if (ans[6] && !recv_all(host_fd, (uint8_t*)v, std::min<size_t>(ans[6], 32), 2000)) { err = "link: the host did not answer"; return false; }
+    const std::string theirs(v, strnlen(v, 32));
+    if (ans[4]) return true;
+    switch (Refused(ans[5])) {
+    case Refused::Version: err = "link: the host runs Cab603 " + theirs + ", you have " + link_version() + ": both need the same version"; break;
+    case Refused::Game: err = "link: the host plays another game"; break;
+    case Refused::Full: err = "link: the race is full"; break;
+    default: err = "link: the host turned this PC away"; break;
+    }
+    return false;
 }
 
 // joiners send nothing before the start: a peer that can be read has gone
@@ -200,7 +267,9 @@ bool NetLink::exchange(uint32_t frame, uint8_t state, const uint8_t* block, uint
     return true;
 }
 
-// ---- the beacon: "D2LK" VERSION port(2) joined(1) set[16] id(4), broadcast once a second by the host
+// ---- the beacon: "D2LK" VERSION port(2) joined(1) set[16] id(4) (protocol 3 ends here: 29 bytes),
+// Cab603's version (length 1, text); broadcast once a second by the host. Protocol 3 PCs take only
+// 29-byte beacons of protocol 3, so they never list a newer host; we list theirs, marked.
 
 void Beacon::close() { if (fd >= 0) plat::sock_close(fd); fd = -1; }
 
@@ -211,20 +280,23 @@ bool Beacon::open_send(int) {
 }
 
 void Beacon::send(int port, int joined, const std::string& set, uint32_t id) {
-    uint8_t m[4 + 2 + 2 + 1 + 16 + 4];
+    std::vector<uint8_t> v(4 + 2 + 2 + 1 + 16 + 4);
+    uint8_t* m = v.data();
     put32(m, MAGIC);
     m[4] = VERSION >> 8; m[5] = VERSION & 0xff;
     m[6] = uint8_t(port >> 8); m[7] = uint8_t(port);
     m[8] = uint8_t(joined);
     memcpy(m + 9, set_field(set).data(), 16);
     put32(m + 25, id);
+    put_text(v, link_version());
+    m = v.data();
     sockaddr_in a{};
     a.sin_family = AF_INET;
     a.sin_port = htons(uint16_t(port + 1));
     a.sin_addr.s_addr = htonl(INADDR_BROADCAST);
-    plat::sock_sendto(fd, m, sizeof m, (sockaddr*)&a, sizeof a);
+    plat::sock_sendto(fd, m, v.size(), (sockaddr*)&a, sizeof a);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);   // a host and a joiner on the same PC
-    plat::sock_sendto(fd, m, sizeof m, (sockaddr*)&a, sizeof a);
+    plat::sock_sendto(fd, m, v.size(), (sockaddr*)&a, sizeof a);
 }
 
 bool Beacon::open_listen(int port) {
@@ -249,7 +321,10 @@ bool Beacon::poll(Found& f) {
         long n = plat::sock_recvfrom(fd, m, sizeof m, (sockaddr*)&from, &fl);
         static const bool log_beacon = getenv("M3_LOG_BEACON") != nullptr;   // debug: every packet on the beacon's port
         if (log_beacon) fprintf(stderr, "beacon: %ld bytes from %s\n", n, inet_ntoa(from.sin_addr));
-        if (n != 29 || get32(m) != MAGIC || (m[4] << 8 | m[5]) != VERSION) continue;
+        if (n < 29 || get32(m) != MAGIC) continue;
+        f.protocol = m[4] << 8 | m[5];
+        f.version.clear();
+        if (f.protocol >= 4 && n >= 30 && n >= 30 + m[29]) f.version.assign((const char*)m + 30, std::min<size_t>(m[29], 32));
         char ip[INET_ADDRSTRLEN];
         inet_ntop(AF_INET, &from.sin_addr, ip, sizeof ip);
         f.address = ip;

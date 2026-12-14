@@ -3,6 +3,7 @@
 // the game, a pause menu over it. The board runs on a game thread, the
 // picture on this one (TECHNICAL.md 5a, 10). Our code (MIT).
 #include "board/model3.h"
+#include "version.h"
 #include "platform/fs.h"
 #include "platform/env.h"
 #include "recomp/jit.h"
@@ -233,7 +234,8 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
-        if (a == "--data") { data = next(); data_given = true; }
+        if (a == "--version") { printf("Cab603 %s\n", cab603_version()); return 0; }
+        else if (a == "--data") { data = next(); data_given = true; }
         else if (a == "--save") save = next();
         else if (a == "--size") { sscanf(next().c_str(), "%dx%d", &win_w, &win_h); force_window = true; }
         else if (a == "--fullscreen") force_full = true;
@@ -1930,7 +1932,7 @@ int main(int argc, char** argv) {
             lobby.step();
             ui::LinkView& v = fe.link;
             v.hosts.clear();
-            for (const auto& h : lobby.heard) v.hosts.push_back({h.f.address, h.f.port, h.f.joined});
+            for (const auto& h : lobby.heard) v.hosts.push_back({h.f.address, h.f.port, h.f.joined, h.f.version, h.f.why_not()});
             v.joined = lobby.joined();
             switch (lobby.state) {
             case net::Lobby::HOSTING:

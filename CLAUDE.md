@@ -82,7 +82,7 @@ MIT (holder "robotdevl1").
 | `src/video/` | tile generator, scene walk, Vulkan renderer, wide HUD, the dome and Scud packs, light bake, bloom (files: rule video) |
 | `src/sound/` | SCSP, sound 68000 (Musashi), DSB2, DSBZ80 (Z80, Scud) |
 | `src/platform/` | Linux / Windows differences: `sock.h` (POSIX sockets / Winsock), `fs.h` (`make_dir`, `replace_file`: never bare `rename`), `env.h`, `console.*`, `threads.*` (thread names, CPU per thread: new threads get `plat::name_thread`); `windows.h` only in .cpp files |
-| `src/net/` | linked play over the LAN (`link.*`: TCP star, lock-step per frame, UDP beacon; `lobby.*`: the menus' hosting / joining) |
+| `src/net/` | linked play over the LAN (`link.*`: TCP star, lock-step per frame, UDP beacon, the same Cab603 version on every PC; `lobby.*`: the menus' hosting / joining); the version: `src/version.h`, written by `tools/version.cmake` (`--version`) |
 | `src/ui/`, `src/main.cpp` | menus, settings (`save/settings.ini`), controls, logo, `backdrop.*` (the player's picture behind the menus, `background/`; TECHNICAL 16), `course_pictures.*` (Scud's course photos for our select), `prepare.*` (the PREPARE screen's jobs: logos, dome, Scud packs), `state_dump.*` (F10: `<save>/dumps/`, TECHNICAL 9b3), `force.*` (the drive board's motor to wheels and pads, TECHNICAL 9c4); `build/cab603` the window |
 | `src/tools/` | `build/cab603_headless` (no window; `--gpu` pictures), `press.h` scripted inputs, `drive.h` test autopilot (both binaries `--drive F`) |
 | `tools/romtool.py` | zips -> `data/<set>/` (`romsets.json` from MAME by `tools/dev/mame_romsets.py`); the program's own: `src/board/romset_import.*`, `cab603_headless --import ROOT [ZIP|DIR...]`, byte-equal |

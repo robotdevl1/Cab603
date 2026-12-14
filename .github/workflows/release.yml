@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# the program's version (tools/version.cmake): the tag (its v dropped); else the commit, by git describe.
+# Every PC in a linked race must run the same one (TECHNICAL 13).
+env:
+  CAB603_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
 jobs:
   linux:
     runs-on: ubuntu-24.04

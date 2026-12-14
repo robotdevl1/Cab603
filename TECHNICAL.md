@@ -3366,7 +3366,8 @@ course, and what differs.
   the player's own NVRAM loaded again (the linked session's EEPROM and
   backup RAM are never saved; records set in a linked race are not kept),
   and a lost link shows the Link play screen with a notice. Protocol
-  version 2 (the beacon carries a random host id).
+  version 2 (the beacon carries a random host id); 4 since 2026-12-14
+  (Cab603's version checked, below).
 - Checked (2026-12-03), two windows on this laptop (`--press-menu` for the
   game's inputs, `M3_UI_SCRIPT` for the menus): the joiner found the host
   by its beacon, the host started, both raced BEGINNER (cars 1 and 2,
@@ -3411,6 +3412,46 @@ course, and what differs.
 - Not checked yet: 4+ cabinets, two PCs on a real LAN, Windows (Winsock,
   stage 12).
 
+
+### The same Cab603 on every PC: protocol 4 (2026-12-14; `src/net/link.*`, `src/version.h`)
+
+- **The version**: `cab603_version()` (`src/version.h`), written into
+  `build/version.cpp` by `tools/version.cmake` on every build (rewritten only
+  when it changes, so nothing else rebuilds): CMake's `-DCAB603_VERSION=`, else
+  the environment's `CAB603_VERSION` (CI: the tag; `release.yml` sets it for
+  all three jobs; `build_android.sh` takes the app's `CAB603_VERSION_NAME`),
+  else `git describe --tags --always --dirty` (`0.1.2-43-gb020d40-dirty`),
+  else `dev`; a leading `v` dropped, at most 32 characters. Shown on the title
+  screen and Link play ("This PC: Cab603 ..."); `--version` on both programs.
+- **Exact equality** (the maintainer, 2026-12-14): each cabinet runs its own
+  copy of the game and only the comm board's blocks cross, so any change in
+  our board, patches or code between releases could change what a cabinet
+  sends. Two builds of one commit match; a `-dirty` build only the same
+  string. `M3_LINK_VERSION=X` (read once) makes a build claim X, for tests.
+- **Hello** (joiner): MAGIC, protocol (2) = 4, set[16], version length (1),
+  version. **Answer**: MAGIC, ok (1), reason (1: `net::Refused`, 2 version,
+  3 game, 4 full), the host's version (length, text). Joiner's messages:
+  "the host runs Cab603 X, you have Y: both need the same version", "the host
+  plays another game", "the race is full". The host prints who it turned
+  away (stderr; the window's lobby too).
+- **Old peers fail cleanly.** A protocol 3 host reads 22 bytes, sees 4,
+  answers MAGIC + 0 and closes: our joiner gets nothing after those 5 bytes
+  and says "the host runs an older Cab603". Our host reads 6 bytes first;
+  another protocol gets the rest of protocol 3's hello read and the old
+  5-byte refusal, which a protocol 3 joiner shows as its own "another
+  version or game".
+- **Beacon**: protocol 3's 29 bytes (protocol field 4), then the version
+  (length, text). Protocol 3 builds take only 29-byte beacons of protocol 3,
+  so they never list us; we list theirs and others' (`Found::why_not`): the
+  Link play list shows them as a note, not a button: "192.168.1.42 · 0.1.4
+  · needs the same version" (protocol 3: "an older Cab603"). Headless
+  `--link auto` still joins the first heard and is then refused, with the
+  reason.
+- **What else must match: nothing more** (checked in `main.cpp`): the Scud
+  graft (Scud's courses, mirrored races, the specials, rolling starts, Scud
+  laps) is off while linked (`scud_hook.ask` needs `link_phase == 0`); the
+  dome only chooses what is drawn (`dome_choice`, the renderer); the game's
+  own options are the host's settings record, sent at the start.
 
 ## 14. Scud Race Plus (stage 11; `scudplus`, Step 1.5)
 

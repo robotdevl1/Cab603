@@ -47,7 +47,7 @@ the way a PC game is drawn:
 - ✨ **Smooth motion** at your monitor's refresh rate, MSAA, per-pixel lighting, bloom, and textures that no longer shimmer.
 - 🔊 **The real sound hardware.** The sound board and the music board run as they do in the arcade.
 - 🎮 **Pads, keyboard and wheels.** Force feedback comes from the cabinet's own drive board program, and gamepads rumble too.
-- 🌐 **Linked play over your network.** Each PC is a cabinet, as in the arcade's linked setup.
+- 🌐 **Linked play over your network.** Each PC is a cabinet, as in the arcade's linked setup. Every PC needs the same Cab603 version (Linux, Windows and Android builds of one release link together); the Link play screen shows yours and marks races it can't join.
 - 🎨 **A proper front end**, with the game's logo drawn from your own ROM.
 
 <p align="center">
@@ -159,7 +159,7 @@ from the ROMs screen's **Choose zips…** (step by step below).
 
 7. Connect a game pad (Bluetooth or USB-C) before starting; the menus also
    take touch. Start held opens the pause menu.
-8. Linked play needs the phone and the other players on the same Wi-Fi.
+8. Linked play needs the phone and the other players on the same Wi-Fi, all on the same Cab603 version.
    Some privacy ROMs block a new app's network: allow Cab603 in the
    phone's firewall (App info > Mobile data / network).
 

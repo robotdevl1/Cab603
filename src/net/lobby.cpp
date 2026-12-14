@@ -71,7 +71,8 @@ void Lobby::step() {
     switch (state) {
     case HOSTING: {
         std::string e;
-        while (link.take(0, e)) {}
+        while (link.take(0, e) || !e.empty())
+            if (!e.empty()) { fprintf(stderr, "%s\n", e.c_str()); e.clear(); }   // a PC turned away (another version or game)
         link.prune();
         if (now - last_beacon > std::chrono::seconds(1)) {
             beacon_out.send(port, link.joined(), set_, id_);

@@ -193,6 +193,14 @@ foreach(f Light Regular SemiBold Bold)
   list(APPEND FONT_SRCS ${out})
 endforeach()
 
+# ---- the program's version (tools/version.cmake; src/version.h): checked on every build,
+# the source rewritten only when it changed
+set(CAB603_VERSION "" CACHE STRING "the program's version (empty: CAB603_VERSION from the environment, else git describe)")
+set(VERSION_CPP ${CMAKE_BINARY_DIR}/version.cpp)
+add_custom_target(version_cpp
+  COMMAND ${CMAKE_COMMAND} -DOUT=${VERSION_CPP} -DSRC=${CMAKE_SOURCE_DIR} -DVERSION=${CAB603_VERSION} -P ${CMAKE_SOURCE_DIR}/tools/version.cmake
+  BYPRODUCTS ${VERSION_CPP} COMMENT "the program's version")
+
 # ---- the board: CPU, Model 3, 315-5881, tile generator, sound board
 add_library(m3_core STATIC
   src/cpu/ppc.cpp
@@ -210,6 +218,7 @@ add_library(m3_core STATIC
   ${ROMSETS_C}
   src/net/link.cpp
   src/net/lobby.cpp
+  ${VERSION_CPP}
   src/video/tilegen.cpp
   src/sound/scsp.cpp
   src/sound/sound_board.cpp
@@ -222,6 +231,8 @@ add_library(m3_core STATIC
 )
 set_source_files_properties(src/sound/mpeg_audio.cpp PROPERTIES COMPILE_OPTIONS "-w")
 target_link_libraries(m3_core PUBLIC musashi z80core mir miniz)
+add_dependencies(m3_core version_cpp)
+target_include_directories(m3_core PRIVATE ${CMAKE_SOURCE_DIR}/src)
 if(WIN32)
   target_link_libraries(m3_core PUBLIC ws2_32)   # the link's sockets
 endif()
