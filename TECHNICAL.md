@@ -6902,6 +6902,21 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   `tools/romsets.json` (MAME's ROM list: CRCs, keys) now credited in
   THIRD_PARTY.md.
 
+### Making a release (2026-12-14; `.github/workflows/release.yml`)
+
+- A release is a pushed `v*` tag: CI builds Linux, Windows and the Android
+  APK, checks them for game data and publishes the three as a GitHub release
+  named for the tag. The version shown in the menus and checked by linked
+  play is the tag without its `v` (`tools/version.cmake`).
+- The commands, from a clean `main` with the docs committed:
+  `git tag -a vX.Y.Z -m "vX.Y.Z: what is new"`, then
+  `git push origin main` and `git push origin vX.Y.Z` (only `main` and the
+  tag; never `--all`, never `private/*`). Follow it with
+  `gh run list --workflow release.yml -L 1` / `gh run watch <id>`; the
+  release: `gh release view vX.Y.Z`.
+- Actions > Release > Run workflow (no tag) builds only: the packages stay
+  as the run's artifacts, version 0.1 / from `git describe`.
+
 ### The common ROM folders (2026-12-13; `roms::common_folders`)
 
 - **What**: after `roms/` and the zips chosen or dropped, the import also

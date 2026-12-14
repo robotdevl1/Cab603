@@ -107,6 +107,7 @@ tools/dev/fn.py ADDR [--set daytona2]        # one routine and its callers (neve
 tools/build_ubuntu24.sh [--with-data]        # the package: shareable (no game data); --with-data: the maintainer's own
 tools/build_windows.sh [--package]           # Windows, cross-compiled (MinGW-w64) -> build-win/, dist/Cab603-win64.zip
 tools/dev/win_check.sh [import|race|jit|kept|window]   # the Windows build under Wine against Linux's
+git tag -a vX.Y.Z -m "vX.Y.Z: ..." && git push origin main vX.Y.Z   # a release: CI builds and publishes (TECHNICAL 16 "Making a release")
 tools/build_android.sh [--app [--release]]   # cab603_headless for ARM64 -> build-android/, run over adb; --app: the APK -> build-android-app/cab603.apk (TECHNICAL 17)
 ```
 More: the rules for the area being edited; the skills.
