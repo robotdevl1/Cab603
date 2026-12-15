@@ -60,7 +60,9 @@ the way a PC game is drawn:
 With Scud Race Plus's ROMs as well, the main menu's **Game** row switches
 between the two games. There's more: you can drive **Scud Race's five
 courses in Daytona USA 2**, with Scud's scenery, lighting, music,
-checkpoints, pit lanes and laps.
+checkpoints, pit lanes and laps. They are picked on Daytona's own course
+select, Scud's five cards in place of its four: turn the wheel, or Left /
+Right and Enter.
 
 <table>
 <tr>

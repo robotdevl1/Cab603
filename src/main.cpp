@@ -451,7 +451,6 @@ int main(int argc, char** argv) {
             ui::Canvas::Picture& cd = pics[size_t(5 + n)];
             if (!ui::load_png(ui::course_photo_path(d, n), ph.rgba, ph.w, ph.h)) ph = {};
             if (!ui::load_png(ui::course_card_path(d, n), cd.rgba, cd.w, cd.h)) cd = {};
-            cd.pixel_art = true;
         }
         canvas.set_pictures(std::move(pics));
         layout();
@@ -998,6 +997,12 @@ int main(int argc, char** argv) {
     // while ours is up: Daytona's select timer as the board left it (frames
     // left before the board holds, SCUD_HOLD_AT short of Daytona's own 0); -1 not yet running
     std::atomic<int> scud_timer{-1};
+    // PE's select's intro as our cards follow it (TECHNICAL 15 "Scud's cards
+    // drop in with PE's"): which of PE's card parts its layers hold (bit 0 the
+    // headers, layer 2 tile rows 9-15; bit 1 the maps, layer 3 rows 16-31;
+    // bit 2 the panel's box, layer 2 rows 40-46), layer 2's x shift (bits
+    // 8-15), layer 3's x (16-23) and y (24-31), signed pixels the content moves
+    std::atomic<uint32_t> select_anim{7};
     static constexpr uint32_t SCUD_HOLD_AT = 24;   // the pick's graft and gas pulse take ~10 frames (TECHNICAL 15)
     // the board is on a select screen (PE: game mode 0x0d; Scud: 0x104005 0x11; course / car /
     // transmission): there the pad's Start is the cabinet's START held, not
@@ -1242,7 +1247,7 @@ int main(int argc, char** argv) {
                 if (scud_ask == 2) { scud_hook.choose(scud_chosen, scud_mirror); scud_ask = 0; scud_timer = -1; timer_seen = false; }
                 else {
                     int z = 0;
-                    if (scud_ask.compare_exchange_strong(z, 1)) timer_seen = false;
+                    if (scud_ask.compare_exchange_strong(z, 1)) { timer_seen = false; select_anim = 0; }   // (nothing of PE's cards up yet)
                     static uint32_t t_was = 0;
                     if (t + 1 == t_was && t <= 0x23A) timer_seen = true;   // counting down (before, in the intro, a leftover value)
                     t_was = t;
@@ -1552,10 +1557,37 @@ int main(int argc, char** argv) {
                 Published& w = slots[slot_write];
                 w.scene = current;
                 w.tiles.copy_from(board);
-                // our select over Daytona's: its cards (layer 2) and lap badges
+                // our select over Daytona's: its cards (layer 2; their maps on
+                // layer 3 while they drop in, the select's intro) and lap badges
                 // (layer 0's row) left out (TECHNICAL 15 "PE's course select: nodes, ...")
                 const bool ours = scud_hook.asking && scud_course_dev < 0;
-                w.tiles.layers_off = ours ? 1 << 2 : 0;
+                w.tiles.layers_off = ours ? (1 << 2 | 1 << 3) : 0;
+                if (ours) {
+                    const uint8_t* tr = board.tile_ram.data();
+                    auto rows_hold = [&](int layer, int r0, int r1) {   // any tile other than blank (0 / 0x0020) in those map rows
+                        for (int r = r0; r <= r1; r++)
+                            for (int c = 0; c < 64; c++) {
+                                const uint8_t* t = tr + layer * 0x2000 + (r * 64 + c) * 2;
+                                const unsigned v = unsigned(t[0]) << 8 | t[1];
+                                if (v != 0 && v != 0x0020 && v != 0x2000) return true;
+                            }
+                        return false;
+                    };
+                    auto scroll = [&](int layer, int& dx, int& dy) {   // as tilegen's draw_layer reads it
+                        const uint64_t reg = board.layer_scroll[layer >> 1];
+                        const uint32_t d = __builtin_bswap32((layer & 1) ? uint32_t(reg) : uint32_t(reg >> 32));
+                        int sx = d & 0x1ff, sy = (d >> 16) & 0x1ff;
+                        if (sx >= 256) sx -= 512;
+                        if (sy >= 256) sy -= 512;
+                        dx = -sx; dy = -sy;   // a line shows map x + sx: the content moves by -sx
+                    };
+                    int x2, y2, x3, y3;
+                    scroll(2, x2, y2);
+                    scroll(3, x3, y3);
+                    select_anim = uint32_t(rows_hold(2, 9, 15)) | uint32_t(rows_hold(3, 16, 31)) << 1 | uint32_t(rows_hold(2, 40, 46)) << 2 |
+                                  uint32_t(uint8_t(int8_t(std::clamp(x2, -128, 127)))) << 8 | uint32_t(uint8_t(int8_t(std::clamp(x3, -128, 127)))) << 16 |
+                                  uint32_t(uint8_t(int8_t(std::clamp(y3, -128, 127)))) << 24;
+                }
                 w.tiles.cut = ours ? m3::TileSrc::Cut{0, 64, 112, 328, 128} : m3::TileSrc::Cut{};
                 w.bowling = scud_hook.racing() == m3::bowling::COURSE ? bowling.hud() : m3::bowling::Hud{};
                 w.bowling.mirror = scud_hook.mirrored(board);
@@ -1758,6 +1790,10 @@ int main(int argc, char** argv) {
             const int t = scud_timer;
             fe.courses_left(t < 0 ? 1e6f : float(t) / float(m3::Model3::FRAME_HZ));
         }
+        if (mode == COURSES) {
+            const uint32_t v = select_anim;
+            fe.select_anim = {(v & 1) != 0, (v & 2) != 0, (v & 4) != 0, int(int8_t(v >> 8)), int(int8_t(v >> 16)), int(int8_t(v >> 24))};
+        }
         // our select chosen: the course's scenery pack first (made once from
         // Scud's ROMs, ~1 min; the board stays stopped meanwhile), so a race
         // never starts in Daytona's BEGINNER scenery
@@ -1788,7 +1824,7 @@ int main(int argc, char** argv) {
         }
         if (prep.pictures_new.exchange(false)) load_course_pictures();
         // our course select over Daytona's own (the board running under it; until the pick's black)
-        const bool select_over = mode == COURSES && !fe.course_held;
+        const bool select_over = mode == COURSES && (!fe.course_held || fe.course_preparing >= 0);   // (and while the pick's pack is made: the board held under it)
         const bool menu = mode != GAME;
         if (menu != out_menu) { out_menu = menu; set_output(pw, ph); }   // a menu: the window's own size (above)
         ui::Input in;
@@ -2090,20 +2126,13 @@ int main(int argc, char** argv) {
             // wheels and other joysticks, for changing the controls
             if (fe.capturing()) { std::string j = controls.joystick_moved(); if (!j.empty()) in.pad_name = j; }
             else controls.joystick_moved();   // keeps its record of where they rest
-            // our course select: the cabinet's wheel steps (out past half a turn,
-            // back in before the next; held: again every 0.4 s), the
-            // accelerator or START picks. A pad's left stick or D-pad bound to
-            // the steering is not stepped here too: the menus' own stepping
-            // (above) has it, and both stepped twice a push (the maintainer,
-            // 2026-12-10: the stick skipped a course)
+            // our course select: the cabinet's wheel lights the course at its
+            // place, as Scud's own select (FrontEnd::course_wheel); the
+            // accelerator picks. A pad's left stick or D-pad bound to
+            // the steering steps through the menus' own stepping (above), not
+            // here too (the maintainer, 2026-12-10: the stick skipped a course)
             if (fe.on_courses()) {
-                static float wheel_held = 0;
-                static int wheel_side = 0;
-                const float w = pad_sideways ? 0.0f : controls.wheel_alone();
-                const int side = w < -0.5f ? -1 : w > 0.5f ? 1 : std::abs(w) < 0.3f ? 0 : wheel_side;
-                if (side != wheel_side) { wheel_held = 0; if (side) in.nav.push_back(side < 0 ? ui::Nav::Left : ui::Nav::Right); }
-                else if (side && (wheel_held += dt) >= 0.4f) { wheel_held = 0; in.nav.push_back(side < 0 ? ui::Nav::Left : ui::Nav::Right); }
-                wheel_side = side;
+                if (!pad_sideways) fe.course_wheel(controls.wheel_alone());
                 if (controls.go_pressed()) in.nav.push_back(ui::Nav::Accept);
                 // START (the pad's Start or START's key): held, the next pick is
                 // mirrored (Scud's "reverse": START held while the accelerator

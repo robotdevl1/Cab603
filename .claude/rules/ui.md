@@ -16,7 +16,7 @@ M3_LOG_LATE=1 / M3_PRINT_SMOOTH_T=1 timeout 60 build/cab603 ...     # game threa
 M3_SCUD_COURSE=3 timeout 120 build/cab603 --save out/w --size 960x540 --unthrottled --frames 4200 --press 1300:coin,1400:start,2200-2260:start,2900-4200:gas --shot-at 3600 --shot-dir out/ws   # a fixed Scud course at Daytona's select, no screen (M3_MIRROR=1: mirrored)
 printf 'game = dayto2pe\nscud_courses = 1\n' > out/cs/settings.ini   # Game options > Courses: Scud Race (with the PE EEPROM in out/cs/dayto2pe/)
 M3_UI_SCRIPT="28:Right,29:Right,31:Return" M3_UI_SHOTS="27,30" timeout 90 build/cab603 --save out/cs --size 960x540 --unthrottled --frames 4600 --press 1300:coin,1400:start,2200-2260:start,2900-4600:gas --shot-at 4500 --shot-dir out/cs   # our course select (up ~24 s; MEDIUM); "28.5-31.5:1,31:Return": START's key held at the pick = mirrored (PadStart the pad's)
-M3_UI_SHOTS="26,28,31" timeout 60 build/cab603 --save out/cs --size 960x540 --frames 2200 --press 1300:coin,1400:start   # our select over Daytona's at the arcade's pace (up ~25 s; it runs Daytona's own timer, so with --unthrottled it is over in ~2 s)
+M3_UI_SCRIPT="8:Right" M3_UI_SHOTS="7,9" timeout 40 build/cab603 --save out/cs --size 960x540 --frames 1000 --press 300:coin,350:start   # our select over Daytona's at the arcade's pace (up ~6 s; it runs Daytona's own timer, so with --unthrottled it is over in ~2 s)
 M3_UI_SCRIPT="28:Right,29:Right,31:Return" timeout 400 build/cab603 --save out/cs --size 960x540 --unthrottled --frames 9600 --drive 3000 --press 1300:coin,1400:start,2200-2260:start,2900-9600:gas --shot-at 4300,5900 --shot-dir out/csd   # the same, the autopilot steering (to RESULTS)
 T=out/t1; mkdir -p $T/roms && ln -sf $PWD/roms/dayto2pe.zip $T/roms/ && cd $T && M3_UI_SHOTS_ROMS=0.8 timeout 40 $OLDPWD/build/cab603 --size 960x540 --unthrottled --shot-dir shots   # the first start's ROMs screen (no data/ there; shots/roms.png), then the title
 M3_UI_SCRIPT="2:Return,3:Down,3.2:Down,3.4:Down,3.6:Down,3.8:Down,4:Return" ...  # main menu (one game) -> ROMs (looks in roms/ again)
@@ -67,6 +67,15 @@ The first start: the ROMs screen stays (Outfit) while the zips are unpacked and 
 PREPARE ("Preparing your games", `src/ui/prepare.*`) opens at start-up when a logo, the
 dome or (Courses on) a Scud pack is missing, and takes the first key of a script
 (Return = Continue in the background): with a fresh scratch folder add a key first.
+
+Our course select over Daytona's (`draw_scud_select`) draws at the game's 496x384 pixels:
+`Canvas::game_area` with `game_image` / `game_image_part` / `game_rect` / `game_text_at` (nearest);
+the wheel lights a course by its place (`FrontEnd::course_wheel`; test it with `vwheel.py` and a save whose
+`pad_steer_left/right` are `jaxis0-/+@Cab603 virtual wheel`; vwheel's clock runs ~1 s ahead of the window's).
+
+The quick way to a select (the maintainer's tip, 2026-12-15): coin at frame 300 (the attract has begun
+at 265) and START: the course select is up at 325 instead of 1325; the older commands' frames above
+(coin 1300) can all be 1000 sooner.
 
 Scripted inputs (`--press`, `src/tools/press.h`): `F-U:NAME`, names coin start
 test service view1..4 gear1..4 left right gas brake aN=HEX iN=HEX.

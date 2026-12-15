@@ -134,7 +134,11 @@ Open:
   whole (decided 2026-12-15). Under way: the board now runs Daytona's
   select under ours, timed by Daytona's timer, its cards, badges, bracket,
   checker and car hidden (TECHNICAL 15 "Over Daytona's own select, the
-  board running"); our new drawing of the screen is next.
+  board running"), and Scud's cards, brackets and panel drawn at the
+  game's pixels over it, the wheel lighting the course at its place, the
+  select staying up while a pick's scenery is made (TECHNICAL 15 "The
+  screen at the game's pixels"). Next: the music, the photo and the
+  "course decided" screen.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,

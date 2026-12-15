@@ -4735,6 +4735,74 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     title and panel. The cards in the atlas are Scale2x'd (pixel_art):
     step 3 decides whether the select takes them raw. With `--unthrottled`
     the board runs the timer fast too (the select over in ~2 s).
+  - **The screen at the game's pixels** (2026-12-15, step 3 of
+    `local/plans/SCUD_SELECT_PLAN.md`; `FrontEnd::draw_scud_select`, which
+    replaces the old screen of our own: no Outfit, background, photo,
+    countdown of ours or keycap bar). Drawn over Daytona's running select
+    in its 496x384 (`Canvas::game_area`), so it reads as the tile layers:
+    Scud's five cards **raw** (88x184, no longer Scale2x'd in the atlas:
+    nothing else draws them) at x 8 + 98 k, y 72, the lit one as made, the
+    others tinted 0.55 (PE's grey 140 for its unlit cards' white); under
+    the lit one the red corner brackets measured from PE's 3D bracket:
+    colour (235, 0, 0), 5 px outside the card, 7 px thick, arms 23 px;
+    layer 2's black panel box put back (x 106-487, y 318-368) with two
+    lines in the game's font at one font pixel a game pixel
+    (`Canvas::game_text_at`, nearest, any scale; `game_image_part` for
+    the mirrored map band): amber "SCUD RACE  <course>" at x 116, y 322,
+    white "<length> COURSE x <laps> LAPS" (lengths as Scud's cards read
+    them; laps from Scud's Game options) at y 344; "MIRROR" red at the
+    right of line 1 while START is held (the maps mirrored, as before);
+    a grey "<-> ENTER" (pad: "<-> A") at the right of line 2 until a wheel
+    is turned. **The wheel lights the course at its place** (as Scud's own
+    select, "Scud's course select follows the wheel's position"):
+    `FrontEnd::course_wheel` maps `Controls::wheel_alone` to channel 0
+    (0x80 + w x 127) with Scud's thresholds (midpoints of the measured
+    gaps: SB to 0x48, BD to 0xA4, BN to 0xB8, MEDIUM to 0xC8, EXPERT
+    above; +-2 hysteresis), once the wheel has moved 0.3 from where it
+    rested when the screen opened (a pad stick bound to the steering goes
+    on stepping by the menus' own stick handling: its 0.25 test skips the
+    wheel call), and only when its place changes, so keys still step
+    between. **The pick** is taken at once (no fade); when its scenery pack
+    is ready the screen goes black as before (step 4 changes that), when
+    it is still being made the select **stays up** (`select_over` also
+    while `course_preparing >= 0`): the board runs on to Daytona's hold
+    (its digit 0) and stays there, the panel's line 2 reading "PREPARING
+    THE COURSE nn%" (or "ANOTHER COURSE FIRST") over an amber bar.
+    Seen (960x540, arcade pace): keys Right and START held (BEGINNER
+    NIGHT, MIRROR, maps mirrored); SB picked with its pack moved away:
+    PREPARING 74% then 99% under digit 0, the pack remade byte-equal,
+    then the race; a virtual wheel held at -0.8 / 0.65 / 0.32 / 0.5 / 0
+    lit SB / EXPERT / BN / MEDIUM / BD. Not checked: 16:9 wide pictures
+    beyond 960x540, 32:9, Android, a real wheel (plan step 5).
+    **Layer 3 is off too** while ours is up: during the select's intro
+    (frames ~1325-1400 after a coin at 1300) PE's cards drop in with their
+    headers on layer 2 and their map halves on **layer 3** (empty once
+    settled, so step 1 did not see it); their edges, wider than Scud's
+    cards, showed in the gaps for about a second (the maintainer saw it;
+    `M3_LAYERS=1 --from-3d` of f1390: layer 3 the four maps). With
+    `layers_off` bits 2 and 3 none shows (window shots 1330-1410).
+    A coin at frame 300 (the attract begins at 265) brings the select at
+    325 rather than 1325 (the maintainer's tip).
+  - **Scud's cards drop in with PE's** (2026-12-15; the maintainer asked
+    for PE's intro on Scud's cards). PE's intro, from the scroll registers
+    (`M3_PRINT_SCROLL`), `pic_tilemap.py` and a sheet every 3 frames (coin
+    300, select from 325): ~355 the title and blank silver header plates
+    (layer 2 rows 9-15), ~370 their lettering, ~376 the maps (layer 3 rows
+    16-31) drop out from under the headers by layer 3's y scroll (126, 91,
+    25, 14, 18, 0, 5, 4, 1: a fall and a bounce), both layers shaken
+    sideways as they land (x scroll 12, then 508 = -4); ~400 the panel's
+    box (layer 2 rows 40-46). The game thread, while ours is up, publishes
+    `select_anim` (main.cpp: which of the three parts hold any tile other
+    than blank 0 / 0x0020, layer 2's x and layer 3's x and y as the
+    content's move, -scroll, signed); `FrontEnd::select_anim` gets it each
+    frame and `draw_scud_select` draws each Scud card's header (rows 0-40)
+    when PE's headers are up, moved by layer 2's x, and its body (rows
+    40-184) when PE's maps are, moved by layer 3's x and y and cut where it
+    would rise above the header's foot (it comes out from under it); the
+    panel's box and lines when PE's box is; the dimming and the bracket
+    only then (the scroll's 0 in mid-bounce made them flicker). Reset to
+    nothing when a new ask begins. Seen in the window every 2 frames
+    360-395 at the arcade's pace: as PE's.
 
 ### PE's course select, layer by layer
 
