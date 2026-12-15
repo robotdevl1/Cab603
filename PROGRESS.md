@@ -191,7 +191,8 @@ Open:
   made (~frame 2000 of its logo run, a % shown, the other jobs waiting);
   pages open without a fade; free play the default (both games). The menus drawn
   at the screen's own pixels whatever the race's resolution (Android's 720
-  lines; checked on a Pixel 3 with a debug build). Open: a release build
+  lines; checked on a Pixel 3 with a debug build). A small pop (made in code) when a
+  game's logo, just made, appears (2026-12-15). Open: a release build
   for the phone, the SER8 again.
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of

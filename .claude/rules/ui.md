@@ -60,6 +60,7 @@ multiples. Glyphs the font lacks: our own row in `game_font.cpp` (`OWN`, codes 0
 A paused race: `"2:Return,3:Return,25.6:5,27.4:1,29.1-30.1:1,41.3-42.3:1,53.4-62:Up,62:Escape"` (shots ~63).
 The pause greys the race (`UiFrame::game_desat`, read by layer.frag / model.frag `opt.x`); a list
 cut to its panel: `Canvas::clip_y` ... `clip_off()` (CPU-side, any quad). Panels: `game_panel`, black 0.88 over a race (`panel_black`), 0.72 else.
+A logo just made and shown plays `ui::play_pop` (made in code, its own SDL stream; TECHNICAL 10c "The logo's pop").
 A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window remakes
 older ones (`data/<set>/logo.version`). Menu colours: `ACCENTS` (frontend.cpp) and the banners in `ui.frag`.
 

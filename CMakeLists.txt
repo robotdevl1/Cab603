@@ -282,7 +282,7 @@ target_link_libraries(cab603_headless cab603_ui)
 if(D2_HEADLESS_ONLY)
   return()
 endif()
-set(CAB603_SRCS src/main.cpp src/ui/controls.cpp src/ui/force.cpp src/ui/state_dump.cpp)
+set(CAB603_SRCS src/main.cpp src/ui/controls.cpp src/ui/force.cpp src/ui/state_dump.cpp src/ui/pop.cpp)
 if(ANDROID)
   # the app (android/, tools/build_android.sh --app): SDL's Java activity loads libmain.so
   # and calls SDL_main (SDL_main.h renames our main); SDL is static inside it

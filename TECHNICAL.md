@@ -3094,6 +3094,26 @@ EEPROM, frames 1500, 3000, 4250) with `tools/dev/pic_tilemap.py` and
   in the window: its font is not at 0x1e60 at frame 2000 (not looked further),
   so `game_font_base` names only `dayto2pe` and `scudplus`.
 
+#### The logo's pop (2026-12-15; `src/ui/pop.*`)
+- **What** (the maintainer's idea): when a game's logo has just been made on
+  the player's machine and appears top right, a small bubble pop plays.
+  Only then: a logo loaded from `data/<set>/logo.png` at a later start is silent.
+- **Made in code**, no sound file (nothing to license or ship): a sine whose pitch
+  rises 700 -> 2200 Hz over 30 ms (exponentially), a 2 ms attack, a 15 ms
+  fade, and a 1.5 ms click of noise at its start (an LCG, so every pop is
+  the same), peak 0.8. Chosen by ear from five made with numpy (the
+  maintainer: "bright tiny"; the others: 400 -> 1200 / 50 ms, 250 -> 700 /
+  80 ms, one with an overtone, a double pop).
+- **Played** by `ui::play_pop(volume)` on its own SDL stream (mono 44.1 kHz,
+  opened on the first pop), because the first start's PREPARE loop runs
+  before the game's sound stream is opened. Called in `main.cpp` where a
+  logo from `take_logo()` is loaded for the game on show: the first start's
+  loop and the main loop's Preparer block. The settings' volume is its gain.
+- **Checked** (Linux window, `data/dayto2pe/logo.png` moved aside, the
+  sound device's monitor recorded): the logo made again byte-equal, one pop
+  at 32.7 s (normalised correlation with the pop's sine 0.98; elsewhere
+  ~0.015); the Windows build compiles.
+
 ### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
 
 Found by changing one setting at a time in the game's own TEST menu (GAME

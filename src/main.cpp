@@ -19,6 +19,7 @@
 #include "ui/canvas.h"
 #include "ui/controls.h"
 #include "ui/force.h"
+#include "ui/pop.h"
 #include "ui/frontend.h"
 #include "ui/logo.h"
 #include "ui/prepare.h"
@@ -747,9 +748,10 @@ int main(int argc, char** argv) {
                 // at once (the PREPARE screen leaves Outfit for the game's font)
                 // (the font and title picture come first, ~frame 2000 of its run: the loading screen ends)
                 std::string lg = prep.take_pieces();
-                if (lg.empty()) lg = take_logo();
+                const bool made_logo = lg.empty() && !(lg = take_logo()).empty();
                 if (!lg.empty() && lg == (have_set(settings.game_set) ? settings.game_set : games[0].first)) {
                     load_logo(lg);
+                    if (made_logo && have_logo) ui::play_pop(float(settings.volume) / 100.0f);   // the new logo appears: pop
                     layout();
                     gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
                 }
@@ -2150,6 +2152,7 @@ int main(int argc, char** argv) {
                 sheet_drawn = ~0ull;   // the game's sheets sent again with its next frame
                 if (lg == cur_set) {
                     load_logo(cur_set);
+                    if (have_logo) ui::play_pop(float(settings.volume) / 100.0f);   // the new logo appears: pop
                     layout();
                     gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
                 }
