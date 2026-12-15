@@ -423,7 +423,7 @@ int main(int argc, char** argv) {
     std::string logo_path;
     bool have_logo = false;
     std::unique_ptr<m3::Scene> title_scene;          // the title picture's scene (title_picture.h), when made
-    float title_centre = 0.5f;                       // its crop across (ui::title_centre_x)
+    std::string title_set;                           // its game (ui::draw_title_picture's crop and look)
     std::vector<uint16_t> title_sheet0, title_sheet1;
     int title_drawn_w = 0, title_drawn_h = 0;         // the size it was drawn at
     bool title_sheets_used = false;                   // drawn: the game's sheets to be sent again
@@ -445,7 +445,7 @@ int main(int argc, char** argv) {
         title_drawn_w = title_drawn_h = 0;
         canvas.set_title({}, 0, 0);
         auto ts = std::make_unique<m3::Scene>();
-        title_centre = ui::title_centre_x(set);
+        title_set = set;
         if (ui::load_title_scene(ui::title_scene_path(data_root + "/" + set), *ts, title_sheet0, title_sheet1)) title_scene = std::move(ts);
         else { title_sheet0 = {}; title_sheet1 = {}; }
     };
@@ -459,7 +459,7 @@ int main(int argc, char** argv) {
         title_drawn_w = ow; title_drawn_h = oh;
         std::vector<uint32_t> px;
         const auto t0 = std::chrono::steady_clock::now();
-        if (!ui::draw_title_picture(gpu, *title_scene, title_sheet0, title_sheet1, ow, oh, title_centre, px)) return;
+        if (!ui::draw_title_picture(gpu, *title_scene, title_sheet0, title_sheet1, ow, oh, title_set, px)) return;
         title_sheets_used = true;
         canvas.set_title(std::move(px), ow, oh);
         layout();

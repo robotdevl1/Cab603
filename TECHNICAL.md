@@ -2957,13 +2957,19 @@ EEPROM, frames 1500, 3000, 4250) with `tools/dev/pic_tilemap.py` and
   --arcade-pieces DIR --gpu 480x270` (the switch is read once a run).
 - The crop's centre across is per set (`title_centre_x`: Daytona 0.568,
   others 0.5).
-- **The title frame: 1970 for now** (#22 coming towards the camera on the
+- **The title frame: 1970** (the maintainer's choice, 2026-12-15; #22 coming towards the camera on the
   toy room's course, the vase and candles above it where the logo sits;
   every 30th frame 1700-2600 of the logo's run in
   `out/scf/choose_scud.png` for the maintainer to choose). Two runs write the
   same `title.scene`; the window's PREPARE makes the same `font.png` and
   `title.scene` as `--arcade-pieces`; Daytona's are unchanged. 60309 + 8004
   vertices, drawn at 1920x1080 in ~120 ms on the laptop.
+- **Scud's title is drawn plain** (`title_plain`): no bloom, the arcade's
+  lighting (per vertex, no specular), whatever the player's settings. With
+  them the yellow car came out washed white on the roof and bonnet; plain,
+  its stickers read (Lease Plan, the bonnet's). The maintainer chose frame
+  1970 and asked for this (2026-12-15). Daytona's keeps the player's look.
+  `draw_title_picture` takes the set (its crop and look).
 - The title screen's last line names the game's years (Scud: SEGA
   1996,1997, as its attract shows).
 - **Battle on the Edge** (`daytona2`) is only the dome's source, never played
