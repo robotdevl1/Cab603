@@ -413,6 +413,9 @@ int main(int argc, char** argv) {
         if (ui::load_png(ui::game_font_path(data_root + "/" + set), font, fw, fh) && fw == ui::GAME_FONT_W && fh == ui::GAME_FONT_H)
             canvas.set_game_font(std::move(font));
         else canvas.set_game_font({});
+        // the title picture: kept when it is this game's already (a logo
+        // finished later must not drop it: drawing it again takes ~0.8 s on a phone)
+        if (set == title_set && title_scene) return;
         title_scene.reset();
         title_drawn_w = title_drawn_h = 0;
         canvas.set_title({}, 0, 0);

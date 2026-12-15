@@ -2902,9 +2902,16 @@ the pause menu and the pages opened from it are drawn in the game's look
   size; pointer positions need no `ui_k` now.
 - Checked on the laptop: `render_height = 720` in 1920x1080 and 2160x1080
   (the Pixel 3's shape) windows: the menus and the pause at the window's
-  size (crisp, whole pixels), the race at 1280x720. Not checked on a phone:
-  the installed app is the release (signed with the key in CI); a debug
-  build cannot replace it without uninstalling (its data lost).
+  size (crisp, whole pixels), the race at 1280x720. On the Pixel 3 (a debug
+  build, the release app uninstalled: the maintainer's word): the first
+  start (ROMs screen, zips pushed by adb, "making the menus" 0 -> 81%,
+  PREPARE in the game font ~65 s in), the title, main menu, Settings, the
+  game on FREE PLAY, the pause: all at 2160x1080, crisp.
+- **The title picture kept**: `load_logo` dropped it each time it ran (the
+  logo finished later, the main loop's start), and until it was drawn again
+  (775 ms on the Pixel 3) the old-style title showed. It is kept now when it
+  is the same game's; and with the game's font made the title and the main
+  menu are the arcade ones always, on black until the picture is drawn.
 
 #### After the SER8's first look: loading screen, no old background, no fades, free play (2026-12-15)
 
