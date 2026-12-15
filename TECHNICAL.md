@@ -4714,6 +4714,62 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     2 off and Scud's cards drawn at the game's pixels look native (mockup
     in the plan). The countdown read 7 at f1500 and 0 at ~f1900.
 
+### PE's course select: nodes, timer, badges, the car select's map
+
+  - **PE's course select: nodes, timer, badges, the car select's map**
+    (2026-12-15, plan step 1 of `local/plans/SCUD_SELECT_PLAN.md`; SINGLE
+    EEPROM, coin 1300, start 1400, `--dump-3d` every 25-50 frames, the wheel
+    right 1500-1600 and left 1700-1800; `M3_PRINT_MODE`, `M3_RAM_WATCH`,
+    `M3_PRINT_MODELS`, `M3_PICK`, `M3_HIDE`, `M3_LAYERS`, `pic_tilemap.py`):
+    - **Modes**: 0x0d/0x0a the select from frame 1325 to 1925, then 0x0b
+      (1925) and 0x0c (1926: "course decided"); the car select follows
+      ~2000.
+    - **The timer 0x105008** (32 bits, one less a frame, written at 0x1D9F0):
+      set to 0x23A (570) at 1353 (after the intro's fade), 0 at 1923;
+      "course decided" sets it to 0x59 (89). The digit shown is about
+      timer / 60 (9..0). With the wheel centred the lit card is BEGINNER,
+      so if the timer runs out Daytona decides BEGINNER itself: the course
+      grafted onto BEGINNER is raced even if the hook's gas pulse is missed,
+      as long as the graft is in before 0. The hook needs ~10 frames
+      (graft next frame, gas off 4 / on 4); PE takes no decision before
+      ~1409 (timer ~0x200).
+    - **The red bracket**: one 48-vertex model 0x72E40B at culling node
+      **0x7A202**, in the priority-3 viewport, moved by its matrix
+      (T x -22.1 on BEGINNER, 21.7 on MIX at w 36); absent in the intro
+      (f1400) and on "course decided". `M3_HIDE=7a200-7a210` removes it.
+    - **The checker**: model 0x10B408 (5400 vertices, a flat grid at w 15)
+      at culling node **0x3030C**, drawn twice (viewports at w 15 and,
+      scaled 2, at w 30); the same node behind the car select.
+      `M3_HIDE=30300-30310` removes it: black behind.
+    - **The turning car is the background, not a small model**: nodes
+      0x30208-0x302EE (body 0x30226, 3990 vertices; wheels 0x302C6-0x302E4),
+      seen close up (w 2.3-6.4) in its own priority-2 viewport, pale and
+      tinted the checker's colour; it covers about x 20-480 of the 496
+      picture behind the cards. With the checker hidden only the corners
+      are black; with 0x30200-0x30310 hidden the whole picture behind the
+      layers is black. A photo put in the checker's place would show only
+      in the corners while the car is drawn.
+    - **The panel's icon** (wheel / pedals): priority-3 viewport, nodes
+      0x5693C-0x569BE (moving), kept.
+    - **The lap badges**: layer 0, tile rows 14-15 (y 112-127), screen
+      columns 9-11 ("8"), 24-26 ("4"), 39 ("2", the rest of it beyond);
+      nothing else on those rows. A rectangle x 64-328, y 112-128 of layer
+      0 holds them (the "4" badge crosses the gap 194-204 between Scud's
+      cards, so it must be hidden, not only covered).
+    - **"Course decided"** (f1950): layer 0 the title (no digit) and the
+      badges, layer 1 the panel's caption changed to "course decided",
+      layer 2 the four cards (none bright) and the best-time line; no
+      bracket. No small map on this screen.
+    - **The small map is the car select's**: layer 1, a 40x40 badge at
+      (376,16) (the course's outline on its colour; a grafted Scud course
+      will show BEGINNER's, not checked), beside the car select's countdown. Decision 4's
+      swap belongs there.
+    - **Wide**: the select is not spread (`hud_select` false: one car
+      viewport; `spread 0, select 0`): the layers are the 4:3 picture
+      centred (at 1280x400: k = 400/384, x from 381.7), the checker's 3D
+      fills the width. Canvas's game rectangle is that centred 496x384
+      area at the layers' scale.
+
 ### A second select, the row turned off
 
   - **A second select, the row turned off** (2026-12-04): a bug found by
