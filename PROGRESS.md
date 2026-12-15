@@ -157,8 +157,9 @@ Open:
   then (2026-12-15) the main menu and its pages, PREPARE, the first start's
   ROMs and the Courses pop-up; Scud Race Plus in the same look (its ROMs
   hold the same font; its title picture from its own attract, frame
-  1970, drawn without bloom or shine). Open: the race desaturated under the pause, rows
-  clipped while scrolling, tests on the SER8 and Windows.
+  1970, drawn without bloom or shine); the race greyed under the pause, a page's
+  rows cut at its panel's edges while scrolling. Open: tests on the SER8 and
+  Windows, other window shapes.
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage

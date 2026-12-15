@@ -2822,7 +2822,8 @@ the pause menu and the pages opened from it are drawn in the game's look
 
 - **Layout** (in the 16:9 middle of any window shape; sizes from the font's
   whole multiples, not the window's scale, so 960x540's 2x font still fits):
-  the race's picture darkened (no desaturation: that needs the shader); a
+  the race's picture darkened and greyed (below, "The race greyed under the
+  pause"); a
   chequered band (two rows of 24-px squares at 1080) across the whole width at
   y 148 with a red line under it, **PAUSE** in the font at 5x on a black box
   over it; the logo top right over the band's end. Under it two panels
@@ -2842,8 +2843,9 @@ the pause menu and the pages opened from it are drawn in the game's look
   960x540; at 1080 all of Settings fits at 3x but WHEEL TURN FOR FULL LOCK).
   Controls: the KEYBOARD / PAD OR WHEEL names at the panel's top, the
   bindings at 2x.
-- **Scrolling**: a page scrolls as before, but only whole rows are drawn
-  (no clipping in the canvas), so a gap up to a row can show at the top.
+- **Scrolling**: a page scrolls as before; its rows are cut at the panel's
+  top and bottom (`Canvas::clip_y`, 2026-12-15) and slide in and out there;
+  a row's mouse target is its part that shows.
 - **Mouse**: the rows are targets as before; on a page, the pause list's
   Settings / Game options / Controls rows are page tabs (`tab_hits`).
 - **Glyphs of our own**: the sheet the canvas packs has a 7th row after the
@@ -2859,6 +2861,28 @@ the pause menu and the pages opened from it are drawn in the game's look
   The font has lower case (the hint lines keep it).
 - `FrontEnd::items_for(Screen)`: any screen's rows (the preview); `items()`
   is the current screen's.
+
+#### The race greyed under the pause, rows cut at a panel's edge (2026-12-15; `UiFrame::game_desat`, `Canvas::clip_y`)
+
+- **Greyed race**: the pause menu sets `UiFrame::game_desat` (frontend.cpp
+  `PAUSE_GREY` 0.6) and the renderer passes it to the game's own shaders:
+  `layer.frag` (a new `desat` after `index` in the layer push constant, both
+  stages) and `model.frag` (`opt.x`, free since the texture filter became a
+  specialisation constant). Each pixel goes that far towards its luma
+  (Rec. 709 weights), after fog; bloom's glow is taken from the greyed
+  colour, so it greys too. No extra pass or image: the paused race is drawn
+  again every refresh anyway. Then the menu's 50% black as before. `Canvas::begin`
+  resets it, so only the pause (`over_game`) greys anything.
+- **Clipping**: `Canvas::clip_y(y0, y1)` / `clip_off()` cut every quad drawn
+  meanwhile to that band, on the CPU: the top and bottom corners moved along
+  the left and right sides with their UVs and colours (a rounded rectangle's
+  UVs are positions from its centre, linear too, so its shape is kept and
+  cut). `draw_game_rows` clips its rows to the panel; before, a row half out
+  was not drawn at all (a gap at the panel's top while scrolling).
+- Checked: the window at 960x540, a BEGINNER race paused (greyed, the HUD
+  dimmed with it) and the pause's Settings scrolled both ways (rows cut at
+  both edges). Not checked: the SER8, Windows, the Vulkan 1.1 path (the same
+  shaders).
 
 #### The main menu in the arcade look (2026-12-15; `src/ui/frontend.cpp` `draw_arcade_menu`, `draw_game_credits`)
 
