@@ -154,7 +154,11 @@ Open:
   (the picture at the window's size, PRESS START BUTTON in the game's
   font); the pause menu and the pages opened from it (Settings, Game
   options, Controls) in the game's font, in a panel beside the pause list;
-  the main menu next.
+  then (2026-12-15) the main menu and its pages, PREPARE, the first start's
+  ROMs and the Courses pop-up; Scud Race Plus in the same look (its ROMs
+  hold the same font; its title picture from its own attract, the frame
+  still to be chosen). Open: the race desaturated under the pause, rows
+  clipped while scrolling, tests on the SER8 and Windows.
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage

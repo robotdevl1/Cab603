@@ -2929,6 +2929,47 @@ Link play. Without the title picture the main menu stays today's look.
 - Checked at 960x540: the pop-up (OK, Cancel chosen), the first start's
   ROMs and PREPARE in Outfit (`out/t1/`, `out/t2/`), the font arriving.
 
+#### Scud Race Plus: the same font, its own title picture (2026-12-15; `game_font_base`, `title_frame`, `title_centre_x`)
+
+Plan step 5. Found from `--dump-3d` `.pic`s of Scud's attract (SINGLE
+EEPROM, frames 1500, 3000, 4250) with `tools/dev/pic_tilemap.py` and
+`tools/dev/pic_font.py` (now with the base word as its third argument).
+
+- **The same 8x16 font**, pixel for pixel (every glyph 0x20-0x7f compared
+  with Daytona 2's `font.png`: no pixel differs), the same odd codes (`#` a
+  colon, `}` ◀ ...), the same indices (1 the outline, 2 the body). Only its
+  place differs: character c is the tile word **`0x0130 + c`** (palette bank
+  0x17: index 2 white), the bottom half `| 0x8000`. Found from the attract's
+  `CREDIT 0` (layer 0, map rows 45-46: C = 0x173, R = 0x182, 0 = 0x160).
+  The font stays in the tile RAM all through the attract (1500 to the title
+  at 4250), so it is cut at the same frame 2000. `game_font_base(set)`:
+  Daytona 2 0x1e60, Scud 0x0130.
+- **The attract's 3D**: a race on the toy room's course (the tank, the
+  teddy bear, the bowling pins), then close shots of the yellow #22 (BPR,
+  elf). Scud's logo is tile layers, so the logo's run never kept 3D frames:
+  it now takes the title picture's scene from any set's 3D
+  (`run_to_logo`), the logo's own scene only for a 3D logo.
+- **The frames are counted from the logo's run** (a new EEPROM made SINGLE,
+  then power on again): `cab603_headless --dump-3d` from a SINGLE EEPROM
+  file is at another moment for the same number (2320 there is the whole
+  car from the side, in the logo's run a close shot), so frames are chosen
+  with `M3_TITLE_FRAME=N cab603_headless --data data/scudplus
+  --arcade-pieces DIR --gpu 480x270` (the switch is read once a run).
+- The crop's centre across is per set (`title_centre_x`: Daytona 0.568,
+  others 0.5).
+- **The title frame: 1970 for now** (#22 coming towards the camera on the
+  toy room's course, the vase and candles above it where the logo sits;
+  every 30th frame 1700-2600 of the logo's run in
+  `out/scf/choose_scud.png` for the maintainer to choose). Two runs write the
+  same `title.scene`; the window's PREPARE makes the same `font.png` and
+  `title.scene` as `--arcade-pieces`; Daytona's are unchanged. 60309 + 8004
+  vertices, drawn at 1920x1080 in ~120 ms on the laptop.
+- The title screen's last line names the game's years (Scud: SEGA
+  1996,1997, as its attract shows).
+- **Battle on the Edge** (`daytona2`) is only the dome's source, never played
+  in the window: its font is not at 0x1e60 at frame 2000 (not looked further),
+  so `game_font_base` names only `dayto2pe` and `scudplus`.
+
 ### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
 
 Found by changing one setting at a time in the game's own TEST menu (GAME
