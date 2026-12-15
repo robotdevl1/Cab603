@@ -4697,6 +4697,23 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     Right, Enter picked MEDIUM, raced in MEDIUM's scenery; the screen
     opened once each. Not checked: a real wheel, the music by ear.
 
+### PE's course select, layer by layer
+
+  - **PE's course select, layer by layer** (2026-12-15; for
+    `local/plans/SCUD_SELECT_PLAN.md`): a `--dump-3d` of frame 1600 (SINGLE
+    EEPROM, coin 1300, start 1400) drawn by `M3_LAYERS=1 --from-3d`, and
+    again with one layer's scroll word zeroed (the `.pic`'s last 16 bytes:
+    words in the order layer 1, 0, 3, 2, pairs swapped as in 10c). Layer 0:
+    "COURSE SELECT", the countdown digit and the three lap badges (8 / 4 / 2,
+    game y ~120). Layer 1: the instruction panel's frame and caption.
+    Layer 2: the four cards (BEGINNER, MEDIUM, EXPERT, MIX; ~104x184 at y
+    ~72-256), the panel's black box and the best-time line. Layer 3 empty.
+    3D: the checker background, the car, the panel's square icon and the
+    red corner brackets of the lit card, drawn **under** the layers.
+    Scud's cards (88x184, x 8/106/204/302/400) fit the same row, so layer
+    2 off and Scud's cards drawn at the game's pixels look native (mockup
+    in the plan). The countdown read 7 at f1500 and 0 at ~f1900.
+
 ### A second select, the row turned off
 
   - **A second select, the row turned off** (2026-12-04): a bug found by
