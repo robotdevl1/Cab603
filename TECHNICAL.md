@@ -4885,9 +4885,11 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     0 MIX from **0xC8** (the left half all BEGINNER; steps ~0x1C). Ours
     (`FrontEnd::course_wheel`) now uses those edges for Scud's cards from
     the left, SB / BD / BN / MEDIUM, and one more step for EXPERT from
-    0xE4 (a guess: PE has no fifth card), +-2 hysteresis; the screen opens
-    on the leftmost card (SB), as Daytona opens on BEGINNER with the wheel
-    centred, so a timeout with nothing touched races SB. A pad's left
+    0xE4 (a guess: PE has no fifth card), +-2 hysteresis. The screen opens
+    on BEGINNER DAY (the maintainer, 2026-12-15, after a first try opening
+    on SB as Daytona opens on its leftmost card), so a timeout with nothing
+    touched races BD; once the wheel has moved (0.04) its place decides,
+    centred then being SB. A pad's left
     stick bound to the steering (`Controls::steer_on_left_stick`) is read
     the same way, by its place, and no longer steps the menus there; the
     D-pad and keys still step one card. Seen with `vwheel.py` held at

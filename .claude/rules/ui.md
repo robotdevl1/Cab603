@@ -71,8 +71,8 @@ dome or (Courses on) a Scud pack is missing, and takes the first key of a script
 Our course select over Daytona's (`draw_scud_select`) draws at the game's 496x384 pixels:
 `Canvas::game_area` with `game_image` / `game_image_part` / `game_rect` / `game_text_at` (nearest);
 the wheel (and a pad's left stick bound to the steering: `Controls::steer_on_left_stick`, no menu
-stepping then) lights a course by its place, Daytona's edges (`FrontEnd::course_wheel`; centre = SB, the
-opening card; test it with `vwheel.py` and a save whose
+stepping then) lights a course by its place, Daytona's edges (`FrontEnd::course_wheel`; centre = SB; the
+screen opens on BD until the wheel moves; test it with `vwheel.py` and a save whose
 `pad_steer_left/right` are `jaxis0-/+@Cab603 virtual wheel`; vwheel's clock runs ~1 s ahead of the window's).
 
 The quick way to a select (the maintainer's tip, 2026-12-15): coin at frame 300 (the attract has begun
