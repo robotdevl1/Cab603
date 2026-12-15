@@ -2856,6 +2856,45 @@ the pause menu and the pages opened from it are drawn in the game's look
 - `FrontEnd::items_for(Screen)`: any screen's rows (the preview); `items()`
   is the current screen's.
 
+#### The main menu in the arcade look (2026-12-15; `src/ui/frontend.cpp` `draw_arcade_menu`, `draw_game_credits`)
+
+Plan step 4, second part. The pause menu's drawing became `draw_arcade_menu`,
+which draws either menu: `FrontEnd::arcade_menu` is true (with the font made)
+on PAUSE and MAIN, on Settings / Game options / Controls opened from either,
+and on the main menu's Link play, ROMs, Credits and the lobby opened from
+Link play. Without the title picture the main menu stays today's look.
+
+- **Behind it** the title's picture, 62% darker (`MAIN_DARK`). Leaving the
+  title, the picture darkens instead of fading, the logo glides from the
+  sky to the menu's place (420 wide at 1080, top right of the 16:9 middle:
+  `ARCADE_LOGO_X`) and the menu fades in over the title's band.
+- **The band's word**: PAUSE in a pause; on the main menu MAIN MENU, or the
+  open page's name (SETTINGS, LINK PLAY, LINKED RACE, ROMS, CREDITS...).
+- **Right panel**: as the pause's (a preview of Settings / Game options /
+  Controls, or the page itself); the Credits row previews the credits; the
+  Game row shows `◀ DAYTONA USA 2 ▶` and its hint (a click on the row steps
+  it on); Link play, ROMs, Quit their name and hint. Under the panels the
+  main menu shows the background jobs' line; the keys line adds L1/R1 PAGE
+  wherever the page has tabs.
+- **Rows the pause pages had not needed** (`draw_game_rows`): a NOTE is
+  wrapped at the hints' size over as many lines as it needs (Link play's
+  first amber, the rest grey); a STATUS (ROMs' games) puts its state on the
+  right, amber when ready; an EDIT (the host's address) is a dark box 19
+  characters wide with a line under it (white while typing, a blinking `_`),
+  the text as typed (the font has lower case), "TYPE IT HERE" when empty.
+- **Credits** at the hints' size, the headings amber with a line; the page
+  takes one panel across both (at 960x540 the lines need the room); only
+  whole lines inside the panel are drawn (the preview stops at its edge).
+  `©` is written `(C)` (`game_plain`).
+- Paths and names: the font has all of ASCII but `# $ @ ^ ` | { } ~`
+  (blank) and draws `_` as its low bar and `-` as the full-width bar;
+  paths such as `/home/.../roms` show. Long ROMs names fall back to the
+  hints' size and are cut ("BATTLE ON THE EDGE (THE DOME, FOR POWER ED").
+- Checked in the window at 960x540, 1920x1080, 960x720, 1920x540 (main,
+  Game row, previews, Link play, ROMs, Credits, Controls, Game options).
+  Not checked: the lobby, the mouse, PREPARE (still today's look), the
+  confirm box (`draw_ask`, today's), the SER8, Windows.
+
 ### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
 
 Found by changing one setting at a time in the game's own TEST menu (GAME
