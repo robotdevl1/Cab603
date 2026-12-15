@@ -149,7 +149,9 @@ Open:
   swap fixed), the phone at 720 lines (TECHNICAL 15 "Our course select
   checked"). Waits: a real pad stick, the announcer by ear.
 - Scud EXPERT: a small part of the far scenery reported missing on the
-  780M PC; not seen headless, place not known yet.
+  780M PC; not seen headless (the pit checked), place not known: set
+  aside (the maintainer, 2026-12-15) until it is seen again (an F10 dump
+  there).
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,
   the hit's slowing x0.5, the sounds' level, the shell's reach); bugs 13 and
   14's lit board (blink, or solid); the attract's fence (fixed again

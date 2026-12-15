@@ -6800,8 +6800,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   Scud crew; Daytona's crew and tyres as before.
 - **Far scenery**: not found. EXPERT's pit frames 7400-8050 (4:3 and
   `--wide`) show no hole; the chosen sections against `M3_DOME_ALL` differ
-  only by what should not be drawn. Ask the maintainer where (which camera / a
-  picture).
+  only by what should not be drawn. Set aside (the maintainer, 2026-12-15):
+  looked at again only with a place or an F10 dump from where it shows.
 
 ### Laps and the start on Scud's courses (2026-12-05; the maintainer's night report, item 1)
 - **Scud's own starts** (our board, `--data data/scudplus`, SINGLE EEPROM,
