@@ -161,9 +161,9 @@ Open:
   32:9, from a fresh folder and on Windows (Wine); merged into `main`
   with README pictures (2026-12-15). After the SER8's first test
   (2026-12-15): the menus' own picture and the animated background gone
-  (the title picture, darker, or black); the first start a plain loading
-  screen until the game's font is made (~frame 2000 of its logo run, the
-  other jobs waiting for it), the ROMs screen only when no zips are found;
+  (the title picture, darker, or black); the first start's ROMs screen
+  (each game's zips named, on one screen) stays until the game's font is
+  made (~frame 2000 of its logo run, a % shown, the other jobs waiting);
   pages open without a fade; free play the default (both games). Open: the
   menus on Android (drawn at the race's 720 lines, then stretched).
 

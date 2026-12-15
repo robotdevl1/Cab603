@@ -62,7 +62,7 @@ cut to its panel: `Canvas::clip_y` ... `clip_off()` (CPU-side, any quad). Panels
 A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window remakes
 older ones (`data/<set>/logo.version`). Menu colours: `ACCENTS` (frontend.cpp) and the banners in `ui.frag`.
 
-The first start: a plain loading screen (`FrontEnd::loading`, `draw_loading`) while the zips found are unpacked and until the starting game's font is made (`Preparer::take_pieces`, ~frame 2000 of its logo run; `Preparer::first` runs first, the other jobs `wait_first`); the ROMs screen only with no zips (or a failed one). Shots in that loop: `M3_UI_SHOTS_PREPARE`, not `M3_UI_SHOTS`.
+The first start: the ROMs screen stays (Outfit) while the zips are unpacked and until the starting game's font is made (a "making the menus" row with its %, `RomsView::making`; `Preparer::take_pieces`, ~frame 2000 of its logo run; `Preparer::first` runs first, the other jobs `wait_first`), then PREPARE in the game's font. Shots in that loop: `M3_UI_SHOTS_PREPARE`, not `M3_UI_SHOTS`.
 PREPARE ("Preparing your games", `src/ui/prepare.*`) opens at start-up when a logo, the
 dome or (Courses on) a Scud pack is missing, and takes the first key of a script
 (Return = Continue in the background): with a fresh scratch folder add a key first.

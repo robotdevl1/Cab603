@@ -487,6 +487,7 @@ int main(int argc, char** argv) {
         for (auto& r : prep.rows()) v.rows.push_back({r.name, r.state, r.done});
         v.progress = prep.progress();
         v.logos_making = prep.logos_making();
+        v.menus_progress = prep.pieces_progress(fe.game);
         int done = 0;
         for (auto& r : v.rows) done += r.done;
         v.done = done == int(v.rows.size());
@@ -597,7 +598,7 @@ int main(int argc, char** argv) {
         auto scan = roms_job.last_scan();
         for (const std::string& set : m3::roms::known_sets()) {
             ui::RomsView::Game g;
-            g.title = set == "dayto2pe" ? "Daytona USA 2: Power Edition" : set == "daytona2" ? "Battle on the Edge (the dome, for Power Edition)"
+            g.title = set == "dayto2pe" ? "Daytona USA 2: Power Edition (dayto2pe.zip)" : set == "daytona2" ? "Battle on the Edge, its dome (daytona2.zip)"
                     : set == "scudplus" ? "Scud Race Plus (scudplus.zip and scud.zip)" : m3::roms::description(set);
             g.ready = m3::roms::made(data_root, set);
             if (g.ready) g.state = "Ready";
@@ -701,6 +702,13 @@ int main(int argc, char** argv) {
             }
             if (quit) break;
             const bool made = roms_update();
+            // the ROMs screen stays until the starting game's font is made
+            // (its logo run, ~frame 2000), then PREPARE in that font
+            if (preparing && fe.on_roms()) {
+                const auto& mk = fe.prep.logos_making;
+                if (canvas.game_font_ok() || std::find(mk.begin(), mk.end(), fe.game) == mk.end()) fe.show_prepare(true);
+                else { fe.roms.making = fe.game == "scudplus" ? "Scud Race Plus" : "Daytona USA 2"; fe.roms.making_progress = fe.prep.menus_progress; fe.roms.status.clear(); }
+            }
             switch (fe.update(dt, in)) {
             case ui::Request::RomsChoose: roms_choose(); break;
             case ui::Request::RomsLook: roms_start(); break;
@@ -746,7 +754,6 @@ int main(int argc, char** argv) {
                 fe.game = have_set(settings.game_set) ? settings.game_set : games[0].first;   // the loading screen waits for this game's font
                 prep_view(now);
                 if (fe.prep.done) break;
-                fe.show_prepare(true);
             }
             if (prepared) break;
             // tests: a picture of the PREPARE screen at T seconds

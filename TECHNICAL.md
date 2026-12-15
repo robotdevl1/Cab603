@@ -2893,16 +2893,23 @@ What the maintainer saw on the first start on the SER8, and what changed:
   others zeroed the canvas scale until the next `layout()`. Now `layout()`
   sets the cells from the scale always, and the setters only mark the atlas
   stale (`atlas_stale`), the scale kept.
-- **A loading screen first**: `FrontEnd::draw_loading` (black, "Please
-  wait, loading", three dots; Outfit) while the zips found are unpacked and
-  until the starting game's font is made; keys wait. The ROMs screen shows
-  only when no zips are found (or one failed): the player points to theirs.
-  The font and the title picture are written as soon as the logo's run has
-  them (`run_to_logo`'s `pieces` callback, ~frame 2000 of 4400;
+- **The first start's ROMs screen until the font** (a loading screen was
+  tried, then dropped: the maintainer's choice): the ROMs screen stays while
+  the zips are unpacked and while the starting game's font is made, with a
+  row "Found: making the menus from Daytona USA 2... N%" (`RomsView::making`;
+  the logo run's frames to the font, `run_to_logo`'s `frame` callback,
+  `Preparer::pieces_progress`), then PREPARE in the game's font. The font
+  and the title picture are written as soon as the logo's run has them
+  (`run_to_logo`'s `pieces` callback, ~frame 2000 of 4400;
   `Preparer::take_pieces`), and the starting game's run goes first
   (`Preparer::first`; the dome, the other logo, Scud's pictures
-  `wait_first`). The laptop, all four zips: the game font at ~27 s (before
-  ~60 s); then PREPARE in the game's font.
+  `wait_first`). Laptop, all four zips: the font at 30-40 s.
+- **The ROMs screen on one screen**: each game's row names its zips
+  (dayto2pe.zip, daytona2.zip, scudplus.zip and scud.zip); one note, the
+  folders also looked in on one line; on ROMs and PREPARE alone the rows
+  close up to fit before any scrolling (`draw_game_rows`); Outfit standing in
+  is measured by its own width (labels and status values), not the font's
+  cells. Checked at 1920x1080, 960x540, 800x600.
 - **The old animated background** (seen for a moment after the first
   load): `Canvas::background()` now draws the title picture, darker
   (`MAIN_DARK`), or black before it is made. The renderer's own pass for the
