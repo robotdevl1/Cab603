@@ -2896,8 +2896,38 @@ Link play. Without the title picture the main menu stays today's look.
   hints' size and are cut ("BATTLE ON THE EDGE (THE DOME, FOR POWER ED").
 - Checked in the window at 960x540, 1920x1080, 960x720, 1920x540 (main,
   Game row, previews, Link play, ROMs, Credits, Controls, Game options).
-  Not checked: the lobby, the mouse, PREPARE (still today's look), the
-  confirm box (`draw_ask`, today's), the SER8, Windows.
+  Not checked: the lobby, the mouse, the SER8, Windows. PREPARE, the first
+  start's ROMs and the Courses pop-up: below.
+
+#### PREPARE, the first start's ROMs and the Courses pop-up in the arcade look (2026-12-15; `draw_arcade_menu`, `draw_game_ask`)
+
+- **PREPARE and the first start's ROMs** (`FrontEnd::alone_page`: no menu
+  to sit beside) are drawn by `draw_arcade_menu` too: the band names the
+  page (PREPARING, ROMS), the rows take **one panel across both**, the
+  hint lines and keys under it; no logo until one is made (the name in type
+  would run into the band). They come **before the game's font is made**:
+  `arcade_menu` is true for them without it, and `Canvas::game_text` writes
+  Outfit in its place, centred in the font's line, with `>` `<` for the
+  font's triangles (Outfit has none). The maintainer chose this (2026-12-15)
+  over an OFL pixel font or our own full ASCII; which font stands in once
+  Outfit goes stays open (plan answer 5).
+- **The font arrives during PREPARE**: in the first start's own loop
+  (`main.cpp`, before the board) the logo job's end now loads the started
+  game's logo, font and title picture at once (`load_logo`, `layout`), as
+  the main loop did already; the rows change from Outfit to the game's font.
+- With no title picture yet, the menus' own background (`Canvas::background`,
+  or the player's picture) is behind them.
+- **The Courses pop-up** (Game options > Courses, Scud's packs not made):
+  in the arcade look (`draw_game_ask`, when `arcade_menu`): the menu 60%
+  darker, one panel in the middle (black under it: the rows behind do not
+  show through), SCUD RACE'S COURSES in white, the text wrapped at the
+  hints' size in amber, OK / CANCEL side by side, the chosen one on the red
+  bar with `▶`. `M3_UI_ASK=1` opens it even when the packs are made (a test
+  switch, read once).
+- `M3_UI_SHOTS_PREPARE` takes a list (`4,60,80`): `prepare.png`, then
+  `prepare_<T>.png`.
+- Checked at 960x540: the pop-up (OK, Cancel chosen), the first start's
+  ROMs and PREPARE in Outfit (`out/t1/`, `out/t2/`), the font arriving.
 
 ### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
 

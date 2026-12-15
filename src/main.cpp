@@ -556,7 +556,8 @@ int main(int argc, char** argv) {
         fe.background_note = v.done ? std::string() : "Preparing in the background: " + std::to_string(done) + " of " + std::to_string(v.rows.size()) + " made";
         if (now - prep_looked >= 1.0) {   // files looked at: once a second
             prep_looked = now;
-            fe.scud_needs_prep = have_set("scudplus") && prep.scud_missing();
+            static const bool ask_test = getenv("M3_UI_ASK") != nullptr;   // tests: the Courses pop-up as if Scud's packs were missing
+            fe.scud_needs_prep = have_set("scudplus") && (ask_test || prep.scud_missing());
             const int rounds = (m3::SceneryPacks::COURSES + m3::SceneryPacks::makers() - 1) / m3::SceneryPacks::makers();
             fe.scud_prep_minutes = std::max(1, (rounds * 75 + 59) / 60);   // ~75 s a pack here
         }
@@ -770,7 +771,17 @@ int main(int argc, char** argv) {
             case ui::Request::PrepareLeft: prepared = prep_left = true; break;
             default: break;
             }
-            if (preparing) { prep_view(now); take_logo(); }
+            if (preparing) {
+                prep_view(now);
+                // the game to start made its logo: its font and title picture
+                // at once (the PREPARE screen leaves Outfit for the game's font)
+                const std::string lg = take_logo();
+                if (!lg.empty() && lg == (have_set(settings.game_set) ? settings.game_set : games[0].first)) {
+                    load_logo(lg);
+                    layout();
+                    gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
+                }
+            }
             if (getenv("M3_UI_SHOTS_ROMS") && now >= atof(getenv("M3_UI_SHOTS_ROMS")) && !shot_dir.empty()) {   // tests: a picture of this screen
                 static bool once = false;
                 if (!once) {
@@ -799,13 +810,19 @@ int main(int argc, char** argv) {
             }
             if (prepared) break;
             // tests: a picture of the PREPARE screen at T seconds
-            static const char* shot_prep = getenv("M3_UI_SHOTS_PREPARE");
-            if (shot_prep && preparing && now >= atof(shot_prep) && !shot_dir.empty()) {
-                shot_prep = nullptr;
+            static const char* shot_prep = getenv("M3_UI_SHOTS_PREPARE");   // T[,T...]: prepare.png, then prepare_T.png
+            static int prep_shots = 0;
+            if (shot_prep && *shot_prep && preparing && now >= atof(shot_prep) && !shot_dir.empty()) {
+                const double at = atof(shot_prep);
+                shot_prep = strchr(shot_prep, ',');
+                if (shot_prep) shot_prep++;
                 std::vector<uint32_t> px;
                 gpu.read_back(px);
                 plat::make_dir(shot_dir);
-                std::string path = shot_dir + "/prepare.png";
+                char nm[48];
+                if (prep_shots++) snprintf(nm, sizeof nm, "/prepare_%.0f.png", at);
+                else snprintf(nm, sizeof nm, "/prepare.png");
+                std::string path = shot_dir + nm;
                 if (write_png(path.c_str(), px.data(), gpu.output().width, gpu.output().height)) printf("picture: %s\n", path.c_str());
             }
         }
