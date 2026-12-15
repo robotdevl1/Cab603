@@ -83,7 +83,7 @@ MIT (holder "robotdevl1").
 | `src/sound/` | SCSP, sound 68000 (Musashi), DSB2, DSBZ80 (Z80, Scud) |
 | `src/platform/` | Linux / Windows differences: `sock.h` (POSIX sockets / Winsock), `fs.h` (`make_dir`, `replace_file`: never bare `rename`), `env.h`, `console.*`, `threads.*` (thread names, CPU per thread: new threads get `plat::name_thread`); `windows.h` only in .cpp files |
 | `src/net/` | linked play over the LAN (`link.*`: TCP star, lock-step per frame, UDP beacon, the same Cab603 version on every PC; `lobby.*`: the menus' hosting / joining); the version: `src/version.h`, written by `tools/version.cmake` (`--version`) |
-| `src/ui/`, `src/main.cpp` | menus, settings (`save/settings.ini`), controls, logo, `backdrop.*` (the player's picture behind the menus, `background/`; TECHNICAL 16), `course_pictures.*` (Scud's course photos for our select), `prepare.*` (the PREPARE screen's jobs: logos, dome, Scud packs), `game_font.*` + `title_picture.*` (the menus' arcade look: the game's 8x16 font, the attract's title picture; TECHNICAL 10c), `state_dump.*` (F10: `<save>/dumps/`, TECHNICAL 9b3), `force.*` (the drive board's motor to wheels and pads, TECHNICAL 9c4); `build/cab603` the window |
+| `src/ui/`, `src/main.cpp` | menus, settings (`save/settings.ini`), controls, logo, `course_pictures.*` (Scud's course photos for our select), `prepare.*` (the PREPARE screen's jobs: logos, dome, Scud packs), `game_font.*` + `title_picture.*` (the menus' arcade look: the game's 8x16 font, the attract's title picture; TECHNICAL 10c), `state_dump.*` (F10: `<save>/dumps/`, TECHNICAL 9b3), `force.*` (the drive board's motor to wheels and pads, TECHNICAL 9c4); `build/cab603` the window |
 | `src/tools/` | `build/cab603_headless` (no window; `--gpu` pictures), `press.h` scripted inputs, `drive.h` test autopilot (both binaries `--drive F`) |
 | `tools/romtool.py` | zips -> `data/<set>/` (`romsets.json` from MAME by `tools/dev/mame_romsets.py`); the program's own: `src/board/romset_import.*`, `cab603_headless --import ROOT [ZIP|DIR...]`, byte-equal |
 | `tools/dev/` | `fn.py` (one routine + callers), `vpad.py` (uinput pad for Supermodel; TECHNICAL 5d), `vwheel.py` (uinput wheel for our window; TECHNICAL 9b4), `drive_probe.cpp` (the drive board alone; TECHNICAL 9c3), `kept_profile.py` (simpleperf samples to kept-code blocks, ARM64; TECHNICAL 17), `make_icon.py` (the app's icon -> `android/.../drawable`), `pic_tilemap.py` + `pic_font.py` (a `.pic`'s tile maps and the game's ASCII font; TECHNICAL 10c), `program_map.csv`, `scud_course.py`, `crom_touch.py`, `jit_exact.sh`, `mem_matrix.sh`, `check_regions.py`, `check_sharing.py` (`docs/SHARING.md`) |
@@ -91,7 +91,7 @@ MIT (holder "robotdevl1").
 | `android/` | the app's Gradle project: manifest, `Cab603Activity`, icon; SDL's Java and Gradle wrapper come from the fetched SDL source (TECHNICAL 17 "Phase 3") |
 | `tools/build_windows.sh`, `tools/windows/` | the Windows build (toolchain file, manifest; TECHNICAL 16) |
 | `tools/build_ubuntu24.sh`, `tools/package/` | portable Linux package -> `dist/` (no game data by default, checked; `--with-data` holds this machine's: never shared) |
-| `roms/`, `background/`, `ref/`, `data/`, `cache/`, `build/`, `build-win/`, `build-android/`, `build-android-app/`, `out/`, `save/`, `dist/` | made or kept on this machine; not in git |
+| `roms/`, `ref/`, `data/`, `cache/`, `build/`, `build-win/`, `build-android/`, `build-android-app/`, `out/`, `save/`, `dist/` | made or kept on this machine; not in git |
 | `local/`, `CLAUDE.local.md` | the maintainer's notes, not in git: `HANDOVER.md` (the hand-over and the full log), `plans/`, local paths and folders off limits |
 | `.claude/rules/`, `.claude/skills/` | area notes (video, cpu-board, sound, ui); skills `study-routine`, `check-exact`, `mame-reference`, `video-debug` (headless commands, `M3_*` switches) |
 
@@ -165,8 +165,8 @@ More: the rules for the area being edited; the skills.
   `scud.zip`'s own program chips are Australian (irrelevant to `scudplus`).
 - Supermodel's window reads back black under GNOME Wayland: run it on a
   rootful `Xwayland :7` and capture with `magick import` (TECHNICAL 5d).
-- `Canvas::set_logo` / `set_pictures` set the canvas scale to 0 until the next
-  `layout()`: always lay out after them (else the menu collapses to the top left).
+- `Canvas::set_logo` / `set_pictures` / `set_title` / `set_game_font` mark the
+  atlas stale (the scale kept): lay out after them, or their images stay old.
 - Never `getenv` in per-frame / per-polygon paths (slow on Windows): read once.
 - Main menu: logo top right, list on the left; a new page also goes in `FrontEnd::pages` (tabs).
 - An AI line point's 4th float is the AI's target speed (not a heading); the graft keeps Scud's (TECHNICAL 15).

@@ -21,7 +21,6 @@ T=out/t1; mkdir -p $T/roms && ln -sf $PWD/roms/dayto2pe.zip $T/roms/ && cd $T &&
 M3_UI_SCRIPT="2:Return,3:Down,3.2:Down,3.4:Down,3.6:Down,3.8:Down,4:Return" ...  # main menu (one game) -> ROMs (looks in roms/ again)
 M3_ROMS_DROP="2:$PWD/roms/dayto2pe.zip" ...                     # (first start's ROMs screen) those files dropped at 2 s
 HOME=$PWD/out/nohome ...   # the import also reads the common ROM folders (~/.mame/roms here; TECHNICAL 16): an empty HOME tests roms/ alone (Windows: %USERPROFILE%, drives)
-mkdir -p background && cp PIC.jpg background/ ...   # the menu's own picture (backdrop.h; Settings > Menu picture, 15 Downs into Settings); remove it after (save/settings.ini menu_picture)
 M3_UI_SHOTS_PREPARE=12,60 ...                                    # (first start) pictures of the PREPARE screen at 12 s, 60 s (shots/prepare.png, prepare_60.png)
 build/cab603 --controllers; M3_LOG_PAD=1 build/cab603 ...               # pads and wheels
 M3_LOG_PAD=1 tools/dev/vwheel.py --press "3-4:steer=0.5,5-6:gas,7:up" -- build/cab603 --save S --size 960x540 --unthrottled --frames 1200   # a virtual wheel ("cabinet:" lines; bindings jaxis0-@Cab603 virtual wheel...; the keyboard may be a joystick too)
@@ -44,7 +43,7 @@ so a script's main menu may open on Scud (the rows are the same: Play, Game, Lin
 Game is the row under Play when both games are made). `--frames` turns the menus off: linked window tests
 leave it out and shoot with `M3_UI_SHOTS`. Scud SINGLE: put `ref/nv-ours/scudplus-single.bin` in `<save>/scudplus/eeprom.bin`.
 
-After `Canvas::set_logo` / `set_pictures`, call `layout()` (they zero the scale).
+After `Canvas::set_logo` / `set_pictures`, call `layout()` (the atlas is packed again; the scale is kept).
 Main menu: logo top right, list from y 180 (9 rows fit at 16:9, ~2 more would). Pages
 opened from it show tabs (L1 / R1, Q / E): a new page goes in `FrontEnd::pages`.
 
@@ -63,6 +62,7 @@ cut to its panel: `Canvas::clip_y` ... `clip_off()` (CPU-side, any quad). Panels
 A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window remakes
 older ones (`data/<set>/logo.version`). Menu colours: `ACCENTS` (frontend.cpp) and the banners in `ui.frag`.
 
+The first start: a plain loading screen (`FrontEnd::loading`, `draw_loading`) while the zips found are unpacked and until the starting game's font is made (`Preparer::take_pieces`, ~frame 2000 of its logo run; `Preparer::first` runs first, the other jobs `wait_first`); the ROMs screen only with no zips (or a failed one). Shots in that loop: `M3_UI_SHOTS_PREPARE`, not `M3_UI_SHOTS`.
 PREPARE ("Preparing your games", `src/ui/prepare.*`) opens at start-up when a logo, the
 dome or (Courses on) a Scud pack is missing, and takes the first key of a script
 (Return = Continue in the background): with a fresh scratch folder add a key first.

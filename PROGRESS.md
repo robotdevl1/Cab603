@@ -46,8 +46,7 @@ is used), plus our own:
   title screen, at high resolution) with a thin **white outline**; our own
   background art; menu music from the arcade's music board (tunes the game
   itself never plays), decoded from the ROM. OPTIONS: display (aspect,
-  fullscreen, menu colour yellow / blue / red, a picture of the player's
-  behind the menus from `background/` or picked in the menu), graphics, sound, controls
+  fullscreen, menu colour yellow / blue / red), graphics, sound, controls
   (rebinding), GAME (the arcade's operator settings, kept in the EEPROM:
   difficulty, game mode, laps, country, vocal, attract sound, free play,
   wheel force, beginner course) and NETWORK.
@@ -160,9 +159,13 @@ Open:
   1970, drawn without bloom or shine); the race greyed under the pause, a page's
   rows cut at its panel's edges while scrolling; checked at 4:3, 16:9 and
   32:9, from a fresh folder and on Windows (Wine); merged into `main`
-  with README pictures (2026-12-15). Open: a test on the SER8; the menus'
-  own picture (`background/`) now shows only behind the Courses pop-up and
-  before the game's look is made.
+  with README pictures (2026-12-15). After the SER8's first test
+  (2026-12-15): the menus' own picture and the animated background gone
+  (the title picture, darker, or black); the first start a plain loading
+  screen until the game's font is made (~frame 2000 of its logo run, the
+  other jobs waiting for it), the ROMs screen only when no zips are found;
+  pages open without a fade; free play the default (both games). Open: the
+  menus on Android (drawn at the race's 720 lines, then stretched).
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage

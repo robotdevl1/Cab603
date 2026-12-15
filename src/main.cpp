@@ -26,7 +26,6 @@
 #include "board/d2_eeprom.h"
 #include "board/scud_graft.h"
 #include "board/romset_import.h"
-#include "ui/backdrop.h"
 #include "ui/game_font.h"
 #include "ui/title_picture.h"
 #include "net/lobby.h"
@@ -181,34 +180,6 @@ private:
     std::string error;
 };
 
-// a picked picture (a path, or Android's content:// address) copied into dir
-// (backdrop.h); the name it was given ("" and err on failure)
-std::string backdrop_copy_in(const std::string& from, const std::string& dir, std::string& err) {
-    std::string name = ui::backdrop_name_of(from);
-    if (name.empty()) {   // a content:// address without the file's name: a picture all the same?
-        name = "picked.png";
-        if (from.rfind("content://", 0) != 0) { err = "not a PNG or JPEG picture"; return ""; }
-    }
-    plat::make_dir(dir);
-    const std::string path = dir + "/" + name, part = path + ".part";
-    SDL_IOStream* in = SDL_IOFromFile(from.c_str(), "rb");
-    if (!in) { err = std::string("could not read it (") + SDL_GetError() + ")"; return ""; }
-    FILE* f = fopen(part.c_str(), "wb");
-    bool ok = f != nullptr;
-    std::vector<char> buf(1 << 20);
-    size_t total = 0;
-    while (ok) {
-        const size_t n = SDL_ReadIO(in, buf.data(), buf.size());
-        if (n == 0) { ok = SDL_GetIOStatus(in) == SDL_IO_STATUS_EOF; break; }
-        ok = fwrite(buf.data(), 1, n, f) == n;
-        total += n;
-    }
-    if (f && fclose(f) != 0) ok = false;
-    SDL_CloseIO(in);
-    if (!ok || !total || !plat::replace_file(part, path)) { remove(part.c_str()); err = "could not copy it into " + dir + "/"; return ""; }
-    return name;
-}
-
 } // namespace
 
 int main(int argc, char** argv) {
@@ -219,7 +190,7 @@ int main(int argc, char** argv) {
     // reach; what the program prints goes to log.txt there
     if (const char* home = SDL_GetAndroidExternalStoragePath()) {
         if (chdir(home) != 0) return 1;
-        for (const char* d : {"roms", "data", "save", "cache", ui::BACKDROP_DIR}) plat::make_dir(d);
+        for (const char* d : {"roms", "data", "save", "cache"}) plat::make_dir(d);
         if (freopen("log.txt", "w", stdout)) { setvbuf(stdout, nullptr, _IOLBF, 0); dup2(fileno(stdout), 2); }
     }
 #endif
@@ -270,7 +241,6 @@ int main(int argc, char** argv) {
         return 0;
     }
     plat::make_dir(save);
-    plat::make_dir(ui::BACKDROP_DIR);   // the menu's own pictures (backdrop.h): there to be found
     // the player's settings; options on the command line are for this run only
     ui::Settings settings;
     const std::string settings_path = save + "/settings.ini";
@@ -483,43 +453,6 @@ int main(int argc, char** argv) {
     };
     ui::FrontEnd fe;
     fe.init(&settings);
-    // the picture behind the menus (backdrop.h): the folder looked at again
-    // now and then, so one put there shows without a restart
-    std::string backdrop_key = "\x01";   // the file shown, its size and time ("": the animated background)
-    auto load_backdrop = [&]() {
-        fe.backdrops = ui::backdrop_list(ui::BACKDROP_DIR);
-        const std::string want = ui::backdrop_pick(settings.menu_picture, fe.backdrops);
-        const std::string path = std::string(ui::BACKDROP_DIR) + "/" + want;
-        std::string key = want;
-        struct stat st;
-        if (!want.empty() && !stat(path.c_str(), &st)) key += ":" + std::to_string((long long)st.st_size) + ":" + std::to_string((long long)st.st_mtime);
-        if (key == backdrop_key) return;
-        backdrop_key = key;
-        std::vector<uint32_t> px;
-        int bw = 0, bh = 0;
-        if (!want.empty() && ui::load_png(path, px, bw, bh)) { printf("menu picture: %s (%dx%d)\n", path.c_str(), bw, bh); canvas.set_backdrop(std::move(px), bw, bh); }
-        else {
-            if (!want.empty()) printf("menu picture: %s could not be read (PNG or JPEG)\n", path.c_str());
-            canvas.set_backdrop({}, 0, 0);
-        }
-        layout();
-    };
-    load_backdrop();
-    double backdrop_looked = 0;
-    std::mutex picture_mu;                 // the file dialog's answer comes on another thread
-    std::vector<std::string> picture_chosen;
-    auto picture_choose = [&]() {
-        static const SDL_DialogFileFilter pics[] = {{"Pictures (PNG, JPEG)", "png;jpg;jpeg"}};
-        struct Ctx { std::mutex* mu; std::vector<std::string>* out; };
-        static Ctx ctx;
-        ctx = {&picture_mu, &picture_chosen};
-        SDL_ShowOpenFileDialog([](void* u, const char* const* files, int) {
-            if (!files || !*files) return;
-            Ctx* c = static_cast<Ctx*>(u);
-            std::lock_guard<std::mutex> l(*c->mu);
-            c->out->push_back(*files);
-        }, &ctx, win, pics, 1, nullptr, false);
-    };
 
     // ---- what is made from the ROMs after the import, in one go (TECHNICAL
     // 16, "One preparing step"): the logos, the dome, Scud's courses once
@@ -542,6 +475,7 @@ int main(int argc, char** argv) {
         std::vector<std::string> sets;
         for (const char* set : {"dayto2pe", "scudplus", "daytona2"})
             if (have_set(set)) sets.push_back(set);
+        prep.first = have_set(settings.game_set) ? settings.game_set : sets.empty() ? std::string() : sets[0];   // its logo run first
         prep.add(sets, scud_course_dev < 0 && settings.scud_courses && have_set("scudplus"));
     };
     // the screen's rows (every frame); the menu's line while they go on behind it
@@ -552,6 +486,7 @@ int main(int argc, char** argv) {
         v.rows.clear();
         for (auto& r : prep.rows()) v.rows.push_back({r.name, r.state, r.done});
         v.progress = prep.progress();
+        v.logos_making = prep.logos_making();
         int done = 0;
         for (auto& r : v.rows) done += r.done;
         v.done = done == int(v.rows.size());
@@ -777,7 +712,9 @@ int main(int argc, char** argv) {
                 prep_view(now);
                 // the game to start made its logo: its font and title picture
                 // at once (the PREPARE screen leaves Outfit for the game's font)
-                const std::string lg = take_logo();
+                // (the font and title picture come first, ~frame 2000 of its run: the loading screen ends)
+                std::string lg = prep.take_pieces();
+                if (lg.empty()) lg = take_logo();
                 if (!lg.empty() && lg == (have_set(settings.game_set) ? settings.game_set : games[0].first)) {
                     load_logo(lg);
                     layout();
@@ -806,6 +743,7 @@ int main(int argc, char** argv) {
                     if (have_set(g.first)) games.push_back({g.first, g.second});
                 prep_add();
                 preparing = true;
+                fe.game = have_set(settings.game_set) ? settings.game_set : games[0].first;   // the loading screen waits for this game's font
                 prep_view(now);
                 if (fe.prep.done) break;
                 fe.show_prepare(true);
@@ -867,10 +805,16 @@ int main(int argc, char** argv) {
     auto arcade_settings = [&]() {
         if (board.cfg.set == "scudplus") {
             if (scud_known) m3::scud_set_settings(board.eeprom, scud_arcade);
-            else scud_known = m3::scud_get_settings(board.eeprom, scud_arcade);
+            else if ((scud_known = m3::scud_get_settings(board.eeprom, scud_arcade))) {   // the first time: free play (our default)
+                scud_arcade.coin_setting = m3::ScudSettings::FREE_PLAY;
+                m3::scud_set_settings(board.eeprom, scud_arcade);
+            }
         } else if (is_daytona(board.cfg.set)) {
             if (arcade_known) m3::d2_set_settings(board.eeprom, arcade);
-            else arcade_known = m3::d2_get_settings(board.eeprom, arcade);
+            else if ((arcade_known = m3::d2_get_settings(board.eeprom, arcade))) {   // the first time: free play (our default)
+                arcade.coin_setting = m3::D2Settings::FREE_PLAY;
+                m3::d2_set_settings(board.eeprom, arcade);
+            }
         }
     };
     auto arcade_to_menu = [&]() {   // what the EEPROM held, once, into the menu's settings
@@ -1851,11 +1795,8 @@ int main(int argc, char** argv) {
                 settings.fullscreen = e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN;
                 break;
             case SDL_EVENT_GAMEPAD_ADDED: if (SDL_Gamepad* g = SDL_OpenGamepad(e.gdevice.which)) menu_pads.push_back(g); break;
-            case SDL_EVENT_DROP_FILE:   // zips dropped on the window: the ROMs screen takes them; a picture: the menu's
-                if (e.drop.data && menu && !ui::backdrop_name_of(e.drop.data).empty()) {
-                    std::lock_guard<std::mutex> l(picture_mu);
-                    picture_chosen.push_back(e.drop.data);
-                } else if (e.drop.data && menu) {
+            case SDL_EVENT_DROP_FILE:   // zips dropped on the window: the ROMs screen takes them
+                if (e.drop.data && menu) {
                     { std::lock_guard<std::mutex> l(roms_mu); roms_chosen.push_back(e.drop.data); }
                     if (!fe.on_roms() && mode == MENU) { fe.show_main(); fe.show_roms(false); }
                 }
@@ -2045,6 +1986,8 @@ int main(int argc, char** argv) {
         // what the Preparer makes (TECHNICAL 16, "One preparing step"): a logo
         // run to its title captured here; the PREPARE screen's rows
         {
+            const std::string pc = prep.take_pieces();   // a game's font and title picture, before its logo
+            if (!pc.empty() && pc == cur_set) { load_logo(cur_set); layout(); gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h()); }
             const std::string lg = take_logo();
             if (menu) title_refresh();
             if (title_sheets_used) { sheet_drawn = ~0ull; title_sheets_used = false; }
@@ -2138,19 +2081,6 @@ int main(int argc, char** argv) {
                     if (!fe.prep.done && fe.on_roms()) fe.show_prepare(false);
                 }
             }
-            {   // a picture chosen (or dropped) for behind the menus: copied into background/, shown
-                std::vector<std::string> got;
-                { std::lock_guard<std::mutex> l(picture_mu); got.swap(picture_chosen); }
-                for (auto& g : got) {
-                    std::string err;
-                    const std::string name = backdrop_copy_in(g, ui::BACKDROP_DIR, err);
-                    if (name.empty()) { printf("menu picture: %s: %s\n", g.c_str(), err.c_str()); continue; }
-                    settings.menu_picture = name;
-                    backdrop_key = "\x01";   // read again even if the name is the same
-                    save_settings();
-                }
-                if (!got.empty() || now - backdrop_looked > 2.0) { backdrop_looked = now; load_backdrop(); }
-            }
             ui::Request rq = fe.update(dt, in);
             if (arcade_restart && !fe.on_arcade_screen()) { arcade_restart = false; if (!played) restart = true; }
             switch (rq) {
@@ -2176,9 +2106,7 @@ int main(int argc, char** argv) {
                 prep_view(now);
                 if (!fe.prep.done) fe.show_prepare(false);
                 break;
-            case ui::Request::PictureChoose: picture_choose(); break;
             case ui::Request::SettingsChanged:
-                load_backdrop();
                 if (settings.fullscreen != stored.fullscreen) keep_fullscreen = false;
                 if (settings.widescreen != stored.widescreen) keep_widescreen = false;
                 if (bool(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) != settings.fullscreen) SDL_SetWindowFullscreen(win, settings.fullscreen);

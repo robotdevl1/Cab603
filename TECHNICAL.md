@@ -2884,6 +2884,46 @@ the pause menu and the pages opened from it are drawn in the game's look
   both edges). Not checked: the SER8, Windows, the Vulkan 1.1 path (the same
   shaders).
 
+#### After the SER8's first look: loading screen, no old background, no fades, free play (2026-12-15)
+
+What the maintainer saw on the first start on the SER8, and what changed:
+- **Squished rows** (PREPARE in Outfit, rows on top of each other): the game
+  font's cell sizes (`Canvas::game_ks`) were computed only when the font was
+  there, so before it every cell was 16 pixels high; and `set_logo` and the
+  others zeroed the canvas scale until the next `layout()`. Now `layout()`
+  sets the cells from the scale always, and the setters only mark the atlas
+  stale (`atlas_stale`), the scale kept.
+- **A loading screen first**: `FrontEnd::draw_loading` (black, "Please
+  wait, loading", three dots; Outfit) while the zips found are unpacked and
+  until the starting game's font is made; keys wait. The ROMs screen shows
+  only when no zips are found (or one failed): the player points to theirs.
+  The font and the title picture are written as soon as the logo's run has
+  them (`run_to_logo`'s `pieces` callback, ~frame 2000 of 4400;
+  `Preparer::take_pieces`), and the starting game's run goes first
+  (`Preparer::first`; the dome, the other logo, Scud's pictures
+  `wait_first`). The laptop, all four zips: the game font at ~27 s (before
+  ~60 s); then PREPARE in the game's font.
+- **The old animated background** (seen for a moment after the first
+  load): `Canvas::background()` now draws the title picture, darker
+  (`MAIN_DARK`), or black before it is made. The renderer's own pass for the
+  old background is no longer fed (still in `vk_renderer.cpp`, unused).
+- **The menu's own picture** (`background/`): removed (TECHNICAL 16 "The
+  menu's own picture").
+- **The flash on opening a page**: `draw_arcade_menu` faded every panel and
+  row in over 0.3 s on each new screen, and a page's panels were shorter than
+  the main menu's (two hint lines kept): no fade now, the same panels on
+  every screen.
+- **Free play by default**: the first time a game's settings are taken from
+  its EEPROM (no `coin_setting` in settings.ini yet), `coin_setting` becomes
+  27 (free play) and goes back into the EEPROM, Daytona 2 and Scud Race Plus
+  alike; a saved choice is kept. Play's line says "on free play: press start"
+  then (`PLAY_FREE_HELP`).
+- Checked: the window 1920x1080 from a fresh folder (all zips; none, with an
+  empty HOME), 960x540 title -> main -> Settings -> back with a new save
+  (coin_setting 27 written). The MinGW build compiles. Not checked: the
+  SER8, Android (the menus drawn at the race's 720 lines there, then
+  stretched 1.5x: the pixel font uneven).
+
 #### The menus checked at 4:3, 16:9, 32:9, first start and Windows (2026-12-15; plan step 6)
 
 - `M3_UI_SHOTS` of the title, main menu, pause and the pause's Settings at
@@ -7221,7 +7261,12 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   `C:\Emulation\roms\Model3\dayto2pe.zip` was found and made; the ROMs
   screen's rows seen in the window.
 
-### The menu's own picture (2026-12-13; `src/ui/backdrop.*`, `Canvas::set_backdrop`)
+### The menu's own picture (2026-12-13; `src/ui/backdrop.*`, `Canvas::set_backdrop`) (removed 2026-12-15)
+
+> **Removed (2026-12-15, the maintainer's choice)**: the menus' arcade look draws the
+> title picture behind them; `backdrop.*`, the Settings rows, the file dialog,
+> the drop and `menu_picture` are gone (an old settings.ini's key is ignored).
+> What follows is how it was.
 
 - **What**: a PNG or JPEG of the player's behind the menus in place of the
   animated background. The folder `background/` (next to `roms/`; made at
