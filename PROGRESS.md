@@ -140,7 +140,7 @@ Open:
   wheel to the rear one, fixed (TECHNICAL 5b); the in-car windscreen kept
   as Supermodel draws it (the maintainer's choice).
 
-- **The menus "in game"** (planned 2026-12-14, branch `ingame-menu`): the
+- **The menus "in game"** (2026-12-14 to 12-15, merged into `main`): the
   title, main and pause menus in the game's own look: its 8x16 font (found
   in the tile RAM, TECHNICAL 10c, made on the player's machine like the
   logo), a title picture drawn again from the attract's action at the
@@ -159,8 +159,10 @@ Open:
   hold the same font; its title picture from its own attract, frame
   1970, drawn without bloom or shine); the race greyed under the pause, a page's
   rows cut at its panel's edges while scrolling; checked at 4:3, 16:9 and
-  32:9, from a fresh folder and on Windows (Wine). Open: a test on the
-  SER8, README pictures, the merge into `main`.
+  32:9, from a fresh folder and on Windows (Wine); merged into `main`
+  with README pictures (2026-12-15). Open: a test on the SER8; the menus'
+  own picture (`background/`) now shows only behind the Courses pop-up and
+  before the game's look is made.
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage

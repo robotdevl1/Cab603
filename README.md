@@ -178,14 +178,21 @@ are kept. The app's log is `files/log.txt` in the same folder, and state dumps
 
 </details>
 
-Want your own picture behind the menus? Put a PNG or JPEG in the
-`background/` folder next to the program, or use Settings > **Choose a
-picture…** (on Android, the only way). **Menu picture** switches between it
-and the animated background.
+The menus wear the arcade's own look: the game's font and a title picture
+drawn again from its attract at your window's size, both made from your
+ROMs the first time the program starts (for Scud Race Plus too). Pausing a
+race greys it behind the menu.
 
-<p align="center">
-<img src="https://github.com/robotdevl1/Cab603/raw/media/menu.jpg" width="80%" alt="Cab603's main menu">
-</p>
+<table>
+<tr>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/title.jpg" alt="Daytona USA 2's title screen in Cab603"></td>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/menu.jpg" alt="Cab603's main menu"></td>
+</tr>
+<tr>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/pause.jpg" alt="The pause menu's Settings over a race"></td>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/title-scud.jpg" alt="Scud Race Plus's title screen in Cab603"></td>
+</tr>
+</table>
 
 <details>
 <summary><b>Controls</b></summary>
