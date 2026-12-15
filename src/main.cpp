@@ -443,6 +443,24 @@ int main(int argc, char** argv) {
     layout();
     // Scud's course pictures for our course select (photos 0-4, cards 5-9),
     // made from the player's scudplus the first time they are wanted
+    // Scud's course photos (496x384), also kept here: our course select's
+    // background, put under Daytona's 3D in the below layer (TECHNICAL 15)
+    std::vector<uint32_t> course_photo[5];
+    // their cards' map bands (rows 40-168, the frame's columns left out)
+    // centred on white in 128x128: Scud's course map in place of Daytona's
+    // on its "course decided" (the texture that flies to the car select's
+    // corner) and that corner's 40x40 badge (TECHNICAL 15 "Scud's map on
+    // Daytona's course decided and car select"); read by both threads
+    std::vector<uint32_t> course_map[5];
+    std::mutex course_map_mutex;
+    auto map_square = [](const ui::Canvas::Picture& cd) {
+        std::vector<uint32_t> o;
+        if (cd.w != 88 || cd.h != 184) return o;
+        o.assign(128 * 128, 0xffffffffu);
+        for (int y = 0; y < 128; y++)
+            for (int x = 3; x < 85; x++) o[size_t(y) * 128 + size_t(x - 3 + 23)] = cd.rgba[size_t(40 + y) * 88 + size_t(x)] | 0xff000000u;
+        return o;
+    };
     auto load_course_pictures = [&]() {
         std::vector<ui::Canvas::Picture> pics(10);
         const std::string d = data_root + "/scudplus";
@@ -451,6 +469,9 @@ int main(int argc, char** argv) {
             ui::Canvas::Picture& cd = pics[size_t(5 + n)];
             if (!ui::load_png(ui::course_photo_path(d, n), ph.rgba, ph.w, ph.h)) ph = {};
             if (!ui::load_png(ui::course_card_path(d, n), cd.rgba, cd.w, cd.h)) cd = {};
+            course_photo[n] = ph.w == m3::TileGen::W && ph.h == m3::TileGen::H ? ph.rgba : std::vector<uint32_t>{};
+            std::lock_guard<std::mutex> l(course_map_mutex);
+            course_map[n] = map_square(cd);
         }
         canvas.set_pictures(std::move(pics));
         layout();
@@ -883,6 +904,7 @@ int main(int argc, char** argv) {
         m3::bowling::Hud bowling;   // SB's bowling overlay (off elsewhere)
         uint64_t frame = 0;
         double time = 0;   // when it was handed over (clock_s): motion smoothing
+        int map_badge = -1;   // the car select's course badge up with a Scud course grafted: course x 2 + mirrored (drawn over it)
     };
     static Published slots[3];
     int slot_write = 0, slot_ready = 1, slot_use = 2;
@@ -1106,12 +1128,12 @@ int main(int argc, char** argv) {
         // car / transmission selects (their own stream swapped out, TECHNICAL
         // 15 "SUPER BEGINNER's music"): mixed into the board's sound below
         auto carrying = [&](int m) {
-            return (m == GAME || m == PAUSED) && audio && have_menu_dsbz && tune_playing == (0x100 | 6) && board.dsb.select_swapped();
+            return (m == GAME || m == PAUSED || m == COURSES) && audio && have_menu_dsbz && tune_playing == (0x100 | 6) && board.dsb.select_swapped();
         };
         // keeps 0.15-0.3 s of the menu's music queued: the game's own board's tunes
         auto menu_music = [&](int m) {
             const bool scud = board.dsbz.present();
-            if (carrying(m)) return;
+            if (m != COURSES && carrying(m)) return;
             int want = 0;
             if (m == MENU && audio) {
                 if (scud && have_menu_dsbz && menu_tune_scud.load()) want = 0x100 | menu_tune_scud.load();
@@ -1126,7 +1148,7 @@ int main(int argc, char** argv) {
                 else if (want) { if (same_board) menu_dsb.next_track(n_want); else menu_dsb.play_track(n_want); }   // running: straight on
                 tune_playing = want;
             }
-            if (!want) return;
+            if (!want || carrying(m)) return;   // (our course select: carried over Daytona's own, its voice heard: below)
             if (want & 0x100 ? menu_dsbz.track_over() : menu_dsb.track_over()) {   // once more
                 if (want & 0x100) menu_dsbz.play_track(n_want); else menu_dsb.play_track(n_want);
             }
@@ -1242,6 +1264,13 @@ int main(int argc, char** argv) {
             // holds just before Daytona's own timer would decide (the pick
             // then made, or its scenery pack still being made)
             if (scud_hook.asking && scud_course_dev < 0) {
+                // Daytona's select music (the DSB2's stream 0A) silent under Scud's tune,
+                // the rest of its sound heard: the announcer's "please select a race
+                // course" (the SCSP's; TECHNICAL 15 "Daytona's voice at our select")
+                if (audio && have_menu_dsbz && board.dsb.swap_select != m3::scud_graft::SELECT_STREAM) {
+                    board.dsb.swap_select = m3::scud_graft::SELECT_STREAM;
+                    board.dsb.swap_recheck();
+                }
                 static bool timer_seen = false;   // Daytona's timer started (it is loaded after the select's intro)
                 const uint32_t t = m3::scud_graft::Hook::select_timer(board);
                 if (scud_ask == 2) { scud_hook.choose(scud_chosen, scud_mirror); scud_ask = 0; scud_timer = -1; timer_seen = false; }
@@ -1257,7 +1286,7 @@ int main(int argc, char** argv) {
             }
             // behind the menu, the boot runs as fast as it can until the
             // title screen has given the logo; otherwise the arcade's pace
-            bool fast = unthrottled || scud_hook.unseen();   // Daytona's select passed under our black: as quickly as it goes
+            bool fast = unthrottled || (scud_hook.unseen() && scud_course_dev >= 0);   // M3_SCUD_COURSE: Daytona's select passed as quickly as it goes (ours: "course decided" shown at the arcade's pace)
             if (fast) game_time = now - frame_s;
             if (game_time + frame_s > now) { SDL_DelayPrecise(Uint64((game_time + frame_s - now) * 1e9)); continue; }
             if (now - game_time > 0.25) {   // too slow: drop time rather than spiral
@@ -1358,7 +1387,7 @@ int main(int argc, char** argv) {
                 sc->corners_blue = dome_ready && dome_choice.blue;
                 sc->car_corners_blue = scud_hook.special_asked(board);
                 sc->hide.clear();
-                if (scud_hook.asking && scud_course_dev < 0)   // our select over Daytona's: its checker and turning car (0x30200-0x30310), its red bracket
+                if ((scud_hook.asking || scud_hook.unseen()) && scud_course_dev < 0)   // our select over Daytona's (and its "course decided" after the pick): its checker and turning car (0x30200-0x30310), its red bracket
                     sc->hide = {{0x30200, 0x30310}, {0x7A200, 0x7A210}};
                 sc->objects.clear();
                 sc->objects_hide = 0;
@@ -1531,7 +1560,7 @@ int main(int argc, char** argv) {
                 carried = !carried;
                 printf("music: Scud's selects tune %s (frame %llu, %.1f s)\n", carried ? "carried over Daytona's selects" : "ends", (unsigned long long)board.frame, clock_s());
             }
-            if (m == GAME && carrying(m)) {   // the carried tune, at the level the game gives its own select stream (its fades)
+            if ((m == GAME || m == COURSES) && carrying(m)) {   // the carried tune, at the level the game gives its own select stream (its fades)
                 menu_dsbz.volume = board.dsb.volume * board.dsb.swap_level() * 2.0f;
                 if (menu_dsbz.track_over()) menu_dsbz.play_track(6);
                 menu_dsbz.run(int(board.audio.size() / 2), board.audio, 0);
@@ -1541,7 +1570,7 @@ int main(int argc, char** argv) {
             // (only while racing it: Hook::mirrored, so the result screens are not)
             if (board.cfg.set == "dayto2pe" && scud_hook.mirrored(board))
                 for (size_t i = 0; i + 1 < board.audio.size(); i += 2) std::swap(board.audio[i], board.audio[i + 1]);
-            if (m == GAME && audio && !board.audio.empty() && !in_background && SDL_GetAudioStreamQueued(audio) < m3::SoundBoard::SAMPLE_RATE * 4 * 12 / 100)
+            if ((m == GAME || (m == COURSES && carrying(m))) && audio && !board.audio.empty() && !in_background && SDL_GetAudioStreamQueued(audio) < m3::SoundBoard::SAMPLE_RATE * 4 * 12 / 100)
                 put_audio(board.audio);
             board.audio.clear();
             bool tex = false;
@@ -1553,6 +1582,31 @@ int main(int argc, char** argv) {
                 sheet_version++;
                 std::fill(board.real3d.tex_dirty.begin(), board.real3d.tex_dirty.end(), 0);
             }
+            {   // a Scud course grafted: its map in Daytona's course-map texture (page 0,
+                // 128x128 at 1664,256, format 0: RGB555, bit 15 clear) on "course decided",
+                // where it flies to the car select's corner; in our copy only (the board
+                // untouched), and only then (other screens may use that place)
+                static constexpr int MX = 1664, MY = 256, MS = 128;
+                static int patched = -1;
+                const int want = scud_hook.unseen() && scud_hook.racing() >= 0 ? scud_hook.racing() * 2 + (scud_hook.mirror ? 1 : 0) : -1;
+                if (tex || want != patched) {
+                    std::lock_guard<std::mutex> l(sheet_mutex);
+                    if (!tex)   // Daytona's own back first
+                        for (int y = 0; y < MS; y++)
+                            memcpy(&sheet0[size_t(MY + y) * 2048 + MX], &board.real3d.texture_ram[0][size_t(MY + y) * 2048 + MX], MS * 2);
+                    std::lock_guard<std::mutex> lm(course_map_mutex);
+                    if (want >= 0 && !course_map[want >> 1].empty()) {
+                        const uint32_t* mp = course_map[want >> 1].data();
+                        for (int y = 0; y < MS; y++)
+                            for (int x = 0; x < MS; x++) {
+                                const uint32_t c = mp[size_t(y) * MS + size_t(want & 1 ? MS - 1 - x : x)];
+                                sheet0[size_t(MY + y) * 2048 + size_t(MX + x)] = uint16_t((c >> 3 & 31) << 10 | (c >> 11 & 31) << 5 | (c >> 19 & 31));
+                            }
+                    }
+                    sheet_version++;
+                    patched = want;
+                }
+            }
             if (m == GAME || m == COURSES) {   // (our course select: Daytona's own under it)
                 Published& w = slots[slot_write];
                 w.scene = current;
@@ -1560,7 +1614,7 @@ int main(int argc, char** argv) {
                 // our select over Daytona's: its cards (layer 2; their maps on
                 // layer 3 while they drop in, the select's intro) and lap badges
                 // (layer 0's row) left out (TECHNICAL 15 "PE's course select: nodes, ...")
-                const bool ours = scud_hook.asking && scud_course_dev < 0;
+                const bool ours = (scud_hook.asking || scud_hook.unseen()) && scud_course_dev < 0;   // (unseen: after the pick, "course decided")
                 w.tiles.layers_off = ours ? (1 << 2 | 1 << 3) : 0;
                 if (ours) {
                     const uint8_t* tr = board.tile_ram.data();
@@ -1589,6 +1643,18 @@ int main(int argc, char** argv) {
                                   uint32_t(uint8_t(int8_t(std::clamp(y3, -128, 127)))) << 24;
                 }
                 w.tiles.cut = ours ? m3::TileSrc::Cut{0, 64, 112, 328, 128} : m3::TileSrc::Cut{};
+                // the car select's course badge (layer 1, 40x40 at 376,16: its 5x5 tiles) with a Scud course grafted
+                w.map_badge = -1;
+                if (scud_hook.racing() >= 0 && !scud_hook.unseen() && board.ram[0x105005] == 0x0d) {
+                    bool up = false;
+                    for (int r = 2; r < 7 && !up; r++)
+                        for (int c = 47; c < 52 && !up; c++) {
+                            const uint8_t* t = board.tile_ram.data() + 1 * 0x2000 + (r * 64 + c) * 2;
+                            const unsigned v = unsigned(t[0]) << 8 | t[1];
+                            up = v != 0 && v != 0x0020 && v != 0x2000;
+                        }
+                    if (up) w.map_badge = scud_hook.racing() * 2 + (scud_hook.mirror ? 1 : 0);
+                }
                 w.bowling = scud_hook.racing() == m3::bowling::COURSE ? bowling.hud() : m3::bowling::Hud{};
                 w.bowling.mirror = scud_hook.mirrored(board);
                 w.bowling.hits_on = scud_hook.racing() == m3::bowling::COURSE && scud_hook.special_now(board) == 2 && scud_hook.race_shown(board);   // the tank's hit counters
@@ -1808,7 +1874,7 @@ int main(int argc, char** argv) {
                 scud_mirror = fe.course_mirror;
                 scud_passing = true;
                 scud_ask = 2;
-                scud_held_at = now;   // black until Daytona's select is passed (below)
+                scud_held_at = now;   // ours over Daytona's "course decided" until its car select (below)
             } else if (fe.course_held) {
                 int making = -1;   // the pack the worker is on: this one, or another first
                 for (int k = 0; k < m3::SceneryPacks::COURSES; k++)
@@ -1817,14 +1883,16 @@ int main(int argc, char** argv) {
                 fe.course_preparing = making >= 0 ? scud_packs.progress(making) : std::max(0.0f, fe.course_preparing);
             }
         }
-        // then the game once Daytona's own select is passed under the black (~1.5 s; 10 s at most)
+        // then the game once Daytona's own select is passed ("course decided" under ours, ~1.5 s; 10 s at most)
         if (mode == COURSES && fe.course_held && scud_waiting < 0 && ((scud_ask == 0 && !scud_passing) || now - scud_held_at > 10)) {
             fe.course_held = false;
             enter_game();
         }
         if (prep.pictures_new.exchange(false)) load_course_pictures();
-        // our course select over Daytona's own (the board running under it; until the pick's black)
-        const bool select_over = mode == COURSES && (!fe.course_held || fe.course_preparing >= 0);   // (and while the pick's pack is made: the board held under it)
+        // our course select over Daytona's own (the board running under it),
+        // the pick's pack being made (the board held under it) and Daytona's
+        // "course decided" after the pick, until its car select
+        const bool select_over = mode == COURSES;
         const bool menu = mode != GAME;
         if (menu != out_menu) { out_menu = menu; set_output(pw, ph); }   // a menu: the window's own size (above)
         ui::Input in;
@@ -2088,11 +2156,15 @@ int main(int argc, char** argv) {
         if (menu) {
             // ---- the front end
             // the left stick and the D-pad step through the menus (held: with repeat; any pad)
-            bool pad_sideways = false;   // a pad's left stick or D-pad off centre left / right (the course select's wheel steps leave it be)
+            bool pad_sideways = false;   // a pad's D-pad (or a stick that steps) left / right: the course select's wheel leaves it be
+            // our course select: a left stick that steers is read by its place
+            // (as the wheel, Daytona's way), not stepped by
+            const bool stick_placed = fe.on_courses() && controls.steer_on_left_stick();
             {
                 bool dirs[4] = {false, false, false, false};
                 for (SDL_Gamepad* g : menu_pads) {
                     float ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0f, ay = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY) / 32767.0f;
+                    if (stick_placed) ax = 0;
                     pad_sideways |= std::abs(ax) > 0.25f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT) || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
                     dirs[0] |= ay < -0.55f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_UP);
                     dirs[1] |= ay > 0.55f || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
@@ -2126,11 +2198,12 @@ int main(int argc, char** argv) {
             // wheels and other joysticks, for changing the controls
             if (fe.capturing()) { std::string j = controls.joystick_moved(); if (!j.empty()) in.pad_name = j; }
             else controls.joystick_moved();   // keeps its record of where they rest
-            // our course select: the cabinet's wheel lights the course at its
-            // place, as Scud's own select (FrontEnd::course_wheel); the
-            // accelerator picks. A pad's left stick or D-pad bound to
-            // the steering steps through the menus' own stepping (above), not
-            // here too (the maintainer, 2026-12-10: the stick skipped a course)
+            // our course select: the cabinet's wheel (and a pad's left stick bound
+            // to the steering) lights the course at its place, as Daytona's own
+            // select reads the wheel (FrontEnd::course_wheel; the maintainer,
+            // 2026-12-15); the accelerator picks. A D-pad steps through the
+            // menus' own stepping (above), not here too (the maintainer,
+            // 2026-12-10: stepping and place together skipped a course)
             if (fe.on_courses()) {
                 if (!pad_sideways) fe.course_wheel(controls.wheel_alone());
                 if (controls.go_pressed()) in.nav.push_back(ui::Nav::Accept);
@@ -2324,14 +2397,46 @@ int main(int argc, char** argv) {
         const auto& rs = gpu.output();
         (void)rs;
         int layer_w = gpu.layer_width();
-        if (fresh || shot_now || layer_w != layers_w_drawn) {
+        // our course select: the lit course's photo behind Daytona's select
+        // (its checker and turning car hidden), changed with the lit card
+        static int photo_drawn = -1;
+        const int photo = select_over && size_t(fe.course) < 5 && !course_photo[fe.course].empty() ? fe.course : -1;
+        if (fresh || shot_now || layer_w != layers_w_drawn || photo != photo_drawn) {
             below.assign(size_t(layer_w) * 384, 0);
             above.assign(size_t(layer_w) * 384, 0);
             m3::TileSrc src = f.tiles.src();
             m3::TileGen::draw(src, false, below.data(), layer_w);
             if (f.scene && f.scene->dome) m3::draw_sky(*f.scene->dome, f.scene->sky_x, below.data(), layer_w);   // SB's sky (the pack's)
+            if (photo >= 0) {   // where the layers leave it clear; wide: scaled to the width, cropped top and bottom
+                const uint32_t* ph = course_photo[photo].data();
+                const int W = m3::TileGen::W, H = m3::TileGen::H;
+                for (int y = 0; y < H; y++) {
+                    const int sy = std::clamp(H / 2 + (y - H / 2) * W / layer_w, 0, H - 1);
+                    uint32_t* row = below.data() + size_t(y) * size_t(layer_w);
+                    for (int x = 0; x < layer_w; x++)
+                        if (!(row[x] >> 24)) row[x] = ph[size_t(sy) * size_t(W) + size_t(std::min(x * W / layer_w, W - 1))] | 0xff000000u;
+                }
+            }
+            photo_drawn = photo;
             uint8_t moving[384] = {};
             m3::TileGen::draw(src, true, above.data(), layer_w, moving);
+            if (f.map_badge >= 0) {   // Scud's map over Daytona's badge (128 -> 40, a box filter)
+                std::lock_guard<std::mutex> lm(course_map_mutex);
+                const std::vector<uint32_t>& mp = course_map[f.map_badge >> 1];
+                const int x0 = 376 + (layer_w - m3::TileGen::W) / 2, y0 = 16;
+                if (!mp.empty())
+                    for (int y = 0; y < 40; y++)
+                        for (int x = 0; x < 40; x++) {
+                            const int sx0 = x * 128 / 40, sx1 = (x + 1) * 128 / 40, sy0 = y * 128 / 40, sy1 = (y + 1) * 128 / 40;
+                            unsigned r = 0, g = 0, b = 0, n = 0;
+                            for (int sy = sy0; sy < sy1; sy++)
+                                for (int sx = sx0; sx < sx1; sx++) {
+                                    const uint32_t c = mp[size_t(sy) * 128 + size_t(f.map_badge & 1 ? 127 - sx : sx)];
+                                    r += c & 255; g += c >> 8 & 255; b += c >> 16 & 255; n++;
+                                }
+                            above[size_t(y0 + y) * size_t(layer_w) + size_t(x0 + x)] = 0xff000000u | (b / n) << 16 | (g / n) << 8 | (r / n);
+                        }
+            }
             static std::vector<uint32_t> overlay;   // SB's bowling: ours, spread apart from the game's banners
             if (f.bowling.shown()) {
                 overlay.assign(size_t(layer_w) * 384, 0);

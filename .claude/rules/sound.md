@@ -23,3 +23,6 @@ M3_AUDIO_WAV=out/ui/a.wav M3_UI_SCRIPT=... timeout 20 build/cab603 ...          
 - The sound boards run on their own thread, one frame behind the main CPU (TECHNICAL 6 "The sound
   on its own thread"); idle between frames, so touch them only outside `run_frame`.
   `M3_SOUND_INLINE=1`: on the game thread, as before (MAME comparisons).
+- Our course select over Daytona's: its select stream (`scud_graft::SELECT_STREAM`) played silent by
+  `Dsb2::swap_select` from the first frame asked, the board's sound (the announcer: SCSP) queued with
+  Scud's tune 6 mixed in (`carrying()` in COURSES too; TECHNICAL 15 "Daytona's voice at our select").

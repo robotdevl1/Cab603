@@ -4753,7 +4753,9 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     them; laps from Scud's Game options) at y 344; "MIRROR" red at the
     right of line 1 while START is held (the maps mirrored, as before);
     a grey "<-> ENTER" (pad: "<-> A") at the right of line 2 until a wheel
-    is turned. **The wheel lights the course at its place** (as Scud's own
+    is turned. **The wheel lights the course at its place** (Scud's map
+    below replaced the same day by Daytona's: "Our select steered as
+    Daytona's") (as Scud's own
     select, "Scud's course select follows the wheel's position"):
     `FrontEnd::course_wheel` maps `Controls::wheel_alone` to channel 0
     (0x80 + w x 127) with Scud's thresholds (midpoints of the measured
@@ -4803,6 +4805,94 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     only then (the scroll's 0 in mid-bounce made them flicker). Reset to
     nothing when a new ask begins. Seen in the window every 2 frames
     360-395 at the arcade's pace: as PE's.
+
+### The photo behind Daytona's select, "course decided" shown
+
+  - **The photo behind Daytona's select, "course decided" shown**
+    (2026-12-15, step 4 of `local/plans/SCUD_SELECT_PLAN.md`; main.cpp).
+    The lit course's photo (Scud's own, 496x384: the layers' size) fills
+    the **below** tile-layer image wherever the layers leave it clear
+    (`course_photo`, kept by `load_course_pictures`); the renderer already
+    draws that image under the 3D (as SB's sky), so no renderer change:
+    with the checker and turning car hidden the photo shows whole, the
+    panel's icon still in front. At 4:3 one photo pixel a layer pixel;
+    wide, scaled to the layers' width (nearest) and cropped top and bottom.
+    Redrawn when the lit card changes (a cut), even while the board holds.
+    **After the pick** the select no longer goes black: `select_over`
+    covers all of mode COURSES, so ours stays over Daytona's "course
+    decided" (its caption, our cards **all dimmed and no bracket**, as PE
+    dims its own there) until its car select; the hides (cards, badges,
+    checker, car, bracket) last while `Hook::unseen()` (step 0x0a after the
+    pick, 0x0b, 0x0c's 90-frame wait) and the board runs at the arcade's
+    pace (the old full-speed run under the black is kept for
+    `M3_SCUD_COURSE` only). Seen in the window (960x540, arcade pace):
+    BEGINNER NIGHT picked, its photo behind, "course decided" with the five
+    cards dimmed, then Daytona's own map flight (below), the car select.
+
+### Scud's map on Daytona's course decided and car select
+
+  - **Scud's map on Daytona's course decided and car select** (2026-12-15;
+    headless `--dump-3d` coin 300, start 350, gas 500: "course decided" at
+    503, the flight ~560-595, the car select from ~600). After "course
+    decided" PE's cards go and **the chosen course's map flies** from its
+    card's place, turning, to the car select's top right corner: one
+    textured quad, model 0x473819 at culling node **0x5F9D2** (priority-3
+    viewport; `M3_HIDE=5f9d0-5f9e0` removes it), its texture page 0,
+    **128x128 at 1664,256, format 0** (RGB555, bit 15 = transparent;
+    found with a one-off print of the model's tex0 under `M3_BLUE_MODEL`).
+    Where it lands, the car select (and the AT/MT select) show the course
+    as a **layer 1 badge** of 5x5 tiles (map rows 2-6, columns 47-51:
+    40x40 at 376,16). With a Scud course grafted both showed BEGINNER's
+    green oval. Now: the card's map band (rows 40-168, columns 3-84, the
+    frame left out) centred on white in 128x128 (`course_map`, mirrored
+    for a mirrored pick) is written into **our copy** of texture sheet 0 at
+    that place (the board's texture RAM untouched: exact) while
+    `Hook::unseen()` with a course grafted, and Daytona's texels are put
+    back after; the car select's badge is overwritten in the above layer
+    by the same picture box-filtered to 40x40 (`Published::map_badge`,
+    set while mode 0x0d shows any tile in that badge's map rectangle).
+    Seen in the window: BEGINNER NIGHT's map flew (its moon icon too) and
+    sat in the car select's corner; SB's on the AT/MT select.
+
+### Daytona's voice at our select
+
+  - **Daytona's voice at our select** (2026-12-15; the maintainer asked for
+    the announcer's "please select a race course"). PE's select's sound,
+    `M3_LOG_DSB=1 M3_SCSP_LOG=1` (coin 300, start 350; the select at
+    5.65 s): the main board sends the DSB2 `AE 10 0A` at 5.68 s (stream
+    0A, the selects' music, start 0xB1427A) and, at 6.52 / 6.66 / 6.69 s,
+    `A0 12 07`, `A0 12 08`, `A0 14 37`, each with an SCSP key-on: the
+    voice is the SCSP's. Effects alone (`--music-volume 0 --wav`): ~2 s of
+    sound from 6.5 s with a dip at 7.4 s (two phrases), nothing after
+    8.6 s. Before, the window queued nothing of the board's sound in mode
+    COURSES (only Scud's tune 6). Now, while our select asks, the game
+    thread sets `Dsb2::swap_select` to the select stream
+    (`scud_graft::SELECT_STREAM`; the graft sets the same after the pick)
+    so the DSB2 plays it silent, and COURSES takes the same path as the
+    car select already did: the board's sound queued with Scud's tune
+    mixed in at the stream's level (`carrying()`, now also in COURSES).
+    Logged: "Scud's selects tune carried over Daytona's selects" from frame
+    331 (the select's second frame of its stream). Judged by levels, not
+    by ear.
+
+### Our select steered as Daytona's
+
+  - **Our select steered as Daytona's** (2026-12-15; the maintainer: hold
+    the wheel / stick at an angle, as Daytona's select, not Scud's map).
+    PE's select reads the wheel by its place, only on the right half:
+    course byte 0x105fc5 with channel 0 held 12 frames at each value: 1
+    BEGINNER up to 0x8E, 2 MEDIUM from **0x8F**, 3 EXPERT from **0xAC**,
+    0 MIX from **0xC8** (the left half all BEGINNER; steps ~0x1C). Ours
+    (`FrontEnd::course_wheel`) now uses those edges for Scud's cards from
+    the left, SB / BD / BN / MEDIUM, and one more step for EXPERT from
+    0xE4 (a guess: PE has no fifth card), +-2 hysteresis; the screen opens
+    on the leftmost card (SB), as Daytona opens on BEGINNER with the wheel
+    centred, so a timeout with nothing touched races SB. A pad's left
+    stick bound to the steering (`Controls::steer_on_left_stick`) is read
+    the same way, by its place, and no longer steps the menus there; the
+    D-pad and keys still step one card. Seen with `vwheel.py` held at
+    -0.5 / 0.15 / 0.35 / 0.6 / 0.85 / 0: SB, BD, BN, MEDIUM, EXPERT, SB
+    (photo following); a real pad stick not tried.
 
 ### PE's course select, layer by layer
 

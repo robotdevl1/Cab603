@@ -150,6 +150,9 @@ More: the rules for the area being edited; the skills.
 
 ## Gotchas
 
+- Python for our tools on this machine: `python-pillow` and `python-numpy`
+  are installed (the maintainer, 2026-12-15): use them for picture and
+  number work; ImageMagick (`magick`) and ffmpeg too.
 - Development is on a low-end Intel laptop (i7-7600U, HD 620); the target is a
   Radeon 780M mini PC on a gaming Linux: aim speed and looks there, keep the
   laptop working. The exact machines: `CLAUDE.local.md`.

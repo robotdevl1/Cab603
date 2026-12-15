@@ -137,8 +137,12 @@ Open:
   board running"), and Scud's cards, brackets and panel drawn at the
   game's pixels over it, the wheel lighting the course at its place, the
   select staying up while a pick's scenery is made (TECHNICAL 15 "The
-  screen at the game's pixels"). Next: the music, the photo and the
-  "course decided" screen.
+  screen at the game's pixels"); the photo behind, "course decided" shown
+  and Scud's map on Daytona's map flight and car select badge, Daytona's
+  announcer heard under Scud's tune, the wheel and stick lighting the cards
+  Daytona's way (TECHNICAL 15 "Daytona's voice at our select", "Our select
+  steered as Daytona's"). Next: the checks (4:3 / wide / 32:9, pads,
+  Android, linked play) and the docs.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,

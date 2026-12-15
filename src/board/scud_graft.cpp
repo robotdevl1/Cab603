@@ -800,7 +800,7 @@ void apply(Model3& b, const Graft& g, Applied& a) {
     static const int tune[5] = {3, 1, 2, 5, 4};   // BD, MEDIUM, BN, EXPERT, SB
     if (b.race_music.present() && g.course >= 0 && g.course < 5) {
         b.dsb.swap_start = 0x5177B0;
-        b.dsb.swap_select = 0xB1427A;   // the selects' stream (0A), already playing: the front end's Scud tune carries on over it
+        b.dsb.swap_select = SELECT_STREAM;   // the selects' stream (0A), already playing: the front end's Scud tune carries on over it
         b.dsb.swap_recheck();
         b.race_tune = tune[g.course];
         b.race_music.play_track(0);

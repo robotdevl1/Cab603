@@ -15,6 +15,10 @@ namespace m3 {
 class Model3;
 namespace scud_graft {
 
+// Daytona's select screens' music: the DSB2 stream starting here (its 0A),
+// played silent under Scud's selects tune (Dsb2::swap_select)
+constexpr uint32_t SELECT_STREAM = 0xB1427A;
+
 // what the graft changes in PE's program ROM (offsets in the 8 MB fixed
 // window, 0xFF800000) and in the program's RAM copy (the pit-entry zones)
 struct Graft {
