@@ -164,8 +164,9 @@ Open:
   (the title picture, darker, or black); the first start's ROMs screen
   (each game's zips named, on one screen) stays until the game's font is
   made (~frame 2000 of its logo run, a % shown, the other jobs waiting);
-  pages open without a fade; free play the default (both games). Open: the
-  menus on Android (drawn at the race's 720 lines, then stretched).
+  pages open without a fade; free play the default (both games). The menus drawn
+  at the screen's own pixels whatever the race's resolution (Android's 720
+  lines). Open: that checked on a phone.
 
 - Android (on `main` since 2026-12-13; built by CI with the other packages): on a Pixel 3 the races run at ~97.5% of
   the arcade's pace from a cool phone (TECHNICAL 17 "Full speed, stage

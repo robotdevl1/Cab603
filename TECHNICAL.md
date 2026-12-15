@@ -2884,6 +2884,28 @@ the pause menu and the pages opened from it are drawn in the game's look
   both edges). Not checked: the SER8, Windows, the Vulkan 1.1 path (the same
   shaders).
 
+#### The menus at the screen's own pixels when the race is drawn smaller (2026-12-15; Android's 720 lines)
+
+- **What**: with `render_height` (Settings > Resolution; Android's default
+  720) the menus were laid out and drawn into the race's smaller picture,
+  then stretched to the screen with it: on a 1080-line phone the game font's
+  pixels 1.5 screen pixels each (uneven), the hints small.
+- **Now**: the canvas is laid out at the window's size always (`layout`:
+  `pw, ph`); `UiFrame::width/height` carry that size and the renderer maps
+  the menus' pixels with it (`UiPC`), so they land right on a smaller
+  picture too (the race's own overlays). Whenever a menu is up (`mode !=
+  GAME`: the menus, the pause, Scud's course select) the output is the
+  window's own size (`out_menu` in main.cpp's `set_output`), so the menus
+  are drawn at the screen's pixels; the race goes back to `render_height`
+  when it resumes (one `set_output`: the targets made again, a short wait
+  at the pause and the resume). The title picture is drawn at the window's
+  size; pointer positions need no `ui_k` now.
+- Checked on the laptop: `render_height = 720` in 1920x1080 and 2160x1080
+  (the Pixel 3's shape) windows: the menus and the pause at the window's
+  size (crisp, whole pixels), the race at 1280x720. Not checked on a phone:
+  the installed app is the release (signed with the key in CI); a debug
+  build cannot replace it without uninstalling (its data lost).
+
 #### After the SER8's first look: loading screen, no old background, no fades, free play (2026-12-15)
 
 What the maintainer saw on the first start on the SER8, and what changed:

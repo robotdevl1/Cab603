@@ -359,18 +359,20 @@ int main(int argc, char** argv) {
     }
     gpu.remake_surface = make_surface;   // Android: the window comes back after the app was left
     printf("GPU: %s%s\n", gpu.device_name.c_str(), gpu.vulkan11() ? " (Vulkan 1.1: render passes)" : "");
-    // the picture's size: the window's, or fewer lines scaled up (render_height); the
-    // menus are laid out at that size too, pointer positions scaled to it (ui_k)
+    // the picture's size: the window's, or fewer lines scaled up (render_height)
+    // in a race; a menu (or the pause) the window's own, so the menus are drawn
+    // sharp at the screen's pixels (Android's 720 lines: the game font stretched
+    // 1.5x was uneven). The menus are laid out at the window's size always
+    // (UiFrame::width: placed right on a smaller picture too)
     int ow = pw, oh = ph;
-    float ui_k = 1.0f;
+    bool out_menu = true;   // the output at the window's size for a menu
     auto set_output = [&](int w, int h) {
         m3::RenderSettings rs;
         ow = w; oh = h;
-        if (settings.render_height > 0 && settings.render_height < h) {
+        if (settings.render_height > 0 && settings.render_height < h && !out_menu) {
             oh = settings.render_height;
             ow = int(int64_t(w) * oh / h);
         }
-        ui_k = h > 0 ? float(oh) / float(h) : 1.0f;
         rs.width = std::max(ow, 64); rs.height = std::max(oh, 48);
         rs.widescreen = settings.widescreen;
         rs.max_aspect = ui::Settings::aspect_of(settings.max_aspect);
@@ -420,20 +422,20 @@ int main(int argc, char** argv) {
         else { title_sheet0 = {}; title_sheet1 = {}; }
     };
     auto layout = [&]() {
-        if (canvas.layout(ow, oh)) gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
+        if (canvas.layout(pw, ph)) gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
     };
     // the title picture drawn again for the window's size (the menus only:
     // ~60-150 ms on an HD 620); the game's sheets go again with its next frame
     auto title_refresh = [&]() {
-        if (!title_scene || (title_drawn_w == ow && title_drawn_h == oh)) return;
-        title_drawn_w = ow; title_drawn_h = oh;
+        if (!title_scene || (title_drawn_w == pw && title_drawn_h == ph)) return;   // (the menus' size: the window's)
+        title_drawn_w = pw; title_drawn_h = ph;
         std::vector<uint32_t> px;
         const auto t0 = std::chrono::steady_clock::now();
-        if (!ui::draw_title_picture(gpu, *title_scene, title_sheet0, title_sheet1, ow, oh, title_set, px)) return;
+        if (!ui::draw_title_picture(gpu, *title_scene, title_sheet0, title_sheet1, pw, ph, title_set, px)) return;
         title_sheets_used = true;
-        canvas.set_title(std::move(px), ow, oh);
+        canvas.set_title(std::move(px), pw, ph);
         layout();
-        printf("title picture: %dx%d in %.0f ms\n", ow, oh, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+        printf("title picture: %dx%d in %.0f ms\n", pw, ph, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
     };
     layout();
     // Scud's course pictures for our course select (photos 0-4, cards 5-9),
@@ -631,7 +633,7 @@ int main(int argc, char** argv) {
             float dt = float(now - last);
             last = now;
             ui::Input in;
-            float density = SDL_GetWindowPixelDensity(win) * ui_k;   // pointer positions in the menus' pixels
+            float density = SDL_GetWindowPixelDensity(win);   // pointer positions in the menus' pixels (the window's)
             // tests: M3_ROMS_DROP="T:PATH|PATH" drops those files on this screen at T seconds
             static const char* roms_drop = getenv("M3_ROMS_DROP");
             if (roms_drop && now >= atof(roms_drop)) {
@@ -1752,8 +1754,9 @@ int main(int argc, char** argv) {
         }
         if (prep.pictures_new.exchange(false)) load_course_pictures();
         const bool menu = mode != GAME;
+        if (menu != out_menu) { out_menu = menu; set_output(pw, ph); }   // a menu: the window's own size (above)
         ui::Input in;
-        float density = SDL_GetWindowPixelDensity(win) * ui_k;   // pointer positions in the menus' pixels
+        float density = SDL_GetWindowPixelDensity(win);   // pointer positions in the menus' pixels (the window's)
         for (auto& k : ui_script)
             if (k.t >= 0 && now >= k.t && !k.text.empty()) {
                 SDL_Event ev{};
