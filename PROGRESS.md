@@ -146,9 +146,8 @@ Open:
   Checked across 4:3 / 16:9 / 32:9, 720 lines drawn in a 1080 window,
   keys, a virtual wheel, the timeout, the mirror, a second credit,
   `M3_SCUD_COURSE`, linked play (Daytona's own select there; a stale sound
-  swap fixed) (TECHNICAL 15 "Our course select checked"). Waits: the phone (the next
-  release; a debug build cannot replace the release-signed app), a real
-  pad stick, the announcer by ear.
+  swap fixed), the phone at 720 lines (TECHNICAL 15 "Our course select
+  checked"). Waits: a real pad stick, the announcer by ear.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,

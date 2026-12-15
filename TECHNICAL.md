@@ -4968,10 +4968,14 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     or `--press-menu` coining the attract behind the menus) left the DSB2's
     `swap_select` on, so the linked selects played Scud's tune over a
     silenced stream: every board restart clears the swaps and
-    `course_call`. **Not checked**: the phone (it holds the release-signed
-    v0.1.7, which a debug build cannot replace; the packs and course
-    pictures were pushed to it, its settings left as they were), a real
-    pad stick, the announcer by ear.
+    `course_call`. **The phone** (Pixel 3, 2160x1080, `render_height` 720;
+    the release app uninstalled for a dev build, the maintainer's go-ahead;
+    ROMs, unpacked data and caches pushed back, fresh saves, Courses on;
+    `am start ... --press 300:coin,350:start --shot-at ...`): the cards
+    dropping in with PE's intro, BEGINNER DAY lit at the start, the panel
+    in line with Daytona's, the timeout to BD, the car select's badge
+    Scud's BD map; 94.7% of the arcade's pace. **Not checked**: a real pad
+    stick, the announcer by ear.
 
 ### PE's course select, layer by layer
 
