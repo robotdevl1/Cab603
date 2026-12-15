@@ -3030,6 +3030,25 @@ game's own) and the line under the chequered band (0xF0C000, 0x1070F0,
 0xE01010). The text stays the game's amber in all three. Checked: the main
 menu in each colour (`M3_UI_SHOTS`, 960x540).
 
+#### Daytona USA 2 + Scud on the Game row (2026-12-15; `src/ui/frontend.cpp` `GAME_BOTH`, `src/main.cpp` `change_game`)
+
+The maintainer's tidy-up: Scud's courses in Daytona are chosen as a game,
+not as an option. The main menu's Game row (both sets made) cycles
+Daytona USA 2, Scud Race Plus, **Daytona USA 2 + Scud**; the third is
+`game = dayto2pe` with `scud_courses = 1` (the setting kept, so old
+settings.ini files carry over). Daytona <-> + Scud is the same board:
+`SettingsChanged`, no restart; to or from Scud Race Plus: `GameChanged`,
+which now also sets `scud_courses` (and wants the packs). Picking + Scud
+with the packs not made opens the Courses pop-up first; its OK sets the
+game to dayto2pe too, and main's `ScudAccept` restarts the board when
+Scud's was running (`change_game`, shared with `GameChanged`); Cancel
+leaves the Game as it was. Game options lost its Courses row
+(`SCUD_COURSES` removed); Scud start shows only with + Scud. Checked in
+the window: the three choices in turn (the board and logo switching), Game
+options with + Scud, the pop-up from Scud Race Plus (`M3_UI_ASK=1`: OK ->
+dayto2pe, `scud_courses = 1`), and a race reaching Scud's course 0 from
+our select.
+
 #### PREPARE, the first start's ROMs and the Courses pop-up in the arcade look (2026-12-15; `draw_arcade_menu`, `draw_game_ask`)
 
 - **PREPARE and the first start's ROMs** (`FrontEnd::alone_page`: no menu
@@ -3048,7 +3067,7 @@ menu in each colour (`M3_UI_SHOTS`, 960x540).
   the main loop did already; the rows change from Outfit to the game's font.
 - With no title picture yet, the menus' own background (`Canvas::background`,
   or the player's picture) is behind them.
-- **The Courses pop-up** (Game options > Courses, Scud's packs not made):
+- **The Courses pop-up** (Game options > Courses, since 2026-12-15 the Game row's Daytona USA 2 + Scud; Scud's packs not made):
   in the arcade look (`draw_game_ask`, when `arcade_menu`): the menu 60%
   darker, one panel in the middle (black under it: the rows behind do not
   show through), SCUD RACE'S COURSES in white, the text wrapped at the

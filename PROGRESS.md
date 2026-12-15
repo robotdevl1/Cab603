@@ -125,6 +125,11 @@ Open:
   spring's steadiness, the shaker's strength) stays unchecked until a
   player with one reports it; wheels were tested only with a virtual one
   (`tools/dev/vwheel.py`). A real pad's rumble is still to be tried.
+- **Daytona USA 2 + Scud on the main menu's Game row** (the maintainer,
+  2026-12-15): the Game row has three choices, Daytona USA 2, Scud Race
+  Plus and Daytona USA 2 + Scud (Daytona with Scud's courses on its
+  select); Game options' Courses row is gone, Scud start shown there only
+  with + Scud (TECHNICAL 10c "Daytona USA 2 + Scud on the Game row").
 - **Scud's courses on Daytona's own course select** (decided 2026-12-15):
   our separate screen gives way to PE's select with Scud's five cards in
   place of its four (its layer 2), Daytona's timer, Scud's select tune,

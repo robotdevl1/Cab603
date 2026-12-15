@@ -2238,6 +2238,17 @@ int main(int argc, char** argv) {
                 }
             }
             ui::Request rq = fe.update(dt, in);
+            // the main menu's Game: the board starts the other game behind the menu
+            auto change_game = [&]() {
+                {
+                    std::lock_guard<std::mutex> l(arcade_mu);
+                    switch_to = fe.game;
+                }
+                load_logo(fe.game);    // its logo at once (the menu names it already)
+                layout();
+                gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
+                restart = true;
+            };
             if (arcade_restart && !fe.on_arcade_screen()) { arcade_restart = false; if (!played) restart = true; }
             switch (rq) {
             case ui::Request::Play: enter_game(); break;
@@ -2255,9 +2266,10 @@ int main(int argc, char** argv) {
                 break;
             case ui::Request::Quit: running = false; break;
             case ui::Request::PrepareLeft: break;   // the jobs go on in the background
-            case ui::Request::ScudAccept:           // the Courses pop-up's OK: Scud's courses made now
+            case ui::Request::ScudAccept:           // the Courses pop-up's OK (Daytona USA 2 + Scud): Scud's courses made now
                 scud_courses = scud_course_dev < 0 && have_set("scudplus");
                 save_settings();
+                if (fe.game != cur_set) change_game();   // chosen with Scud Race Plus's board running
                 want_scud_courses();
                 prep_view(now);
                 if (!fe.prep.done) fe.show_prepare(false);
@@ -2314,14 +2326,9 @@ int main(int argc, char** argv) {
                 break;
             case ui::Request::GameChanged:
                 save_settings();
-                {
-                    std::lock_guard<std::mutex> l(arcade_mu);
-                    switch_to = fe.game;
-                }
-                load_logo(fe.game);    // its logo at once (the menu names it already)
-                layout();
-                gpu.set_ui_atlas(canvas.atlas().data(), canvas.atlas_w(), canvas.atlas_h());
-                restart = true;        // the board starts the other game behind the menu
+                scud_courses = scud_course_dev < 0 && settings.scud_courses && have_set("scudplus");   // Daytona USA 2 + Scud
+                if (scud_courses) want_scud_courses();
+                change_game();
                 break;
             case ui::Request::RomsChoose: roms_choose(); break;
             case ui::Request::RomsLook: roms_start(); break;

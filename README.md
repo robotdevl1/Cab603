@@ -58,8 +58,8 @@ the way a PC game is drawn:
 ## Two games, one cabinet
 
 With Scud Race Plus's ROMs as well, the main menu's **Game** row switches
-between the two games. There's more: you can drive **Scud Race's five
-courses in Daytona USA 2**, with Scud's scenery, lighting, music,
+between the two games, and its third choice, **Daytona USA 2 + Scud**,
+lets you drive **Scud Race's five courses in Daytona USA 2**, with Scud's scenery, lighting, music,
 checkpoints, pit lanes and laps. They are picked on Daytona's own course
 select, Scud's five cards in place of its four, each with its photo behind:
 hold the wheel or stick at an angle as on Daytona's own, or Left / Right
@@ -156,7 +156,7 @@ from the ROMs screen's **Choose zips…** (step by step below).
    deleted afterwards: the app doesn't need them again.
 6. The first start makes everything from your zips on the phone: a few
    minutes. Keep the app open until the title screen. Scud's courses in
-   Daytona are made the first time you choose one.
+   Daytona are made the first time you choose Daytona USA 2 + Scud.
 
 **Play**
 
