@@ -3019,6 +3019,17 @@ Link play. Without the title picture the main menu stays today's look.
   Not checked: the lobby, the mouse, the SER8, Windows. PREPARE, the first
   start's ROMs and the Courses pop-up: below.
 
+#### The menu colour in the arcade look (2026-12-15; `src/ui/frontend.cpp` `BARS`, `LINES`)
+
+Settings > Menu colour (`menu_colours`: 0 yellow, 1 blue, 2 red) set only
+`ACCENT`, which the Outfit-look screens use; the arcade look had its bar and
+line fixed (`RED_BAR`, `RED_LINE`), so the choice changed nothing that could
+be seen there. Now `FrontEnd::draw` sets both from the setting each frame:
+the chosen row's bar (yellow 0x8A6A00, blue 0x0C3C96, red 0x960C0C, the
+game's own) and the line under the chequered band (0xF0C000, 0x1070F0,
+0xE01010). The text stays the game's amber in all three. Checked: the main
+menu in each colour (`M3_UI_SHOTS`, 960x540).
+
 #### PREPARE, the first start's ROMs and the Courses pop-up in the arcade look (2026-12-15; `draw_arcade_menu`, `draw_game_ask`)
 
 - **PREPARE and the first start's ROMs** (`FrontEnd::alone_page`: no menu
