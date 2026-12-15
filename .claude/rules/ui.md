@@ -10,7 +10,7 @@ Test windows pop up on the maintainer's desktop: short (`timeout`), `--size 960x
 
 ```
 timeout 40 build/cab603 --save out/s --frames 400 --size 960x540 --unthrottled --shot-at 390 --shot-dir out/w
-M3_UI_SCRIPT="2:Return,3:Return,12:Escape" M3_UI_SHOTS="1.5,10,13" timeout 20 build/cab603 --save out/s --size 960x540 --shot-dir out/ui
+M3_UI_SCRIPT="2:Return,3:Return,12:Escape" M3_UI_SHOTS="1.5,10,13" timeout 20 build/cab603 --save out/s --size 960x540 --shot-dir out/ui   # --shot-dir's parent must exist (one level made)
 M3_UI_SCRIPT="22.6:5,24.4:1,26.1-27.1:1,38.3-39.3:1,50.4-66:Up,25-40:F7" timeout 120 build/cab603 --save S --size 960x540 --frames 3800 --shot-at 3700 --shot-dir D   # the game by keys (T-U: held; T:=TEXT typed; PadStart: a pad's Start button; no --press, which replaces the inputs; arcade pace): F7 held at the select = the dome
 M3_LOG_LATE=1 / M3_PRINT_SMOOTH_T=1 timeout 60 build/cab603 ...     # game thread late / smoothing fractions
 M3_SCUD_COURSE=3 timeout 120 build/cab603 --save out/w --size 960x540 --unthrottled --frames 4200 --press 1300:coin,1400:start,2200-2260:start,2900-4200:gas --shot-at 3600 --shot-dir out/ws   # a fixed Scud course at Daytona's select, no screen (M3_MIRROR=1: mirrored)
@@ -59,7 +59,7 @@ multiples. Glyphs the font lacks: our own row in `game_font.cpp` (`OWN`, codes 0
 `M3_UI_SCRIPT="2:Return,3:Return,12:Escape,13.5:Down,15:Return" M3_UI_SHOTS="13,17"` (pause, then Settings).
 A paused race: `"2:Return,3:Return,25.6:5,27.4:1,29.1-30.1:1,41.3-42.3:1,53.4-62:Up,62:Escape"` (shots ~63).
 The pause greys the race (`UiFrame::game_desat`, read by layer.frag / model.frag `opt.x`); a list
-cut to its panel: `Canvas::clip_y` ... `clip_off()` (CPU-side, any quad).
+cut to its panel: `Canvas::clip_y` ... `clip_off()` (CPU-side, any quad). Panels: `game_panel`, black 0.88 over a race (`panel_black`), 0.72 else.
 A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window remakes
 older ones (`data/<set>/logo.version`). Menu colours: `ACCENTS` (frontend.cpp) and the banners in `ui.frag`.
 

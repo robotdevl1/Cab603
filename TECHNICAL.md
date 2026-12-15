@@ -2884,6 +2884,24 @@ the pause menu and the pages opened from it are drawn in the game's look
   both edges). Not checked: the SER8, Windows, the Vulkan 1.1 path (the same
   shaders).
 
+#### The menus checked at 4:3, 16:9, 32:9, first start and Windows (2026-12-15; plan step 6)
+
+- `M3_UI_SHOTS` of the title, main menu, pause and the pause's Settings at
+  960x540, 800x600 and 1920x540 (the shot folder must exist: `make_dir` makes
+  one level): all laid out right; at 800x600 the font's whole multiples
+  make the rows small but readable; at 32:9 the panels stay centred, the HUD
+  spread out to the sides.
+- **The panels deeper over a race**: at 0.72 black the paused race's HUD
+  (tile layers, greyed only 60%: AUTO DRIVE, ROLLING START!!) read through
+  the rows. `game_panel`'s black is now 0.88 under the pause (`panel_black`,
+  frontend.cpp), 0.72 on the main menu over the title picture.
+- A fresh folder (only `roms/dayto2pe.zip`): the ROMs screen, PREPARE in
+  Outfit while the logo's job runs, then the title in the arcade look
+  (font.png, title.scene made, the title drawn in 112 ms on the HD 620).
+- Windows (MinGW build under Wine, `tools/dev/win_check.sh window` and the
+  pause script): the title, pause and Settings as on Linux.
+- Not checked: the SER8.
+
 #### The main menu in the arcade look (2026-12-15; `src/ui/frontend.cpp` `draw_arcade_menu`, `draw_game_credits`)
 
 Plan step 4, second part. The pause menu's drawing became `draw_arcade_menu`,
