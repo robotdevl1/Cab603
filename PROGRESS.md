@@ -288,7 +288,5 @@ Optional, for later (not planned):
 
 ## Open problems
 
-- SegaBassNative's tile generator reads the stencil bits in MAME's order,
-  which Daytona 2 shows is reversed (TECHNICAL.md 5): to fix there.
-- SegaBassNative's `tools/mame/shots.lua` has the press bug fixed here
-  (TECHNICAL.md 3): to fix there when working on it.
+- None open. (Fixed in SegaBassNative, 2026-12-15: its tile stencil's bit
+  order and `shots.lua`'s presses, as found here; TECHNICAL.md 3, 5.)

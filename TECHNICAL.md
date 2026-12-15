@@ -308,8 +308,9 @@ boot; `M3_LINK_SIM=1` turns the simulated board on without a network.
   `link_single.lua`: `screen:pixel(x, y)`), not for fixed frames.
 - `ioport field:set_value()` holds until changed. Several presses of the
   same input must be OR-ed before one `set_value` per frame (fixed in
-  `shots.lua`; SegaBassNative's copy has the bug: each idle press undid an
-  active one, so only the last press of an input worked).
+  `shots.lua`; SegaBassNative's copy had the bug, fixed there 2026-12-15:
+  each idle press undid an active one, so only the last press of an input
+  worked).
 - **The attract** (`ref/mame-snap/pe2`, SINGLE NVRAM, a snapshot every 300
   frames, 150 s at ~34% of real speed): frame ~600 the flagman intro; ~900
   SEGA PRESENTS; ~1500-3600 a race demo (crash, cockpit view); ~4200 the SEGA
@@ -506,7 +507,8 @@ MAME, and its own findings) with what Step 1.5+ / Daytona 2 needs:
   "/40" under the position; ours draws all of them whole. Scud Race Plus
   (Step 1.5) agrees: its attract's AM2 badge fits our order exactly and is
   lost in MAME's (TECHNICAL 14). SegaBassNative
-  (Step 1.0) has MAME's order: to check there.
+  (Step 1.0) now reads it this way too (2026-12-15); Bass never shows a
+  lopsided mask (none in 20000 frames), so it is not seen there.
 - A race played by script (`--press 700:coin,800:start,1000-1010:gas,
   1300-1310:gas,1500-1510:gas,1700-4200:gas`): COURSE SELECT, CAR SELECT,
   the AT/MT choice, GENTLEMEN START YOUR ENGINES, the rolling start (AUTO
