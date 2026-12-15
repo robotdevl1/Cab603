@@ -2847,9 +2847,13 @@ the pause menu and the pages opened from it are drawn in the game's look
 - **Mouse**: the rows are targets as before; on a page, the pause list's
   Settings / Game options / Controls rows are page tabs (`tab_hits`).
 - **Glyphs of our own**: the sheet the canvas packs has a 7th row after the
-  game's six (`game_sheet_with_own`, codes 0x80-0x83): '%', up and down
-  arrows, a middle dot, drawn in the font's style (2-pixel strokes, a black
-  outline round them, 8-neighbour). `game_font_code` also takes ← → ‹ › as
+  game's six (`game_sheet_with_own`, codes 0x80-0x8D): '%', up and down
+  arrows, a middle dot (0x80-0x83), a negative '?' (0x84, `GAME_MISSING`:
+  a block in the text's colour with the mark cut out in black, for any
+  character outside ASCII that `game_plain` does not turn into one), then
+  `~ # $ @ ^ ` | { }` (0x85-0x8D), drawn in the font's style (a 6-pixel
+  body in rows 1-14 as its letters, 2-pixel strokes, a black outline round
+  them, 8-neighbour; 'o' in `OWN` is outline inside the body). `game_font_code` also takes ← → ‹ › as
   ◀ ▶; `game_plain` (used by `game_text` / `game_measure`) turns "…" into
   "...", dashes into '-', curly quotes plain, Latin-1 letters without accents.
   The font has lower case (the hint lines keep it).
@@ -2886,9 +2890,9 @@ Link play. Without the title picture the main menu stays today's look.
   takes one panel across both (at 960x540 the lines need the room); only
   whole lines inside the panel are drawn (the preview stops at its edge).
   `©` is written `(C)` (`game_plain`).
-- Paths and names: the font has all of ASCII but `# $ @ ^ ` | { } ~`
-  (blank) and draws `_` as its low bar and `-` as the full-width bar;
-  paths such as `/home/.../roms` show. Long ROMs names fall back to the
+- Paths and names: the font lacks `# $ @ ^ ` | { } ~` (their codes hold
+  other glyphs); ours stand in (below, "Glyphs of our own"), so all of
+  printable ASCII shows; `_` is its low bar and `-` the full-width bar. Long ROMs names fall back to the
   hints' size and are cut ("BATTLE ON THE EDGE (THE DOME, FOR POWER ED").
 - Checked in the window at 960x540, 1920x1080, 960x720, 1920x540 (main,
   Game row, previews, Link play, ROMs, Credits, Controls, Game options).
