@@ -141,8 +141,14 @@ Open:
   and Scud's map on Daytona's map flight and car select badge, Daytona's
   announcer heard under Scud's tune, the wheel and stick lighting the cards
   Daytona's way (TECHNICAL 15 "Daytona's voice at our select", "Our select
-  steered as Daytona's"). Next: the checks (4:3 / wide / 32:9, pads,
-  Android, linked play) and the docs.
+  steered as Daytona's"); the announcer calls Scud's MEDIUM and EXPERT
+  as Daytona's own (TECHNICAL 15 "The announcer calls the Scud course").
+  Checked across 4:3 / 16:9 / 32:9, 720 lines drawn in a 1080 window,
+  keys, a virtual wheel, the timeout, the mirror, a second credit,
+  `M3_SCUD_COURSE`, linked play (Daytona's own select there; a stale sound
+  swap fixed) (TECHNICAL 15 "Our course select checked"). Waits: the phone (the next
+  release; a debug build cannot replace the release-signed app), a real
+  pad stick, the announcer by ear.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,

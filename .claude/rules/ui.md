@@ -90,3 +90,6 @@ launch has no environment: `--es args "'--env M3_SOUND_INLINE=1 ...'"`).
 `M3_SCENE_INLINE=1`: the 3D scene built on the game thread (the old way; TECHNICAL 5a "The scene thread").
 After the pick ours stays over Daytona's "course decided" (`select_over` = mode COURSES); the photo is put in the
 below layer (main.cpp `course_photo`), Scud's map in our texture-sheet copy and the car select's badge (`course_map`).
+The announcer's course call (PE's `A0 14 3B/3C/3D` at the decision) is swapped to the Scud course's kind by
+`Model3::course_call` (set by the hook; TECHNICAL 15 "The announcer calls the Scud course"). A board restart
+clears the DSB2's swaps and `course_call`. `--drive` stays off while the hook asks or passes the select.

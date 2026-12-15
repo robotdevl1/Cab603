@@ -4665,7 +4665,26 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 
 ### Our course select in the window
 
-  - **Our course select in the window** (step (e), 2026-12-04;
+  **As it is now** (2026-12-15, `local/plans/SCUD_SELECT_PLAN.md` steps
+  1-5): with Game options > Courses: Scud Race (setting `scud_courses`,
+  not in linked play), Daytona's own course select runs under ours at the
+  arcade's pace with neutral inputs; its cards, badges, bracket, checker
+  and turning car are hidden and ours (`FrontEnd::draw_scud_select`) draws
+  Scud's five cards, the red bracket and the panel's two lines at the
+  game's 496x384 pixels (`Canvas::game_area`), dropping in with PE's
+  intro; the lit course's photo fills the below layer; Daytona's timer
+  and digit time it (the board holds 24 frames before its 0 for the
+  pick); the wheel or a steering stick lights a card by its place
+  (Daytona's edges, BEGINNER DAY centred), keys / D-pad step, START held
+  mirrors; after the pick ours stays over Daytona's "course decided"
+  (cards dimmed, as picked), Daytona's map flight and car select badge
+  carry Scud's map; Scud's select tune with Daytona's announcer. The
+  bullets below are the history: the first (a screen of our own, the
+  board stopped) was replaced by the others; the checks across screens,
+  inputs and cases: "Our course select checked" below.
+
+  - **Our course select in the window** (step (e), 2026-12-04; the first
+    screen, replaced 2026-12-15 by the bullets after it;
     `FrontEnd::show_courses`, screen COURSES; `main.cpp` mode COURSES;
     turned on by Game options > **Courses: Scud Race**, step (f): setting
     `scud_courses`, the row only in Daytona's options and only when
@@ -4875,6 +4894,29 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     331 (the select's second frame of its stream). Judged by levels, not
     by ear.
 
+### The announcer calls the Scud course
+
+  - **The announcer calls the Scud course** (2026-12-15; the maintainer:
+    "the announcer says Beginner for each selection"). Daytona's select
+    sends the announcer's course call to the sound boards when it decides
+    (the board's UART to them, `model3.cpp`, `M3_LOG_UART=1`, Daytona's own select headless with
+    the wheel held at 0x80 / 0xA0 / 0xB8 and the gas at 600): `A0 14 3B`
+    BEGINNER, `3C` MEDIUM, `3D` EXPERT, at frame 626, in step 0x0c's
+    90-frame "course decided" wait (the first call, `A0 14 37` at the
+    select's start, is "please select a race course"). The graft always
+    passes Daytona's select on BEGINNER (its course slot), so every Scud
+    course was called "Beginner". Now `Model3::course_call`, set each frame
+    by `scud_graft::Hook::frame` while Daytona's select or its decided wait
+    is up (0x0d with 0x0a, 0x0b, or 0x0c and the wait under 0x100) to 3C
+    for Scud's MEDIUM, 3D for its EXPERT (0 for SB, BD, BN: "Beginner" fits
+    them), turns a 3B after `A0 14` into that byte before the sound boards
+    get it. Checked headless (`--scud-course 1 / 3 / 0`, `--music-volume 0
+    --wav`): the call sent at 435 is 3C / 3D / 3B, and 1.5 s of sound from
+    there matches Daytona's own MEDIUM / EXPERT / BEGINNER call (envelope
+    correlation 0.998-0.999 against 0.86-0.93 for the others, the same
+    levels). Not heard by ear here. Unchanged when the graft is off
+    (`course_call` 0).
+
 ### Our select steered as Daytona's
 
   - **Our select steered as Daytona's** (2026-12-15; the maintainer: hold
@@ -4894,6 +4936,42 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     D-pad and keys still step one card. Seen with `vwheel.py` held at
     -0.5 / 0.15 / 0.35 / 0.6 / 0.85 / 0: SB, BD, BN, MEDIUM, EXPERT, SB
     (photo following); a real pad stick not tried.
+    (That run had SB centred; with BD centred, 0 lights BD: "Our course
+    select checked".)
+
+### Our course select checked
+
+  - **Our course select checked** (2026-12-15, step 5 of
+    `local/plans/SCUD_SELECT_PLAN.md`; the window, the quick way: coin 300,
+    START 350). **Screens**: 960x720 (4:3), 960x540 (16:9), 1920x540
+    (32:9): cards, bracket, panel lines and timer digit in line with
+    Daytona's title and panel in each, the photo scaled to the layers'
+    width and cropped when wide; `render_height = 720` in a 1920x1080
+    window (Android's way): ours at the window's pixels, crisp, in line
+    with Daytona's box. **Inputs**: keys Right x2 (MEDIUM), START held at
+    the pick (MIRROR, the race mirrored); a virtual wheel (`vwheel.py`, a
+    save with `pad_steer_left/right` on it) at 0.6 / 0.85 lit EXPERT, back
+    to 0 lit BD (0.35 is 0xAC, PE's MEDIUM edge: MEDIUM). **Cases**: the
+    timeout with nothing touched raced BD (its 4 laps, Scud's scenery and
+    map); a second credit after a won race asked again and raced BD again
+    (headless `--scud-course 0`, the car select reading BEGINNER);
+    `M3_SCUD_COURSE=3`: no screen of ours, Daytona's select passed, EXPERT
+    raced; two linked windows: Daytona's own select (four cards, its own
+    music) on both. A missing pack: step 3's check stands (PREPARING
+    under digit 0). **Fixed on the way**: (1) after the pick, "course
+    decided" drew the maps unmirrored once START was let go: the cards and
+    MIRROR now show the picked state (`course_held` ? `course_mirror`);
+    (2) the test autopilot (`--drive`) steered over the hook's centred
+    wheel at a later select (Daytona then decided MIX under the graft): it
+    is off while the hook asks or passes (window and headless); (3) a
+    select opened before a link (our select up, then Main menu > Link play;
+    or `--press-menu` coining the attract behind the menus) left the DSB2's
+    `swap_select` on, so the linked selects played Scud's tune over a
+    silenced stream: every board restart clears the swaps and
+    `course_call`. **Not checked**: the phone (it holds the release-signed
+    v0.1.7, which a debug build cannot replace; the packs and course
+    pictures were pushed to it, its settings left as they were), a real
+    pad stick, the announcer by ear.
 
 ### PE's course select, layer by layer
 

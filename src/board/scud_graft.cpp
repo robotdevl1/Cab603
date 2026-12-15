@@ -1187,6 +1187,10 @@ void Hook::frame(Model3& b, const std::function<bool(int, Graft&)>& make) {
     const uint32_t wait = uint32_t(b.ram[0x105008]) << 24 | b.ram[0x105009] << 16 | b.ram[0x10500a] << 8 | b.ram[0x10500b];
     if (hiding && !(mode == 0x0d && (sub == 0x0a || sub == 0x0b || (sub == 0x0c && wait < 0x100)))) hiding = false;
     if (!at_select) asking = passing = false;
+    // the announcer calls the picked Scud course as Daytona's card of its
+    // kind (MEDIUM, EXPERT; the BEGINNERs as BEGINNER) at the select's
+    // decision (sent in step 0x0c's 90-frame wait, ~25 frames after the gas)
+    b.course_call = mode == 0x0d && (sub == 0x0a || sub == 0x0b || (sub == 0x0c && wait < 0x100)) ? (want == 1 ? 0x3C : want == 3 ? 0x3D : 0) : 0;
     if (mode < 0x0c) special = -1;
     if (mode == 0x0d && sub == 0x0c && b.ram[PE_SELECT_PHASE] == 3) {   // Daytona's car select, until the pick: START held (in0 bit 0x10 low) on SB picks a special
         static const int8_t by_card[4] = {0, 2, 1, 3};   // EASY bus, NORMAL tank, HARD cat, SPECIAL rocket

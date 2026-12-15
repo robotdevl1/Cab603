@@ -1168,6 +1168,11 @@ int main(int argc, char** argv) {
                 scene_drain();   // (its copies may hold the old VROM's address)
                 m3::scud_graft::undo(board, scud_hook.applied);   // Daytona's own bytes back before anything is reloaded
                 scud_hook = m3::scud_graft::Hook{};
+                // our select's sound swap (set while it asks, with no graft in for undo to clear):
+                // left on, a linked session's selects played Scud's tune over a silenced stream
+                board.dsb.swap_start = board.dsb.swap_select = 0;
+                board.dsb.swap_recheck();
+                board.course_call = 0;
                 scud_ask = 0;
                 scud_timer = -1;
                 int lp = link_phase;
@@ -1309,7 +1314,7 @@ int main(int argc, char** argv) {
             if (!script.empty()) m3::apply_presses(board, script);
             scud_hook.ask = board.cfg.set == "dayto2pe" && (scud_course_dev >= 0 || scud_courses) && link_phase == 0;
             scud_hook.inputs(board);
-            if (drive_from && board.frame >= drive_from) m3::drive(board, false);
+            if (drive_from && board.frame >= drive_from && !scud_hook.asking && !scud_hook.passing) m3::drive(board, false);   // (not over the hook's wheel at Daytona's select)
             double a = clock_s();
             board.run_frame();
             {
