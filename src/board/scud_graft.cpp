@@ -1262,11 +1262,21 @@ int Hook::special_drawn(const Model3& b) const {
     return racing() == 4 && b.ram[0x105005] >= 0x0e ? special : -1;   // reset below 0x0c (the attract) and at the course choice
 }
 
+uint32_t Hook::select_timer(const Model3& b) {
+    return uint32_t(b.ram[0x105008]) << 24 | b.ram[0x105009] << 16 | b.ram[0x10500a] << 8 | b.ram[0x10500b];
+}
+
 void Hook::inputs(Model3& b) {
     // a mirrored race: the wheel turned round, so a turn to the right on
     // screen is one to the left in the (unchanged) world, as Scud's 0x230B0
     // does (before the test autopilot, which steers by the world)
     if (mirrored(b)) b.inputs.analog[0] = uint8_t(std::clamp(0x100 - int(b.inputs.analog[0]), 0, 255));
+    if (asking) {   // our select over Daytona's: nobody at its cabinet (the wheel on BEGINNER)
+        b.inputs.analog[0] = 0x80;
+        b.inputs.analog[1] = b.inputs.analog[2] = 0;
+        b.inputs.in0 |= 0x10;
+        return;
+    }
     if (!passing) return;
     // PE's select: the wheel's position is the course (0x80 BEGINNER), the
     // gas or the time running out decides (TECHNICAL 12; START does not);

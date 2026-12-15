@@ -4696,6 +4696,45 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     START): timed out to BEGINNER DAY and raced in its scenery; Right,
     Right, Enter picked MEDIUM, raced in MEDIUM's scenery; the screen
     opened once each. Not checked: a real wheel, the music by ear.
+  - **Over Daytona's own select, the board running** (2026-12-15, step 2
+    of `local/plans/SCUD_SELECT_PLAN.md`; replaces "the game thread stops
+    the board" above): while the hook asks, the game thread **runs the
+    board on** with neutral inputs (`Hook::inputs`: the wheel 0x80, no
+    gas or brake, START up, so Daytona's select never moves or decides)
+    and publishes its frames in mode COURSES too. Daytona's timer
+    (`Hook::select_timer`, 0x105008) is published as `scud_timer` (frames
+    left before the hold) once it is seen **counting down** (one less than
+    the frame before, at most 0x23A): in the select's intro (mode 0x0d
+    0x0a already) the word holds a leftover value (2693 seen in the
+    window), which a plain "above N" test took for the timer. The main
+    thread turns it into our screen's time (`FrontEnd::courses_left`,
+    frames / 57.52; `show_courses(1e6)` until known), so ours picks the lit
+    card at its end; the board **holds** at `SCUD_HOLD_AT` = 24 frames
+    left (no frame run) until the pick is handed over, so the graft and the
+    gas pulse (~10 frames) always land before Daytona's own 0; a pick
+    waiting for its scenery pack holds there too. What of Daytona's is
+    hidden while ours is up, per frame: `Scene::hide` (culling-RAM ranges,
+    walked like `M3_HIDE`): 0x30200-0x30310 (the checker and the turning
+    car: the maintainer chose to hide the car too, 2026-12-15, so the photo
+    will show whole as on Scud's own select) and 0x7A200-0x7A210 (the red
+    bracket); `TileSrc::layers_off` bit 2 (the cards, the panel's box and
+    best-time line) and `TileSrc::cut` (layer 0, x 64-328, y 112-128: the
+    lap badges). The window draws our screen as the game's overlay
+    (`select_over`: COURSES and not yet picked; the game path below the
+    menu one, `fe.draw(..., over_game)` with no background of ours).
+    `VkRenderer::game_area` (the 4:3 area the layers' 496x384 fill, the
+    renderer's own sum) gives `Canvas::game_area` (x, y, output pixels a
+    game pixel), and `Canvas::game_image` / `game_rect` draw at the game's
+    pixels there, images nearest-filtered (ui.frag mode 3, `texelFetch`).
+    Seen (960x540 at the arcade's pace; 1280x540): Daytona's title, digit
+    (7 when ours said 8: ours ends 24 frames sooner), panel frame, caption
+    and icon over black; no cards, badges, bracket, checker or car;
+    picked at the timer's end (BEGINNER DAY), then the car select as
+    before. A throw-away drawing of Scud's five cards with `game_image` at
+    x 8 + 98 k, y 72, 88x184 sat where PE's four were, in line with its
+    title and panel. The cards in the atlas are Scale2x'd (pixel_art):
+    step 3 decides whether the select takes them raw. With `--unthrottled`
+    the board runs the timer fast too (the select over in ~2 s).
 
 ### PE's course select, layer by layer
 

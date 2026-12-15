@@ -995,6 +995,10 @@ int main(int argc, char** argv) {
     // at Daytona's select (only it sets 1, from 0); 2 the main thread picked
     // scud_chosen (only it sets 2, from 1); the game thread takes it (to 0)
     std::atomic<int> scud_ask{0};
+    // while ours is up: Daytona's select timer as the board left it (frames
+    // left before the board holds, SCUD_HOLD_AT short of Daytona's own 0); -1 not yet running
+    std::atomic<int> scud_timer{-1};
+    static constexpr uint32_t SCUD_HOLD_AT = 24;   // the pick's graft and gas pulse take ~10 frames (TECHNICAL 15)
     // the board is on a select screen (PE: game mode 0x0d; Scud: 0x104005 0x11; course / car /
     // transmission): there the pad's Start is the cabinet's START held, not
     // the pause menu (Scud's reverse and special cars; the Scud extras plan)
@@ -1138,6 +1142,7 @@ int main(int argc, char** argv) {
                 m3::scud_graft::undo(board, scud_hook.applied);   // Daytona's own bytes back before anything is reloaded
                 scud_hook = m3::scud_graft::Hook{};
                 scud_ask = 0;
+                scud_timer = -1;
                 int lp = link_phase;
                 if (lp >= 2) {
                     // the end of a linked session: its EEPROM was the link's, the player's own comes back from the save
@@ -1227,10 +1232,23 @@ int main(int argc, char** argv) {
             away_saved = false;
             if (m == PAUSED && link_phase != 2) { SDL_Delay(5); continue; }   // linked, the race goes on under the pause menu
             if (board_hold && link_phase != 2) { SDL_Delay(5); game_time = clock_s() - frame_s; continue; }
-            // our course select: the board waits at Daytona's until a course is picked
+            // our course select over Daytona's: the board runs on under it
+            // (neutral inputs: Hook::inputs) until a course is picked, and
+            // holds just before Daytona's own timer would decide (the pick
+            // then made, or its scenery pack still being made)
             if (scud_hook.asking && scud_course_dev < 0) {
-                if (scud_ask == 2) { scud_hook.choose(scud_chosen, scud_mirror); scud_ask = 0; }
-                else { int z = 0; scud_ask.compare_exchange_strong(z, 1); SDL_Delay(5); continue; }
+                static bool timer_seen = false;   // Daytona's timer started (it is loaded after the select's intro)
+                const uint32_t t = m3::scud_graft::Hook::select_timer(board);
+                if (scud_ask == 2) { scud_hook.choose(scud_chosen, scud_mirror); scud_ask = 0; scud_timer = -1; timer_seen = false; }
+                else {
+                    int z = 0;
+                    if (scud_ask.compare_exchange_strong(z, 1)) timer_seen = false;
+                    static uint32_t t_was = 0;
+                    if (t + 1 == t_was && t <= 0x23A) timer_seen = true;   // counting down (before, in the intro, a leftover value)
+                    t_was = t;
+                    scud_timer = timer_seen ? int(t > SCUD_HOLD_AT ? t - SCUD_HOLD_AT : 0) : -1;
+                    if (timer_seen && t <= SCUD_HOLD_AT) { SDL_Delay(5); game_time = clock_s() - frame_s; continue; }
+                }
             }
             // behind the menu, the boot runs as fast as it can until the
             // title screen has given the logo; otherwise the arcade's pace
@@ -1334,6 +1352,9 @@ int main(int argc, char** argv) {
                          : dome_ready && scud_hook.racing() < 0 && dome_choice.dome(settings.beginner) ? &dome : nullptr;
                 sc->corners_blue = dome_ready && dome_choice.blue;
                 sc->car_corners_blue = scud_hook.special_asked(board);
+                sc->hide.clear();
+                if (scud_hook.asking && scud_course_dev < 0)   // our select over Daytona's: its checker and turning car (0x30200-0x30310), its red bracket
+                    sc->hide = {{0x30200, 0x30310}, {0x7A200, 0x7A210}};
                 sc->objects.clear();
                 sc->objects_hide = 0;
                 if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { bowling.objects(sc->objects); sc->objects_hide = m3::bowling::PIN_NODE; }
@@ -1527,10 +1548,15 @@ int main(int argc, char** argv) {
                 sheet_version++;
                 std::fill(board.real3d.tex_dirty.begin(), board.real3d.tex_dirty.end(), 0);
             }
-            if (m == GAME) {
+            if (m == GAME || m == COURSES) {   // (our course select: Daytona's own under it)
                 Published& w = slots[slot_write];
                 w.scene = current;
                 w.tiles.copy_from(board);
+                // our select over Daytona's: its cards (layer 2) and lap badges
+                // (layer 0's row) left out (TECHNICAL 15 "PE's course select: nodes, ...")
+                const bool ours = scud_hook.asking && scud_course_dev < 0;
+                w.tiles.layers_off = ours ? 1 << 2 : 0;
+                w.tiles.cut = ours ? m3::TileSrc::Cut{0, 64, 112, 328, 128} : m3::TileSrc::Cut{};
                 w.bowling = scud_hook.racing() == m3::bowling::COURSE ? bowling.hud() : m3::bowling::Hud{};
                 w.bowling.mirror = scud_hook.mirrored(board);
                 w.bowling.hits_on = scud_hook.racing() == m3::bowling::COURSE && scud_hook.special_now(board) == 2 && scud_hook.race_shown(board);   // the tank's hit counters
@@ -1721,11 +1747,16 @@ int main(int argc, char** argv) {
         if (mode == GAME && scud_ask == 1) {
             mode = COURSES;
             if (audio) SDL_ClearAudioStream(audio);
-            fe.show_courses();
+            fe.show_courses(1e6f);   // timed by Daytona's own select (below)
             scud_waiting = -1;
             SDL_ShowCursor();
             start_down = -1;
             start_passing = false;
+        }
+        // Daytona's select timer, run by the board under ours: picked when it ends
+        if (mode == COURSES && !fe.course_held && scud_waiting < 0) {
+            const int t = scud_timer;
+            fe.courses_left(t < 0 ? 1e6f : float(t) / float(m3::Model3::FRAME_HZ));
         }
         // our select chosen: the course's scenery pack first (made once from
         // Scud's ROMs, ~1 min; the board stays stopped meanwhile), so a race
@@ -1756,6 +1787,8 @@ int main(int argc, char** argv) {
             enter_game();
         }
         if (prep.pictures_new.exchange(false)) load_course_pictures();
+        // our course select over Daytona's own (the board running under it; until the pick's black)
+        const bool select_over = mode == COURSES && !fe.course_held;
         const bool menu = mode != GAME;
         if (menu != out_menu) { out_menu = menu; set_output(pw, ph); }   // a menu: the window's own size (above)
         ui::Input in;
@@ -2188,23 +2221,31 @@ int main(int argc, char** argv) {
             if (mode == GAME) continue;   // the game takes over from the next frame
 
             canvas.begin(float(now));
-            fe.draw(canvas, float(now), mode == PAUSED);
-            {
-                // paused: the game's last picture under the menu
-                std::lock_guard<std::mutex> l(sheet_mutex);
-                const Published& f = slots[slot_use];
-                if (mode == PAUSED && f.scene) {
-                    bool changed = sheet_version != sheet_drawn;
-                    sheet_drawn = sheet_version;
-                    gpu.set_layers(below.data(), above.data(), int(below.size() / 384));
-                    gpu.draw(f.scene.get(), sheet0.data(), sheet1.data(), changed, &canvas.frame());
-                } else {
-                    gpu.draw(nullptr, nullptr, &canvas.frame());
-                }
+            {   // where the arcade's 496x384 lies (our course select draws at its pixels)
+                float ax, ay, aw, ah;
+                gpu.game_area(ax, ay, aw, ah);
+                canvas.game_area = {ax, ay, ah / 384.0f};
             }
-            ui_shot(now);
-            gpu.present();
-            continue;
+            fe.draw(canvas, float(now), mode == PAUSED || select_over);
+            if (!select_over) {
+                {
+                    // paused: the game's last picture under the menu
+                    std::lock_guard<std::mutex> l(sheet_mutex);
+                    const Published& f = slots[slot_use];
+                    if (mode == PAUSED && f.scene) {
+                        bool changed = sheet_version != sheet_drawn;
+                        sheet_drawn = sheet_version;
+                        gpu.set_layers(below.data(), above.data(), int(below.size() / 384));
+                        gpu.draw(f.scene.get(), sheet0.data(), sheet1.data(), changed, &canvas.frame());
+                    } else {
+                        gpu.draw(nullptr, nullptr, &canvas.frame());
+                    }
+                }
+                ui_shot(now);
+                gpu.present();
+                continue;
+            }
+            // our course select: drawn over Daytona's own, which the board runs on under it (below)
         }
 
         // ---- the game: the newest finished frame; none new: nothing to draw yet
@@ -2295,7 +2336,8 @@ int main(int argc, char** argv) {
             fps_t = tn; fps_frames = 0;
         }
         const bool note_on = now < note_until;
-        if (settings.show_fps || note_on) {
+        if (select_over) overlay = &canvas.frame();   // our course select (drawn above)
+        else if (settings.show_fps || note_on) {
             canvas.begin(float(now));
             float s = canvas.s(), y = 20 * s;
             auto pill = [&](const char* b) {   // a line in the top right corner

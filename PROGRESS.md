@@ -130,7 +130,11 @@ Open:
   place of its four (its layer 2), Daytona's timer, Scud's select tune,
   the lit course's photo as the background, and Daytona's "course decided"
   screen with the Scud card's map (TECHNICAL 15 "PE's course select, layer
-  by layer"). Planned, not built.
+  by layer"); the turning car hidden with the checker, so the photo shows
+  whole (decided 2026-12-15). Under way: the board now runs Daytona's
+  select under ours, timed by Daytona's timer, its cards, badges, bracket,
+  checker and car hidden (TECHNICAL 15 "Over Daytona's own select, the
+  board running"); our new drawing of the screen is next.
 - Scud EXPERT: a small part of the far scenery reported missing on the
   780M PC; not seen headless, place not known yet.
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,

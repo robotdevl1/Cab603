@@ -175,8 +175,13 @@ struct Hook {
     mutable bool board_half_met = false;
     mutable uint16_t board_laps_was = 0xffff;
     mutable uint64_t board_laps_at = 0;
-    // before the board's frame: the cabinet's inputs while Daytona's select is passed
+    // before the board's frame: the cabinet's inputs while Daytona's select is
+    // passed, and neutral ones (the wheel centred, no gas, START up) while
+    // our select is over it (asking), so Daytona's never moves or decides
     void inputs(Model3& b);
+    // PE's select timer (0x105008, frames; 570 at the select's start, 0:
+    // Daytona decides; TECHNICAL 15 "PE's course select: nodes, timer, ...")
+    static uint32_t select_timer(const Model3& b);
     // Daytona's screens after our choice, until its car select is up: its
     // select passed (step 0x0a), "course decided" (0x0b) and step 0x0c's
     // 90-frame wait (TECHNICAL 15); the window keeps them under black and
