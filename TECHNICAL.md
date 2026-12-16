@@ -6062,6 +6062,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
       `coord` is moved in view space so the eye sits where Scud's does (x
       as Daytona's; VIEW4 that much farther: k = distance / 4.25), from
       where the toy was the picture before. Daytona's physics unchanged.
+      After GOAL! both rules give way to the orbit's push ("The goal's
+      orbit round a special car").
     - **Checked**: headless `--scud-course 4 --drive 3000` with START held
       1500-2100 and the wheel 00 / 80 / b0 / ff: bus, tank, cat (running),
       rocket at frame 3800, framed as in Scud's own shots; VIEW1-4 with the
@@ -6350,6 +6352,35 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   tank in the smoke as one piece. The window (`M3_SCUD_COURSE=4`, `--drive
   3000`, 5200 frames, 960x540 unthrottled): 26074 toys drawn, no jumps.
   Not checked: by eye in a real race on the 780M PC.
+
+### The goal's orbit round a special car (2026-12-16)
+- **The maintainer's report**: SB with a special car, after the finish the
+  camera circling the car went inside it and the car vanished at times.
+- **Found** (`M3_PRINT_PLAYER_TOY=1`, now with the board's frame, bus to
+  the finish, ~12000 frames): from GOAL! (PE's game mode 0x105005 = 0x12,
+  frame ~11415 here) Daytona's camera circles its car with the car always
+  at the picture's middle (x ~ 0), 1.6 to 5.1 from the car's place. Sized
+  for Daytona's car; the player's specials (`M3_PRINT_TOY_SIZE=1`) are
+  bigger: **bus 3.3 wide, 3.4 tall, 9.6 long**, tank 1.8 x 2.6 x 3.7, rocket
+  1.4 x 1.6 x 4.0, cat 0.5 x 1.5 x 2.8 (the AI toys' sizes noted under "Toy
+  sizes" are smaller). And two of our rules misfired there: under 3 from the
+  eye the toy was not drawn (the in-car rule), and between 3 and 12 the eye
+  jumped to Scud's chase place for the toy, so the orbit jumped as it crossed 3.
+  The in-car views (VIEW1 / VIEW2) do not list the player's car at all, apart
+  from a few pictures (d ~ 1.3) while the view changes.
+- **Fix** (`scene.cpp`, viewport start; `Scene::player_toy_goal`, set from
+  0x105005 >= 0x12 in both binaries): after the race the world viewports'
+  eye is pushed out along its own line to the toy (the toy stays where
+  Daytona's camera puts it in the picture). The orbit is scaled by
+  max(1, |Scud's chase camera| / 4.25), the same ratio as the chase rule
+  (bus x2.1, the others ~x1), and is never nearer than max(3, 0.85 x |Scud's
+  chase camera|) (bus 7.6, tank and rocket 3.9, cat 3.0). In that viewport
+  the toy is never hidden. In the race the rules are unchanged.
+- **Checked** headless (`--scud-course 4 --drive 3000`, gas to 12000, `--gpu`
+  shots every 24-48 frames over the orbit): bus and tank whole all round the
+  orbit and on RESULTS, the cat the same; the rocket (out of time: GAME OVER,
+  the staff roll, which passes the car by a fixed camera, 18 -> 1.8 -> 6 away)
+  at least 3.9 away. Not checked in the window by eye.
 
 ### The rocket's flame and the tank's shell recorded (2026-12-09; plan step 5c)
 - **Found** (`M3_SPECIAL_ONLY=3 / 2 M3_PRINT_SPECIAL_NEW=1 ... --make-scenery

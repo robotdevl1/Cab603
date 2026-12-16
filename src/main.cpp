@@ -1410,6 +1410,7 @@ int main(int argc, char** argv) {
                 else { sc->player_car.clear(); player_last.clear(); }
                 sc->mirror = scud_hook.mirrored(board);
                 sc->player_toy = scud_hook.special_drawn(board);
+                sc->player_toy_goal = board.ram[0x105005] >= 0x12;   // GOAL! on: the orbit round the toy pushed out
                 scud_hook.lap_board(board, sc->board_done, sc->board_laps);   // Scud's LED lap board (bug 24)
                 sc->board_frame = board.frame;
                 sc->player_boost = sc->player_toy >= 0 && scud_hook.boosting();
