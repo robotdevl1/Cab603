@@ -135,7 +135,8 @@ Open:
   2026-12-15): the Game row has three choices, Daytona USA 2, Scud Race
   Plus and Daytona USA 2 + Scud (Daytona with Scud's courses on its
   select); Game options' Courses row is gone, Scud start shown there only
-  with + Scud (TECHNICAL 10c "Daytona USA 2 + Scud on the Game row").
+  with + Scud; each choice shows a short description and the zips it
+  needs (TECHNICAL 10c "Daytona USA 2 + Scud on the Game row").
 - **Scud's courses on Daytona's own course select** (decided 2026-12-15):
   our separate screen gives way to PE's select with Scud's five cards in
   place of its four (its layer 2), Daytona's timer, Scud's select tune,

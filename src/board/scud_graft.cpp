@@ -73,11 +73,11 @@ static AiPace ai_pace(int course) {   // M3_AI_TOP / M3_AI_SCALE / M3_AI_GAIN: d
 // runs of 0xFF in PE's program ROM
 constexpr uint32_t FREE[2][2] = {{0xFFDAAF30, 0x550D0}, {0xFFF3AF20, 0x650E0}};
 // Scud's quad kind (its e6) -> Daytona's attribute high byte (TECHNICAL 15): 1 road, 8 kerb,
-// 5 the outer band (a wall in both games), 2 / 6 / 10 run-off Scud's cars drive on (Daytona's
-// 0x8A slows a car as Scud does; 0x95 had made them walls; 0x92 hangs MEDIUM); 9 the pit-in bar
-// across the pit lane's mouth (driven over: the lane's own 0x8A)
+// 5 the outer band and 6 the pit wall (BD / BN; walls in Scud too: 0x95), 2 / 10 run-off Scud's
+// cars drive on (Daytona's 0x8A slows a car as Scud does; 0x95 had made them walls; 0x92 hangs
+// MEDIUM); 9 the pit-in bar across the pit lane's mouth (driven over: the lane's own 0x8A)
 uint8_t kind_attr(uint8_t k) {
-    switch (k) { case 1: return 0x81; case 8: return 0x88; case 2: case 6: case 9: case 10: return 0x8A; default: return 0x95; }
+    switch (k) { case 1: return 0x81; case 8: return 0x88; case 2: case 9: case 10: return 0x8A; default: return 0x95; }
 }
 
 uint32_t u32(const std::vector<uint8_t>& c, uint32_t a) {

@@ -25,11 +25,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 BASE = 0xFF800000
 # Scud's quad kind (e6) -> Daytona's attribute high byte, matched by where
 # the quads lie (TECHNICAL 15): 1 road (with a cell), 8 the 0.5-wide kerb
-# strips, 5 the outer 8-wide band (Daytona's 0x95: a wall in both games);
-# 2 / 6 / 10 run-off Scud's cars drive on (Daytona's 0x8A, which slows a car
-# as Scud does; 0x95 had made them walls; 0x92 hangs MEDIUM); 9 the pit-in bar across the pit
+# strips, 5 the outer 8-wide band and 6 the pit wall on BD / BN (Daytona's
+# 0x95: walls in both games); 2 / 10 run-off Scud's cars drive on (Daytona's 0x8A,
+# which slows a car as Scud does; 0x95 had made them walls; 0x92 hangs MEDIUM); 9 the pit-in bar across the pit
 # lane's mouth (TECHNICAL 15 "Scud's pits"; driven over, the lane's own 0x8A)
-KINDS = {1: 0x81, 8: 0x88, 5: 0x95, 2: 0x8A, 6: 0x8A, 9: 0x8A, 10: 0x8A}
+KINDS = {1: 0x81, 8: 0x88, 5: 0x95, 2: 0x8A, 6: 0x95, 9: 0x8A, 10: 0x8A}
 PIT_ZONES = 0xFFEC0638   # program RAM 0xC0638: per course (0x105FC4) a pointer to the pit-entry zone, four (x, z) corners; course 0's never reached
 FREE = [(0xFFDAAF30, 0x550D0), (0xFFF3AF20, 0x650E0)]   # runs of 0xFF in dayto2pe's program ROM
 # Daytona's pit (TECHNICAL 15 "Scud's pits"): program RAM tables, boot copies of ROM + 0xFFE00000, per

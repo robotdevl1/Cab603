@@ -36,6 +36,9 @@ enum : uint32_t {
     // inside the sea's range: the four wheels Scud's pit crew puts on (nodes
     // 0x4C3EA-0x4C408 on every pit course; TECHNICAL 15 "Scud's pit crew in the packs")
     SCUD_PIT_WHEELS_LO = 0x4c3ea, SCUD_PIT_WHEELS_HI = 0x4c412,
+    // loaded at boot: MEDIUM's stone head in the START hall (its LOD table under
+    // it), kept out of the baked light (TECHNICAL 5d "The head left out of the baked light")
+    SCUD_MEDIUM_HEAD = 0x36af6,
     // the HUD map: PE's BEGINNER map node (node number 0x4B5, three VROM
     // models in world coordinates; TECHNICAL 15)
     PE_MAP_NODE = 0x557fe

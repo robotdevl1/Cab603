@@ -1394,6 +1394,22 @@ found out what the games themselves do, on our board, against Supermodel.
   wall hit grey in the hall (`out/l2b/hall_live.png`, live run frames
   6440-6480).
 
+#### The head left out of the baked light
+
+- **The head left out of the baked light** (2026-12-16, the maintainer's
+  SER8 report: MEDIUM's stone head in the START hall dull and grey in
+  Daytona; warm and bright in Scud's own race). `M3_PICK` on the head:
+  Scud's own frame (pack-run snapshot 3150, `--data data/scudplus`) shade
+  1.11-1.29; the graft (frame 3480, `--scenery 1`) 0.44 / 0.34 / 0.42, and
+  1.37 with `--no-baked-light`: the bake sees the head deep under the
+  hall's roof (no sky, no sun) and scales its light to a third. **Fix**:
+  `draw_dome` gives the head's instance (node 0x36AF6, `SCUD_MEDIUM_HEAD`
+  in dome.h: an object loaded at boot, its LOD table under it, 412
+  polygons) no baked values; the rest of the hall keeps them. No pack
+  remade (the draw, not the bake). Checked: headless frame 3480 (head as
+  in Scud, the hall unchanged) and the window (Enhanced, frames
+  3470-3590).
+
 #### Flame light's cost cut
 
 - **Flame light's cost cut** (2026-12-07): each polygon carries a mask of
@@ -3048,6 +3064,16 @@ the window: the three choices in turn (the board and logo switching), Game
 options with + Scud, the pop-up from Scud Race Plus (`M3_UI_ASK=1`: OK ->
 dayto2pe, `scud_courses = 1`), and a race reaching Scud's course 0 from
 our select.
+
+**The row's text by choice** (2026-12-16, the maintainer: one long hint was
+too busy): the panel beside the Game row shows a short text for the game
+chosen (`GAME_HELP_DAYTONA` / `_SCUD` / `_BOTH`; `main_key` bit 3 = + Scud):
+what the mode is (Daytona with the optional dome; Scud Race Plus as the
+arcade, with Enhanced lighting; + Scud: Scud's courses in Daytona's engine,
+mirror courses and secrets) and a line each for the zips it needs.
+`wrap()` now breaks lines at `\n`; the Outfit fallback (before the game's
+font is made) shows it on one line. Checked in the window: the three
+choices' panels.
 
 #### PREPARE, the first start's ROMs and the Courses pop-up in the arcade look (2026-12-15; `draw_arcade_menu`, `draw_game_ask`)
 
@@ -5341,7 +5367,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     stops at the band too on SUPER BEGINNER (x -143.2): kind 5 is a wall
     in both games, the walled oval is right; on BEGINNER DAY it runs ~95-105
     km/h on kinds 2 / 10: run-off. **Fix** (graft, program and tool, still
-    byte-equal on all five courses): 2, 6, 10 -> 0x8A (Daytona's own, ~2-4
+    byte-equal on all five courses): 2, 6, 10 -> 0x8A (**6 corrected
+    2026-12-16**: a wall, 0x95; "Kind 6 is a wall") (Daytona's own, ~2-4
     wide strips; slows the car as Scud does). Not 0x92: with it MEDIUM
     hangs at ~5440 after a stray read of 0x00800000 at pc 0x47270 (likely
     an effect reading one of BEGINNER's replaced tables; not followed).
@@ -5355,8 +5382,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   - **Where Scud's odd kinds lie** (2026-12-05, quads' corners by kind,
     a scratch script over e6 / e8; for the pit plan): kind 6 only on
     BEGINNER DAY / NIGHT, a long thin strip (BD x 168..176, z -260..252;
-    BN x -98..-94, z -194..338): likely the wall line between the pit lane
-    and the straight (guess). Kind 9, 1-2 quads a course (BD x 176..200
+    BN x -98..-94, z -194..338): the wall between the pit lane and the
+    straight (a wall in Scud: "Kind 6 is a wall", now 0x95). Kind 9, 1-2 quads a course (BD x 176..200
     z 240..248; MEDIUM x -38..-21 z 268..284; BN x -140..-132 z 256..264;
     EXPERT x -405..-380 z -50..-30): beside where kind 6 ends on BD / BN,
     perhaps the pit's end or a box (guess; **it is the pit-in bar**, found
@@ -5364,6 +5391,22 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     (197-587 quads) lies all round each course, so it is not only the pit
     lane. SUPER BEGINNER has only kinds 1 / 5 / 8. Not yet tied to Scud's
     pit behaviour (the pit plan, PROGRESS).
+
+### Kind 6 is a wall (2026-12-16)
+
+  - **Kind 6 is a wall** (the maintainer's SER8 report: on BEGINNER NIGHT
+    the car drove onto the pit wall by the finish line). Scud's own race,
+    the pack run steered off the line (`M3_NO_PIT_RUN=1
+    M3_DRIVE_OFFSET=-22 M3_STEER_EVERY=20 --make-scenery 2`, `M3_PACK_OUT`
+    to a scratch file): on the start straight (x -79, heading -z) the car
+    is held at x -92.6 from z 60 to z -57 (320 -> 90 km/h, scraping), and
+    passes only past z -58 (a gap: the pit exit). The graft (`--scud-course
+    2 --drive 3000`, the same offset) drove through at 315 km/h: the graft
+    gave kind 6 Daytona's run-off 0x8A ("Off the road" above). **Fix**
+    (program `kind_attr` and `scud_course.py`): 6 -> 0x95; the graft's car
+    is now held at x -93.0 and let through at the same gap. Kind 6 lies only
+    on BEGINNER DAY / NIGHT ("Where Scud's odd kinds lie": the pit wall, no
+    longer a guess); the pit routes pass beside it, not over it.
 
 ### AI cars stopping
 
