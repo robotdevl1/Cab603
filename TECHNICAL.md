@@ -3335,7 +3335,7 @@ columns); the layers above the 3D only their 496 middle columns.
   value, 0, equalled the layer's own x, so the line was not taken as
   moved: drawn through its stencil, the banner went out for a frame.
   Now, widescreen only, each layer's line keeps its last value, its step
-  and an offset: a step more than 2 off the last one while the line moves
+  and an offset: a step more than 2 off the last one (since 2026-12-16: not exactly 1-3 steps) while the line moves
   is a jump, taken up by the offset so the copies go on in step; one
   frame whose value equals the register's keeps a moving line moving (two
   in a row, or the line scroll off, end it and clear the offset). Checked:
@@ -3607,8 +3607,8 @@ Not checked: a whole lap of every course, nor the window.
   ~125 picture pixels right of centre. The plates (layer 1, rows ~60-90)
   rest at 490 (-22); on a move they jump to 6, ease out to 58 (steps
   8 .. 1), jump to 13 and ease back to 490 (-5 .. -1).
-- **Now** a line is a marquee only after **8 changes in a row by the same
-  step** (+-2; `MARQUEE_RUN`): ROLLING START!! (+5 a frame for ~174
+- **Now** a line is a marquee only after **12 changes in a row (8 until 2026-12-16) by the same
+  step** (exactly, since 2026-12-16; `MARQUEE_RUN`): ROLLING START!! (+5 a frame for ~174
   frames a pass) is one, a slide, an easing or a shake is not; those are
   drawn as 4:3, through their stencil, with no offset (their sides as any
   other line's: `wide_sides`). A marquee's jump (the rolling start's
@@ -3618,6 +3618,21 @@ Not checked: a whole lap of every course, nor the window.
   (1076-1125) shakes about x 190 of 640 and rests there, as 4:3 maps it;
   ROLLING START (dome run, 1024x384, 3360-3730): -5 a frame across the
   reset at 3472, still and centred 3684-3722, gone at 3723, as before.
+- **Again after many moves (2026-12-16**, the maintainer: on Daytona's and
+  Scud's courses the plate over NORMAL, sometimes HARD, doubles again, only
+  after hovering back and forth over the cars). Why: a move caught while the
+  plate is still sliding makes the row slide 490 -> 13 by 5, 5, 5, 5, 4, 4,
+  4, 3 (layer 1, rows 64+), and the +-2 match counted that as 8 equal
+  steps: a marquee. The earlier check had too few moves, and headless draws
+  the layers only on shot frames (`--shot` with every frame is needed for
+  the tracker). Now a change counts only when it is **exactly the step**, or
+  2 or 3 times it (pictures the window skipped: those are no longer jumps),
+  and `MARQUEE_RUN` is 12. ROLLING START!! moves by exactly 5 (386 changes,
+  no other step but its resets). Checked headless, wide, 41 moves at four
+  speeds, layers drawn every frame and every other frame: no car select row
+  a marquee (each speed gave one before); the race start's banner still one
+  (both ways); plates by eye after 20+ moves: one each. Not checked in the
+  window or on Scud's courses (the same select and code).
 - **Where BACK rests, against the references**: ours (4:3) x 110-377 of
   496, i.e. line x 8 moves the map 8 pixels left (Supermodel's reading of
   the line table, read only: the same); MAME rests at 102 (its line

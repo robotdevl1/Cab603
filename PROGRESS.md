@@ -173,7 +173,7 @@ Open:
   14's lit board (blink, or solid); the attract's fence (fixed again
   2026-12-14: translucent layer 0 kept nearest, TECHNICAL 5), THE HEAT
   IS BACK's landing and car select's doubled plate in widescreen (fixed
-  2026-12-14, TECHNICAL 11 "Only marquees are drawn whole"); MEDIUM's AI
+  2026-12-14, and again 2026-12-16 for many moves, TECHNICAL 11 "Only marquees are drawn whole"); MEDIUM's AI
   bumping (`AI_PACE` in `scud_graft.cpp`). The spark light: approved.
 - The maintainer's report of 2026-12-14: the player car's wheel drawn
   wrong in the pack after the green flag: the smoothing matched the front
