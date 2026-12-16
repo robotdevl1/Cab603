@@ -2296,6 +2296,47 @@ is known to change the play. Not handled (both hosts quiet it the same way, so n
 of a signalling NaN; the 603 converts it to double without quieting,
 the host's float-to-double conversion sets the quiet bit.
 
+### Scud crashed on ARM64: MIR's leaf functions and x18 (2026-12-16; `src/recomp/mir-patches/aarch64-leaf-lr.patch`, `aarch64-x18-android.patch`)
+
+- **What was seen**: the Pixel 3's app (v0.1.11) died in every Scud Race
+  Plus race after ~3.5 minutes, linked or single: SIGSEGV on the game
+  thread with pc = lr = 0x88888888. Daytona ran 382 s without it; the
+  laptop (x86-64) never; the ARM64 `cab603_headless` on the phone did the
+  same (`--data data/scudplus`, the RACE presses, `--drive 3800`), with or
+  without sound, with or without the kept code, at MIR opt 0, 1 and 2 (the
+  symptom moved: SIGBUS at a small address at 0 and 1), between frames
+  8800 and 8900; `M3_NO_JIT=1` (the interpreter) ran on, and
+  `M3_JIT_CHECK=1` flagged nothing before the crash.
+- **How found**: a throwaway SIGSEGV handler in headless (a ring of the
+  last 16 blocks the dispatcher entered and their native addresses, the
+  registers from the ucontext, 8 KB of the last block's machine code to a
+  file, disassembled with the NDK's `llvm-objcopy -I binary` +
+  `llvm-objdump`). The block at guest 0x53ED0 (Scud's colour routine in
+  RAM, from 0x53EA0: four bytes of a word added to four others and each
+  compared with 0x100, cr0-cr7 all set, then `blt`s) compiled to a leaf
+  function with **no prologue** that put the condition register in **w30**
+  (`orr w30, w13, w7`) and ended in `ret`: cr = 0x88888888 (all eight
+  compares "less than") became the return address.
+- **The bug** (MIR `mir-gen-aarch64.c`, `target_make_prolog_epilog`): x30
+  is allocatable (not fixed, and "call used", so not counted among the
+  saved registers), and a leaf function that uses no callee-saved register
+  and no stack slot gets no prologue, so lr is never saved. Any leaf with
+  enough values live to reach x30 returns to garbage, on every ARM64 OS.
+  **Fix** (`aarch64-leaf-lr.patch`): a leaf using x30 gets the prologue
+  (which stores lr at [sp+8] and the epilogue loads it back).
+- **Also, Android's x18**: the registers showed guest data in x18
+  (0x88888880). x18 is the platform register; Android keeps its shadow call
+  stack there, and MIR reserved it only for Apple. Not this crash (after
+  the x18 fix the colour went to x17 and the crash stayed), but code that
+  clobbers x18 breaks any platform function on that thread that uses the
+  shadow stack. **Fix** (`aarch64-x18-android.patch`): fixed on Android too.
+- Both patches' names are in the kept code's key: old `code-android-arm64.bin`
+  files are ignored ("not for this build") and made again.
+- **Checked**: the phone's headless Scud run to frame 16000 (204% of real
+  time), its eight pictures (every 2000 frames) byte-equal to the laptop's
+  same run; ctest. The app on the phone still has the bug until a release
+  (the installed app is CI-signed; a local build is not).
+
 ## 9. The controls (stage 6; `src/ui/`)
 
 ### 9a. The cabinet's inputs (read from the game's own INPUT TEST)
