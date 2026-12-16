@@ -249,6 +249,9 @@ Vulkan loader and headers, and `glslc` (shaderc):
 build/cab603 --save save         # fullscreen; --size 1280x720 for a window
 ```
 
+The tests that need no game (the recompiler against the interpreter on
+random programs, settings, linked play over loopback): `ctest --test-dir build`.
+
 **A portable Linux package** (built in an Ubuntu 24.04 container; needs Docker or Podman):
 
 ```sh

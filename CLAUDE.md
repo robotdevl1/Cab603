@@ -84,16 +84,17 @@ MIT (holder "robotdevl1").
 | `src/platform/` | Linux / Windows differences: `sock.h` (POSIX sockets / Winsock), `fs.h` (`make_dir`, `replace_file`: never bare `rename`), `env.h`, `console.*`, `threads.*` (thread names, CPU per thread: new threads get `plat::name_thread`); `windows.h` only in .cpp files |
 | `src/net/` | linked play over the LAN (`link.*`: TCP star, lock-step per frame, UDP beacon, the same Cab603 version on every PC; `lobby.*`: the menus' hosting / joining); the version: `src/version.h`, written by `tools/version.cmake` (`--version`) |
 | `src/ui/`, `src/main.cpp` | menus, settings (`save/settings.ini`), controls, logo, `course_pictures.*` (Scud's course photos for our select), `prepare.*` (the PREPARE screen's jobs: logos, dome, Scud packs), `game_font.*` + `title_picture.*` (the menus' arcade look: the game's 8x16 font, the attract's title picture; TECHNICAL 10c), `state_dump.*` (F10: `<save>/dumps/`, TECHNICAL 9b3), `force.*` (the drive board's motor to wheels and pads, TECHNICAL 9c4), `pop.*` (the made logo's pop, TECHNICAL 10c); `build/cab603` the window |
+| `tests/` | `cab603_tests`: no game needed (the recompiler fuzzed against the interpreter, known answers, settings, link, fs; CTest, `.github/workflows/test.yml`; TECHNICAL 18) |
 | `src/tools/` | `build/cab603_headless` (no window; `--gpu` pictures), `press.h` scripted inputs, `drive.h` test autopilot (both binaries `--drive F`) |
 | `tools/romtool.py` | zips -> `data/<set>/` (`romsets.json` from MAME by `tools/dev/mame_romsets.py`); the program's own: `src/board/romset_import.*`, `cab603_headless --import ROOT [ZIP|DIR...]`, byte-equal |
-| `tools/dev/` | `fn.py` (one routine + callers), `vpad.py` (uinput pad for Supermodel; TECHNICAL 5d), `vwheel.py` (uinput wheel for our window; TECHNICAL 9b4), `drive_probe.cpp` (the drive board alone; TECHNICAL 9c3), `kept_profile.py` (simpleperf samples to kept-code blocks, ARM64; TECHNICAL 17), `make_icon.py` (the app's icon -> `android/.../drawable`), `pic_tilemap.py` + `pic_font.py` (a `.pic`'s tile maps and the game's ASCII font; TECHNICAL 10c), `program_map.csv`, `scud_course.py`, `crom_touch.py`, `jit_exact.sh`, `mem_matrix.sh`, `check_regions.py`, `check_sharing.py` (`docs/SHARING.md`) |
+| `tools/dev/` | `fn.py` (one routine + callers), `vpad.py` (uinput pad for Supermodel; TECHNICAL 5d), `vwheel.py` (uinput wheel for our window; TECHNICAL 9b4), `drive_probe.cpp` (the drive board alone; TECHNICAL 9c3), `kept_profile.py` (simpleperf samples to kept-code blocks, ARM64; TECHNICAL 17), `make_icon.py` (the app's icon -> `android/.../drawable`), `pic_tilemap.py` + `pic_font.py` (a `.pic`'s tile maps and the game's ASCII font; TECHNICAL 10c), `program_map.csv`, `scud_course.py`, `crom_touch.py`, `jit_exact.sh`, `regress.sh` + `regress_compare.py` (game-level runs against `ref/regress/`; TECHNICAL 18), `mem_matrix.sh`, `check_regions.py`, `check_sharing.py` (`docs/SHARING.md`) |
 | `tools/mame/` | MAME Lua: `shots.lua`, `testmenu.lua`, `drive_replay.lua`, `link_single.lua`, `trace.lua`, sound probes |
 | `android/` | the app's Gradle project: manifest, `Cab603Activity`, icon; SDL's Java and Gradle wrapper come from the fetched SDL source (TECHNICAL 17 "Phase 3") |
 | `tools/build_windows.sh`, `tools/windows/` | the Windows build (toolchain file, manifest; TECHNICAL 16) |
 | `tools/build_ubuntu24.sh`, `tools/package/` | portable Linux package -> `dist/` (no game data by default, checked; `--with-data` holds this machine's: never shared) |
 | `roms/`, `ref/`, `data/`, `cache/`, `build/`, `build-win/`, `build-android/`, `build-android-app/`, `out/`, `save/`, `dist/` | made or kept on this machine; not in git |
 | `local/`, `CLAUDE.local.md` | the maintainer's notes, not in git: `HANDOVER.md` (the hand-over and the full log), `plans/`, local paths and folders off limits |
-| `.claude/rules/`, `.claude/skills/` | area notes (video, cpu-board, sound, ui); skills `study-routine`, `check-exact`, `mame-reference`, `video-debug` (headless commands, `M3_*` switches) |
+| `.claude/rules/`, `.claude/skills/` | area notes (video, cpu-board, sound, ui); skills `study-routine`, `check-exact` (or all at once: `tools/dev/regress.sh`), `mame-reference`, `video-debug` (headless commands, `M3_*` switches) |
 
 ## Core commands
 
@@ -104,6 +105,8 @@ mkdir -p out/s && cp ref/mame-nv-single/dayto2pe/eeprom out/s/eeprom.bin   # SIN
 build/cab603_headless --frames 3600 --shot-every 300 --out out/r --save out/s --no-sound \
   --press 1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-3600:gas   # to a BEGINNER race
 tools/dev/fn.py ADDR [--set daytona2]        # one routine and its callers (never whole listings)
+ctest --test-dir build                       # the tests without a game (tests/; CI on every push)
+tools/dev/regress.sh [NAME...] [--accept]    # game-level runs against ref/regress/ (before a release; TECHNICAL 18)
 tools/build_ubuntu24.sh [--with-data]        # the package: shareable (no game data); --with-data: the maintainer's own
 tools/build_windows.sh [--package]           # Windows, cross-compiled (MinGW-w64) -> build-win/, dist/Cab603-win64.zip
 tools/dev/win_check.sh [import|race|jit|kept|window]   # the Windows build under Wine against Linux's

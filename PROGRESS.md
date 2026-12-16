@@ -117,6 +117,12 @@ All twelve stages are done, and the Scud extras on top of them (Scud's
 courses raced in Daytona 2 with their pits, the reverse courses, the special
 cars and their START actions: TECHNICAL 15).
 
+Tests (2026-12-16): `cab603_tests` needs no game and runs in CI on every
+push (the recompiler fuzzed against the interpreter, the interpreter's known
+answers, settings, linked play over loopback); `tools/dev/regress.sh` runs
+seven scripted races with the ROMs against recordings on the maintainer's
+machine, plus the exactness checks (TECHNICAL 18).
+
 Open:
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
@@ -290,6 +296,11 @@ Optional, for later (not planned):
   optional idea for later.
 - **MAME is the reference we adapt from** (BSD-3, compatible with MIT);
   **Supermodel is read and run only** (GPL-3).
+- **Tests in two tiers** (2026-12-16): CI can have no game, so it runs only
+  what needs none (`cab603_tests`); the races run on the maintainer's machine
+  against recordings kept there (`tools/dev/regress.sh`), before a release
+  and after CPU, board or renderer changes, not on every commit. Few fine
+  tests of the look, which would break with every change made on purpose.
 
 ## Open problems
 

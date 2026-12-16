@@ -278,6 +278,17 @@ endif()
 add_executable(cab603_headless src/tools/headless.cpp ${WIN_RC})
 target_link_libraries(cab603_headless cab603_ui)
 
+# ---- the tests without any game (tests/; `ctest --test-dir build`, CI on every push; TECHNICAL 18)
+option(CAB603_TESTS "Build cab603_tests" ON)
+if(CAB603_TESTS AND NOT ANDROID)
+  enable_testing()
+  add_executable(cab603_tests tests/cab603_tests.cpp ${WIN_RC})
+  target_include_directories(cab603_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+  target_link_libraries(cab603_tests cab603_ui)
+  target_compile_options(cab603_tests PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+  add_test(NAME cab603_tests COMMAND cab603_tests)
+endif()
+
 # ---- the game program
 if(D2_HEADLESS_ONLY)
   return()

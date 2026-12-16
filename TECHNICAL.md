@@ -9036,3 +9036,69 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   another in ~11 min (10:29-10:40), the app never killed; 1.6 GB resident and
   ~30 MB swap at the start (the kept code and course 0), then 0.65-0.9 GB.
   The fix itself reaches the phone in the next release.
+## 18. The tests (2026-12-16; `tests/`, `tools/dev/regress.sh`)
+
+Two tiers: what needs no game runs in CI on every push; what needs the
+player's ROMs runs on the maintainer's machine against recordings made there.
+
+### The tests without a game (`tests/cab603_tests.cpp`, CTest, `.github/workflows/test.yml`)
+
+- **What**: one program, `build/cab603_tests` (`ctest --test-dir build`),
+  ~8 s on the laptop. Tests: `ppc` (the interpreter's known answers from the
+  architecture: carries, overflow and CR0, srawi's CA, rlwinm / rlwimi,
+  cntlzw, divw, mulhwu, compares, lwz / lwbrx / lha, fadd, fdivs rounded to
+  single, fmadd, fctiwz, fsel, fcmpu), `fuzz` (below), `settings`
+  (`settings.ini` written and read back; a hand-edited file with comments,
+  unknown keys, values out of range, CRLF; a missing file), `fs`
+  (`plat::make_dir`, `plat::replace_file` over an existing file), `link`
+  (`net::NetLink` over loopback: a joiner with another game turned away;
+  one joined, the settings record passed, 50 lock-step frames with both
+  states and blocks checked; the joiner gone: the host's next frame fails).
+  `cab603_tests NAME` runs one.
+- **The fuzz** (the recompiler is exact, TECHNICAL 8): 300 random programs,
+  each a body of 8-47 words looped 24 times by bdnz: integer XO / X / D
+  forms with OE and Rc, rotates, compares, CR logic, mfcr / mtcrf / mcrf /
+  mcrxr, mtxer / mflr / mtlr, loads and stores (byte-reversed, indexed,
+  lwzu / stwu, stmw), the float A / X forms (single and double, fres,
+  frsqrte, fcmpu / fcmpo, mffs, mtfsfi of the rounding mode), forward bc,
+  bl to a leaf. Registers, floats (NaN, infinities, denormals, -0, the
+  fctiw edges) and 128 KB of data random from the seed. Each runs by the
+  interpreter alone and with `rec::Jit` (blocks hot after 2 runs, compiled
+  between 64-cycle slices, `wait_idle`); the state (memcmp, floats as
+  bits), cycles, `tb_frac` and RAM must end the same. A failure prints the
+  seed, the fields that differ and the words; `cab603_tests fuzz 1 SEED`
+  runs it alone (`fuzz N SEED`: N from SEED). ~1.7 M instructions run
+  translated a pass; fewer than 100 a program fails the test (it would
+  check nothing).
+- Checked: a planted bug in `ppc_emit.cpp` (srawi's CA on `v > 0` in place
+  of `v < 0`) failed 96 of 300 programs, the first at seed 3. All pass on
+  Linux and under Wine (`ninja -C build-win cab603_tests`, the same
+  translated count). CI: `test.yml` (on pushes to `main`, pull requests;
+  headless-only build: Vulkan headers and glslc, no SDL) and the release's
+  Linux job runs it before packaging. `CAB603_TESTS=OFF` leaves it out;
+  never built for Android.
+
+### The game-level check (`tools/dev/regress.sh`, `regress_compare.py`)
+
+- **What**: seven scripted runs to 4200 frames with the autopilot from
+  2900, pictures at 1500, 3000, 4200 (`--gpu 496x384`) and the RAM at the
+  end: `pe` (BEGINNER), `dome`, `scud_medium` (`--scud-course 1`), `sb`
+  (`--scud-course 4`), `sb_cat` (SB with the HARD special), `bote`
+  (`--data data/daytona2`), `scudplus`; two at a time. Then the exactness
+  checks (skill `check-exact`): `jit_exact.sh 3000` and the poll-loop skip
+  against none. ~4 min on the laptop (85 s without the exactness checks).
+- **Recordings**: `ref/regress/<name>/` (the RAM's SHA-256 and the
+  pictures; from the ROMs, so never committed), made by
+  `tools/dev/regress.sh --accept [NAME...]`. A run passes when the RAM is
+  the same and each picture has under 0.1% of its pixels moved more than 16
+  in a channel; the pictures that moved: `out/regress/changes.png`
+  (recorded | new | difference x4).
+- **When**: before a release, and after a change to the CPU, the
+  recompiler, the board's timing or devices, or the renderer. A change
+  meant to alter the picture or the game is checked by eye on
+  `changes.png`, then accepted. Runs repeat exactly here (two passes:
+  pictures identical to the pixel). `M3_*` switches pass through (e.g.
+  `M3_LIGHTING=0 tools/dev/regress.sh pe` fails the three pictures 7.7%,
+  11.5%, 0.4%, the RAM the same).
+- Seen on the way: BotE's car select at 3000 shows a patch of a texture
+  sheet in its top left (BotE is only the dome's source; recorded as it is).

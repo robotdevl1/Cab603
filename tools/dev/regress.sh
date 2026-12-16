@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# The game-level regression check (TECHNICAL 18 "The tests"): scripted races
+# with the player's ROMs, each compared with the same race recorded before on
+# this machine. Needs data/ (the ROMs unpacked), the EEPROMs in ref/, and
+# build/ current (ninja -C build). The recordings come from the ROMs, so they
+# live in ref/regress/ (never committed). The ROM-free tests are
+# build/cab603_tests (CTest, CI).
+#   tools/dev/regress.sh              every run, then the exactness checks
+#   tools/dev/regress.sh pe sb        only those runs (no exactness checks)
+#   tools/dev/regress.sh --accept [NAME...]   take this machine's new results as the recording
+#   tools/dev/regress.sh --list       the runs
+# A run passes when the RAM at its end is the same and its pictures differ in
+# under 0.1% of their pixels. The pictures that changed: out/regress/changes.png.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+
+PE_NV=ref/mame-nv-single/dayto2pe/eeprom
+BOTE_NV=ref/nv-ours/daytona2-single.bin
+SCUD_NV=ref/nv-ours/scudplus-single.bin
+RACE='1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-4200:gas'
+SB_SPECIAL='1300:coin,1400:start,1500-2100:a0=b0,1500-2100:start,1900-1910:gas,2900-4200:gas'
+SHOTS=1500,3000,4200
+# name | EEPROM | arguments
+RUNS=(
+  "pe|$PE_NV|--press $RACE"
+  "dome|$PE_NV|--dome --press $RACE"
+  "scud_medium|$PE_NV|--scud-course 1 --press $RACE"
+  "sb|$PE_NV|--scud-course 4 --press $RACE"
+  "sb_cat|$PE_NV|--scud-course 4 --press $SB_SPECIAL"
+  "bote|$BOTE_NV|--data data/daytona2 --press $RACE"
+  "scudplus|$SCUD_NV|--data data/scudplus --press $RACE"
+)
+
+accept=0; exact=1; want=()
+for a in "$@"; do
+  case "$a" in
+    --accept) accept=1 ;;
+    --list) for r in "${RUNS[@]}"; do echo "${r%%|*}"; done; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) want+=("$a"); exact=0 ;;
+  esac
+done
+[ -x build/cab603_headless ] || { echo "build/cab603_headless missing: ninja -C build"; exit 2; }
+
+OUT=out/regress
+mkdir -p "$OUT"
+start=$(date +%s)
+pids=()
+run_one() {   # name eeprom args...
+  local name=$1 nv=$2; shift 2
+  local d=$OUT/$name
+  rm -rf "$d"; mkdir -p "$d/save"
+  [ -f "$nv" ] || { echo "$name: no EEPROM $nv" > "$d/error"; return; }
+  cp "$nv" "$d/save/eeprom.bin"
+  # shellcheck disable=SC2086
+  build/cab603_headless --frames 4200 --shot $SHOTS --gpu 496x384 --dump-ram "$d/ram.bin" \
+    --out "$d" --save "$d/save" --no-sound --drive 2900 "$@" > "$d/log.txt" 2>&1 \
+    || echo "$name: cab603_headless failed (exit $?), see $d/log.txt" > "$d/error"
+}
+names=()
+for r in "${RUNS[@]}"; do
+  IFS='|' read -r name nv args <<< "$r"
+  if [ ${#want[@]} -gt 0 ] && [[ ! " ${want[*]} " =~ " $name " ]]; then continue; fi
+  names+=("$name")
+  # shellcheck disable=SC2086
+  run_one "$name" "$nv" $args &
+  pids+=($!)
+  if [ ${#pids[@]} -ge 2 ]; then wait "${pids[0]}"; pids=("${pids[@]:1}"); fi
+done
+wait
+[ ${#names[@]} -gt 0 ] || { echo "no run named ${want[*]} (--list)"; exit 2; }
+
+status=0
+python3 tools/dev/regress_compare.py "$OUT" ref/regress $([ $accept = 1 ] && echo --accept) "${names[@]}" || status=1
+
+if [ $exact = 1 ] && [ $accept = 0 ]; then
+  echo "exactness (TECHNICAL 7, 8):"
+  if tools/dev/jit_exact.sh 3000 2>&1 | tail -1 | grep -q EXACT; then echo "  recompiler = interpreter: ok"
+  else echo "  recompiler = interpreter: FAILED (tools/dev/jit_exact.sh 3000)"; status=1; fi
+  for v in "" 1; do
+    rm -rf "$OUT/poll$v"; mkdir -p "$OUT/poll$v"; cp "$PE_NV" "$OUT/poll$v/eeprom.bin"
+    env ${v:+M3_NO_POLL_SKIP=1} M3_NO_JIT=1 M3_PC_FILE="$OUT/poll$v/pc.bin" build/cab603_headless --frames 3000 \
+      --pc-hist 0 --dump-ram "$OUT/poll$v/ram.bin" --out "$OUT/poll$v" --save "$OUT/poll$v" --no-sound \
+      --press 1300:coin,1400:start,2900-3000:gas > "$OUT/poll$v/log.txt" 2>&1 &
+  done
+  wait
+  if cmp -s "$OUT/poll/pc.bin" "$OUT/poll1/pc.bin" && cmp -s "$OUT/poll/ram.bin" "$OUT/poll1/ram.bin"; then
+    echo "  poll-loop skip = none: ok"
+  else echo "  poll-loop skip = none: FAILED ($(cmp "$OUT/poll/ram.bin" "$OUT/poll1/ram.bin" | head -1))"; status=1; fi
+fi
+echo "$(( $(date +%s) - start )) s; $([ $status = 0 ] && echo PASSED || echo FAILED)"
+exit $status

@@ -33,7 +33,9 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DD2_FETCH_SDL=ON
-          cmake --build build --target cab603 --parallel
+          cmake --build build --target cab603 cab603_tests --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
       - name: Package
         run: |
           OUT=dist/Cab603
