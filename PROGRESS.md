@@ -42,7 +42,7 @@ is used), plus our own:
   settings; `--link host|auto|ADDRESS`, `--link-port`.
 - **Menu** in SegaBassNative's style: PLAY / OPTIONS / QUIT, pause menu on
   Esc (RESUME, SETTINGS, MAIN MENU), the boot screens running unseen behind
-  it. The **game's own logo** drawn from the player's ROM (the attract's
+  it, as fast as the PC goes (to the attract: Scud ~3 s, not 11). The **game's own logo** drawn from the player's ROM (the attract's
   title screen, at high resolution) with a thin **white outline**; our own
   background art; menu music from the arcade's music board (tunes the game
   itself never plays), decoded from the ROM. OPTIONS: display (aspect,

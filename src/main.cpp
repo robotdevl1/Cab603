@@ -927,6 +927,7 @@ int main(int argc, char** argv) {
     std::mutex arcade_mu;               // settings.game: the menu changes it, the game thread writes it into the EEPROM
     bool arcade_restart = false;        // the arcade's settings changed in the main menu: restart on leaving that screen
     std::atomic<bool> played{false};    // the board has been shown since it was powered on
+    bool booting = true;                // the board's boot screens since its power on (run as fast as they go)
     // linked play (stage 10, TECHNICAL 13): the lobby is this thread's; once
     // the race starts, its link is the game thread's (set up and taken down
     // at the board's restart)
@@ -1247,6 +1248,7 @@ int main(int argc, char** argv) {
                 board.power_on();
                 current = std::make_shared<m3::Scene>();
                 played = false;
+                booting = true;
                 restart = false;
             }
             double now = clock_s();
@@ -1291,9 +1293,12 @@ int main(int argc, char** argv) {
                     if (timer_seen && t <= SCUD_HOLD_AT) { SDL_Delay(5); game_time = clock_s() - frame_s; continue; }
                 }
             }
-            // behind the menu, the boot runs as fast as it can until the
-            // title screen has given the logo; otherwise the arcade's pace
-            bool fast = unthrottled || (scud_hook.unseen() && scud_course_dev >= 0);   // M3_SCUD_COURSE: Daytona's select passed as quickly as it goes (ours: "course decided" shown at the arcade's pace)
+            // the boot's black screens with text (the boot ROM's tests, the
+            // system screen, GAME ASSIGNMENTS, BotE's and Scud's WARNING: game
+            // mode 0 and 1 in all three games, TECHNICAL 2b "The boot run fast")
+            // run as fast as they go, seen or behind the menu; not linked (lock-step)
+            if (booting && board.ram[board.cfg.set == "scudplus" ? 0x104005 : 0x105005] >= 2) booting = false;
+            bool fast = unthrottled || (booting && link_phase == 0) || (scud_hook.unseen() && scud_course_dev >= 0);   // M3_SCUD_COURSE: Daytona's select passed as quickly as it goes (ours: "course decided" shown at the arcade's pace)
             if (fast) game_time = now - frame_s;
             if (game_time + frame_s > now) { SDL_DelayPrecise(Uint64((game_time + frame_s - now) * 1e9)); continue; }
             if (now - game_time > 0.25) {   // too slow: drop time rather than spiral

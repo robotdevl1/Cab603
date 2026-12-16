@@ -182,6 +182,23 @@ Started from SegaBassNative's Step 1.0 board (ours); what Step 2.1 changed:
   frame (as Bass does, SegaBassNative's notes); the scene is built once per
   video frame. Not a fault.
 
+### The boot run fast (2026-12-16, `src/main.cpp`)
+
+The game mode byte (dayto2pe and daytona2 `0x105005`, scudplus `0x104005`)
+is 0 or 1 through the boot's black screens with text (the boot ROM's
+tests, the system screen, GAME ASSIGNMENTS and, on BotE and Scud, the
+WARNING; 0 to 1 at frame 212-225) and reaches 2 as the attract begins.
+`cab603_headless`, first frame of mode 2: PE 259 (5 at 265, its 3D attract
+by ~300), BotE 539, Scud 630 (its title by 640). The window runs the board
+unthrottled (no pacing, as `--unthrottled`) from each power on until that
+byte first reaches 2, seen or behind the menu; not when linked (lock-step).
+The flag latches off, so a later mode 0 / 1 is never sped up. Audio is
+unchanged (put only while the device queue is under 0.12 s). On this laptop,
+to the end of those screens: Scud ~11.0 -> 3.0 s, BotE ~9.4 -> 3.5 s, PE
+~4.5 -> 3.2 s (PE's boot is held back by its CPU timing against the RTC,
+"The sound on its own thread", its "The boot is the slow part"). The board's frames are the same:
+only the wall clock changes.
+
 ### 2c. The comm board (`src/board/comm.*`; MAME `m3comm.cpp`, BSD-3, MetalliC)
 
 At `0xC0000000-0xC003FFFF` on Step 1.5 and later:
