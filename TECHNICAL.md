@@ -6302,6 +6302,55 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   (12500 frames, finish ~11650): the bus through GOAL!, RESULTS and GAME
   OVER, framed as in the race.
 
+### The toys turning and jumping (2026-12-15)
+- **The maintainer's report**: on SB some toys turned or spun for a moment,
+  some blinked off and on. Reproduced headless (`--scud-course 4 --drive
+  3000`, 9000 frames; debug `M3_PRINT_TOY_YAW=1`: each toy's yaw and place
+  where drawn): 531 picture-to-picture yaw jumps over 15 degrees, toys
+  swapping between two headings 25-90 degrees apart for a few pictures, and
+  jumps of ~1-2 units in height.
+- **Cause**: the toy went on the **first rigid display-list node** matched
+  to the car (within 0.5 of its place in x, z, from 2 below to 8 above:
+  `near_stretch`, widened for bug 15). Daytona's **smoke and dust puffs**
+  are rigid nodes near the car (0.04-0.6 to the side, 0.6-3 up, their own
+  turn; one left behind stands still while the car passes through it); the
+  game often lists one before the body, and the toy took its matrix for that
+  picture. Seen as dust round car 5 in the stock picture (`M3_NO_TOYS=1`,
+  frame 3965, the player scraping the wall), and around the tank's flips
+  (bug 15): the puffs came before the body in many of the flip's pictures.
+  The player's special had a looser test (within 0.2 aside); a puff 0.19
+  aside, 0.68 up was met there too. It is not Daytona's crash clips: car
+  +0x8C was 0 for the cars seen.
+- **Where the body is** (`M3_PRINT_TOY_BODY=1`, each rigid node at a toy's
+  car: aside, height, lift; 6000-frame tank and rocket runs, START every 60
+  frames, 21 shell hits): an AI car's body is within 0.03 of the car's place
+  in x, z (car +0x1C, now or a picture ago; up to 0.058 in a high flip), at
+  y = place + 0.16 + the lift of Daytona's crash clip (float +0x90 while
+  halfword +0x8C runs; "Daytona's crash flip"), within 0.06. The player's
+  body shakes up to 0.12 aside every other frame (the game's own matrix:
+  sideways to its travel, seen with the rocket). Smoke at the body's height
+  lay 0.118+ aside of an AI car, 0.165+ of the player's. **Now** (`scene.cpp`
+  `TOY_BODY_*`): only a node within 0.08 (the player's 0.13) in x, z and 0.1
+  in height of there, with a rotation of its own, carries the toy; the
+  other nodes at the car stay hidden. An AI car with no body in a picture
+  keeps its toy from the last (`draw_lost_toys`, as before).
+  `bowling::car_lifts` gives each car's lift now and a picture ago
+  (`Scene::toy_lifts`; window and headless).
+- **Checked** headless (`--scud-course 4 --drive 3000`): Daytona's car,
+  9000 frames: yaw jumps over 15 degrees 531 -> 0, height jumps over 0.8
+  -> 0; toys drawn 68067 -> 67885, kept 291 -> 170 (puffs no longer stand
+  in for an absent body); every gap of 1-5 pictures in a toy is 111+ units
+  from the eye (far cars Daytona drops). The four specials (7000 frames,
+  START every 60 frames): the player's toy drawn in every picture (with a
+  0.1 limit it was missing every other picture in short runs: the shake),
+  no AI jumps but the game's own (a shell hit's clip: a 50-degree kick
+  easing back over 8 pictures; a spin-out of the player's car: ~19 degrees
+  every picture, one way). `--gpu` shots every 3 frames of a shell's hit
+  just ahead (tank, frames 3876-3945): the hit toy flips over the player's
+  tank in the smoke as one piece. The window (`M3_SCUD_COURSE=4`, `--drive
+  3000`, 5200 frames, 960x540 unthrottled): 26074 toys drawn, no jumps.
+  Not checked: by eye in a real race on the 780M PC.
+
 ### The rocket's flame and the tank's shell recorded (2026-12-09; plan step 5c)
 - **Found** (`M3_SPECIAL_ONLY=3 / 2 M3_PRINT_SPECIAL_NEW=1 ... --make-scenery
   4`: the special's own Scud run with START pressed at 3700, the objects

@@ -364,6 +364,20 @@ void car_places(const Model3& b, std::vector<float>& out, std::vector<float>& la
     last = now;
 }
 
+void car_lifts(const Model3& b, std::vector<float>& out, std::vector<float>& last, uint32_t cars) {
+    out.clear();
+    cars = std::min(cars, CARS);
+    std::vector<float> now(cars);
+    for (uint32_t n = 0; n < cars; n++) {
+        const uint32_t a = CAR + n * CAR_STRIDE;
+        const bool clip = a + 0x8E <= b.ram.size() && (b.ram[a + 0x8C] | b.ram[a + 0x8D]);
+        now[n] = clip ? busf(b, a + 0x90) : 0.0f;
+    }
+    if (last.size() != now.size()) last = now;
+    for (uint32_t n = 0; n < cars; n++) { out.push_back(now[n]); out.push_back(last[n]); }
+    last = now;
+}
+
 void Game::objects(std::vector<Object>& out) const {
     if (dance >= 0) {
         const int hop = dance / HOP_FRAMES;

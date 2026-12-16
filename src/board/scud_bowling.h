@@ -66,6 +66,10 @@ struct Object { uint32_t node; float m[12]; };
 // it was a frame earlier); `cars` the first so many (1: the player's alone,
 // Scene::player_car)
 void car_places(const Model3& b, std::vector<float>& out, std::vector<float>& last, uint32_t cars = 40);
+// the lift of Daytona's crash clip over each car's place (car +0x90 while its
+// frames +0x8C run, else 0; TECHNICAL 15 "Daytona's crash flip"): 2 floats a
+// car, now and at the last call (`last` kept by the caller)
+void car_lifts(const Model3& b, std::vector<float>& out, std::vector<float>& last, uint32_t cars = 40);
 
 class Game {
 public:

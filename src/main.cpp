@@ -1401,9 +1401,10 @@ int main(int argc, char** argv) {
                 if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { bowling.objects(sc->objects); sc->objects_hide = m3::bowling::PIN_NODE; }
                 if (sc->dome) sc->dome->track_at(board.frame, sc->objects);   // SB's cat and rat, on their own clock
                 sc->toy_cars.clear();
-                static std::vector<float> toy_last;   // the cars' places at the last picture
-                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) m3::bowling::car_places(board, sc->toy_cars, toy_last);
-                else toy_last.clear();   // SB's toys in place of the AI cars
+                sc->toy_lifts.clear();
+                static std::vector<float> toy_last, lift_last;   // the cars' places and lifts at the last picture
+                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { m3::bowling::car_places(board, sc->toy_cars, toy_last); m3::bowling::car_lifts(board, sc->toy_lifts, lift_last); }
+                else { toy_last.clear(); lift_last.clear(); }   // SB's toys in place of the AI cars
                 static std::vector<float> player_last;   // the player's car's place at the last picture (its shadow)
                 if (board.cfg.step >= 0x20) m3::bowling::car_places(board, sc->player_car, player_last, 1);
                 else { sc->player_car.clear(); player_last.clear(); }
