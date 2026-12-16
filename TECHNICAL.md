@@ -8649,6 +8649,29 @@ For a test with a pad, from the laptop (branch `android`):
     before the join.
   - `svc power stayon usb` keeps the phone awake for such runs (the
     maintainer allowed it while testing; `svc power stayon false` after).
+- **Full races, laptop and phone** (2026-12-16 evening):
+  - **Daytona, the window as host, 8 laps**: `build/cab603 --size 1920x1080`
+    with `M3_UI_SCRIPT='2:Return,4:Down,5:Return,6:Return,40:Return'`
+    (title, Link play, Host a race, Start the race), `--press-menu` and
+    `--drive 2900`; the phone's app joined by the beacon. One whole BEGINNER
+    race: positions swapping on both screens, each car on the other's (the
+    2P / 1P markers, side by side on lap 7), both finished (the phone 1st,
+    the pit crew's ending; the laptop 2nd), then both back in the attract,
+    still linked. `--shot-at` (board frames) on both gives pictures of the
+    same moment (within 1-3 frames). For the test the laptop's build
+    claimed the app's version (`M3_LINK_VERSION=0.1.11`).
+  - **Scud Race Plus**: the window hosting and the app joining reached the
+    course, car and AT/MT select and the rolling start together. The app
+    then crashed (~3.5 minutes after it started, every time: section 8
+    "Scud crashed on ARM64"), fixed in MIR, not yet in a release. With the
+    fixed ARM64 `cab603_headless` on the phone as cabinet 2 and the laptop's
+    headless as host, 22000 frames linked without trouble (139% of real
+    time). **No whole Scud race**: our autopilot can't drive Scud's own
+    courses (into the wall, wrong way, the checkpoint time running out at
+    ~0'42"), single or linked: a Scud race to the finish needs a driver.
+  - **Scripting note**: in Scud's linked start the AT/MT choice lasts to
+    about frame 3700; `--drive` from earlier steers it onto MANUAL (the car
+    then sits in neutral): start the autopilot at 3800.
 - `M3_LOG_BEACON=1`: every packet on the beacon's port, and whether the port
   was bound. A failed bind is now logged once (`Lobby::search` tries again
   every frame).

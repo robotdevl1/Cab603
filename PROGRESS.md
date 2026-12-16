@@ -250,7 +250,10 @@ Open:
   a race runs the same one, a player on another is told which; the version
   is shown on the title screen and Link play. Tried between two machines
   (2026-12-16, v0.1.11): the laptop hosting, the Pixel 3's app joining over
-  Wi-Fi, one two-car BEGINNER race (TECHNICAL 17 "Phase 5").
+  Wi-Fi, one two-car BEGINNER race (TECHNICAL 17 "Phase 5"); a whole
+  8-lap race with the laptop's window hosting. Scud Race Plus crashed the
+  Android app after ~3.5 minutes (a MIR ARM64 bug, fixed 2026-12-16, in the
+  next release); a whole Scud race not yet driven (our autopilot can't).
 
 Optional, for later (not planned):
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through
