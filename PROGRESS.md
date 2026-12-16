@@ -248,7 +248,9 @@ Open:
   (2026-12-14).
   Linked play checks the Cab603 version (2026-12-14, protocol 4): every PC in
   a race runs the same one, a player on another is told which; the version
-  is shown on the title screen and Link play. Not yet tried between two real PCs.
+  is shown on the title screen and Link play. Tried between two machines
+  (2026-12-16, v0.1.11): the laptop hosting, the Pixel 3's app joining over
+  Wi-Fi, one two-car BEGINNER race (TECHNICAL 17 "Phase 5").
 
 Optional, for later (not planned):
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through

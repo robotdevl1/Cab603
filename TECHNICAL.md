@@ -8584,6 +8584,30 @@ For a test with a pad, from the laptop (branch `android`):
   board ran on at the game's "you can play at this seat" prompt while the
   host raced alone). A two-car race with the phone was not driven (its coin
   and start by key events at the right moment): for a session with a pad.
+- **A two-car race, laptop and phone** (2026-12-16, both v0.1.11: the
+  phone's app from the release APK, `adb install -r`, data kept): the
+  laptop hosting (`cab603_headless --link host --gpu`, the SINGLE presses
+  to frame 5400); the app's menus by `--env M3_UI_SCRIPT=6:Return,8:Down,
+  9:Return,12:Down,12.5:Return` (title, Link play, the race heard) and the
+  game by `--press-menu` with the same presses. The phone listed
+  "192.168.1.42 · 1 PC", joined as cabinet 2 of 2; both through course and
+  car select (cars 1 and 2), one BEGINNER rolling start, POSITION 1-2 /02
+  swapping on both screens, each car on the other's. 5400 frames in 120 s
+  on the host (78% of real time, held by the phone's pace in lock-step).
+  The host ending its run: the phone's app back at Link play with "The
+  link was lost: another PC left or stopped answering", its saves not
+  written after the link's start.
+  - **The firewall again**: the app installed afresh (uninstalled first)
+    gets a new uid, and the ROM's firewall rejects it again (`dumpsys
+    netpolicy`: `Policy for <uid> ... 262144 (REJECT_ALL)`): no beacon heard,
+    no connection. The maintainer turned it on again. Note that every
+    uid's line reads `blocked=RESTRICTED_MODE`; the one that matters is
+    the policy (`REJECT_ALL` or `NONE`) and `effective=`.
+  - The headless host gives up after 120 s with no joiner ("link: nobody
+    came"); a joiner then gets "Connection refused". Start the host just
+    before the join.
+  - `svc power stayon usb` keeps the phone awake for such runs (the
+    maintainer allowed it while testing; `svc power stayon false` after).
 - `M3_LOG_BEACON=1`: every packet on the beacon's port, and whether the port
   was bound. A failed bind is now logged once (`Lobby::search` tries again
   every frame).
