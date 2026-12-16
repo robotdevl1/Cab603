@@ -33,10 +33,10 @@ mkdir -p out/cp && build/cab603_headless --course-pictures out/cp      # Scud's 
 ```
 Two linked windows (TECHNICAL 13; separate `--save` dirs, each with the SINGLE EEPROM;
 `--press-menu` = `--press` with the menus kept; the joiner picks the host heard;
-the second Down steps over the Game row, there when Scud's ROMs are made):
+one Down is Link play: since 2026-12-16 the Game row is the Play row itself):
 ```
-M3_UI_SCRIPT="2:Return,3:Down,3.2:Down,3.5:Return,4.5:Return,9:Return" build/cab603 --save out/lh ... --press-menu "$P" &
-M3_UI_SCRIPT="2:Return,3:Down,3.2:Down,3.5:Return,6:Down,6.5:Return" build/cab603 --save out/lj ... --press-menu "$P"
+M3_UI_SCRIPT="2:Return,3:Down,3.5:Return,4.5:Return,9:Return" build/cab603 --save out/lh ... --press-menu "$P" &
+M3_UI_SCRIPT="2:Return,3:Down,3.5:Return,6:Down,6.5:Return" build/cab603 --save out/lj ... --press-menu "$P"
 ```
 The window keeps each game's EEPROM in `<save>/<set>/` (a flat `<save>/eeprom.bin`
 is copied into `dayto2pe/` once); the last game played is `game` in settings.ini,

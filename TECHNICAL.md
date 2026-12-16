@@ -2750,6 +2750,9 @@ logo, the modes in `main.cpp`.
 - **Volumes**: Volume (all: the SDL stream's gain), Music (`Dsb2::volume`
   of the board's DSB2 and the menu's), Effects (`Model3::sfx_volume`,
   the sound board's samples scaled before the DSB2 adds its music).
+  Defaults (the maintainer, 2026-12-16): Music 100, Effects 80 (`Settings`;
+  one pair for every game; a settings.ini that has the lines keeps them;
+  `cab603_headless` still defaults to 100 / 100, so `ref/regress` holds).
 - **Menu colour** (Settings, `menu_colours` in settings.ini): yellow
   `FFFF00`, blue `00A5FF`, red `FF0000`, **red the default** (2026-12-08,
   the maintainer: the colours of Daytona 2's logo, measured on our `logo.png`:
@@ -3012,8 +3015,7 @@ Link play. Without the title picture the main menu stays today's look.
   open page's name (SETTINGS, LINK PLAY, LINKED RACE, ROMS, CREDITS...).
 - **Right panel**: as the pause's (a preview of Settings / Game options /
   Controls, or the page itself); the Credits row previews the credits; the
-  Game row shows `◀ DAYTONA USA 2 ▶` and its hint (a click on the row steps
-  it on); Link play, ROMs, Quit their name and hint. Under the panels the
+  Play row shows `◀ DAYTONA USA 2 ▶` and its hint (see "The Play row" below); Link play, ROMs, Quit their name and hint. Under the panels the
   main menu shows the background jobs' line; the keys line adds L1/R1 PAGE
   wherever the page has tabs.
 - **Rows the pause pages had not needed** (`draw_game_rows`): a NOTE is
@@ -3046,7 +3048,21 @@ game's own) and the line under the chequered band (0xF0C000, 0x1070F0,
 0xE01010). The text stays the game's amber in all three. Checked: the main
 menu in each colour (`M3_UI_SHOTS`, 960x540).
 
-#### Daytona USA 2 + Scud on the Game row (2026-12-15; `src/ui/frontend.cpp` `GAME_BOTH`, `src/main.cpp` `change_game`)
+#### The Play row (2026-12-16; `src/ui/frontend.cpp` `items_for(MAIN)`, `activate` `GAME`)
+
+The maintainer's change: with more than one game made, the main menu's
+Play button and Game row are one row, **Play** (id `GAME`, a CHOICE):
+left / right (and a click on its `◀ NAME ▶` in the right panel, or on the
+value in the Outfit menu's pill: `play_arrows_x/w`, set where drawn and
+added to `hits`) change the game; Enter, A, Start or a click elsewhere on
+the row play it (`Nav::Accept` passes dir 0, which on `GAME` is
+`Request::Play`). Its hint is the game's text plus the coin / free-play
+line; the keys line says `A PLAY` / `ENTER PLAY` on it. With one game the
+row is the plain Play button as before. Tested in the window (Xwayland :7,
+`vwheel.py` mapped as a gamepad by `SDL_GAMECONTROLLERCONFIG`): right steps
+the game, Start boots the shown one.
+
+#### Daytona USA 2 + Scud on the Game row (2026-12-15; since 2026-12-16 the Play row; `src/ui/frontend.cpp` `GAME_BOTH`, `src/main.cpp` `change_game`)
 
 The maintainer's tidy-up: Scud's courses in Daytona are chosen as a game,
 not as an option. The main menu's Game row (both sets made) cycles

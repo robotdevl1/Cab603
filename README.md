@@ -183,8 +183,10 @@ are kept. The app's log is `files/log.txt` in the same folder, and state dumps
 
 The menus wear the arcade's own look: the game's font and a title picture
 drawn again from its attract at your window's size, both made from your
-ROMs the first time the program starts (for Scud Race Plus too). Pausing a
-race greys it behind the menu.
+ROMs the first time the program starts (for Scud Race Plus too). On the
+main menu, left and right on **Play** pick the game (Daytona USA 2, Scud
+Race Plus, Daytona USA 2 + Scud) and Start plays it. Pausing a race greys
+it behind the menu.
 
 <table>
 <tr>

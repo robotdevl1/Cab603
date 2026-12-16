@@ -137,6 +137,10 @@ Open:
   select); Game options' Courses row is gone, Scud start shown there only
   with + Scud; each choice shows a short description and the zips it
   needs (TECHNICAL 10c "Daytona USA 2 + Scud on the Game row").
+- **One Play row** (the maintainer, 2026-12-16): the Game row is now the
+  main menu's Play (left / right pick the game, Start plays it), the old
+  Play button gone; Music 100 and Effects 80 by default (TECHNICAL 10c
+  "The Play row").
 - **Scud's courses on Daytona's own course select** (decided 2026-12-15):
   our separate screen gives way to PE's select with Scud's five cards in
   place of its four (its layer 2), Daytona's timer, Scud's select tune,
