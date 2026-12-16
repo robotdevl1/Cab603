@@ -292,8 +292,10 @@ renderer, all to bring the Model 3 cabinets home. It is free, and it always
 will be.
 
 If it has put a smile on your face, you can **buy me a coffee on Ko-fi**.
-Every one buys more time for the project: Scud Race Plus, testing on real
-wheels and Windows PCs, and whatever lies past the next corner.
+Every one helps buy the hardware to test on. The Android build is
+developed on an old Pixel 3; donations would fund a current handheld of the
+kind it is really aimed at (Snapdragon 8 Gen 2 class, like the AYN Thor or
+Odin 2), and a force-feedback racing wheel to tune the wheel support with.
 
 <p align="center">
 <a href="https://ko-fi.com/robotdevl1"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" alt="Buy me a coffee at ko-fi.com" height="40"></a>
