@@ -9,7 +9,7 @@
 in true widescreen, through a modern Vulkan renderer.
 
 [![Download](https://img.shields.io/badge/download-latest%20release-e8352b?style=for-the-badge&logo=github)](https://github.com/robotdevl1/Cab603/releases/latest)
-[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/robotdevl1)
+[![Ko-fi](https://img.shields.io/badge/support-Ko--fi-ff5e5b?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/robotdevl1)
 
 ![Linux](https://img.shields.io/badge/Linux-x64-333?logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078d4?logo=windows&logoColor=white)
@@ -291,12 +291,12 @@ Cab603 is a one-person project: reverse engineering, a recompiler and a
 renderer, all to bring the Model 3 cabinets home. It is free, and it always
 will be.
 
-If it has put a smile on your face, **donations are very welcome**. They buy
-more time for the project: Scud Race Plus, testing on real wheels and
-Windows PCs, and whatever lies past the next corner.
+If it has put a smile on your face, you can **buy me a coffee on Ko-fi**.
+Every one buys more time for the project: Scud Race Plus, testing on real
+wheels and Windows PCs, and whatever lies past the next corner.
 
 <p align="center">
-<a href="https://github.com/sponsors/robotdevl1"><img src="https://img.shields.io/badge/Sponsor%20on%20GitHub-%E2%9D%A4-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
+<a href="https://ko-fi.com/robotdevl1"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" alt="Buy me a coffee at ko-fi.com" height="40"></a>
 </p>
 
 Free ways to help count too: a ⭐ on the repo, a bug report, or a clip of
