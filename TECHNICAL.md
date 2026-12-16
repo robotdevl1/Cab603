@@ -3070,7 +3070,7 @@ too busy): the panel beside the Game row shows a short text for the game
 chosen (`GAME_HELP_DAYTONA` / `_SCUD` / `_BOTH`; `main_key` bit 3 = + Scud):
 what the mode is (Daytona with the optional dome; Scud Race Plus as the
 arcade, with Enhanced lighting; + Scud: Scud's courses in Daytona's engine,
-mirror courses and secrets) and a line each for the zips it needs.
+mirror courses) and a line each for the zips it needs.
 `wrap()` now breaks lines at `\n`; the Outfit fallback (before the game's
 font is made) shows it on one line. Checked in the window: the three
 choices' panels.
