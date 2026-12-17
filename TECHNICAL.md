@@ -159,6 +159,34 @@ Started from SegaBassNative's Step 1.0 board (ours); what Step 2.1 changed:
   frame it read 65.794 MHz, and with no advance at all the boot never got
   past the system screen (it waits for the seconds to change).
 
+### The PowerPC interpreter (`src/cpu/ppc.*`; written up 2026-12-17 for the guide, 3a)
+
+- **From the books**: the PowerPC architecture books and IBM's 603e
+  user's manual; MAME only for board-level values (the PVR, the time
+  base divisor, the ignored SPR 268 write; 2a above). Came from
+  `../SegaBassNative` (Step 1.0, a 603e at 66 MHz).
+- **State**: plain fields (`ppc::State`), `XER` split into SO / OV / CA /
+  byte count; the recompiler's code reads the same struct.
+- **Memory**: no address translation (games map 1:1 with BATs, seen in the
+  traces); BATs and segment registers stored, never used. `Bus`: 64 KB
+  pages pointing at host memory holding big-endian bytes (load = index,
+  `memcpy`, byte swap), else the board's `io_r*` / `io_w*`.
+- **Time**: one instruction = one cycle; TB and DEC move every
+  `tb_divider` instructions (10 at 166 MHz); DEC passing zero sets
+  `dec_pending`. `Model3` calls `Cpu::run(target)` once per video line
+  (6806 instructions) and sets `irq_line` (a level) between calls.
+- **Exceptions**: `SRR0` = return PC, `SRR1` = old MSR bits, MSR keeps only
+  IP and ME (LE from ILE), vector base `0xFFF00000` when MSR[IP] (the boot
+  clears it); taken at the next instruction with EE on, DEC first. An
+  unknown instruction or SPR is reported (20 at most) and raises 0x700.
+- **Floats**: host doubles; single ops round through `float`; `fctiw`
+  follows FPSCR[RN]; the multiply-adds' NaN is the PowerPC's (`nan_of`,
+  section 8 "Scud on ARM64: a NaN's sign").
+- **Seen** (`--break 900`, PE, new save): the first decrementer interrupt
+  at frame 66 after 191,295,607 instructions, MSR 0x1000 at the vector.
+  Speeds, 1200 frames, laptop: kept code ~360%, interpreter alone ~190%,
+  and without the poll skip 51-52%; all end at the same PC.
+
 ### 2b. The boot, as `cab603_headless` sees it (frames at 57.52 Hz)
 
 - 0-50 black; ~60-160 the boot ROM's header line (RAM tests, JTAG scans

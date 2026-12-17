@@ -17,7 +17,7 @@ take the recompiler further: its threads, memory and kept code
 
 ## How the game's code behaves
 
-The Model 3's CPU is a PowerPC 603e at 166 MHz. The interpreter decodes
+The Model 3's CPU is a PowerPC 603 (IBM's 603R) at 166 MHz. The interpreter decodes
 and runs each instruction in turn: on our laptop that runs the board at
 about twice the arcade's speed, enough for the PC but not for a phone,
 and with no time to spare for the picture.

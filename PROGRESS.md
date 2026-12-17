@@ -135,7 +135,8 @@ Open:
   are written (2026-12-17: 1a build and run; 4a-4d the recompiler), every
   "Try it" run for real; reviewed by the maintainer, then the rest in
   parts order: written so far 0a, 1a-1c, 2a-2c (the board map, the boot,
-  MAME as the reference), 4a-4d; next 3a, 3b.
+  MAME as the reference), 3a-3b (the interpreter, the poll-loop skip),
+  4a-4d; next 5a-5c (the picture).
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
   Race Plus's board runs its own program the same way (TECHNICAL 9c5).
