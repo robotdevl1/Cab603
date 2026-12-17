@@ -8459,9 +8459,15 @@ All on the Pixel 3, against the same runs on the laptop:
   c2mir reads `errno` after `strtoull`, but allocating the number's node in
   between can leave `errno` set under Bionic; the value is already parsed and
   used (the checks above pass). Noise on stderr only.
-- After a power on (`M3_REBOOT_AT`) the summary prints "0.0% translated" and
-  "poll loops skipped 147.7%": the same on the PC, the counters' bookkeeping
-  across the power on, not an Android fault.
+- After a power on (`M3_REBOOT_AT`) the summary printed "0.0% translated" and
+  "poll loops skipped 147.7%" in 2026-12-11's runs (the same on the PC: the
+  counters' bookkeeping across the power on). No longer: on 2026-12-17 the
+  phone's 3200-frame run across a power on printed 99.5% and 81.4%.
+- Run again on 2026-12-17 for the guide (14a), the same three checks on the
+  Pixel 3 (API 34): interpreter 3000 frames equal to the laptop's (phone
+  39.8 s, laptop 23.5 s); 8644 blocks checked, 0 failed; whole runs of 3000
+  and 3200 (power on at 1500) equal. c2mir's "out of range" warning still
+  shows (15 and 38 lines).
 
 ### Phase 1: speed on the Pixel 3 (2026-12-11)
 
@@ -8483,6 +8489,11 @@ of game time:
 - Not measured: a long hot run for throttling (phone temperatures are not
   readable from `adb shell` without root; `dumpsys thermalservice` did not
   update). For phase 5.
+- Run again on 2026-12-17 (guide 14a; 6600 frames, warm cache): with sound
+  5.9 s per 600 race frames cold (~176%), 7.7 s warm after other runs
+  (~135%); without sound 5.6-5.7 s (~182%). The sound has its own thread
+  since (Phase 5 / Full speed, stage 1), so it costs the game thread
+  little; the phone's warmth decides the rest. 220-270 MB resident.
 
 ### Phase 1: the Pixel 3's Vulkan is 1.1
 
@@ -8560,6 +8571,17 @@ The phone's figures vary by 20-30% from run to run (its GPU clock); in ms:
 - So on the Pixel 3 ~30 pictures a second at 720p plain at best; the game
   runs on its own thread at full speed, the pictures drop. Phase 3 needs a
   render scale and phone defaults (see `docs/ANDROID.md` phase 2).
+- Again on 2026-12-17 (guide 14a, the same frame, `M3_DRAW_REPEAT=20`):
+  2160x1080 124 / 71 / 62 ms, 1280x720 67 / 38 / 34, 960x540 48 / 28 / -
+  (full / bloom only / plain), the GPU's figures as before; the CPU's part
+  is now ~7-9 ms (was ~3 ms; not looked into: a guess is the renderer's
+  work added since, as light and translucency layers). 1080p plain 56 ms,
+  42 with `M3_TEX_FILTER=0`. Laptop: 1920x1080 28 / 17 ms, 960x540 11 / 7.
+- **Two clock levels**: 960x540 plain took 59-60 ms every time (bloom on:
+  28 ms), with `M3_LOG_GPU_TIME=1` the GPU's own time 45 ms against 19.5,
+  and the CPU's part 12 against 7.5 ms. Not the renderer: the phone's clocks
+  settle at one of two levels per run, by size at random (1024x576 plain
+  fast, 864x486 with bloom slow). Check a figure against nearby sizes.
 
 ### The Vulkan validation layer's findings (2026-12-11)
 
