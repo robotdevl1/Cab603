@@ -9474,6 +9474,35 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   another in ~11 min (10:29-10:40), the app never killed; 1.6 GB resident and
   ~30 MB swap at the start (the kept code and course 0), then 0.65-0.9 GB.
   The fix itself reaches the phone in the next release.
+### The Pixel 3 measured again (2026-12-17; guide 14c)
+
+The runs of the guide's chapter 14c, with today's `main` (headless built
+for 14a, the app v0.1.12 from the release), the phone cool (gold cap 0
+before each timed run), not charging:
+- **The board's race headless**: PE BEGINNER, `--drive 2900` with
+  `2900-7000:gas` pressed, sound on, kept code, the race's 4000 frames
+  (3000-7000) from `--mem-every 1000`: **9.12-9.15 ms a frame** (the first
+  run 9.31: 610 blocks not in the kept code compiled in it); 83.4% of block
+  entries linked (70.6% at stage 5a). Three races back to back: the cap
+  stayed 0, battery 34 C: the board alone does not heat this phone.
+- **The autopilot steers only** (`drive.h`: gas and brake are the
+  script's): `--drive` without gas pressed, the car coasts from the rolling
+  start (PE 320 -> 125 km/h, 8.5 ms a frame; Scud's courses crawl at
+  13-14 km/h or stop). Every run that means a race presses gas.
+- **The profile** (simpleperf 20 s from 35 s): game thread 76.8%, sound
+  23.2%; of the game thread translated code 75.7%, our program 23.4%, of
+  which `Cpu::run` 52.6% (~12% of the game thread; 17.6% at stage 2),
+  `DriveBoard::run_frame` 6.1%, `exec_opcode` 4.7%.
+- **The app's pictures** (Scud's BEGINNER DAY by this phone's settings,
+  `M3_LOG_GPU_TIME=1`): arcade filter GPU 12.3-15.2 ms, 31-35 pictures a
+  second; smooth 31.7-44.8 ms, 17-21 a second (Phase 5c's figures hold).
+- **Packs**: BEGINNER DAY's made on the phone in 72.0 s (laptop 47.7 s)
+  and SUPER BEGINNER's in 100.8 s (laptop 42.1 s), both byte-identical to
+  the laptop's; SB's **peak 405 MB** resident (`VmHWM` each second; 622 MB
+  before the ROMs were mapped, 2e). The grafted BEGINNER DAY race: the
+  same 14 autopilot lines on phone and laptop (phone 185% of real time
+  without pictures, laptop 459%).
+
 ## 18. The tests (2026-12-16; `tests/`, `tools/dev/regress.sh`)
 
 Two tiers: what needs no game runs in CI on every push; what needs the
