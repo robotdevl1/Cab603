@@ -146,6 +146,11 @@ More: the rules for the area being edited; the skills.
    in `local/plans/` (their findings go to TECHNICAL.md);
    README when the player's view changes; this file and the rules when a
    rule, command or layout changes. Correct a wrong note at once.
+   **The guide** (`guide/`, maintainer 2026-12-17): a change that alters
+   a finding updates its written chapter in the same commit; every "Try
+   it" run for real first (an Android device may be assumed); a game
+   address only with the command to look at it (`fn.py`), never words,
+   bytes or listings.
 5. **Test in the real program** and look at the pictures; say what was and
    was not checked. Test windows: short (`timeout`), `--size 960x540`,
    `--unthrottled` (maintainer's instruction). Never send XTest keys; a uinput
