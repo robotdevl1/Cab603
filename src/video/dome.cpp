@@ -25,6 +25,11 @@ namespace m3 {
 namespace {
 constexpr uint32_t MAGIC = 0x454d4f44;   // "DOME"
 constexpr uint32_t VERSION = 21;   // 2: instances (node + matrix); 3: long sibling chains walked whole; 4: the board's step; 5: lighting per sample; 6: Scud runs steered round the course, no priority-3 viewports; 7: objects outside the ranges; 8: tile art (SB's pin map); 9: tracks (SB's cat and rat); 10: SB's toy cars; 11: the light of a steady viewport (not an animated one); 12: Scud's runs through the pit lane; 13: light probes along the track; 14: baked light on the scenery (vlight); 15: MEDIUM's and EXPERT's runs round once more (their last straight on the racing line); 16: SB's sky (sky_art); 17: SB's bus a toy (the sea's range left out there); 18: SB's special cars (toy kinds 0-3, the cat's poses as a cycle: toy_cycle; Scud's chase camera: toy_cam); 19: the rocket's flame and the tank's shell (toy kinds 0xF0, 0xF1); 20: the tank's hit counters' row (hit_art); 21: Scud's pit crew and wheels left out (bug 19)
+// the pack runs' clock, fixed (as cab603_headless and the logo maker: 2000-01-01).
+// Read from the host's, BotE's birds and rival cars came out differently each
+// time a pack was made (the clock seeds the game's chance); fixed, a pack is
+// the same file on every machine (TECHNICAL 12 "A pack made twice")
+constexpr time_t PACK_CLOCK = 946684800;
 constexpr int K_NEAREST = 12;            // samples whose sections are drawn together
 constexpr float PLAY_NEAR = 120.0f;      // the playhead goes on while its camera is this near ours
 constexpr size_t PLAY_ROOM = 300;        // it starts again at the nearest sample with this many after it
@@ -1149,6 +1154,7 @@ bool record_special(const std::string& data, int k, ToyRecorder& toys, Real3D* m
     auto board = std::make_unique<Model3>();
     if (!board->load(data, err)) return false;
     board->sound_enabled = false;
+    board->rtc.fixed = PACK_CLOCK;
     board->power_on();
     board->enable_recompiler();
     if (!board->single_if_new(err)) return false;
@@ -1215,6 +1221,7 @@ bool make_scenery_pack(const std::string& data, const ScenerySource& src, const 
     auto board = std::make_unique<Model3>();
     if (!board->load(data, err)) return false;
     board->sound_enabled = false;
+    board->rtc.fixed = PACK_CLOCK;
     // a new EEPROM: the game writes its settings (LINK ID MASTER), then LINK ID
     // SINGLE (record +18 = 0, in both games) and power on again
     board->power_on();

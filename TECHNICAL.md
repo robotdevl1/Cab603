@@ -4112,6 +4112,28 @@ course, and what differs.
   pace (no `--unthrottled`): coin `22.6:5`, start `24.4:1`, `26.1-27.1:1`,
   `38.3-39.3:1`, gas `50.4-66:Up`.
 
+### A pack made twice (2026-12-17)
+
+- **Seen** (writing the guide's 10a): two dome packs made one after the
+  other differed (24104 instances, then 24099; first different byte
+  4715661, in polygon RAM). The game run itself repeated: the cameras,
+  the per-sample bits and the lighting were equal byte for byte; the
+  culling RAM and the sheets too. What differed: the instances' order and
+  matrices of the **birds** (nodes 0xBE7EA.. in the 0xBE6AA-0xBE8C6 run,
+  12 "Moving things") and 293 words of polygon RAM (0x1FD1B-0x205A9: the
+  rival cars).
+- **Cause**: `make_scenery_pack` and `record_special` (`src/video/dome.cpp`)
+  powered their board on with the RTC reading the host's clock
+  (`Rtc72421::fixed` = 0, `src/board/devices.h`); `cab603_headless` and
+  the logo maker fix it at 2000-01-01 (946684800). BotE's birds and its
+  rivals follow the clock (found by fixing it: the differences went).
+- **Fix**: both set `rtc.fixed = PACK_CLOCK` (946684800) before power-on.
+  Checked: the dome made twice and Super Beginner's pack (course 4, with
+  its special cars' runs) made twice, byte for byte the same (`cmp`);
+  the dome's race at 3000 and the VIEW run look as before (24102
+  instances now). Packs made before stay valid (no version change): they
+  are one of the runs the host's clock could give.
+
 ## 13. Linked play (stage 10; `src/board/comm.*`, `src/net/link.*`)
 
 - **The simulated board** (`CommBoard::end_frame`, once per video frame at
