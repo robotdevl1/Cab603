@@ -124,6 +124,12 @@ seven scripted races with the ROMs against recordings on the maintainer's
 machine, plus the exactness checks (TECHNICAL 18).
 
 Open:
+- **The guide** (2026-12-17): a website teaching how Cab603 works and was
+  built, for a reader who knows C++ but not emulation: MkDocs Material from
+  `guide/` on `main`, GitHub Pages once the repo is public (until then CI
+  only builds and checks it). Every TECHNICAL finding is mapped to one of
+  about 40 chapters; written fresh where nothing exists yet (the PowerPC
+  interpreter, a beginner's map of the board, a glossary).
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
   Race Plus's board runs its own program the same way (TECHNICAL 9c5).
