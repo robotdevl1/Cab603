@@ -1,0 +1,125 @@
+# The guide to Cab603: how it was built and how it works (local/plans is the
+# maintainer's; the rules: TECHNICAL.md stays the source of truth, the guide
+# teaches from it). Build: mkdocs build --strict -f guide/mkdocs.yml
+# (CI: .github/workflows/guide.yml). Only our own words and drawings here:
+# no screenshots, no disassembly, no ROM bytes (docs/SHARING.md).
+site_name: Cab603, the guide
+site_description: How a 1998 arcade board is brought up on a PC, step by step
+repo_url: https://github.com/robotdevl1/Cab603
+edit_uri: edit/main/guide/docs/
+docs_dir: docs
+site_dir: ../build/guide-site
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.footer
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle: {icon: material/brightness-4, name: Dark}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle: {icon: material/brightness-7, name: Light}
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed: {alternate_style: true}
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Start:
+      - "0a. What Cab603 is, the rules, a glossary": 0-start/0a-what-cab603-is.md
+  - Use it:
+      - "1a. Build: Linux, Windows, Android": 1-use/1a-build.md
+      - "1b. Import the ROMs, the window, its menus": 1-use/1b-import-and-play.md
+      - "1c. The headless tool": 1-use/1c-headless.md
+  - The board:
+      - "2a. Model 3 Step 2.1: chips, memory map, devices": 2-board/2a-board-map.md
+      - "2b. The boot": 2-board/2b-boot.md
+      - "2c. MAME as the reference": 2-board/2c-mame.md
+  - The CPU:
+      - "3a. The PowerPC 603 interpreter": 3-cpu/3a-interpreter.md
+      - "3b. The poll-loop skip": 3-cpu/3b-poll-skip.md
+  - The recompiler:
+      - "4a. Blocks to C to MIR": 4-recompiler/4a-blocks-to-mir.md
+      - "4b. Threads, memory, the kept code": 4-recompiler/4b-threads-memory-kept.md
+      - "4c. Linking and the dispatcher": 4-recompiler/4c-linking.md
+      - "4d. MIR patches and ARM64": 4-recompiler/4d-mir-patches-arm64.md
+  - The picture:
+      - "5a. The tile generator": 5-picture/5a-tile-generator.md
+      - "5b. The Real3D scene walk": 5-picture/5b-scene-walk.md
+      - "5c. The Vulkan renderer": 5-picture/5c-vulkan.md
+      - "5d. The window's threads": 5-picture/5d-threads.md
+      - "5e. Motion smoothing": 5-picture/5e-smoothing.md
+      - "5f. The modern look: lighting, shadows, bloom": 5-picture/5f-modern-look.md
+  - The sound:
+      - "6a. The sound board: SCSP, 68000, DSB": 6-sound/6a-sound.md
+  - Controls:
+      - "7a. Inputs, bindings, wheels": 7-controls/7a-inputs.md
+      - "7b. The drive board and force feedback": 7-controls/7b-drive-board.md
+  - The front end:
+      - "8a. Menus and settings": 8-front-end/8a-menus.md
+      - "8b. The arcade look, PREPARE, the logo": 8-front-end/8b-arcade-look.md
+      - "8c. The operator's settings in the EEPROM": 8-front-end/8c-eeprom.md
+  - Widescreen:
+      - "9a. 4:3 to 32:9 and the HUD spread": 9-widescreen/9a-widescreen.md
+      - "9b. Widescreen case studies": 9-widescreen/9b-case-studies.md
+  - The dome:
+      - "10a. The dome: Battle on the Edge's scenery in PE": 10-dome/10a-dome.md
+  - Linked play:
+      - "11a. The comm board over TCP, lock-step, beacon, lobby": 11-linked-play/11a-linked-play.md
+  - Scud Race Plus:
+      - "12a. Scud Race Plus on the core": 12-scud/12a-scud-on-the-core.md
+      - "12b. The graft: Scud courses in Daytona": 12-scud/12b-graft.md
+      - "12c. Scud's scenery packs": 12-scud/12c-scenery-packs.md
+      - "12d. Our course select": 12-scud/12d-course-select.md
+      - "12e. The race on a Scud course: laps, AI, pits": 12-scud/12e-race.md
+      - "12f. SUPER BEGINNER's bowling and toys": 12-scud/12f-super-beginner.md
+      - "12g. Special cars and the mirror courses": 12-scud/12g-special-cars.md
+  - Import and sharing:
+      - "13a. The import and what may ship": 13-import/13a-import-and-sharing.md
+  - Android:
+      - "14a. The Android build and Vulkan 1.1": 14-android/14a-build-and-vulkan.md
+      - "14b. The app": 14-android/14b-app.md
+      - "14c. Speed and heat on the phone": 14-android/14c-speed-and-heat.md
+  - Testing and releases:
+      - "15a. Tests: ctest and regress": 15-testing/15a-tests.md
+      - "15b. CI and releases": 15-testing/15b-ci-and-releases.md
+      - "15c. Debugging tools: state dump, switches": 15-testing/15c-debugging-tools.md
+  - Appendix:
+      - "Tools reference": appendix/tools.md
+      - "M3_* switches": appendix/switches.md
+      - "Commands cheat sheet": appendix/commands.md

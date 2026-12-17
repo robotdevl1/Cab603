@@ -1,0 +1,40 @@
+# The guide (guide/: MkDocs Material) built and checked on every change to it:
+# `mkdocs build --strict` (a broken link or a page left out of the nav fails)
+# and tools/dev/check_guide.py (no pictures but our drawings, no hex runs, no
+# listings). Not published yet: GitHub Pages comes when the repo is public.
+# The full check against game bytes (tools/dev/check_sharing.py build/guide-site)
+# needs the player's ROMs and runs on the maintainer's machine.
+name: Guide
+
+on:
+  push:
+    branches: [main]
+    paths: [guide/**, tools/dev/check_guide.py, .github/workflows/guide.yml]
+  pull_request:
+    paths: [guide/**, tools/dev/check_guide.py, .github/workflows/guide.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install MkDocs Material
+        run: pip install -r guide/requirements.txt
+      - name: Check the sources
+        run: python3 tools/dev/check_guide.py
+      - name: Build
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: mkdocs build --strict -f guide/mkdocs.yml
+      - uses: actions/upload-artifact@v6
+        with:
+          name: guide-site
+          path: build/guide-site
+          retention-days: 14

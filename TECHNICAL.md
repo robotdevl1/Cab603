@@ -9259,6 +9259,28 @@ player's ROMs runs on the maintainer's machine against recordings made there.
   Linux job runs it before packaging. `CAB603_TESTS=OFF` leaves it out;
   never built for Android.
 
+### The guide's build and check (`guide/`, `.github/workflows/guide.yml`, 2026-12-17)
+
+The guide is MkDocs Material 9.8.2 (pinned in `guide/requirements.txt`),
+sources in `guide/docs/`, one folder per part and one page per chapter;
+`mkdocs.yml` lists every page in `nav` and builds with `strict: true` and
+every validation set to warn, so a link to a missing page or anchor, or a
+page left out of the nav, stops the build. It builds to
+`build/guide-site` (git-ignored) in about half a second. Mermaid diagrams
+are `mermaid` code fences (pymdownx.superfences), drawn by Material in the
+browser. CI's job (`guide.yml`, only when `guide/` or its check changes)
+runs `tools/dev/check_guide.py` first: CI has no game files, so it cannot
+tell game bytes from ours as `check_sharing.py` does, and instead allows no
+hex run of 16 bytes or more at all, no line shaped like a listing (an
+address, a colon, a 32-bit word), and only `.md .svg .css .js` files. The
+site is kept as a CI artifact for 14 days; publishing to Pages waits for
+the repo to go public. `check_sharing.py` now also takes folders, looked
+through file by file (`tools/dev/check_sharing.py build/guide-site`: 94
+files, none found, 15 s).
+Material prints that it reaches end of life on 2027-05-05 (fixes until
+then); its successor Zensical reads the same `mkdocs.yml`. To silence the
+notice: `NO_MKDOCS_2_WARNING=1`.
+
 ### The game-level check (`tools/dev/regress.sh`, `regress_compare.py`)
 
 - **What**: seven scripted runs to 4200 frames with the autopilot from

@@ -63,6 +63,13 @@ which holds nothing else and is never merged.
   phone. Last run 2026-12-13 (the three packages from c2c7ed3): none found.
   CI (`release.yml`'s android job) has no game files: it checks only that
   nothing in the APK is named like game data.
+- **The guide** (`guide/`, built to `build/guide-site`): CI runs
+  `tools/dev/check_guide.py` (only `.md .svg .css .js` files under
+  `guide/docs`, no hex runs of 16 bytes or more, no lines shaped like a
+  disassembly listing) and `mkdocs build --strict`; on the maintainer's
+  machine `tools/dev/check_sharing.py build/guide-site` looks through the
+  built site against the game files (it takes folders). Last run 2026-12-17
+  (the skeleton): 94 site files and 193 tracked files, none found.
 - **The package**: `tools/build_ubuntu24.sh` refuses a shareable package
   with `data/` or `cache/` in it, any `.bin`, or pieces of a program ROM
   inside `cab603` (TECHNICAL 16). `--with-data` makes one with this machine's
