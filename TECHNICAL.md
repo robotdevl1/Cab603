@@ -161,11 +161,15 @@ Started from SegaBassNative's Step 1.0 board (ours); what Step 2.1 changed:
 
 ### 2b. The boot, as `cab603_headless` sees it (frames at 57.52 Hz)
 
-- 0-170: boot ROM, header line; RAM tests, JTAG scans of the Real3D.
-- ~170-200: the system screen: MPU / PCIB/MC versions, clock, COMMUNICATION
+- 0-50 black; ~60-160 the boot ROM's header line (RAM tests, JTAG scans
+  of the Real3D).
+- ~170-180: the system screen: MPU / PCIB/MC versions, clock, COMMUNICATION
   BOARD : DOWNLOADED, BACKUP RAM OK, RTC OK (as MAME).
-- ~200-500: GAME ASSIGNMENTS (LINK ID SINGLE etc.).
-- ~600 on: the attract, 3D frames and Real3D DMA every frame; SEGA
+- ~190-225: GAME ASSIGNMENTS (LINK ID SINGLE etc.); ~230-255 the WARNING
+  (THIS GAME IS TO BE USED ONLY IN JAPAN; COUNTRY JAPAN). Rechecked
+  2026-12-17 (shots every 20 frames, a SINGLE EEPROM, new or MAME's; MAME
+  shows the system screen at 180 and the WARNING at 250 too).
+- 259 on: the attract (game mode 2; "The boot run fast"), 3D frames and Real3D DMA every frame; SEGA
   PRESENTS, THE HEAT IS..., INSERT COIN(S). A coin then START gives COURSE
   SELECT (a 10 s count, course chosen) then CAR SELECT: the I/O board's
   coin, START and the default analog values work.
@@ -186,8 +190,8 @@ Started from SegaBassNative's Step 1.0 board (ours); what Step 2.1 changed:
 
 The game mode byte (dayto2pe and daytona2 `0x105005`, scudplus `0x104005`)
 is 0 or 1 through the boot's black screens with text (the boot ROM's
-tests, the system screen, GAME ASSIGNMENTS and, on BotE and Scud, the
-WARNING; 0 to 1 at frame 212-225) and reaches 2 as the attract begins.
+tests, the system screen, GAME ASSIGNMENTS and the WARNING (PE too, at
+~230-255: corrected 2026-12-17); 0 to 1 at frame 212-225) and reaches 2 as the attract begins.
 `cab603_headless`, first frame of mode 2: PE 259 (5 at 265, its 3D attract
 by ~300), BotE 539, Scud 630 (its title by 640). The window runs the board
 unthrottled (no pacing, as `--unthrottled`) from each power on until that
@@ -335,6 +339,14 @@ boot; `M3_LINK_SIM=1` turns the simulated board on without a network.
   play demo with Japanese hint text (COUNTRY JAPAN); ~7800-8700 the RANKING
   tables (ADVANCED, with "REVERSE"). MAME draws some panels of the hint text
   as grey boxes: MAME's fault (its stencil bit order, TECHNICAL.md 5).
+- **MAME's backup RAM file is in another byte order** (found 2026-12-17,
+  writing the guide's 2c): `nvram/dayto2pe/backup` (128 KB) holds the
+  board's 64-bit words in the host's little-endian order; our
+  `backup.bin` holds the board's big-endian bytes. Copied as it is, our
+  boot says BACKUP RAM : BROKEN DATA HAS DETECTED. CLEAR.. (and clears it);
+  reversed in 8-byte groups it says OK. The EEPROM file is the same in
+  both. Our test commands copy the EEPROM only, so the game clears the
+  backup RAM at its first boot (rankings empty; harmless).
 - Speed: the 2D boot screens ~80-100% of real time, the 3D attract ~34% on
   this laptop: long captures go in the background.
 

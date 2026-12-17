@@ -94,8 +94,9 @@ their code, tools, documents or layouts, and their builds are not run.
     called *steps*.
 
 **Step 2.1**
-:   The revision these games run on: a 166 MHz PowerPC 603e, and the
-    security chip that goes with the game's ROMs. Formats of the 3D data differ by step
+:   The revision the Daytona 2 games run on: a 166 MHz PowerPC 603
+    (IBM's 603R), and the security chip that goes with the game's ROMs.
+    Scud Race Plus runs on Step 1.5 (100 MHz). Formats of the 3D data differ by step
     (chapter 5b).
 
 **PE, BotE, Scud**
