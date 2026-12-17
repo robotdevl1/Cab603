@@ -143,8 +143,9 @@ Open:
   6a (the sound), 7a-7b (inputs and wheels, the drive board and force
   feedback), 8a-8c (menus and settings, the arcade look and PREPARE,
   the EEPROM), 9a-9b (widescreen and the HUD spread), 10a (the dome),
-  11a (linked play, with the Link play menus for players); next part 12
-  (Scud Race Plus on the core).
+  11a (linked play, with the Link play menus for players), 12a-12c (Scud
+  Race Plus on the core, the graft, Scud's scenery packs); next 12d-12g
+  (our course select, the race, SUPER BEGINNER, the special cars).
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
   Race Plus's board runs its own program the same way (TECHNICAL 9c5).

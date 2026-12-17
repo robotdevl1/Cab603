@@ -5,11 +5,12 @@ a test copy of Daytona 2's program ROM under out/ (never shared).
 
     tools/dev/scud_course.py selftest            # rebuild Daytona's own BEGINNER
                                                  # cell lists, compare with its ROM
-    tools/dev/scud_course.py graft [--course 0] [--out out/graft]
+    tools/dev/scud_course.py graft [--course 0] [--out out/graft] [--data data]
         # Daytona's directory entry 1 (BEGINNER) pointed at Scud's course
         # (0 BEGINNER DAY .. 4 SUPER BEGINNER), its tables placed in Daytona's
         # unused ROM and BEGINNER's own replaced tables (MEDIUM needs both);
-        # out/graft/dayto2pe/ then works as a --data folder.
+        # out/graft/dayto2pe/ then works as a --data folder (both paths from
+        # where it is run).
 
 Both games keep a course as 14 table pointers (TECHNICAL 15). Most tables
 are laid out alike and are copied; e5 / e7 (the road grid and its cell
@@ -21,7 +22,7 @@ is Daytona's kind for Scud's per-quad kind (e6), KINDS below.
 """
 import argparse, math, os, struct, sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DATA = "data"   # --data: the unpacked sets (relative to where it is run, as --out)
 BASE = 0xFF800000
 # Scud's quad kind (e6) -> Daytona's attribute high byte, matched by where
 # the quads lie (TECHNICAL 15): 1 road (with a cell), 8 the 0.5-wide kerb
@@ -150,7 +151,7 @@ def build(cells, corner_of, side, shift):
 
 
 def selftest():
-    d = open(os.path.join(ROOT, "data/dayto2pe/crom.bin"), "rb").read()
+    d = open(os.path.join(DATA, "dayto2pe/crom.bin"), "rb").read()
     e = entry(d, BASE, 1)
     hdr, grid, cells = daytona_lists(d, e[5], e[7])
     print("header", hdr, "cells with lists", len(cells))
@@ -431,8 +432,8 @@ s_pe = [None]   # PE's ROM, for BEGINNER's box flags
 
 
 def graft(course, out, flat=False, keep=(), pit=False, keep_sections=False, keep_lists=False):
-    d = bytearray(open(os.path.join(ROOT, "data/dayto2pe/crom.bin"), "rb").read())
-    s = open(os.path.join(ROOT, "data/scudplus/crom.bin"), "rb").read()
+    d = bytearray(open(os.path.join(DATA, "dayto2pe/crom.bin"), "rb").read())
+    s = open(os.path.join(DATA, "scudplus/crom.bin"), "rb").read()
     sdir = 0xFFA00000
     se = entry(s, sdir, course)
     starts = sorted({a for k in range(5) for a in entry(s, sdir, k)} | {0xFFC2BBA0, 0xFFD00000})
@@ -596,9 +597,9 @@ def graft(course, out, flat=False, keep=(), pit=False, keep_sections=False, keep
     for i, a in enumerate(new):
         d[0x40 + 4 * i:0x44 + 4 * i] = struct.pack(">I", a)
     d[0xFFEDA19C + 8 - BASE:0xFFEDA19C + 16 - BASE] = rec
-    folder = os.path.join(ROOT, out, "dayto2pe")
+    folder = os.path.join(out, "dayto2pe")
     os.makedirs(folder, exist_ok=True)
-    src = os.path.join(ROOT, "data/dayto2pe")
+    src = os.path.abspath(os.path.join(DATA, "dayto2pe"))
     for f in os.listdir(src):
         if f != "crom.bin" and not os.path.exists(os.path.join(folder, f)):
             os.symlink(os.path.join(src, f), os.path.join(folder, f))
@@ -613,6 +614,7 @@ if __name__ == "__main__":
     ap.add_argument("what", choices=["selftest", "graft"])
     ap.add_argument("--course", type=int, default=0)
     ap.add_argument("--out", default="out/graft")
+    ap.add_argument("--data", default="data", help="the unpacked sets (dayto2pe, scudplus)")
     ap.add_argument("--flat", action="store_true", help="test: heights, AI y and normals flat (e12 kept); stalls at the start (TECHNICAL 15)")
     ap.add_argument("--keep", default="", help="test: slots that keep Daytona's own table, e.g. 2,3,4")
     ap.add_argument("--pit", action="store_true", help="test: keep BEGINNER's pit-entry zone (TECHNICAL 15)")
@@ -620,6 +622,7 @@ if __name__ == "__main__":
     ap.add_argument("--lists", action="store_true", help="test: keep Scud's cell lists as they are (quads missing from cells they reach into; TECHNICAL 15)")
     ap.add_argument("--kinds", default="", help="test: Scud kind = Daytona attribute high byte, e.g. 8=0x81,5=0x81 (over KINDS)")
     a = ap.parse_args()
+    DATA = a.data
     for kv in filter(None, a.kinds.split(",")):
         k, v = kv.split("=")
         KINDS[int(k, 0)] = int(v, 0)

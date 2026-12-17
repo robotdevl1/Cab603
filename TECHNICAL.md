@@ -4670,7 +4670,10 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 ### Step 3: Scud's BEGINNER DAY in Daytona 2's program
 
 - **Step 3: Scud's BEGINNER DAY in Daytona 2's program** (2026-12-03;
-  `tools/dev/scud_course.py`, a test ROM under `out/graft/`, never shared):
+  `tools/dev/scud_course.py`, a test ROM under `out/graft/`, never shared;
+  since 2026-12-17 `--data` (default `data`) and `--out` are taken from
+  where it is run, so the guide's `try` folder works; byte-equal with
+  `--scud-graft 4` checked again there):
 
 ### The two formats are one engine's
 
