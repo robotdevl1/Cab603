@@ -8635,11 +8635,10 @@ After the fixes: no errors on either path, window or headless.
   when the surface comes back but never clears it when it goes, so an event
   watch also keeps `in_background` (WILL_ENTER_BACKGROUND ..
   DID_ENTER_FOREGROUND).
-  **Still open (2026-12-12)**: started by `am start` with the phone
-  locked (secure lock showing), the app still crashed at once in
-  `Android_Vulkan_CreateSurface` (SDL_main's first surface; tombstone on
-  the SDLThread), with an empty `log.txt`. Not looked into; unlocked, it
-  starts.
+  Started by `am start` with the phone locked, it still crashed in
+  `Android_Vulkan_CreateSurface` (2026-12-12); fixed 2026-12-13 by making
+  the surface from a window reference of our own ("Started with the phone
+  locked" below).
 - **Leaving the app**: `VK_ERROR_SURFACE_LOST_KHR` (from the surface's
   capabilities, acquire or present) marks the surface lost; `present()` then
   asks `VkRenderer::remake_surface` (SDL again) each picture until there is a
@@ -8689,14 +8688,14 @@ After the fixes: no errors on either path, window or headless.
   the adaptive icon (`mipmap-anydpi-v26`) is the only one needed. The earlier
   chequered flag (`ic_flag.xml`) is gone.
 - Checked: the XML parses, the APK builds and contains both drawables, and
-  the preview looks right under a round mask. Not yet seen on a phone's home
-  screen: the phone holds the release-signed build, so a debug build cannot
-  replace it with `-r`. It arrives with the next release.
+  the preview looks right under a round mask. Seen on the Pixel 3's home
+  screen (2026-12-17, v0.1.12 from the release): the round mask, the rim
+  whole.
 
 ### Rebuilding the app and putting it on the phone (how-to)
 
-For a test with a pad, from the laptop (branch `android`):
-1. `git checkout android && git log -1 --oneline` (the build is of this commit).
+For a test with a pad, from the laptop (branch `main`):
+1. `git log -1 --oneline` (the build is of this commit; the app has been on `main` since 2026-12-13).
 2. `tools/build_android.sh --app` (about a minute after the first time;
    needs the NDK and JDK 17 as above) -> `build-android-app/cab603.apk`.
 3. The phone on USB with debugging on (`adb devices` lists it), then
@@ -8787,6 +8786,15 @@ For a test with a pad, from the laptop (branch `android`):
   zip selectable), the copy (89 MB, a few seconds), the import, the copy
   removed, PREPARE (the logo, ~45 s), the title, the main menu, Settings,
   Back, Play, coin (5) and start (1): the game's course select.
+- **The picker's address need not name the file** (2026-12-17): picked
+  from Downloads again, the address was
+  `content://com.android.providers.downloads.documents/document/msf%3A1000000456`
+  (a media store id, not the `raw:` path of 2026-12-11), so the copy was
+  `roms/picked-1.zip`; the import knew the set by its CRCs as meant
+  ("Nothing new in these zips", the copy removed). The picker opens on
+  Downloads with only the zip selectable; one tap picks it and returns.
+- The menus' key line still reads "ESC BACK" on the phone (Android's Back
+  is Escape); a small open item.
 - **Rows for the phone** (`#ifdef __ANDROID__` in `items()`): no
   Fullscreen; Quit "Close the app."; Play's help names the pad's Back and
   Start; Widescreen's and the Controls page's Back help without F9 / F11;
@@ -8840,6 +8848,16 @@ For a test with a pad, from the laptop (branch `android`):
   board frame moving), in a race with the pause menu up. Screen off
   (POWER): 0.0%. HOME, then `am kill`: the EEPROM file written at the HOME
   second, the app starts again normally.
+- **Checked again (2026-12-17, v0.1.12 from the release, for the guide's
+  14b)**: HOME in a race; `app away: board held, EEPROM saved (frame 4867)`,
+  the EEPROM file's time the HOME second; back by `am start` (the task
+  brought to the front): `app back`, the pause menu up. But `top` read
+  **221%** five seconds after HOME: `top -H` put it on the recompiler's
+  three `jit` threads (nice 10), finishing the blocks queued at the start
+  (v0.1.12's first start: its kept code "not for this build" and being
+  made again). 25 s later 0.0%. So the board holds at once; translation
+  already queued runs out, as PREPARE's jobs do. The multicast lock:
+  "Multicast Locks held:" empty while away, `cab603-link` back in front.
 
 ### Phase 5: Wi-Fi link play (`android/`)
 

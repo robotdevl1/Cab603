@@ -5,7 +5,7 @@ gear "2") on a carbon-weave background. Writes the adaptive icon's two vector
 drawables, one square per pixel, so the icon is sharp at every size.
 
     tools/dev/make_icon.py                  # writes android/app/src/main/res/drawable/ic_{background,tacho}.xml
-    tools/dev/make_icon.py --preview F.ppm  # also the icon as Android shows it (108 dp square, 6x)
+    tools/dev/make_icon.py --preview F.ppm  # also the icon as Android shows it (the 108 dp square, one pixel a unit: 104 x 104)
 
 The dial (63 px across) sits at 20..84 of a 104-unit viewport (108 dp), 65.4 dp
 across: inside the adaptive icon's 66 dp safe circle, so no launcher mask
