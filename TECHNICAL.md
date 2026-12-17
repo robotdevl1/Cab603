@@ -1652,6 +1652,35 @@ found out what the games themselves do, on our board, against Supermodel.
   RMS numbers above and in TECHNICAL 15 are from before (now half). Not
   checked: by ear (the maintainer, on the 780M PC).
 
+### The sound board's glue (`src/sound/sound_board.*`, `m68k_bus.h`; noted 2026-12-17 for the guide's 6a)
+
+- **The map** (the 68000's): `0x000000` SCSP 1's 512 KB RAM (the program's
+  first 16 bytes copied there at reset: the vectors, as MAME), `0x100000`
+  SCSP 1's registers, `0x200000` SCSP 2's RAM, `0x300000` SCSP 2,
+  `0x400000` the control word, `0x600000` the 512 KB program, `0x800000`
+  the samples' first 2 MB, `0xA00000` 4 MB from `bank4`, `0xE00000` 2 MB
+  from `bank5`. Sample ROMs over 8 MB (PE's 16, Scud's 12) switch the
+  banks with bit 5 of the control word: set, 2 / 6 MB; clear, 8 / 10 MB
+  (MAME's `model3snd_ctrl`).
+- **The pace**: one SCSP sample per 256 cycles of the 68000 (11.2896 MHz,
+  44.1 kHz); the main board's bytes go into SCSP 1's MIDI port one every 14
+  samples (10 bits at 31,250 baud); SCSP 1 interrupts the 68000, SCSP 2's
+  interrupt and MIDI out are not wired. The two SCSPs' sum is halved (6
+  "The mix").
+- **One Musashi core** serves every 68000: each board (`SoundBoard`,
+  `Dsb2`, the second `SoundBoard` for Scud's effects) keeps a Musashi context and an `M68kBus`;
+  `run` swaps its context in and sets `g_m68k_bus`, where the memory and
+  interrupt-acknowledge callbacks go.
+- **Alone** (no main board): `play_track` (the jukebox: FF at 0.5 s, the
+  game's set-up bytes at 1 s, `A0 10 nn` at 1.75 s) and `start_alone`
+  (Scud's effects beside Daytona's board, TECHNICAL 15); replies dropped.
+- **Measured for the guide (laptop, 2026-12-17)**: the select music alone
+  (`--dsb-track 0x0A --seconds 110`) repeats its loudness per second every
+  40 s from 47 s (its loop start `B2F6FA`); a 4200-frame race's WAV with
+  the sound thread lines up with `M3_SOUND_INLINE=1`'s 767 samples later
+  (one frame, 17.4 ms; the samples are not equal one for one); 16.0-17.6 s
+  against 20.3-20.6 s inline.
+
 ### The sound on its own thread (2026-12-11; `Model3::SoundWorker`, `model3.cpp`)
 
 - **Why**: the sound boards (Daytona's SCSP and 68000, the DSB2 or DSBZ80, Scud's
@@ -2762,6 +2791,26 @@ ignored). The game's commands: 0xCB, 0xC1 at boot, 0xC2 / 0xC4 at the coin,
   growing to -5398; the spring 6080-14593 (0.33-0.8 x gain 0.8 x 70 %).
   The test needs `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1` with `--size`:
   SDL drops a joystick's events while the window has no focus.
+
+### 9c6. A coin before the drive board is ready (2026-12-17; found writing the guide's 7b)
+
+- **What**: the drive board reports ready (`0xCC`) at frame 591; with no
+  reply to the game (our default, 9c2) the game does not wait. A coin at
+  frame 300 (the quick way to the selects) sends `C2` / `C4` at 324 / 327,
+  before that, and the program's gain then stays at `0xFF` (decoded 1.00)
+  for the whole game instead of MOTOR POWER's `0xE5` (0.80): force
+  feedback 25 % stronger than the cabinet's setting.
+- **How found**: `M3_PRINT_DRIVE=1` headless races from the same save,
+  `--drive`: coin 300 (the guide's 5d `P`) gain 1.00 in 1344 of 1374
+  frames printed; coin 1300 (`C2` at 1324) 0.80 in 932 of 1006.
+  `M3_DRIVE_REPLY=1` with coin 300: 0.80 (the game waits for the board).
+  `drive_probe` (it sends `C2` after the ready) gives `0xE5` after `2F`.
+- **Why**: a guess: the program drops (or misreads) commands before it is
+  ready, and `C2` / `C4` set up what later scales the `2X` gain commands.
+- **Effect**: in the window the board usually runs longer than 10 s
+  behind the menus before a coin, so players rarely meet it; scripted
+  tests with an early coin do. Not fixed (a fix could hold port E's
+  commands until the board is ready; open, PROGRESS).
 
 ## 10. The front end (stage 7; `src/ui/`, `src/main.cpp`)
 

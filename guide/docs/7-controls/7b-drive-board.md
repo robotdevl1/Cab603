@@ -1,16 +1,268 @@
 # 7b. The drive board and force feedback
 
-!!! note "Not written yet"
-    This chapter is a stub. Every chapter follows the same shape: what you
-    will learn, how the hardware behaves, how we found it out, how our code
-    does it, try it, what went wrong.
+## What you will learn
 
-## Drawn from TECHNICAL.md
+- The cabinet's outputs: the lamps, and the drive board, a Z80 with its
+  own program that turns the wheel's motor.
+- How we run that program as it is, and read what it does from the
+  motor's ports: torque, gain, a shaker, the driver's own centring.
+- How the decoded motor becomes force feedback on a wheel (SDL haptic
+  effects) and rumble on a pad.
+- How to watch it all without a wheel: the board's log, a probe that runs
+  the board alone, and the virtual wheel's force log.
 
-**Sections**:
+It builds on [7a](7a-inputs.md) (the inputs, the virtual wheel) and
+[2a](../2-board/2a-board-map.md) (the I/O board). Scud Race Plus's drive
+board is at the end of this chapter; its game is part 12.
 
-- 9c. The outputs: lamps and the drive board
-- 9c2. The drive board runs
-- 9c3. The motor decoded
-- 9c4. Force feedback out to wheels and pads
-- 9c5. Scud Race Plus's drive board; the driver's centring read again
+## How the hardware behaves
+
+```mermaid
+flowchart LR
+  PPC["main board"] -- "port E: a command byte" --> L["latch"]
+  subgraph DB["drive board"]
+    L --> Z["Z80, 8 MHz<br/>drive_prog.bin"]
+    CTC["CTC: NMI at 500 Hz"] --> Z
+    ADC["ADC: the wheel's place"] --> Z
+    Z -- "ports 2E / 2A" --> MD["motor driver"]
+  end
+  MD --> W(("wheel"))
+  W --> ADC
+  Z -. "reply (port D)" .-> PPC
+  PPC -- "port F" --> LA(("lamps"))
+```
+
+- **The I/O board's ports** carry the outputs. Port F is the lamps
+  (start, VIEW 1-4, the leader lamp): the attract blinks the leader lamp,
+  a race the lamp of the view in use. Port E is a byte to the drive
+  board.
+- **The drive board** is a Z80 with its own program, a CTC (timers) and
+  an ADC that reads the wheel's position. The main board only says what
+  is happening (race mode, a kerb, a crash, the strength); the program
+  decides the torque: about nine times a frame (at each NMI from the CTC)
+  it reads the wheel and writes the motor.
+- **It is a servo.** In a race the program is a spring on the wheel's
+  position: torque - `0x80` = 2 x (wheel - `0x80`), below `0x80` pushing
+  the wheel right. The loop closes through the real wheel: the motor
+  turns it, the ADC sees it, the program answers.
+
+## How we found it out
+
+MAME has no drive board (it sends port E to a billboard). Supermodel runs
+the board and has a table of commands it calls guessed, much of it marked
+TODO. So we ran the program and watched the motor:
+
+- **The board's ports** (from Supermodel's description of the board,
+  checked against what the program does): commands latched on port
+  `0x28`, its reply on `0x29`, the motor's control on `0x2E` and data on
+  `0x2A`. `M3_DRIVEBOARD_LOG=1` prints each port written when it changes,
+  and each command (`drive: cmd 60 frame 3300`).
+- **The timer.** The program stopped at frame 16, waiting for its first
+  NMI. It sets the CTC's channel 1 as a **counter** of channel 0's zeros:
+  16 x 250 x 4 = 16,000 cycles, 500 Hz. With counter mode modelled it
+  runs, and counts its reply down to `0xCC` (ready) at frame 591.
+- **One command at a time.** `tools/dev/drive_probe.cpp` boots the board
+  alone as the game does, puts it in race mode, then sends one command at
+  a fixed wheel and prints the torque before and after. Run over every
+  command `0x00`-`0xAF` and two wheel positions, it gave the families
+  below.
+- **The centring's meaning** came from Scud Race Plus's own drive
+  program, which writes a table of centring values where Daytona's never
+  does (the last section).
+
+## Our design and code
+
+- **The board** (`src/board/drive_board.*`): the Z80 (superzazu's core, a
+  fetched dependency) runs `drive_prog.bin` from the player's ROM at 8 MHz
+  (Supermodel's clock; not checked), one frame at a time after the main
+  board's, with the wheel's position from our steering. ROM below
+  `0xE000`, RAM above; port E's writes go into the latch. The board's
+  reply reaches the game only with `M3_DRIVE_REPLY=1`: with it the game
+  waits at boot ("DRIVE BOARD INITIALIZING / PLEASE HANDS OFF"), which we
+  leave out.
+- **The motor decoded** (`DriveBoard::Motor`, each frame): the torque
+  (-1..1, + pushes right; the frame's mean and its strongest write), the
+  gain, the driver's centring, the shaker's strength and rate, on or off.
+  The command families as the probe shows them:
+
+  | Command | What the program does |
+  |---|---|
+  | `00`-`07` | its own wobbles in the torque |
+  | `08`-`0F`, `10`-`17` | a stiffer / softer spring (`17` the race's normal) |
+  | `20`-`2F` | the gain, 16 steps up to the MOTOR POWER setting (`0xE5` = 80 %) |
+  | `30`-`3F` | the shaker (`3B`, `3F` on kerbs; what its bytes mean is a guess) |
+  | `40`-`4F` | the spring off and the driver's centring off: a free wheel |
+  | `50`-`57`, `60`-`67` | a constant push right / left |
+  | `58`-`5F`, `68`-`6F` | the same with a jolt first |
+  | `90`-`AF` | the motor off for ~3 frames |
+
+  Running the board costs ~0.24 ms a frame on our laptop.
+- **Out to the player** (`src/ui/force.*`). The game thread copies the
+  decoded motor after each frame; the window's main thread calls
+  `Force::update` with the wheel the steering is bound to and the open
+  pads. On the **wheel** (SDL haptic, if it can do a constant force):
+  - a **constant** force = torque x gain x strength,
+  - a **spring** = the driver's centring x gain x strength (Scud only),
+  - a **sine** = shaker x gain x strength x 0.5, its period from the
+    decoded rate;
+
+  each made once and updated when it changes by 1/256 or more; the
+  device's own autocentre off (the program's spring replaces it). On
+  **pads**, rumble: the low motor the shaker, the high motor the jolts
+  (twice the difference between the frame's peak and mean torque). The
+  steady spring and pushes do not rumble: they follow the stick. Outside
+  a race (menus, pause) every effect stops.
+- **Settings** (Controls > Force feedback): `force_strength` (off,
+  25-100 %, 70 by default), `pad_rumble`, `force_reverse` (for a wheel
+  that pushes away from the middle). The arcade's own MOTOR POWER (Game
+  options) still sets the program's gain.
+
+## Try it
+
+In chapter 1b's folder `try`, with the save folders `s` (chapter 3a) and
+`w` (chapter 7a: the virtual wheel bound).
+
+**The commands and the motor in a race.** A coin at frame 1300 (why not
+earlier: below), the autopilot steering from 2900:
+
+```sh
+P="1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-4600:gas"
+M3_DRIVEBOARD_LOG=1 M3_PRINT_DRIVE=1 ../build/cab603_headless --frames 4600 --save s --drive 2900 \
+  --press "$P" --no-sound > drv.log 2>&1
+grep 'drive: cmd' drv.log | head -12 | awk '{printf "%s@%s ", $3, $5}'; echo
+grep 'drive: cmd' drv.log | awk '{print $3}' | sort | uniq -c | sort -rn | head -8 | paste -sd' '
+grep '^drive: frame' drv.log | awk '$3 >= 4000' | head -2
+grep '^drive: frame' drv.log | awk '{print $11}' | sort | uniq -c
+```
+
+The commands with their frames: `cb@217 c1@264` (boot), `c2@1324 c4@1327`
+(the coin), `73@3057 c6@3061 c7@3245` (the race), then `00 0c 17 09 17
+...`. The most sent: `17` 35 times, `20` 16, `af` 15, `2f` 15, `0c` 8, `0b`
+7, `6a` 5, `60` 5. In the race, the wheel left of the middle and the
+program pushing it right:
+
+```text
+drive: frame 4001 wheel 6d torque +0.43 peak +0.44 gain 0.80 centring 0.00 vibration 0.00 0 Hz
+drive: frame 4002 wheel 6d torque +0.44 peak +0.44 gain 0.80 centring 0.00 vibration 0.00 0 Hz
+```
+
+and the gain is `0.80` in 932 of the frames printed: MOTOR POWER's 80 %.
+
+**The board alone.** Build the probe (from the source tree, once):
+
+```sh
+cd ..
+gcc -O2 -c build/_deps/z80core-src/z80.c -o build/z80_probe.o
+g++ -O2 -std=c++17 -Isrc/board -Ibuild/_deps/z80core-src tools/dev/drive_probe.cpp \
+    src/board/drive_board.cpp build/z80_probe.o -o build/drive_probe
+cd try
+../build/drive_probe data/dayto2pe 0x60 0x17 0x0f 0x60 0x68 0x48 0x90
+../build/drive_probe data/dayto2pe 0xa0 0x17 0x0f 0x60 0x68 0x48 0x90
+```
+
+The wheel at `60` (left of the middle) then `a0`. Each line is the torque
+before and after the command, with its range over the 40 frames:
+
+```text
+cmd 17: torque 40 -> 40 (40-40) gain e5 -> e5
+cmd 0f: torque 40 -> 32 (32-40) gain e5 -> e5 fc:00
+cmd 60: torque 40 -> 95 (40-95) gain e5 -> e5
+cmd 68: torque 40 -> a3 (40-ab) gain e5 -> e5
+cmd 48: torque 40 -> 84 (40-97) gain e5 -> e5 fc:fc fd:10 fd:10
+cmd 90: torque 40 -> 40 (40-40) gain e5 -> e5 ff:ff ff:ff ff:ff ...
+```
+
+The normal spring (`17`) holds `40` at wheel `60` and `c0` at `a0`: 2 x
+the wheel's distance from the middle, the other way. `0f` is stiffer
+(`32`, `ce`). `60` pushes left whatever the wheel (`95`), `68` the same
+after a jolt to `ab`. `48` writes `fc` to the driver (centring off) and
+lets the wheel go. `90` turns the motor off (`ff`).
+
+**Force feedback on the virtual wheel.** `vwheel.py --ff` makes the wheel
+declare constant, spring and sine effects and logs what the window
+uploads. Bind the coin and start to the wheel too, since a `--press`
+script would reset the analog inputs every frame:
+
+```sh
+sed -i 's/^pad_coin = .*/pad_coin = jbutton11@Cab603 virtual wheel/;s/^pad_start = .*/pad_start = jbutton9@Cab603 virtual wheel/' w/settings.ini
+SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_LOG_FORCE=1 ../tools/dev/vwheel.py --ff ff.txt \
+  --press "28:coin,30:start,52-120:gas,68-71:steer=-0.5" -- \
+  ../build/cab603 --save w --frames 4800 --no-menu --size 960x540 > force.log 2>&1
+grep constant ff.txt | awk '$1 > 68 && $1 < 72'
+grep -E 'sine|spring' ff.txt
+```
+
+(It runs at the arcade's pace, about 80 s.) While the wheel is held half
+left from 68 s, the constant force grows to push it back right:
+
+```text
+68.036 upload 0 constant 7125 dir 4000
+68.376 upload 0 constant 9121 dir 4000
+68.401 upload 0 constant 10261 dir 4000
+71.032 upload 0 constant 1140 dir 4000
+71.063 upload 0 constant 0 dir 4000
+```
+
+(The times move by a few milliseconds from run to run: the window runs
+at the arcade's pace against the real clock.) 10261 of 32767 is 0.31: a torque of 0.56 x the gain 0.8 x our 70 %. The
+shaker comes as `upload 2 sine 5067 period 56`. The spring stays at 0: in
+Daytona the program's torque is the spring, never the driver's.
+`force.log` has the window's side (`force: level -0.08 spring 0.00 shake
+0.00`, `force: rumble ...`).
+
+## What went wrong
+
+!!! example "A counter, not a timer"
+    The first run of the board stopped at frame 16 for good. The program
+    had set the CTC's channel 1 to count channel 0's zeros (control
+    `0x57`), and our CTC knew only timers; channel 1's zero is the NMI that
+    runs the whole program. With counter mode the NMI comes at 500 Hz and
+    the board boots to ready at frame 591.
+
+!!! example "Full strength that was a free wheel"
+    The driver's register `0xFC` takes both the shaker's bytes and the
+    centring. We first read `0xFC` = `0xFC` (sent by the `40`-`4F`
+    commands, at the selects and in crashes) as the centring at full
+    strength. Scud's program writes a table of centring values, and across
+    all of it bit 2 is set, the strength is in bits 3-6 and bit 7 is never
+    set: so `0xFC`, the only value with bit 7, is the centring **off**, as
+    Supermodel reads it. Daytona's selects now give a free wheel, not a
+    hard spring.
+
+!!! example "The coin before the board is ready"
+    The drive board takes 591 frames (about 10 s) to say it is ready, and
+    the game, with no reply from the board (our default), does not wait.
+    With the coin at frame 300 instead of 1300, the coin's `C2` / `C4`
+    reach the board before that, and the gain stays at full (`1.00`, not
+    `0.80`) for the whole game: force feedback 25 % stronger than the
+    cabinet's setting. Run the first Try it with `300:coin,400:start,
+    500-560:start,1200-1260:start,1900-4200:gas` and `--drive 1900`, and
+    the last command's count shows 1.00 in most frames. In the window the
+    board has usually run longer than that behind the menus. Open: why the
+    early commands leave the gain at full is a guess (the board drops
+    commands before it is ready).
+
+!!! note "Not checked on a real wheel"
+    The direction (our + pushes right, sent as a positive level on SDL's
+    steering axis) is reasoned from Linux's force feedback and Logitech's
+    driver, not seen on a wheel; `force_reverse` is there if it is wrong.
+    Whether the frame-late spring oscillates on a real wheel is not known
+    either. Nor have real pads' rumble or Windows' DirectInput been tried.
+
+## Scud Race Plus's drive board
+
+Scud's program is a different one on the same board, and runs on our
+model unchanged: the same timer, the same handshake (`0xCC` at frame
+590), the same motor ports, plus port `0x2D` (Supermodel: a deluxe
+cabinet's clutch or lamps; ignored). Its differences: **no spring of the
+program's own** (the torque stays at `0x7E` whatever the wheel), and the
+`10`-`1F` commands set the **driver's centring** from a table chosen by
+DIP switches: 0 (off) to 15. So in Scud the wheel's spring is SDL's spring
+effect, and in Daytona it is the constant force following the program.
+
+## Where the detail is
+
+TECHNICAL.md 9: "9c. The outputs: lamps and the drive board", "9c2. The
+drive board runs", "9c3. The motor decoded", "9c4. Force feedback out to
+wheels and pads", "9c5. Scud Race Plus's drive board", "9c6. A coin before
+the drive board is ready".

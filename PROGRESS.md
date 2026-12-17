@@ -139,8 +139,10 @@ Open:
   parts order: written so far 0a, 1a-1c, 2a-2c (the board map, the boot,
   MAME as the reference), 3a-3b (the interpreter, the poll-loop skip),
   4a-4d, 5a-5f (the tile generator, the scene walk, the Vulkan
-  renderer, the window's threads, motion smoothing, the modern look);
-  next part 6 (the sound) and part 7 (the controls).
+  renderer, the window's threads, motion smoothing, the modern look),
+  6a (the sound), 7a-7b (inputs and wheels, the drive board and force
+  feedback); next part 8 (the front end: menus, the arcade look, the
+  EEPROM).
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
   Race Plus's board runs its own program the same way (TECHNICAL 9c5).
@@ -148,6 +150,9 @@ Open:
   spring's steadiness, the shaker's strength) stays unchecked until a
   player with one reports it; wheels were tested only with a virtual one
   (`tools/dev/vwheel.py`). A real pad's rumble is still to be tried.
+  Open (2026-12-17): a coin in the first ~10 s after power-on, before the
+  drive board is ready, leaves its gain at full (1.00 instead of MOTOR
+  POWER's 0.80) for that game (TECHNICAL 9c6); not fixed.
 - **Daytona USA 2 + Scud on the main menu's Game row** (the maintainer,
   2026-12-15): the Game row has three choices, Daytona USA 2, Scud Race
   Plus and Daytona USA 2 + Scud (Daytona with Scud's courses on its
