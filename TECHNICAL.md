@@ -2339,6 +2339,25 @@ the host's float-to-double conversion sets the quiet bit.
   Scud run of 20000 frames in the window (344 s, 101% of arcade speed, four
   races started), no crash (0.1.11 crashed at ~210 s).
 
+### The run's statistics count from the last power on (2026-12-17; `Cpu::reset`)
+
+- **Seen** while writing the guide's "Try it" runs: a headless race from a
+  new save folder printed `213.3% of the instructions run translated`.
+- **Cause**: the board powers on again at frame 400 when it makes a new
+  EEPROM single (`Model3::single_if_new`), and `Cpu::reset` sets `cycles`
+  to 0, while the statistics (`poll_skipped`, `native_insns`, calls,
+  links, device accesses, the `interp_*` counts) went on from the first
+  power on. Only the summary's percentages were wrong; runs from an
+  existing EEPROM (every check and `jit_exact.sh`) never power on again.
+- **Fix**: `Cpu::reset` zeroes them too, so the summary covers the span
+  since the last power on. The same race then printed 99.5% translated,
+  303.5M calls (5.9 instructions each), 69.0% linked, 82.5% of the cycles
+  skipped: the numbers of "The poll skip for rotated loops" above.
+  `jit_exact.sh 3000` EXACT after it.
+- Also seen: with a new save folder headless loads the kept code twice
+  (`enable_recompiler` before `single_if_new`'s run and again after
+  power on), ~1.3 s each on the laptop; only on that folder's first start.
+
 ## 9. The controls (stage 6; `src/ui/`)
 
 ### 9a. The cabinet's inputs (read from the game's own INPUT TEST)
@@ -9277,6 +9296,19 @@ site is kept as a CI artifact for 14 days; publishing to Pages waits for
 the repo to go public. `check_sharing.py` now also takes folders, looked
 through file by file (`tools/dev/check_sharing.py build/guide-site`: 94
 files, none found, 15 s).
+**The pilot chapters** (2026-12-17: 1a, 4a-4d). Every "Try it" was run
+on the laptop (and 4d's block check on the Pixel 3) before it was written;
+the numbers quoted are those runs'. The generated C shown in 4a is our
+emitter run on a block written by hand (four standard instructions, from no
+game): a scratch driver calling `rec::emit_block` (`g++ -std=c++20 -Isrc
+driver.cpp src/recomp/ppc_emit.cpp`), its address/word comments replaced
+by the instructions. Commands for the reader start from a fresh save
+folder (no `ref/` file: the program makes the EEPROM single at frame 400).
+Mermaid draws only in the browser, so a syntax slip passes `--strict`:
+look at the pages (`python3 -m http.server` in `build/guide-site`, then
+`firefox --headless --profile DIR --no-remote --window-size 1200,4000
+--screenshot out.png URL`; DIR must exist; a bad diagram shows Mermaid's
+red error box).
 Material prints that it reaches end of life on 2027-05-05 (fixes until
 then); its successor Zensical reads the same `mkdocs.yml`. To silence the
 notice: `NO_MKDOCS_2_WARNING=1`.

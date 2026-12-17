@@ -131,8 +131,10 @@ Open:
   about 40 chapters; written fresh where nothing exists yet (the PowerPC
   interpreter, a beginner's map of the board, a glossary). The skeleton
   is built (2026-12-17): every chapter a stub naming its TECHNICAL
-  sections, built `--strict` and checked in CI; next the two pilot
-  chapters (build and run; the recompiler).
+  sections, built `--strict` and checked in CI. The two pilot chapters
+  are written (2026-12-17: 1a build and run; 4a-4d the recompiler), every
+  "Try it" run for real; next the maintainer's review of their style,
+  then the rest in parts order.
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
   Race Plus's board runs its own program the same way (TECHNICAL 9c5).
