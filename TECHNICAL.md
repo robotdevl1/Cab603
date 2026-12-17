@@ -3384,6 +3384,19 @@ EEPROM, frames 1500, 3000, 4250) with `tools/dev/pic_tilemap.py` and
   at 32.7 s (normalised correlation with the pop's sine 0.98; elsewhere
   ~0.015); the Windows build compiles.
 
+#### The font's place depends on COUNTRY (2026-12-17, found writing the guide's 8b)
+
+With COUNTRY EXPORT (record +12 = 3, `M3_EEPROM_POKE="12=3"`) PE's attract
+at frame 2000 has the same 8x16 font at another place: `CREDIT(S)` on layer
+0, map rows 45-46, uses tile words 0x1d53 0x1d62 ... (C = 0x1d53), so
+character c is `0x1d10 + c` there, not `0x1e60 + c` (JAPAN; `pic_tilemap.py`
+on a `--dump-3d` of each). The window is not affected: the logo's run
+(`ui::run_to_logo`) starts from a new EEPROM, which the game fills with its
+own defaults (JAPAN), whatever the player's Game options. A run of
+`--dump-3d` / `pic_font.py` from a save with another country needs the
+other base (`pic_font.py F.pic OUT.ppm 1d10`). Not checked: USA,
+INTERNATIONAL, AUSTRALIA.
+
 ### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
 
 Found by changing one setting at a time in the game's own TEST menu (GAME
@@ -3392,7 +3405,7 @@ ASSIGNMENTS: 8 SERVICE presses from the top; COIN ASSIGNMENTS: 9) in
 EEPROM it saved. **The game writes the EEPROM only when the TEST menu
 itself is left** (its EXIT), not when a sub-screen is.
 
-The 93C46 as 128 bytes (each 16-bit word high byte first):
+The 93C46 as 128 bytes (each 16-bit word high byte first; the file `eeprom.bin`, ours as MAME's, stores each word low byte first: swap each pair to read it so, noted 2026-12-17 for the guide's 8c):
 
 | Bytes | What |
 |---|---|

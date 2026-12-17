@@ -141,8 +141,8 @@ Open:
   4a-4d, 5a-5f (the tile generator, the scene walk, the Vulkan
   renderer, the window's threads, motion smoothing, the modern look),
   6a (the sound), 7a-7b (inputs and wheels, the drive board and force
-  feedback); next part 8 (the front end: menus, the arcade look, the
-  EEPROM).
+  feedback), 8a-8c (menus and settings, the arcade look and PREPARE,
+  the EEPROM); next part 9 (widescreen and the HUD spread).
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
   Race Plus's board runs its own program the same way (TECHNICAL 9c5).
