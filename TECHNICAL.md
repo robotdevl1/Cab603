@@ -9591,7 +9591,11 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   against none. ~4 min on the laptop (85 s without the exactness checks).
 - **Recordings**: `ref/regress/<name>/` (the RAM's SHA-256 and the
   pictures; from the ROMs, so never committed), made by
-  `tools/dev/regress.sh --accept [NAME...]`. A run passes when the RAM is
+  `tools/dev/regress.sh --accept [NAME...]`. Without `ref/` (a player's
+  machine, the guide's 15a): `REGRESS_PE_NV`, `REGRESS_BOTE_NV`,
+  `REGRESS_SCUD_NV` name SINGLE EEPROMs (a 600-frame run from an empty
+  save folder makes one: "a new EEPROM: LINK ID SINGLE"), `REGRESS_REF`
+  the recordings' folder (2026-12-17). A run passes when the RAM is
   the same and each picture has under 0.1% of its pixels moved more than 16
   in a channel; the pictures that moved: `out/regress/changes.png`
   (recorded | new | difference x4).

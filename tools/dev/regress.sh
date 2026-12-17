@@ -11,12 +11,16 @@
 #   tools/dev/regress.sh --list       the runs
 # A run passes when the RAM at its end is the same and its pictures differ in
 # under 0.1% of their pixels. The pictures that changed: out/regress/changes.png.
+# Without ref/ (a player's machine): REGRESS_PE_NV, REGRESS_BOTE_NV,
+# REGRESS_SCUD_NV name SINGLE EEPROMs (a 600-frame run from an empty save
+# folder makes one), REGRESS_REF the recordings' folder.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 
-PE_NV=ref/mame-nv-single/dayto2pe/eeprom
-BOTE_NV=ref/nv-ours/daytona2-single.bin
-SCUD_NV=ref/nv-ours/scudplus-single.bin
+PE_NV=${REGRESS_PE_NV:-ref/mame-nv-single/dayto2pe/eeprom}
+BOTE_NV=${REGRESS_BOTE_NV:-ref/nv-ours/daytona2-single.bin}
+SCUD_NV=${REGRESS_SCUD_NV:-ref/nv-ours/scudplus-single.bin}
+REF=${REGRESS_REF:-ref/regress}
 RACE='1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-4200:gas'
 SB_SPECIAL='1300:coin,1400:start,1500-2100:a0=b0,1500-2100:start,1900-1910:gas,2900-4200:gas'
 SHOTS=1500,3000,4200
@@ -36,7 +40,7 @@ for a in "$@"; do
   case "$a" in
     --accept) accept=1 ;;
     --list) for r in "${RUNS[@]}"; do echo "${r%%|*}"; done; exit 0 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     *) want+=("$a"); exact=0 ;;
   esac
 done
@@ -71,7 +75,7 @@ wait
 [ ${#names[@]} -gt 0 ] || { echo "no run named ${want[*]} (--list)"; exit 2; }
 
 status=0
-python3 tools/dev/regress_compare.py "$OUT" ref/regress $([ $accept = 1 ] && echo --accept) "${names[@]}" || status=1
+python3 tools/dev/regress_compare.py "$OUT" "$REF" $([ $accept = 1 ] && echo --accept) "${names[@]}" || status=1
 
 if [ $exact = 1 ] && [ $accept = 0 ]; then
   echo "exactness (TECHNICAL 7, 8):"
