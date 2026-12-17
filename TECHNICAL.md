@@ -2792,7 +2792,7 @@ ignored). The game's commands: 0xCB, 0xC1 at boot, 0xC2 / 0xC4 at the coin,
   The test needs `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1` with `--size`:
   SDL drops a joystick's events while the window has no focus.
 
-### 9c6. A coin before the drive board is ready (2026-12-17; found writing the guide's 7b)
+### 9c6. A coin before the drive board is ready (2026-12-17; found writing the guide's 7b; fixed)
 
 - **What**: the drive board reports ready (`0xCC`) at frame 591; with no
   reply to the game (our default, 9c2) the game does not wait. A coin at
@@ -2802,15 +2802,39 @@ ignored). The game's commands: 0xCB, 0xC1 at boot, 0xC2 / 0xC4 at the coin,
   feedback 25 % stronger than the cabinet's setting.
 - **How found**: `M3_PRINT_DRIVE=1` headless races from the same save,
   `--drive`: coin 300 (the guide's 5d `P`) gain 1.00 in 1344 of 1374
-  frames printed; coin 1300 (`C2` at 1324) 0.80 in 932 of 1006.
+  frames printed; coin 1300 (`C2` at 1324) 0.80 in 932 of 1006 (both
+  before the fix).
   `M3_DRIVE_REPLY=1` with coin 300: 0.80 (the game waits for the board).
   `drive_probe` (it sends `C2` after the ready) gives `0xE5` after `2F`.
-- **Why**: a guess: the program drops (or misreads) commands before it is
-  ready, and `C2` / `C4` set up what later scales the `2X` gain commands.
-- **Effect**: in the window the board usually runs longer than 10 s
-  behind the menus before a coin, so players rarely meet it; scripted
-  tests with an early coin do. Not fixed (a fix could hold port E's
-  commands until the board is ready; open, PROGRESS).
+- **Why** (the board alone, a scratch copy of `drive_probe` playing the
+  game's command times): the program starts up by itself from power on
+  (reply `0xCF` at frame 16, with or without `CB` / `C1`; `0xCC` at 591)
+  and takes commands only once its reply has left `0xCC` (`0xFF` at 649,
+  the gain's first write `0x05`). `C2` / `C4` before 649 (coin at 324,
+  600, 640) leave the gain at `0xFF`; `C4` at 651 gives `0xE5`. Sent again
+  after 649, `C2` then `C4` put it right (either alone does not). `C1`
+  after the start-up starts it again (`0xCD` -> `0xCC` -> `0xFF` in ~175
+  frames). A game that sees the reply (`M3_DRIVE_REPLY=1`) sends `CB`,
+  then `80` at `0xCE` and `B1` at `0xCD` (answering the countdown), and
+  `C2` / `C4` only after `0xCC`; with no reply it sends `CB`, `C1` and
+  then the coin's commands whenever the coin comes.
+- **Fixed** (`DriveBoard::hold_startup`, set when the reply is hidden):
+  until the board is ready (its reply has shown `0xCC` and left it, or
+  2000 frames), commands other than `CB` / `C1` are held (repeats of the
+  last held one dropped, 64 at most), and once ready they go into the
+  latch in order, three frames apart (the game's own spacing); a command
+  sent while older ones wait queues behind them. `M3_DRIVEBOARD_LOG`
+  prints `cmd c2 held` and `cmd c2 (held)` when it is given. The game is
+  untouched (the board's latch is read only by the Z80).
+- **Checked** (headless, `M3_PRINT_DRIVE=1`): PE coin 300: `C2` / `C4`
+  held at 324 / 327, given at 649 / 652, gain 0.80 in 1298 of 1379
+  frames printed (the rest the boot and the race's start, as with a late
+  coin); PE coin 1300: the motor's log byte-equal to before; PE with
+  `M3_DRIVE_REPLY=1`: as before (nothing held). Battle on the Edge, coin
+  300 (its `C2` at 557, also before the ready: it had the bug too): held,
+  given at 649, 0.80. Scud Race Plus took the coin at 634, after its
+  board's ready: nothing held, 0.80. Not checked in the window with the
+  virtual wheel (the same board code).
 
 ## 10. The front end (stage 7; `src/ui/`, `src/main.cpp`)
 

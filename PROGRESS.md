@@ -150,9 +150,10 @@ Open:
   spring's steadiness, the shaker's strength) stays unchecked until a
   player with one reports it; wheels were tested only with a virtual one
   (`tools/dev/vwheel.py`). A real pad's rumble is still to be tried.
-  Open (2026-12-17): a coin in the first ~10 s after power-on, before the
-  drive board is ready, leaves its gain at full (1.00 instead of MOTOR
-  POWER's 0.80) for that game (TECHNICAL 9c6); not fixed.
+  Fixed (2026-12-17): a coin in the first ~11 s after power-on, before the
+  drive board was ready, left its gain at full (1.00 instead of MOTOR
+  POWER's 0.80) for that game; the board now holds such commands until it
+  is ready (TECHNICAL 9c6).
 - **Daytona USA 2 + Scud on the main menu's Game row** (the maintainer,
   2026-12-15): the Game row has three choices, Daytona USA 2, Scud Race
   Plus and Daytona USA 2 + Scud (Daytona with Scud's courses on its

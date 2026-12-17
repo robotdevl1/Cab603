@@ -79,7 +79,9 @@ TODO. So we ran the program and watched the motor:
   `0xE000`, RAM above; port E's writes go into the latch. The board's
   reply reaches the game only with `M3_DRIVE_REPLY=1`: with it the game
   waits at boot ("DRIVE BOARD INITIALIZING / PLEASE HANDS OFF"), which we
-  leave out.
+  leave out. So the game does not wait for the board's start-up either, and
+  the board holds the commands that come before it is ready
+  (`DriveBoard::hold_startup`; the case box below).
 - **The motor decoded** (`DriveBoard::Motor`, each frame): the torque
   (-1..1, + pushes right; the frame's mean and its strongest write), the
   gain, the driver's centring, the shaker's strength and rate, on or off.
@@ -122,8 +124,8 @@ TODO. So we ran the program and watched the motor:
 In chapter 1b's folder `try`, with the save folders `s` (chapter 3a) and
 `w` (chapter 7a: the virtual wheel bound).
 
-**The commands and the motor in a race.** A coin at frame 1300 (why not
-earlier: below), the autopilot steering from 2900:
+**The commands and the motor in a race.** A coin at frame 1300 (an
+earlier one is held: below), the autopilot steering from 2900:
 
 ```sh
 P="1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-4600:gas"
@@ -230,17 +232,21 @@ Daytona the program's torque is the spring, never the driver's.
     hard spring.
 
 !!! example "The coin before the board is ready"
-    The drive board takes 591 frames (about 10 s) to say it is ready, and
-    the game, with no reply from the board (our default), does not wait.
-    With the coin at frame 300 instead of 1300, the coin's `C2` / `C4`
-    reach the board before that, and the gain stays at full (`1.00`, not
-    `0.80`) for the whole game: force feedback 25 % stronger than the
-    cabinet's setting. Run the first Try it with `300:coin,400:start,
-    500-560:start,1200-1260:start,1900-4200:gas` and `--drive 1900`, and
-    the last command's count shows 1.00 in most frames. In the window the
-    board has usually run longer than that behind the menus. Open: why the
-    early commands leave the gain at full is a guess (the board drops
-    commands before it is ready).
+    The drive board starts up by itself from power on and takes commands
+    only from frame 649 (about 11 s), when its reply has counted down to
+    "ready" (`0xCC`) and left it. A game that sees the reply waits for
+    that; ours does not see it (we keep the "hands off" wait away), so a
+    coin at frame 300 sent `C2` / `C4` at 324 / 327, the board lost them,
+    and the gain stayed at full (`1.00`, not `0.80`) for the whole game:
+    force feedback 25 % stronger than the cabinet's setting. Battle on the
+    Edge, whose coin came at 557, had it too. Found while writing this
+    chapter, with the board run alone at the game's command times: `C2`
+    then `C4` sent again after 649 put it right. Now the board **holds**
+    commands that come before it is ready (all but the start-up's own `CB`
+    and `C1`) and gives them in order once it is, three frames apart. Run
+    the first Try it with `P="300:coin,400:start,500-560:start,1200-1260:start,1900-4200:gas"`
+    and `--drive 1900`: the log shows `drive: cmd c2 held frame 324`, then
+    `drive: cmd c2 (held) frame 649`, and the gain is `0.80`.
 
 !!! note "Not checked on a real wheel"
     The direction (our + pushes right, sent as a positive level on SDL's
