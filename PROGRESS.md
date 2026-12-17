@@ -126,8 +126,10 @@ machine, plus the exactness checks (TECHNICAL 18).
 Open:
 - **The guide** (2026-12-17): a website teaching how Cab603 works and was
   built, for a reader who knows C++ but not emulation: MkDocs Material from
-  `guide/` on `main`, GitHub Pages once the repo is public (until then CI
-  only builds and checks it). Every TECHNICAL finding is mapped to one of
+  `guide/` on `main`, published to GitHub Pages
+  (https://robotdevl1.github.io/Cab603/) by CI on every push to `main`
+  since the repo went public (2026-12-17); chapters added as they are
+  written. Every TECHNICAL finding is mapped to one of
   about 40 chapters; written fresh where nothing exists yet (the PowerPC
   interpreter, a beginner's map of the board, a glossary). The skeleton
   is built (2026-12-17): every chapter a stub naming its TECHNICAL

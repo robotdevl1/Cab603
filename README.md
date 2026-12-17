@@ -9,6 +9,7 @@
 in true widescreen, through a modern Vulkan renderer.
 
 [![Download](https://img.shields.io/badge/download-latest%20release-e8352b?style=for-the-badge&logo=github)](https://github.com/robotdevl1/Cab603/releases/latest)
+[![Guide](https://img.shields.io/badge/read-the%20guide-1d4f91?style=for-the-badge&logo=materialformkdocs&logoColor=white)](https://robotdevl1.github.io/Cab603/)
 [![Ko-fi](https://img.shields.io/badge/support-Ko--fi-ff5e5b?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/robotdevl1)
 
 ![Linux](https://img.shields.io/badge/Linux-x64-333?logo=linux&logoColor=white)

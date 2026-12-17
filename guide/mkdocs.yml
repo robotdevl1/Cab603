@@ -5,6 +5,7 @@
 # no screenshots, no disassembly, no ROM bytes (docs/SHARING.md).
 site_name: Cab603, the guide
 site_description: How a 1998 arcade board is brought up on a PC, step by step
+site_url: https://robotdevl1.github.io/Cab603/
 repo_url: https://github.com/robotdevl1/Cab603
 edit_uri: edit/main/guide/docs/
 docs_dir: docs
