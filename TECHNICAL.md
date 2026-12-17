@@ -2334,8 +2334,10 @@ the host's float-to-double conversion sets the quiet bit.
   files are ignored ("not for this build") and made again.
 - **Checked**: the phone's headless Scud run to frame 16000 (204% of real
   time), its eight pictures (every 2000 frames) byte-equal to the laptop's
-  same run; ctest. The app on the phone still has the bug until a release
-  (the installed app is CI-signed; a local build is not).
+  same run; ctest. Released in v0.1.12 (2026-12-17): the CI-signed app
+  installed over 0.1.11 (`adb install -r`, its data kept) ran a scripted
+  Scud run of 20000 frames in the window (344 s, 101% of arcade speed, four
+  races started), no crash (0.1.11 crashed at ~210 s).
 
 ## 9. The controls (stage 6; `src/ui/`)
 
