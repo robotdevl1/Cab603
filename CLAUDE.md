@@ -65,8 +65,11 @@ the orphan branch `media` (never merged into `main`; README links to
 the special cars, the dome's way in and other secrets as hints only.
 
 Commits as `robotdevl1 <360178232+robotdevl1@users.noreply.github.com>`
-(local git config; check `git config user.email`). **Local only**: no remote,
-no push until asked (SSH alias later: `github-robotdevl1`). `main` began
+(local git config; check `git config user.email`). **Public** on GitHub
+(`robotdevl1/Cab603`, since 2026-12-17, the maintainer's call): a push
+publishes, and a push to `main` touching `guide/` deploys the guide to
+https://robotdevl1.github.io/Cab603/ (`guide.yml`; "we'll keep adding as
+we go"). Before a push: `tools/dev/check_sharing.py` clean. `main` began
 afresh on 2026-12-10 (one commit) to be published; the earlier history is the
 local branch `private/history` (and `../Cab603-private-history.bundle`):
 **push only `main`, never `--all`, never `private/*`**. Never anything
@@ -84,7 +87,7 @@ MIT (holder "robotdevl1").
 | `src/platform/` | Linux / Windows differences: `sock.h` (POSIX sockets / Winsock), `fs.h` (`make_dir`, `replace_file`: never bare `rename`), `env.h`, `console.*`, `threads.*` (thread names, CPU per thread: new threads get `plat::name_thread`); `windows.h` only in .cpp files |
 | `src/net/` | linked play over the LAN (`link.*`: TCP star, lock-step per frame, UDP beacon, the same Cab603 version on every PC; `lobby.*`: the menus' hosting / joining); the version: `src/version.h`, written by `tools/version.cmake` (`--version`) |
 | `src/ui/`, `src/main.cpp` | menus, settings (`save/settings.ini`), controls, logo, `course_pictures.*` (Scud's course photos for our select), `prepare.*` (the PREPARE screen's jobs: logos, dome, Scud packs), `game_font.*` + `title_picture.*` (the menus' arcade look: the game's 8x16 font, the attract's title picture; TECHNICAL 10c), `state_dump.*` (F10: `<save>/dumps/`, TECHNICAL 9b3), `force.*` (the drive board's motor to wheels and pads, TECHNICAL 9c4), `pop.*` (the made logo's pop, TECHNICAL 10c); `build/cab603` the window |
-| `guide/` | the guide (MkDocs Material: `mkdocs.yml`, `docs/<part>/<ch>-*.md`, one page per chapter of `local/plans/docs-site.md`'s map); CI `.github/workflows/guide.yml` (`--strict`, `tools/dev/check_guide.py`); our words and drawings only |
+| `guide/` | the guide (MkDocs Material: `mkdocs.yml`, `docs/<part>/<ch>-*.md`, one page per chapter of `local/plans/docs-site.md`'s map); CI `.github/workflows/guide.yml` (`--strict`, `tools/dev/check_guide.py`, then GitHub Pages on a push to `main`); our words and drawings only |
 | `tests/` | `cab603_tests`: no game needed (the recompiler fuzzed against the interpreter, known answers, settings, link, fs; CTest, `.github/workflows/test.yml`; TECHNICAL 18) |
 | `src/tools/` | `build/cab603_headless` (no window; `--gpu` pictures), `press.h` scripted inputs, `drive.h` test autopilot (both binaries `--drive F`) |
 | `tools/romtool.py` | zips -> `data/<set>/` (`romsets.json` from MAME by `tools/dev/mame_romsets.py`); the program's own: `src/board/romset_import.*`, `cab603_headless --import ROOT [ZIP|DIR...]`, byte-equal |
