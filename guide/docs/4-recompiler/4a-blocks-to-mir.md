@@ -243,7 +243,13 @@ translated game code, so it stays on your machine.
     differ, as C's strict aliasing rule allows. The game's memory has no
     types. The fix is in `Jit::work`: after c2mir, every memory operand of
     the batch gets alias class 0 ("may alias anything") before MIR links
-    it. The block check found it.
+    it. The block check found it, in Power Edition's road lookup (a car's
+    position to a cell of the road's grid), which converts a float to an
+    integer, stores it to the stack and reads the low word back, twice. To look at it with your own ROMs:
+
+    ```
+    tools/dev/fn.py 0x34bdc --no-callers
+    ```
 
 !!! example "Blocks compiled from an old rule"
     The block list is saved (chapter 4b) and compiled again at the next

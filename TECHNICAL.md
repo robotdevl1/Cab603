@@ -380,7 +380,11 @@ build/cab603_headless [--data data/dayto2pe] [--save DIR] [--frames N]
   registers; `--watch` prints them each time (up to 40) and goes on. With
   `--dump-ram` the RAM can then be read (big-endian), e.g. to walk the stack
   (back chain at `0(r1)`, saved LR at `4(back)`). Quote the argument: `>` is
-  the shell's.
+  the shell's. With a break set every instruction runs in the interpreter
+  (the stop is exact; the summary says 0% translated). The summary's frame
+  count and speed are of the frames run (fixed 2026-12-17: a break at frame
+  268 of `--frames 2700` printed "2700 frames", the speed ten times too
+  high).
 - The summary lists unmapped 64 KB pages with the first address and PC.
 - Speed: see sections 7 and 8 (the recompiler is on unless `M3_NO_JIT`).
 - `recompiler:` line in the summary: the share of instructions run

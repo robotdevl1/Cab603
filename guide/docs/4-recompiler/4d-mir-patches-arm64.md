@@ -132,6 +132,12 @@ between your PC and your phone: it is made from your ROMs.
     on the laptop. The interpreter left the quiet NaN with the sign bit
     clear, the translated code with it set. The inputs, printed on the
     phone: a multiply-add whose two operands were NaN, one of them negated.
+    The blocks start at Scud's 0x4f680 (a float doubled, negated, then
+    three multiply-adds):
+
+    ```
+    tools/dev/fn.py 0x4f680 --set scudplus --no-callers
+    ```
 
     The PowerPC returns the **first NaN operand in the order A, B, C**
     (quieted, sign kept), and a NaN born from nothing (infinity minus
@@ -159,6 +165,13 @@ between your PC and your phone: it is made from your ROMs.
     compares, all "less than", into the condition register, `0x88888888`,
     and MIR had put that value in **x30**, the link register, in a leaf
     function with no prologue. Its `ret` jumped to the condition register.
+    The block is in Scud's colour routine, which adds four bytes of one
+    word to four others and compares each sum with 256; the routine starts
+    at 0x53ea0 (the block at 0x53ed0):
+
+    ```
+    tools/dev/fn.py 0x53ea0 --set scudplus
+    ```
 
     In MIR's ARM64 back end x30 was allocatable and counted as
     "call-used", so a leaf function that used no callee-saved register and
