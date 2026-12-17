@@ -8108,7 +8108,13 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   Chips found earlier win, so `roms/` comes first. The ROMs screen lists the
   folders found under "Also looked in" (home shown as `~`). Not on Android
   (the app sees only its own folder). `cab603_headless --import ROOT` with no
-  paths does the same (prints `also (by name): ...`).
+  paths does the same (prints `also (by name): ...`); a missing `roms/` is
+  passed over (it said "not a zip: roms" until 2026-12-17). **Run again**
+  (2026-12-17, the guide's 13a): a scratch HOME with `Emulation/roms/model3/dayto2pe.zip`
+  and `mame/renamed.zip` (Battle on the Edge): PE made, the renamed zip
+  not opened (BotE 6/47, the shared chips); the import byte-equal with
+  romtool.py again (27 files, 6.3 s); a run killed at ~2 s left only
+  `dayto2pe.part/` and the next run made the set.
 - **Where** (those that exist): Linux: `~/Emulation/roms/` (EmuDeck) and
   `~/retrodeck/roms/` (RetroDECK), their subfolders named `model3`,
   `supermodel`, `mame` or `arcade` in any case, Model 3's first; the same

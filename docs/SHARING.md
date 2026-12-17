@@ -49,10 +49,12 @@ which holds nothing else and is never merged.
   offset of each tracked file and of `build/cab603` and `build/cab603_headless`;
   runs of 16 or more bytes written as hex in tracked text are listed and
   looked for in the game files.
-  Last run 2026-12-10 (after the rename to Cab603): 73,593 pieces from 24 game files (dayto2pe,
-  daytona2, scudplus); 153 tracked files and both programs: none found.
+  Last run 2026-12-17 (for the guide's 13a): 73,593 pieces from 24 game files (dayto2pe,
+  daytona2, scudplus); 244 tracked files, 4 programs and the APK: none found;
+  8 KB of `crom.bin` planted in a scratch file was found at both its pieces.
   Hex runs: the 315-5881 decompression trees (MAME's, credited) and
-  CMakeLists' commit tags and a download hash; none in the game files.
+  CMakeLists' commit tags and a download hash; none in the game files
+  (29 runs on 2026-12-17, all the trees).
   (A counting run in Scud's program, 0x0169, 0x016A, ..., also sits in the
   fonts: why counting runs are skipped.)
 - **The Android package**: `check_sharing.py` also opens
