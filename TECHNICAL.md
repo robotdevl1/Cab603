@@ -3742,6 +3742,8 @@ columns); the layers above the 3D only their 496 middle columns.
   `cab603_headless`, debug): the wide picture is drawn in a box no wider than
   that, centred, black bars beyond; full-screen viewports fill the box,
   the layers are `layer_width()` wide for it, the HUD spreads to its edges.
+  `M3_NO_SPREAD=1` (`cab603_headless`, debug) turns the spread off
+  (`RenderSettings::hud_spread`): the HUD where the arcade draws it.
 - **Cars at the sides**: in 32:9 pictures of the rolling start and the
   race, cars and scenery show in the side margins (a car at the far
   right), so no culling to 4:3 has been seen. **In motion**
@@ -3778,7 +3780,10 @@ at x 219.7 and 245.7 (stay). Checked (`M3_PRINT_SPREAD=1`, which now prints
 each priority-3 viewport's extent and shift, `--gpu 320x135 --wide`, frames
 2600-3400): all five Scud courses and PE BEGINNER, the map moved on every
 frame, the dial on none; the map's nearest point is 34 px clear of 288.
-Not checked: a whole lap of every course, nor the window.
+Not checked: a whole lap of every course, nor the window. Again
+2026-12-17 (the guide's 9b, PE BEGINNER, every 10th frame 2600-3400 at
+320x135 wide): the map's left end as far left as x 316, under the old
+327.4 line; moved on all 81 frames, the dial's 162 parts on none.
 
 ### GENTLEMEN's flames flickered with chequer at the sides (bug 21, 2026-12-09)
 
@@ -3798,6 +3803,22 @@ Not checked: a whole lap of every course, nor the window.
   judged at the edges. Checked: 32 frames (every 4th, 3070-3198) of the
   screen at 21:9, both top and bottom flames, no strip; the title screens
   (frames 4320-4400) as before.
+- **Single white lines, found again (2026-12-17**, writing the guide's 9b):
+  at 21:9, every 4th frame 2076-2240 of the screen (`--save` a SINGLE
+  EEPROM, the guide's press script), a side line one light colour showed
+  just outside the white base: lines 314-319 at the left and 67-69 at the
+  right, in 9 of 42 frames (a few frames of each 64-frame turn of the
+  flames). Those lines' edge strip has one colour over half of it, a
+  flame's blue (`ffffad52`, `ffff9c39`: ABGR), which is not light, so the
+  "within 8 lines" rule meant for a word's dark outline (`ff000000`,
+  `ff424242`, `ffbdbdbd` at lines 297-299) took the white base's fill.
+  **Fix**: only a grey colour (channels within 0x20) borrows a
+  neighbour's fill; a coloured one is mirrored. Checked: 0 such lines in
+  those 42 frames (18 before); a 7200-frame attract and a run to the race
+  (512x216 wide, every 50 / 25 frames) against the build before: 3
+  pictures differ, each one side line (two GENTLEMEN frames, and the
+  title screen at 4300, whose right side lost the same kind of stray
+  line).
 
 ### Only marquees are drawn whole: BACK and car select's plates (2026-12-14)
 

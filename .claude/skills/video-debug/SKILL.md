@@ -20,6 +20,7 @@ VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation ...                 # Vulkan's ch
 M3_LAYERS=1 / M3_LAYERS_WIDE=1 ... --from-3d F.pic [--wide]       # tile layers alone
 M3_PAL_INDEX=1 M3_LAYERS=1 ... --from-3d F.pic                   # layers with palette index n as colour (R,G,B 5 bits each)
 M3_PRINT_SIDES / M3_PRINT_FRUSTUM / M3_PRINT_SPREAD / M3_PRINT_VP=1  # debug prints (SPREAD: also each HUD viewport's extent and shift)
+M3_NO_SPREAD=1 ... --wide                                         # headless: the HUD left where the arcade draws it
 M3_SMOOTH_T=0.5 ... --shot F                                      # smoothing half way (M3_PRINT_SMOOTH)
 M3_SMOOTH_T=0.5 M3_PRINT_SMOOTH_VP=8 [M3_SMOOTH_NO_REMATCH=1] ... --shot F   # one viewport's instances: matched, turned (place only), camera motion; NO_REMATCH: repeated keys by screen place only (before 2026-12-14; TECHNICAL 5b "the player car's wheels swapped")
 M3_SMOOTH_T=0.5 M3_PRINT_SMOOTH_FAR=1 [M3_SMOOTH_IN_TURN=1] [M3_SMOOTH_SLIDE=12] ...   # pairs' move in the world beyond the camera's (>1; over SLIDE unpaired: flipbook flames); IN_TURN: one key matched in order, not nearest place
