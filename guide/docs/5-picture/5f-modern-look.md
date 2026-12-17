@@ -1,40 +1,220 @@
 # 5f. The modern look: lighting, shadows, bloom
 
-!!! note "Not written yet"
-    This chapter is a stub. Every chapter follows the same shape: what you
-    will learn, how the hardware behaves, how we found it out, how our code
-    does it, try it, what went wrong.
+## What you will learn
 
-## Drawn from TECHNICAL.md
+- What "kept close to the arcade" means: each improvement is a setting
+  beside the arcade's own look, and the arcade's look stays exact.
+- Per-pixel light and the Real3D's own specular highlight; texture
+  filtering without mipmaps; anti-aliasing with alpha to coverage.
+- The light study: what the games themselves do with light, found on our
+  board against Supermodel, and the rules we took from it.
+- Light we add: the player car's shadow, light baked along Scud's
+  courses, flame light, and bloom.
 
-**Sections**:
+It builds on [5c](5c-vulkan.md) (the renderer and its shaders). Scud's
+courses, where most of the added light lives, are part 12.
 
-- 5c. A modern look, kept close to the arcade
-- Lighting: Enhanced
-- Textures: Smooth
-- Anti-aliasing
-- 5d. Lighting study
-- Supermodel's picture can be captured
-- Driving Supermodel's races
-- Viewport light along a course
-- MEDIUM's hall
-- Supermodel's light rules we lack
-- Step 1.5+ light, made real
-- The spotlight
-- The spotlight drawn
-- The player's car shadow
-- Light along the track
-- Flame light
-- Baked light on the scenery
-- The head left out of the baked light
-- Flame light's cost cut
-- Bloom
+## The problem
 
-**Folded in**:
+The arcade's picture is 496x384, filtered bilinear with no mipmaps, lit
+at the vertices. Drawn at 1080p or 4K it is sharp at the edges and noisy
+in the distance: crowds and fences shimmer, far road stripes break into
+dots. The maintainer asked, after a look on the 780M PC, for better
+lighting and a more HD picture, "not crazy"; then for darker tunnels and
+halls, shadows and better cars.
 
-- The headless tool's pictures
-- Cost now
+The rule we kept: **find out what the board does first**, follow it
+where the board has it (even where MAME lacks it), and add only what
+the board cannot have, each as a setting that can be turned off to give
+the earlier picture to the pixel.
 
-**What we tried and why it went**:
+## The arcade's look, improved
 
-- Textures: Sharp
+All in the fragment shader (`src/video/shaders/model.frag`) unless named;
+settings in Settings, Display (kept in `save/settings.ini`).
+
+- **Lighting: Enhanced** (`lighting = 1`, the default). Arcade (0): the
+  sun's diffuse light worked out at the vertices and interpolated, as MAME
+  does. Enhanced: the same light per pixel from the interpolated normal,
+  plus the **Real3D's own specular highlight**, which MAME leaves out. The
+  polygon's header holds it: an enable bit, a coefficient and a
+  shininess (the fields as Supermodel's renderer reads them; our own
+  code). The cars' roofs, sides, headlights and windscreens catch the sun;
+  the track and scenery ask for none and are unchanged.
+- **Textures: Smooth** (`texture_filter = 1`, the default). Mipmaps do
+  not fit: the sheets hold raw 16-bit texels whose format only the
+  polygon knows (5c). So the shader measures the pixel's footprint in
+  texels (`dFdx` / `dFdy` of the texel coordinates) and, past 1.25
+  texels, averages up to 16 point samples spread over it, weighted by
+  alpha. The crowd is less noisy, the fence wires join, the grass is
+  smooth; near textures are unchanged.
+- **Textures: Sharp** (`texture_filter = 2`): Smooth, and where a texel
+  covers 2 pixels or more, a Catmull-Rom bicubic over the 4x4 texels
+  round the point, held within the nearest 2x2's range (no rings). Decals
+  and digits are crisper at 1080p; it costs 1.8-1.9x the drawing, so it
+  is an option, not the default.
+- **Anti-aliasing** (`msaa`, default 4). The game's pass draws into a
+  multisampled target; alpha-tested polygons (fences, flags) use **alpha
+  to coverage**: the test against 0.97 becomes a ramp a pixel wide, the
+  share of samples drawn. The 2D layers are unchanged.
+
+## The light study
+
+Before adding any light, we found out what the games do with theirs, on
+our board and against Supermodel's picture (read and run, never copied).
+
+- **Supermodel's picture can be captured** on a private rootful X server
+  (its window reads back black under GNOME Wayland), and its races
+  driven by a virtual game pad of ours (`tools/dev/vpad.py`, uinput),
+  replaying our test autopilot's steering. Found on the way: Supermodel
+  runs at 60 Hz unless told `-true-hz`, and starts a race ~17 frames
+  after ours for the same presses.
+- **The light per viewport** (`M3_PRINT_VPL=1`): Scud's sun is the same
+  everywhere, and **the cars keep ambient 0.6 in tunnels and halls**:
+  Scud does not darken its cars indoors. Darker cars there would be ours
+  to add.
+- **Supermodel's light rules we lacked**: on Step 1.5 boards (Scud) the
+  light is not capped at 1 ("brightness beyond 100%"), and polygons
+  without lighting are drawn 1.5 times brighter. With them Scud's night
+  race and airport came within a few grey levels of Supermodel's (night
+  race: ours 48, now 71, Supermodel 75), and MEDIUM's hall came out
+  bright. **The maintainer's decision: follow Supermodel; the hall stays
+  bright**, the designers' intent. Daytona 2 (Step 2.1) is unchanged.
+- **The spotlight**: the Real3D can add a lit ellipse per viewport.
+  Both games use it for the **sparks of a wall scrape** (a yellow burst
+  for four frames) and PE also during the start count. MAME's notes
+  name the words; we draw it in the shader, through the viewport's own
+  4:3 scale so it stays on the sparks in widescreen.
+
+## Light we add
+
+- **The player car's shadow.** Daytona already draws a flat dark shape
+  under every AI car (a model under the car's body, its matrix the body's
+  with its height row times 0.1) and **none under the player's car**
+  (MAME shows none either). The walk learns the shadow from the AI cars
+  and draws it under the player's car too. **Off by default** (the
+  maintainer: its hard edge under the bumper looked wrong beside the
+  soft dark patch already there); Settings, Car shadow, or headless
+  `--car-shadow`.
+- **Light along the track** (Scud's courses only, chapter 12c). When a
+  course's scenery pack is made on the player's machine
+  (`src/video/light_bake.*`), its still triangles go into a box tree and
+  five probes across the road at each sample of the course count the
+  sky they see (64 rays up) and the sun (8 rays round its direction).
+  A car looks up the probes at its place and darkens in the hall, the
+  temple, tunnels and under bridges. Self-lit polygons (tail lights) are
+  untouched.
+- **Baked light on the scenery**: the same tree, from each vertex of each
+  still polygon (16 rays about its face, 4 toward the sun), stored in the
+  pack: the hall darkens smoothly under its roof. Rays come in a fixed
+  fan per face direction, so vertices shared by polygons of one plane
+  agree and no seams show. About 6-10 s a course on our laptop.
+- **Flame light** (MEDIUM's 41 torches and braziers, the maintainer's
+  idea): the nearest 8 flames to the eye become point lights, warm and
+  each flickering on its own; a car lights up as it passes a torch. Each
+  polygon carries a mask of the lights that can reach it, so the shader
+  walks only those.
+- **Bloom** (on by default, the maintainer's choice on the 780M PC): a
+  glow round the brightest things. The shader writes a glow mask as a
+  second output: self-lit polygons by their brightness, lit ones by the
+  light *beyond white* (the uncapped Step 1.5 sun, sparks, flames,
+  glints), less in fog. Only full-width viewports glow (the small 3D
+  speedometer once glowed as one white blob). The mask is shrunk to a
+  quarter, halved four times, and added back up (`src/video/bloom.cpp`).
+  Daylight courses barely change; Scud's night and its flames glow.
+
+**Off draws the picture of before.** Bloom off and the car shadow off
+were checked against the build before them: 0 pixels different (`magick
+compare`). Away from Scud's packs the baked light's scales are exactly 1,
+the old arithmetic.
+
+## Try it
+
+In chapter 1b's folder `try`, with the save folder `s` of chapter 3a.
+The attract's race demo kept as a snapshot, then drawn the arcade's way
+and today's:
+
+```sh
+../build/cab603_headless --frames 1850 --shot 1850 --gpu 992x768 --dump-3d --out look \
+  --save s --no-sound
+P=look/f01850.pic
+../build/cab603_headless --from-3d $P --gpu 992x768 --out l_now
+M3_LIGHTING=0 M3_TEX_FILTER=0 M3_MSAA=1 ../build/cab603_headless --from-3d $P --gpu 992x768 \
+  --no-bloom --out l_arc
+magick l_arc/f00000.png l_now/f00000.png +append -resize 70% look_sheet.png
+```
+
+In `look_sheet.png` (the arcade's left, ours right) the cars' roofs and
+rear windows catch the sun, the road's grain far off is smoother, and the
+cars' outlines are anti-aliased. `M3_LIGHTING`, `M3_TEX_FILTER` and
+`M3_MSAA` are the headless tool's debug switches for the three settings.
+
+**What it costs**: `M3_DRAW_REPEAT=N` draws the same picture N times and
+prints the mean:
+
+```sh
+M3_LIGHTING=0 M3_TEX_FILTER=0 M3_MSAA=1 M3_DRAW_REPEAT=40 ../build/cab603_headless \
+  --from-3d $P --gpu 1920x1080 --no-bloom --out rep
+M3_DRAW_REPEAT=40 ../build/cab603_headless --from-3d $P --gpu 1920x1080 --no-bloom --out rep
+M3_DRAW_REPEAT=40 ../build/cab603_headless --from-3d $P --gpu 1920x1080 --out rep
+```
+
+On our laptop's HD 620 at 1080p: 12.1 ms a picture the arcade's way, 20.3
+ms with enhanced light, smooth textures and 4x MSAA, 22.8 ms with bloom
+too (read back included). And bloom by itself on a daylight course:
+
+```sh
+../build/cab603_headless --from-3d $P --gpu 992x768 --no-bloom --out l_nobloom
+magick compare -metric AE -fuzz 3% l_now/f00000.png l_nobloom/f00000.png null:
+```
+
+about 1,100 pixels of 760,000: the glints on the cars. Scud's night
+course and MEDIUM's flames (part 12) are where it shows.
+
+## What went wrong
+
+!!! example "The hall that was meant to be bright"
+    The grafted MEDIUM's hall looked brighter than we expected, and the
+    lighting plan's first guess was that the pack lit it with the wrong
+    viewport's light. Drawing Scud's own frames with every viewport given
+    one steady light changed nothing. The cause was the board's own rule:
+    Step 1.5 light is not capped at 1. Supermodel's hall is bright too;
+    the maintainer chose to keep it.
+
+!!! example "A dark square with the tyre smoke"
+    With the player car's shadow on, a see-through dark square appeared
+    in the tyre smoke. The smoke's puffs are placed at the car as rigid
+    nodes like the body, and the walk took the first puff for the body:
+    the shadow was drawn flattened at the puff's camera-facing matrix.
+    Found with `M3_PICK` (a 60-vertex model with the puff's matrix, its
+    height times 0.1). A body draws thousands of vertices, a puff six: the
+    shadow now waits for a node that drew at least 600.
+
+!!! example "The stone head turned grey"
+    The maintainer saw MEDIUM's stone head in the START hall dull and
+    grey in Daytona, warm and bright in Scud's own race. `M3_PICK` on it:
+    a shade of 1.1-1.3 in Scud's frame, about 0.4 in ours, and 1.37 with
+    the baked light off. The bake saw the head deep under the hall's
+    roof, with no sky and no sun, and scaled its light to a third. The
+    head is now left out of the baked light; the rest of the hall keeps
+    it.
+
+!!! note "What we tried and dropped"
+    **An xBR pass** (pixel-art corner cutting) on top of Sharp: on this
+    painted, soft-edged art it speckled the outlines and blotted the road.
+    **AI upscaling of the textures** was judged not worth it: nothing of
+    the game may ship, so the net would run on the player's machine over
+    textures the game uploads while it runs, with a decoded copy of 256 MB.
+    **Bloom's levels summed at full strength** washed the flames white; a threshold of 0.6 for self-lit polygons hazed
+    BEGINNER NIGHT's pale building whole (0.75 keeps it to its lamps).
+
+## Where the detail is
+
+TECHNICAL.md 5c: "Lighting: Enhanced", "Textures: Smooth", "Textures:
+Sharp", "Anti-aliasing", "The headless tool's pictures"; 5d: "Supermodel's
+picture can be captured", "Driving Supermodel's races", "Viewport light
+along a course", "MEDIUM's hall", "Supermodel's light rules we lack",
+"Step 1.5+ light, made real", "The spotlight", "The spotlight drawn",
+"The player's car shadow", "Light along the track", "Flame light", "Baked
+light on the scenery", "The head left out of the baked light", "Flame
+light's cost cut", "Bloom", "Cost now".

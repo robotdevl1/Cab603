@@ -138,8 +138,9 @@ Open:
   "Try it" run for real; reviewed by the maintainer, then the rest in
   parts order: written so far 0a, 1a-1c, 2a-2c (the board map, the boot,
   MAME as the reference), 3a-3b (the interpreter, the poll-loop skip),
-  4a-4d, 5a-5c (the tile generator, the scene walk, the Vulkan
-  renderer); next 5d-5f.
+  4a-4d, 5a-5f (the tile generator, the scene walk, the Vulkan
+  renderer, the window's threads, motion smoothing, the modern look);
+  next part 6 (the sound) and part 7 (the controls).
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
   Race Plus's board runs its own program the same way (TECHNICAL 9c5).

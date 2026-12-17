@@ -2380,7 +2380,8 @@ int main(int argc, char** argv) {
         }
         // smoothing: draw at every refresh (the present waits for it), the
         // 3D moved between the last two scenes; the 2D only when new
-        const bool smooth = settings.smooth && !unthrottled && !getenv("M3_NO_SMOOTH");
+        static const bool no_smooth_env = getenv("M3_NO_SMOOTH") != nullptr;   // debug; read once (never getenv per picture)
+        const bool smooth = settings.smooth && !unthrottled && !no_smooth_env;
         const bool between = smooth && sm[1] && sm[2] && slots[slot_use].scene == sm[2];
         static int layers_w_drawn = 0;
         if (!fresh && !shot_now && !(between && layers_w_drawn == gpu.layer_width())) { SDL_DelayPrecise(1000000); continue; }
@@ -2479,7 +2480,8 @@ int main(int argc, char** argv) {
             int k = sm[0] && target < sm_t[1] ? 0 : 1;   // the pair sm[k], sm[k + 1]
             double span = sm_t[k + 1] - sm_t[k];
             double t = span > 0 ? (target - sm_t[k]) / span : 1.0;
-            if (getenv("M3_PRINT_SMOOTH_T")) fprintf(stderr, "frame %llu fresh %d pair %d span %.4f t %.3f\n", (unsigned long long)f.frame, int(fresh), k, span, t);   // debug
+            static const bool print_smooth_t = getenv("M3_PRINT_SMOOTH_T") != nullptr;   // debug
+            if (print_smooth_t) fprintf(stderr, "frame %llu fresh %d pair %d span %.4f t %.3f\n", (unsigned long long)f.frame, int(fresh), k, span, t);   // debug
             if (t <= 0.0) shown = sm[k].get();
             else if (t < 0.999 && span < 3 * frame_s && m3::scene_between(*sm[k], *sm[k + 1], float(t), sm_out)) { shown = &sm_out; smooth_draws++; }
             else shown = sm[k + 1].get();
