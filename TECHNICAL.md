@@ -5288,6 +5288,9 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     correlation 0.998-0.999 against 0.86-0.93 for the others, the same
     levels). Not heard by ear here. Unchanged when the graft is off
     (`course_call` 0).
+    `M3_LOG_UART=1` prints each byte as the program writes it (the 3B), and
+    since 2026-12-17 a line "uart: the course call sent as 3c (frame 435)"
+    when the byte is swapped on its way to the sound boards.
 
 ### Our select steered as Daytona's
 
@@ -6179,6 +6182,11 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
       the timer watched): SB starts at 4560 and adds 729 a lap; MEDIUM
       starts at 3420 and adds 812 at frames 4481 and 5257 (mid-lap) and
       6698 (the line).
+    - **The drive line's `time`** (2026-12-17, for the guide's 12e): the
+      `--drive` report now ends with the race's frames left (PE 0x105010,
+      Scud 0x104010, 32 bits). Today's build, MEDIUM: 3420 at the start,
+      812 added at frames 4390, 5080 and 6560 (the autopilot's line has
+      changed since the frames above).
 
 ### Scud's second time bonus
 
