@@ -4231,6 +4231,14 @@ course, and what differs.
   types text (`T:=TEXT`, a text-input event); the joiner went to Host's
   address, typed 127.0.0.1, Enter, Join this address: joined, and both
   linked to the car select (cars 1 and 2).
+- Checked again (2026-12-17, the guide's 11a, this laptop): two headless
+  PE cabinets over loopback (`--link host` / `auto`) to one rolling start,
+  POSITION 2/02 and 1/02, 403% of real time each; the window joined a
+  headless host from Link play by its beacon (LINK ID SLAVE, CAR NUMBER
+  2); a host claiming another version (`M3_LINK_VERSION`) listed as a
+  note, "needs the same version". A headless host reports a lost link
+  only with `M3_LOG_COMM=1` ("comm link lost at frame N"); its game's
+  restart then stops at the system screen (section 2b), as before.
 - Not checked yet: 4+ cabinets, two PCs on a real LAN, Windows (Winsock,
   stage 12).
 
