@@ -58,6 +58,7 @@ M3_PRINT_DL_POINT=37a00-37c00 build/cab603_headless --data data/scudplus ...   #
 M3_SOUND_ALONE="a0 00 02|a0 12 18" build/cab603_headless --data data/scudplus --seconds 4 --out X --wav X/a.wav   # the sound board alone: set-up after its reset, then the commands at 1.75 s; RMS printed (Scud's horn here)
 M3_PRINT_SHELL=1 ... --scud-course 4 --drive 3000 --press 1300:coin,1400:start,1500-2100:start,1500-2100:a0=80,2900-7000:gas,3400-3403:start   # SB's specials (wheel 00 bus, 80 tank, b0 cat, ff rocket at the car select): boosts, shells (place every 10 frames, nearest pass, hits), horn / meow; the bus's / cat's repeats while held print "(held)"
 M3_HIT_FLAT=1 ...                                                 # the shell's reach 2 for every car (before bug 17; Scud's by toy kind otherwise)
+M3_PRINT_LANE=1 M3_DRIVE_OFFSET=-25 M3_RAM_POKE=3700,105016,1 ... --scud-course 2 --drive 3000 --press P   # the pit lane printed at the graft; after GOAL!: 'lane finish' (kept in the lane) / 'wall hold on|off' (held off a wall by the pit); BN's apron finish (TECHNICAL 15 "After the finish beside BEGINNER NIGHT's pit")
 M3_AI_LAT=0.016 [M3_AI_COAST=0.0026] M3_PRINT_AI_FIT=1 ...        # (off by default) the graft's AI target speeds capped by cornering (program and scud_course.py alike)
 M3_SCUD_COURSE=N build/cab603 ...                                     # the window: pack N loaded at the car select (made first if missing: scenery_packs.*)
 build/cab603_headless --scud-graft N out/gN.bin                       # the program's graft written; cmp with scud_course.py's

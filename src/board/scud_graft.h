@@ -5,6 +5,7 @@
 // developer's --scud-graft. The same work as tools/dev/scud_course.py graft
 // (byte for byte: the tool is the reference).
 #pragma once
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -32,6 +33,9 @@ struct Graft {
     // Hook::finish_in_lane keeps a car that finishes in the lane on it (TECHNICAL 15 "pit lane on the final lap")
     std::vector<std::pair<float, float>> lane;
     std::vector<uint8_t> lane_ground;
+    // the walls near the lane (kinds 5 and 6; four (x, z) corners and the height each): after the finish
+    // a car is not steered across one (finish_in_lane; TECHNICAL 15 "After the finish beside BEGINNER NIGHT's pit")
+    std::vector<std::array<float, 9>> lane_walls;
     int course = -1;
     // the HUD map's record for BEGINNER (program RAM 0xCF968, TECHNICAL 15):
     // scale, centre x, y, z (big-endian floats) fitted to Scud's road
@@ -192,6 +196,7 @@ struct Hook {
     // runs the board at full speed
     bool hiding = false;
     bool lane_finish = false;   // the player's car finished in the pit lane and is kept on it (finish_in_lane)
+    bool wall_hold = false;     // after the finish, the player's car held off a wall by the lane (finish_in_lane)
     bool unseen() const { return hiding; }
     int racing() const { return applied.on ? graft.course : -1; }   // the Scud course in BEGINNER's slot now
 };

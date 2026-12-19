@@ -139,7 +139,11 @@ undone with the graft.
   pieces are replaced each frame by Scud's choice for Daytona's lap
   count (START, n LAPS TO GO, FINAL LAP, GOAL), lit 8 frames, dark 8.
 - **After GOAL! in the lane** (`finish_in_lane`): a car that finishes in
-  the pit lane is kept down the lane's middle until its end.
+  the pit lane, with no wall between it and the lane's middle, is kept
+  down the lane's middle until its end. A car that finishes elsewhere with
+  a wall between it and its line (BEGINNER NIGHT's apron between the lane
+  and the road) is held parallel while that wall lies across its way, and
+  leaves through the next opening.
 
 ## Try it
 
@@ -323,6 +327,16 @@ picture of each pair: Scud's blink, naming the lap about to begin.
     GOAL! Daytona eases the car back to the AI line, which on its own
     course is open ground. A car finishing on lane ground is now kept down
     the lane's middle to its end.
+
+!!! example "BEGINNER NIGHT: scraping the pit wall after GOAL!"
+    BEGINNER NIGHT's pit has a narrow walled lane and, between it and the
+    road, a wide apron of the same ground, then the wall that separates
+    the pit from the road. A car finishing on the apron was taken for one
+    in the lane and steered at the lane through the wall between, while a
+    car finishing beside the pit-to-road wall was eased into that wall by
+    the game. Both scraped along it at 75-100 km/h. Now the lane is only taken
+    with no wall in the way, and a car with a wall between it and its line
+    runs parallel to the pit exit's opening (`M3_PRINT_LANE` prints when).
 
 !!! example "The LED board's letters broken, then a lap behind"
     BEGINNER NIGHT's board blinks in Scud, lit 8 frames and dark 8; both

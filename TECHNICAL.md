@@ -7236,6 +7236,53 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   RESULTS. Not checked: MEDIUM, BN, EXPERT (the test autopilot misses
   their bars; the same code and tables), the window, linked.
 
+### After the finish beside BEGINNER NIGHT's pit (2026-12-19)
+- **The report** (the maintainer, SER8): BEGINNER NIGHT, the line crossed
+  in the left of the road "between the track and the pit, not in the pit
+  lane"; after GOAL! the AUTO DRIVE scraped the car along the pit wall
+  made solid on 12-16 ("Kind 6 is a wall") and pushed it through.
+- **BN's pit, across** (scratch script over Scud's quads, kinds by x at a
+  z; the line at z ~160, the road heading -z): kind 5 wall | the pit lane
+  proper, kind 10, x -139..-133 (the lane's middle at x -136; the kind 9
+  bar at z 260) | kind 5 wall x -131..-125 | **an apron, kind 10, x
+  -123..-101, z 340 to -200** | kerb | kind 2, x -99..-98 | **kind 6, x
+  -97..-95, with openings at z 260..220 and -60..-100** (the pit exit) |
+  kind 2 | road from x -92. The other courses' pits (BD, MEDIUM, EXPERT)
+  are one wide walled lane, no apron.
+- **Two faults, both reproduced** (headless, `--scud-course 2`, the race
+  cut to one lap by `M3_RAM_POKE=3700,105016,1`, the car put beside the
+  line by `M3_DRIVE_OFFSET`, the new debug `M3_PRINT_LANE`):
+  - **On the apron** (offset -25, the line crossed at x -112): our
+    `finish_in_lane` (bug 20) took it for the lane: `Graft::lane_ground`
+    was **every kind 10 quad of the course** (BN 434, BD 212, MEDIUM 197,
+    EXPERT 587: run-off strips all round, the apron), so it steered the
+    car at the lane's middle through the wall between: scraping at x
+    -123.2 from z 110 to -130 at 70-100 km/h, sparks in the pictures.
+  - **On kind 2 beside the kind 6 wall** (offset -12, crossed at x -99):
+    nothing of ours; the game's easing of car +0x318 to 0 (bug 20's "Why")
+    drew the car at the AI line (x ~-88) through the wall: scraping at x
+    -99.3 at 81-98 km/h to the opening at z -60, out through it.
+- **Fix** (`finish_in_lane`, `scud_graft.cpp`): the graft keeps the walls
+  (kinds 5, 6) within 40 units of the lane's box with their heights
+  (quad +0x34; `Graft::lane_walls`, BN 519). (1) The lane is taken only
+  with no wall on the way from the car to the lane's middle 12 units on.
+  (2) Otherwise after GOAL!, when a wall lies both between the car and
+  its AI line's nearest point and between it and the game's aim (the line
+  point ~16 units on moved across by +0x318), +0x318 is set to the car's
+  own distance across: it runs parallel until the way opens, then the
+  game's easing goes on. The way is tested every half unit along the
+  middle and both sides 1.5 units out; walls more than 3 units from the
+  car's height are left out (MEDIUM's crossing: the other road's walls lie
+  on this road in plan, at (-76..-59, 87..98); before that rule a plain
+  finish there was held, though at 0 across).
+- **Checked** (headless): kind 2 finish held at x -98.9 to z -57, out
+  through the opening, 103-105 km/h (the AUTO DRIVE's own); apron finish
+  no longer to the lane, eased to x -99 and held, out the same way, no
+  sparks; bug 20's BD run unchanged (the lane taken at frame 8825, x
+  183-188 down to z -204 at 104 km/h); plain finishes on BD, MEDIUM, BN,
+  EXPERT and SB: no hold; ctest. Not checked: the window, linked play,
+  the maintainer's own line.
+
 ### The shell's reach by the hit toy (bug 17, 2026-12-09)
 - **The report** (the maintainer, 780M PC): the buses' hit boxes too small.
 - **Cause**: `Hook::specials` took Scud's radius^2 4.0 for every car. Scud's

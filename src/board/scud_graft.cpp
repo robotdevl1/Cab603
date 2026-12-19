@@ -9,6 +9,8 @@
 #include <map>
 #include <set>
 
+static bool lane_print() { static const bool p = getenv("M3_PRINT_LANE") != nullptr; return p; }   // debug: the lane, and where the car is taken into it
+
 namespace m3::scud_graft {
 namespace {
 
@@ -243,6 +245,7 @@ struct Pit {
     std::vector<uint8_t> zone, path, boxes, exit[8]; std::vector<uint8_t> local[2][3]; int16_t side = 1;
     std::vector<std::pair<float, float>> lane;   // the lane's middle, (x, z): Scud's box 7 path, the walk, the join
     std::vector<uint8_t> ground;                 // 1 per road quad that is the lane's own ground (kind 10)
+    std::vector<std::array<float, 9>> walls;     // the walls (kinds 5, 6) by the lane: four (x, z) corners, height
 };
 bool pit_tables(const std::vector<uint8_t>& pe, const std::vector<uint8_t>& s, const std::vector<uint32_t>& se, int course,
                 uint32_t nq, Pit& out) {
@@ -386,6 +389,20 @@ bool pit_tables(const std::vector<uint8_t>& pe, const std::vector<uint8_t>& s, c
     for (size_t i = 0; i + 2 < path.size(); i++) out.lane.push_back({float(path[i].first), float(path[i].second)});   // up to the join
     out.ground.assign(nq, 0);
     for (const uint32_t i : on_lane) out.ground[i] = 1;
+    // the walls within 40 units of the lane's box (finish_in_lane: what lies between a finished car and its aim)
+    {
+        double x0 = 1e30, x1 = -1e30, z0 = 1e30, z1 = -1e30;
+        for (const auto& p : out.lane) { x0 = std::min(x0, double(p.first)); x1 = std::max(x1, double(p.first)); z0 = std::min(z0, double(p.second)); z1 = std::max(z1, double(p.second)); }
+        for (uint32_t i = 0; i < nq; i++) {
+            if (kind(i) != 5 && kind(i) != 6) continue;
+            const auto& b = bbox[i];
+            if (b[1] < x0 - 40 || b[0] > x1 + 40 || b[3] < z0 - 40 || b[2] > z1 + 40) continue;
+            std::array<float, 9> w;
+            for (int k = 0; k < 4; k++) { w[2 * k] = float(quads[i][k].first); w[2 * k + 1] = float(quads[i][k].second); }
+            w[8] = f32(s, se[8] + i * 0x40 + 0x34);   // its height (as the levels' split below)
+            out.walls.push_back(w);
+        }
+    }
     // grown 1.5 units out from its middle: Scud tests a wheel on the bar, Daytona the car's centre
     const double mx = (((bar[0].first + bar[1].first) + bar[2].first) + bar[3].first) / 4;
     const double mz = (((bar[0].second + bar[1].second) + bar[2].second) + bar[3].second) / 4;
@@ -735,7 +752,13 @@ bool make(const std::vector<uint8_t>& pe, const std::vector<uint8_t>& scud, int 
 
     out = Graft{};
     memcpy(out.exits, exits, sizeof exits);
-    if (has_pit) { out.lane = pit.lane; out.lane_ground = pit.ground; }
+    if (has_pit) { out.lane = pit.lane; out.lane_ground = pit.ground; out.lane_walls = pit.walls; }
+    if (has_pit && lane_print()) {
+        size_t n = 0; for (uint8_t v : pit.ground) n += v;
+        printf("lane: %zu ground quads of %zu, %zu walls;", n, pit.ground.size(), pit.walls.size());
+        for (const auto& p : pit.lane) printf(" (%.1f, %.1f)", p.first, p.second);
+        printf("\n");
+    }
     out.levels = std::move(levels);
     out.course = course;
     memcpy(out.map, out_map, 16);
@@ -1091,13 +1114,17 @@ void Hook::specials(Model3& b) {
 // and after the finish the game eases +0x318 to 0 at 0.2 a frame. On Daytona's courses that is
 // harmless; on Scud's the lane runs walled beside the road, and the car was driven sideways through
 // the lane's wall (bug 20; TECHNICAL 15 "Daytona's pit lane on the final lap"). So after the finish,
-// once the player's car is on the lane's own ground (road polygon +0x1A0), +0x318 is set each frame to
-// the lane's middle 12 units on (its distance across from the AI line point nearest to it) until the
-// lane's end, where the lane meets the line; the game's easing then goes on from there.
+// once the player's car is on the lane's own ground (road polygon +0x1A0) with no wall between it and
+// the lane's middle, +0x318 is set each frame to the lane's middle 12 units on (its distance across
+// from the AI line point nearest to it) until the lane's end, where the lane meets the line; the
+// game's easing then goes on from there. Elsewhere after the finish, while a wall by the lane lies
+// between the car and its line and between it and the game's aim, +0x318 is held at the car's own
+// distance across, so the car runs on along its own ground to an opening instead of scraping the wall (BEGINNER NIGHT's apron
+// between the lane and the road; TECHNICAL 15 "After the finish beside BEGINNER NIGHT's pit").
 void finish_in_lane(Model3& b, Hook& h) {
     const Graft& g = h.graft;
     const uint8_t mode = b.ram[0x105005];
-    if (mode < 0x12 || g.lane.size() < 2) { h.lane_finish = false; return; }
+    if (mode < 0x12 || g.lane.size() < 2) { h.lane_finish = h.wall_hold = false; return; }
     auto r32 = [&](uint32_t a) -> uint32_t {
         const uint8_t* p = a + 4 <= b.ram.size() ? &b.ram[a] : a >= 0xFF800000u && a - 0xFF800000u + 4 <= b.crom.size() ? &b.crom[a - 0xFF800000u] : nullptr;
         return p ? uint32_t(p[0]) << 24 | p[1] << 16 | p[2] << 8 | p[3] : 0;
@@ -1105,7 +1132,62 @@ void finish_in_lane(Model3& b, Hook& h) {
     auto rf = [&](uint32_t a) { const uint32_t v = r32(a); float f; memcpy(&f, &v, 4); return f; };
     const uint32_t car = r32(PLAYER_CAR);
     if (car < AI_CARS || car + 0x1000 > b.ram.size()) return;
-    const float cx = rf(car + 0x1C), cz = rf(car + 0x24);
+    const float cx = rf(car + 0x1C), cy = rf(car + 0x20), cz = rf(car + 0x24);
+    auto set_across = [&](float off) {
+        uint32_t v; memcpy(&v, &off, 4);
+        for (int i = 0; i < 4; i++) b.ram[car + 0x318 + i] = uint8_t(v >> (24 - 8 * i));
+    };
+    // a wall by the lane at (x, z), within 3 units of the car's height (not a road above or below)
+    auto in_wall = [&](float x, float z) {
+        for (const auto& w : g.lane_walls) {
+            if (std::fabs(w[8] - cy) > 3.0f) continue;
+            const float x0 = std::min(std::min(w[0], w[2]), std::min(w[4], w[6])), x1 = std::max(std::max(w[0], w[2]), std::max(w[4], w[6]));
+            const float z0 = std::min(std::min(w[1], w[3]), std::min(w[5], w[7])), z1 = std::max(std::max(w[1], w[3]), std::max(w[5], w[7]));
+            if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+            bool pos = false, neg = false;
+            for (int k = 0; k < 4; k++) {
+                const float ax = w[2 * k], az = w[2 * k + 1], bx = w[(2 * k + 2) & 7], bz = w[(2 * k + 3) & 7];
+                if (ax == bx && az == bz) continue;
+                const float v = (bx - ax) * (z - az) - (bz - az) * (x - ax);
+                pos |= v > 0; neg |= v < 0;
+            }
+            if (!(pos && neg)) return true;
+        }
+        return false;
+    };
+    // the car's way from (ax, az) to (bx, bz): its middle and its sides, 1.5 units each way
+    auto blocked = [&](float ax, float az, float bx, float bz) {
+        const float l = std::sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+        if (!(l > 0)) return in_wall(ax, az);
+        const float nx = -(bz - az) / l * 1.5f, nz = (bx - ax) / l * 1.5f;
+        const int n = int(l * 2) + 1;
+        for (int j = 1; j <= n; j++)
+            for (const float side : {0.f, 1.f, -1.f})
+                if (in_wall(ax + (bx - ax) * j / n + nx * side, az + (bz - az) * j / n + nz * side)) return true;
+        return false;
+    };
+    // the AI line (the car's: +0x118 its base, +0x116 its point): its point nearest (x, z) among the 60
+    // from the car's on, and the line's direction there
+    const uint32_t base = r32(car + 0x118), idx = (r32(car + 0x114) & 0xFFFF) / 0x1C, e1 = r32(0x105FAC);
+    uint32_t count = 0;
+    for (int l = 0; l < 8 && e1; l++) if (r32(e1 + 8 * l) == base) { count = r32(e1 + 8 * l + 4); break; }
+    if (!count || count > 4096) return;
+    struct Pt { float x, z, dx, dz; };
+    auto line_at = [&](float x, float z, Pt& p) {
+        uint32_t k = idx; float kd = 1e30f;
+        for (uint32_t j = 0; j < 60; j++) {
+            const uint32_t i = (idx + j) % count;
+            const float dx = rf(base + 0x1C * i) - x, dz = rf(base + 0x1C * i + 8) - z, d = dx * dx + dz * dz;
+            if (d < kd) { kd = d; k = i; }
+        }
+        const uint32_t n = (k + 1) % count;
+        p.x = rf(base + 0x1C * k); p.z = rf(base + 0x1C * k + 8);
+        p.dx = rf(base + 0x1C * n) - p.x; p.dz = rf(base + 0x1C * n + 8) - p.z;
+        const float dl = std::sqrt(p.dx * p.dx + p.dz * p.dz);
+        if (!(dl > 0)) return false;
+        p.dx /= dl; p.dz /= dl;
+        return true;
+    };
     // where the car is along the lane: the nearest segment, and the distance along to there
     float best = 1e30f, run = 0, at = 0;
     for (size_t i = 0; i + 1 < g.lane.size(); i++) {
@@ -1116,42 +1198,47 @@ void finish_in_lane(Model3& b, Hook& h) {
         if (d < best) { best = d; at = run + t * l; }
         run += l;
     }
-    const float along = at;
-    if (!h.lane_finish) {
-        const uint32_t poly = r32(car + 0x1A0);
-        if (poly >= g.lane_ground.size() || !g.lane_ground[poly]) return;
-        h.lane_finish = true;
-    }
-    if (along >= run - 1.0f) { h.lane_finish = false; return; }   // the lane's end: the line from here
+    const float along = at, lane_len = run;
     // the lane's middle 12 units on
-    float want = along + 12, lx = g.lane.back().first, lz = g.lane.back().second;
-    run = 0;
-    for (size_t i = 0; i + 1 < g.lane.size(); i++) {
-        const float ax = g.lane[i].first, az = g.lane[i].second, dx = g.lane[i + 1].first - ax, dz = g.lane[i + 1].second - az;
-        const float l = std::sqrt(dx * dx + dz * dz);
-        if (l > 0 && run + l >= want) { const float t = (want - run) / l; lx = ax + dx * t; lz = az + dz * t; break; }
-        run += l;
+    float lx = g.lane.back().first, lz = g.lane.back().second;
+    {
+        const float want = along + 12;
+        float r = 0;
+        for (size_t i = 0; i + 1 < g.lane.size(); i++) {
+            const float ax = g.lane[i].first, az = g.lane[i].second, dx = g.lane[i + 1].first - ax, dz = g.lane[i + 1].second - az;
+            const float l = std::sqrt(dx * dx + dz * dz);
+            if (l > 0 && r + l >= want) { const float t = (want - r) / l; lx = ax + dx * t; lz = az + dz * t; break; }
+            r += l;
+        }
     }
-    // the AI line (the car's: +0x118 its base, +0x116 its point) and its point nearest to that
-    const uint32_t base = r32(car + 0x118), idx = (r32(car + 0x114) & 0xFFFF) / 0x1C, e1 = r32(0x105FAC);
-    uint32_t count = 0;
-    for (int l = 0; l < 8 && e1; l++) if (r32(e1 + 8 * l) == base) { count = r32(e1 + 8 * l + 4); break; }
-    if (!count || count > 4096) return;
-    uint32_t k = idx; float kd = 1e30f;
-    for (uint32_t j = 0; j < 60; j++) {
-        const uint32_t i = (idx + j) % count;
-        const float dx = rf(base + 0x1C * i) - lx, dz = rf(base + 0x1C * i + 8) - lz, d = dx * dx + dz * dz;
-        if (d < kd) { kd = d; k = i; }
+    if (!h.lane_finish && along < lane_len - 1.0f) {
+        const uint32_t poly = r32(car + 0x1A0);
+        if (poly < g.lane_ground.size() && g.lane_ground[poly] && !blocked(cx, cz, lx, lz)) {
+            h.lane_finish = true;
+            if (lane_print())
+                printf("lane finish: frame %llu car (%.1f, %.1f) poly %u, %.1f from the lane's middle\n", (unsigned long long)b.frame, cx, cz, poly, std::sqrt(best));
+        }
     }
-    const uint32_t n = (k + 1) % count;
-    const float px = rf(base + 0x1C * k), pz = rf(base + 0x1C * k + 8);
-    float dx = rf(base + 0x1C * n) - px, dz = rf(base + 0x1C * n + 8) - pz;
-    const float dl = std::sqrt(dx * dx + dz * dz);
-    if (dl <= 0) return;
-    dx /= dl; dz /= dl;
-    const float off = (lx - px) * -dz + (lz - pz) * dx;
-    uint32_t v; memcpy(&v, &off, 4);
-    for (int i = 0; i < 4; i++) b.ram[car + 0x318 + i] = uint8_t(v >> (24 - 8 * i));
+    if (h.lane_finish) {
+        if (along >= lane_len - 1.0f) { h.lane_finish = false; return; }   // the lane's end: the line from here
+        Pt p;
+        if (line_at(lx, lz, p)) set_across((lx - p.x) * -p.dz + (lz - p.z) * p.dx);
+        return;
+    }
+    // not in the lane: the game's aim, the line's point about 16 units on moved across by +0x318
+    Pt p;
+    if (!line_at(cx, cz, p)) return;
+    Pt q = p;
+    if (!line_at(p.x + p.dx * 16, p.z + p.dz * 16, q)) return;
+    const float now = rf(car + 0x318);
+    const float ax = q.x - q.dz * now, az = q.z + q.dx * now;
+    // only a car with a wall between it and its line (by the pit, off the road): a car on the road
+    // never, nor where the road passes over itself (MEDIUM's crossing: walls of the other level)
+    const bool hold = blocked(cx, cz, p.x, p.z) && blocked(cx, cz, ax, az);
+    if (hold) set_across((cx - q.x) * -q.dz + (cz - q.z) * q.dx);   // the car's own distance across: on parallel
+    if (hold != h.wall_hold && lane_print())
+        printf("wall hold %s: frame %llu car (%.1f, %.1f) across %.1f, line (%.1f, %.1f), aim (%.1f, %.1f)\n", hold ? "on" : "off", (unsigned long long)b.frame, cx, cz, now, p.x, p.z, ax, az);
+    h.wall_hold = hold;
 }
 
 void Hook::frame(Model3& b, const std::function<bool(int, Graft&)>& make) {
@@ -1174,7 +1261,7 @@ void Hook::frame(Model3& b, const std::function<bool(int, Graft&)>& make) {
                 for (int i = 0; i < 4; i++) b.ram[at + i] = uint8_t(graft.exits[box] >> (24 - 8 * i));
     }
     if (applied.on && graft.pit && b.ram[COURSE_NOW] == 1) finish_in_lane(b, *this);
-    else lane_finish = false;
+    else lane_finish = wall_hold = false;
     if (applied.on && b.ram[COURSE_NOW] == 1) {
         // what a checkpoint adds: Scud's for the difficulty (as the race start picks its pair; linked: the second)
         const uint32_t v = graft.ext[b.ram[LINKED] ? 1 : b.ram[DIFFICULTY] & 3];
