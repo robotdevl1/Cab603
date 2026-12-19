@@ -73,7 +73,7 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 | File | What it is |
 |---|---|
 | `vpad.py` | a virtual game pad (Linux uinput) driven by a timeline: drives Supermodel for comparisons |
-| `vwheel.py` | a virtual racing wheel with force feedback, driven by a timeline: tests our window's wheel support |
+| `vwheel.py` | a virtual racing wheel with force feedback, driven by a timeline: tests our window's wheel support (`--ff FILE` logs the effects; `--iforce` refuses quick updates as Linux's I-Force driver does) |
 | `drive_probe.cpp` | the drive board alone: boots its program as the game does, puts it in race mode and prints what one command does to the motor |
 
 **Making and measuring** (chapters [4d](../4-recompiler/4d-mir-patches-arm64.md),

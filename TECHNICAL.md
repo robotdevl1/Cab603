@@ -2751,7 +2751,7 @@ at a fixed wheel; build line in its head) and a race's log
   spring 22937 (1.0 x 0.7) on the selects; all stopped and erased at
   quit (the spring on the selects was the old 0xFC reading: 9c5).
   `M3_LOG_FORCE=1` prints the device, the levels, rumble and stops.
-  Not checked: a real wheel (the maintainer has none: direction, whether
+  (Lengths and refused updates: 9c7.) Not checked: a real wheel (the maintainer has none: direction, whether
   the frame-late spring oscillates: then an SDL spring for the 0x0X /
   0x1X springs instead), a real pad's rumble, Windows (DirectInput
   through SDL).
@@ -2843,6 +2843,38 @@ ignored). The game's commands: 0xCB, 0xC1 at boot, 0xC2 / 0xC4 at the coin,
   given at 649, 0.80. Scud Race Plus took the coin at 634, after its
   board's ready: nothing held, 0.80. Not checked in the window with the
   virtual wheel (the same board code).
+
+### 9c7. Force feedback on I-Force wheels: finite effects, refused updates (2026-12-19; GitHub issue #1; fixed, not yet confirmed on the wheel)
+
+- **What**: a player's Guillemot wheel (USB `06f8:0004`, Linux's `iforce`
+  driver) steered and read its pedals, `fftest` played every effect, yet
+  nothing was felt in a race.
+- **Why** (read from the kernel's `drivers/input/joystick/iforce/` and
+  SDL3's Linux haptic code, not seen on the wheel): our effects were
+  `SDL_HAPTIC_INFINITY`, which SDL sends to Linux as `replay.length = 0`.
+  The kernel's software-timed wheels (`ff-memless`: Logitech's, the
+  uinput virtual wheel) play 0 as "for ever"; `iforce` copies the length
+  into the effect packet it sends to the wheel (`make_core`, duration in
+  ms), and the kernel's I-Force protocol notes give 0 no special meaning: an
+  effect of 0 ms. `fftest` uses 20 s effects, so it worked. Second:
+  `iforce_upload_effect` refuses an upload (`-EAGAIN`) while the effect's
+  last upload is still waiting for the wheel's answer (a status packet
+  naming its memory; `mark_core_as_ready`); we dropped a refused update
+  and only sent a level again when it changed by 1/256, so the wheel could
+  keep a stale force.
+- **Fixed** (`src/ui/force.cpp`): every effect is 30000 ms long (SDL
+  clamps a length to 32767) and is run again every 20 s while it plays
+  (`Force::started`); a level is kept as sent only when
+  `SDL_UpdateHapticEffect` succeeds, so a refused one goes again next
+  frame (`M3_LOG_FORCE=1`: `force: constant not taken (...): again`).
+- **Test** (the window, the guide's 7b Try it with `vwheel.py --ff ff.txt
+  --iforce`: the virtual wheel refuses an upload within 40 ms of the
+  effect's last, like `iforce`, and logs each upload's length): 35
+  uploads, all `len 30000`; 25 refused and sent again; the held-left
+  levels as before (7125 -> 10261, back to 0 at 71 s); `play 0` at 1, 21,
+  41, 61, 81 s. Not checked: the real wheel (waiting on the player's
+  report); Windows (DirectInput takes INFINITE as such, and the finite
+  lengths do no harm there).
 
 ## 10. The front end (stage 7; `src/ui/`, `src/main.cpp`)
 

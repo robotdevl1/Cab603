@@ -108,7 +108,9 @@ TODO. So we ran the program and watched the motor:
   - a **sine** = shaker x gain x strength x 0.5, its period from the
     decoded rate;
 
-  each made once and updated when it changes by 1/256 or more; the
+  each made once and updated when it changes by 1/256 or more (an update
+  the device refuses goes again next frame); each 30 s long and started
+  again every 20 s (the case box "Infinite was 0 ms" below); the
   device's own autocentre off (the program's spring replaces it). On
   **pads**, rumble: the low motor the shaker, the high motor the jolts
   (twice the difference between the frame's peak and mean torque). The
@@ -198,17 +200,23 @@ grep -E 'sine|spring' ff.txt
 left from 68 s, the constant force grows to push it back right:
 
 ```text
-68.036 upload 0 constant 7125 dir 4000
-68.376 upload 0 constant 9121 dir 4000
-68.401 upload 0 constant 10261 dir 4000
-71.032 upload 0 constant 1140 dir 4000
-71.063 upload 0 constant 0 dir 4000
+68.034 upload 0 constant 7125 dir 4000 len 30000
+68.337 upload 0 constant 7614 dir 4000 len 30000
+68.383 upload 0 constant 10261 dir 4000 len 30000
+71.035 upload 0 constant 1140 dir 4000 len 30000
+71.087 upload 0 constant 0 dir 4000 len 30000
 ```
 
 (The times move by a few milliseconds from run to run: the window runs
 at the arcade's pace against the real clock.) 10261 of 32767 is 0.31: a torque of 0.56 x the gain 0.8 x our 70 %. The
 shaker comes as `upload 2 sine 5067 period 56`. The spring stays at 0: in
 Daytona the program's torque is the spring, never the driver's.
+Add `--iforce` and the virtual wheel refuses an upload that comes within
+40 ms of the effect's last, as Linux's driver for I-Force wheels does:
+`grep -c refused ff.txt` counts them (25 in our run), each followed by
+the same upload again a frame later, and the levels end the same.
+`grep -E ' play ' ff.txt` shows the constant force started again every
+20 s (`1.079 play 0`, `21.090 play 0`, ...).
 `force.log` has the window's side (`force: level -0.08 spring 0.00 shake
 0.00`, `force: rumble ...`).
 
@@ -248,6 +256,21 @@ Daytona the program's torque is the spring, never the driver's.
     and `--drive 1900`: the log shows `drive: cmd c2 held frame 324`, then
     `drive: cmd c2 (held) frame 649`, and the gain is `0.80`.
 
+!!! example "Infinite was 0 ms"
+    A player's Guillemot wheel (GitHub issue #1) steered fine, and the
+    kernel's `fftest` played every effect on it, but a race gave no force
+    at all. Our effects were infinite, which SDL hands to Linux as a
+    length of 0. Logitech's wheels and our virtual one are timed in the
+    kernel, where 0 means "for ever"; the `iforce` driver (Guillemot,
+    Logitech WingMan Force, Microsoft's I-Force wheels) writes the length
+    into the effect it sends to the wheel, which plays it for 0 ms.
+    `fftest` gives 20 s. The same driver also refuses an update until
+    the wheel has answered the last one, and we had let a refused update
+    go. Now every effect lasts 30 s and starts again every 20 s, and a
+    refused update is sent again next frame. Read from the kernel's and
+    SDL's source and checked on the virtual wheel with `--iforce`; the
+    player's report on the real wheel is still to come.
+
 !!! note "Not checked on a real wheel"
     The direction (our + pushes right, sent as a positive level on SDL's
     steering axis) is reasoned from Linux's force feedback and Logitech's
@@ -271,4 +294,4 @@ effect, and in Daytona it is the constant force following the program.
 TECHNICAL.md 9: "9c. The outputs: lamps and the drive board", "9c2. The
 drive board runs", "9c3. The motor decoded", "9c4. Force feedback out to
 wheels and pads", "9c5. Scud Race Plus's drive board", "9c6. A coin before
-the drive board is ready".
+the drive board is ready", "9c7. Force feedback on I-Force wheels".
