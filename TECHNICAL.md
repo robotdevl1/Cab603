@@ -8748,6 +8748,14 @@ For a test with a pad, from the laptop (branch `main`):
   (the workflow installs it) and `ANDROID_NDK_HOME` only otherwise.
 - A run started by hand (not a tag) keeps version 0.1 / 1, like a local
   build; only a tag sets the version from the tag and the run number.
+- The script checks for the key (`--release`) and for JDK 17 before the
+  native build (2026-12-19; before, a missing key was reported only after
+  the whole library was built).
+- Checked from a reader's side (2026-12-19, the guide's 15b): v0.1.12's
+  APK from the release is signed CN=Cab603, `versionCode` 17 (the run
+  number), `versionName` 0.1.12, not debuggable; a throwaway key with
+  `CAB603_VERSION_NAME=0.0.1-try CAB603_VERSION_CODE=5` gave CN=Try,
+  5 / 0.0.1-try (a minute with the native build made).
 - Checked locally (2026-12-13): `--release` with a throwaway key gave a
   signed, non-debuggable APK with the version given (`aapt dump badging`,
   `apksigner verify`); the debug build unchanged (0.1 / 1, debuggable). A
@@ -9559,8 +9567,9 @@ runs `tools/dev/check_guide.py` first: CI has no game files, so it cannot
 tell game bytes from ours as `check_sharing.py` does, and instead allows no
 hex run of 16 bytes or more at all, no line shaped like a listing (an
 address, a colon, a 32-bit word), and only `.md .svg .css .js` files. The
-site is kept as a CI artifact for 14 days; publishing to Pages waits for
-the repo to go public. `check_sharing.py` now also takes folders, looked
+site is kept as a CI artifact for 14 days; since the repo went public
+(2026-12-17) a push to `main` also publishes it to Pages
+(https://robotdevl1.github.io/Cab603/). `check_sharing.py` now also takes folders, looked
 through file by file (`tools/dev/check_sharing.py build/guide-site`: 94
 files, none found, 15 s).
 **The pilot chapters** (2026-12-17: 1a, 4a-4d). Every "Try it" was run

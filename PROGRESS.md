@@ -147,7 +147,8 @@ Open:
   Race Plus on the core, the graft, Scud's scenery packs, our course
   select, the race on a Scud course, SUPER BEGINNER's bowling and toys,
   the special cars and mirror courses), 13a (the import and what may
-  ship); next part 14 (Android).
+  ship), 14a-14c (Android: the build and Vulkan 1.1, the app, speed and
+  heat), 15a-15b (tests, CI and releases); next 15c (debugging tools).
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
   Race Plus's board runs its own program the same way (TECHNICAL 9c5).
