@@ -2573,7 +2573,8 @@ window; on a pad both sticks pressed in, L3 and R3, held 1 s: the phone, 17
   (main CPU, sound board, music boards, SB's special sound board; timed
   only while set), the scene and hand-over; process CPU; game state
   (modes, course, mirror, special, its sound board, Scud race music, link,
-  audio queued); the Scud packs' states; the last scene's sizes (vertices,
+  audio queued); the Scud packs' states; PREPARE's jobs under way
+  (`preparing:`, `Preparer::making`); the last scene's sizes (vertices,
   instances, objects, toys, lights); DMA / SCSI runs; the recompiler's
   counts and their growth (blocks ready, asked, dropped, invalidations,
   compile seconds: code translated again and again would show here); the
@@ -2586,7 +2587,14 @@ and `slow.log`. Checked on this laptop (window, BEGINNER race,
 `M3_UI_SCRIPT="40:F10"`): every file written; the race's 5 s measured
 (board 9.9 ms a frame unthrottled: CPU 7.6, sound 1.4, music 0.9); the
 threads' table caught PREPARE's dome maker (93%) and its recompiler beside
-the game (96%). `ram.bin` comes from the player's ROMs: kept out of git and
+the game (96%).
+- **PREPARE's jobs named** (2026-12-19, written for the guide's 15c): a
+  window at the arcade's pace with the dome not yet made ran the race at
+  34 frames a second (board 28.6 ms a frame; the dome maker 71% of a core,
+  its `jit 0` 35%, on the laptop's four threads); the slow-play line said
+  only "Scud pack being made no". The slow-play line now ends `preparing
+  <jobs>` and `game.txt` has `preparing: <jobs>` (or `nothing`). With
+  the dome made: 57.5 frames a second, board 7.4 ms, no slow lines. `ram.bin` comes from the player's ROMs: kept out of git and
 releases like any capture.
 
 ### 9c. The outputs: lamps and the drive board (not modelled yet)
@@ -7232,7 +7240,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   counts frames run more than two frames late (not the boot's first 1200
   frames) and, over a quarter, writes one line (board and scene ms a frame,
   board max, frame, mode, course, special, its sound board, a Scud pack
-  being made); the picture thread, under half the board's rate in
+  being made, and since 2026-12-19 PREPARE's jobs under way); the picture thread, under half the board's rate in
   pictures, writes one (pictures and board frames a second, tile layers
   and renderer ms a picture). Console and `<save>/slow.log`, at most 200
   lines a run; off unthrottled. Checked: a throttled window on this laptop

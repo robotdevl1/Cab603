@@ -1453,14 +1453,16 @@ int main(int argc, char** argv) {
                         if (w_late * 4 > w_frames && board.frame > 1200) {   // not the boot (its code first translated)
                             bool making = false;
                             for (int n = 0; n < m3::SceneryPacks::COURSES; n++) making |= scud_packs.state(n) == m3::SceneryPacks::MAKING;
-                            char line[400];
+                            const std::string prep_now = prep.making();
+                            char line[600];
                             snprintf(line, sizeof line, "%s slow game: %llu of %llu frames late in %.1f s; board %.1f ms a frame (max %.1f; waiting for the sound thread %.1f, its work %.1f), scene %.1f ms; "
-                                     "frame %llu, mode %02x, course %d, special %d (its sound board %s), Scud pack being made %s",
+                                     "frame %llu, mode %02x, course %d, special %d (its sound board %s), Scud pack being made %s, preparing %s",
                                      slow_stamp().c_str(), (unsigned long long)w_late, (unsigned long long)w_frames, c - w_start,
                                      w_board / w_frames * 1e3, w_board_max * 1e3, (board.snd_wait_s - w_snd_wait0) / w_frames * 1e3,
                                      (board.snd_work_s - w_snd_work0) / w_frames * 1e3, w_scene / w_frames * 1e3, (unsigned long long)board.frame,
                                      board.ram[0x105005], scud_hook.racing(), scud_hook.special_now(board),
-                                     board.special_sound && board.special_sound->alone() ? "on" : "off", making ? "yes" : "no");
+                                     board.special_sound && board.special_sound->alone() ? "on" : "off", making ? "yes" : "no",
+                                     prep_now.empty() ? "nothing" : prep_now.c_str());
                             slow_note(line);
                         }
                         w_frames = w_late = 0; w_board = w_board_max = w_scene = 0;
@@ -1539,6 +1541,8 @@ int main(int argc, char** argv) {
                         fprintf(f, "Scud packs (0..4):");
                         for (int n = 0; n < m3::SceneryPacks::COURSES; n++) fprintf(f, " %d", int(scud_packs.state(n)));
                         fprintf(f, " (states, MAKING = %d)\n", int(m3::SceneryPacks::MAKING));
+                        {   const std::string prep_now = prep.making();   // PREPARE's jobs under way (beside the game: a dome maker takes a core)
+                            fprintf(f, "preparing: %s\n", prep_now.empty() ? "nothing" : prep_now.c_str()); }
                         if (current)
                             fprintf(f, "the last 3D scene: %zu opaque and %zu see-through vertices, %zu viewports, %zu instances, %zu objects, "
                                        "%zu toy cars, %zu point lights\n",
