@@ -148,7 +148,10 @@ Open:
   select, the race on a Scud course, SUPER BEGINNER's bowling and toys,
   the special cars and mirror courses), 13a (the import and what may
   ship), 14a-14c (Android: the build and Vulkan 1.1, the app, speed and
-  heat), 15a-15b (tests, CI and releases); next 15c (debugging tools).
+  heat), 15a-15c (tests, CI and releases, debugging tools) and the
+  appendix (the tools, every `M3_*` switch, a commands cheat sheet):
+  every page written (2026-12-19). From here a change that alters a
+  finding updates its chapter in the same commit.
 - **Force feedback** (a wheel's force, a pad's rumble) from the drive
   board: built and checked with a virtual wheel (TECHNICAL 9c4); Scud
   Race Plus's board runs its own program the same way (TECHNICAL 9c5).

@@ -153,7 +153,8 @@ More: the rules for the area being edited; the skills.
    a finding updates its written chapter in the same commit; every "Try
    it" run for real first (an Android device may be assumed); a game
    address only with the command to look at it (`fn.py`), never words,
-   bytes or listings.
+   bytes or listings. A new or removed `M3_*` switch or tool goes
+   into the appendix (`guide/docs/appendix/`) in the same commit.
 5. **Test in the real program** and look at the pictures; say what was and
    was not checked. Test windows: short (`timeout`), `--size 960x540`,
    `--unthrottled` (maintainer's instruction). Never send XTest keys; a uinput

@@ -6,7 +6,8 @@ description: The headless renderer's commands and M3_* debug switches for the pi
 
 Work from `.pic` snapshots (`--from-3d`), not by running the game to the frame.
 Every switch below is read once (never `getenv` per frame). Add a new one here
-when it is made.
+when it is made, and to the guide's `guide/docs/appendix/switches.md` (every
+switch, by part; one gone: out of both).
 
 ```
 build/cab603_headless --frames 3600 --shot 3600 --gpu 496x384 --dump-3d --out out/x --save out/s --no-sound
@@ -62,7 +63,7 @@ M3_SCUD_COURSE=N build/cab603 ...                                     # the wind
 build/cab603_headless --scud-graft N out/gN.bin                       # the program's graft written; cmp with scud_course.py's
 build/cab603_headless --dome --frames 6600 --gpu 496x384 ...          # PE BEGINNER in the dome
 build/cab603_headless --dome-outdoor ... --press ...,1600-1930:view   # outdoor default; VIEW at the select flips it
-M3_PRINT_DOME (also SB's sky scroll: `dome sky`) / M3_DOME_ALL / M3_RECORD_TEST[=pe|scud] + M3_PRINT_REL  # dome debug (RECORD_TEST also prints the recorded lighting)
+M3_PRINT_DOME (also SB's sky scroll: `dome sky`) / M3_DOME_ALL / M3_RECORD_TEST[=pe|scud]  # dome debug (RECORD_TEST also prints the recorded lighting)
 M3_PACK_DUMP=200 M3_PACK_OUT=/tmp/x.bin build/cab603_headless --make-scenery N --out out/cN   # the pack run's 3D memories every 200 frames (cache untouched)
 M3_PACK_DUMP=1 M3_PACK_DUMP_AT=7060 M3_PACK_OUT=out/x.bin build/cab603_headless --make-scenery N --out D   # one frame of the pack run (sample s ~ frame 2600+s)
 M3_PACK_DUMP=4 M3_PACK_DUMP_AT=4180-4220 ... --make-scenery N --out D   # every 4th frame from 4180 to 4220
