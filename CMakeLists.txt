@@ -244,7 +244,7 @@ endforeach()
 add_custom_target(shaders DEPENDS ${SHADER_INCS})
 
 # ---- the picture: the Real3D scene and our Vulkan renderer
-add_library(core603_video STATIC src/core/video/scene.cpp src/core/video/vk_renderer.cpp src/core/video/vk_passes.cpp src/core/video/bloom.cpp ${volk_SOURCE_DIR}/volk.c)
+add_library(core603_video STATIC src/core/video/scene.cpp src/core/video/vk_renderer.cpp src/core/video/vk_passes.cpp src/core/video/bloom.cpp src/core/video/wide_layout.cpp ${volk_SOURCE_DIR}/volk.c)
 add_dependencies(core603_video shaders)
 target_include_directories(core603_video PUBLIC ${VULKAN_HEADER_DIR} ${volk_SOURCE_DIR} ${SHADER_DIR})
 target_compile_definitions(core603_video PUBLIC VK_NO_PROTOTYPES)

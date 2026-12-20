@@ -17,7 +17,9 @@ the pack's light (`viewport_light`, `car_light`, `lights`, `Substitute::scales`)
 the sky's scroll (`RaceExtras::sky_x`) and the pack itself (`RaceExtras::pack`,
 `pack_hold`: no `Scene::dome` any more). The bake's walks (`light_bake.cpp`)
 use the core's `walk_node`.
-Files: `hud_spread.*` (wide HUD; car / AT-MT select spread), `dome.*` (the
+Files: `wide_layout.*` (the core's plain widescreen, `cover_sides`, and the
+`WideLayout` hook: `VkRenderer::set_layout`), Daytona's `hud_spread.*` (its
+`HudSpread`: wide HUD; car / AT-MT select spread), `dome.*` (the
 dome; a Scud course's scenery: one pack kind; SB's toys and the player's special cars recorded there,
 drawn by `race_extras.cpp`), `light_bake.*` (light along the track, baked into
 Scud packs), `bloom.cpp` (Settings > Bloom: the glow chain), `vk_passes.cpp` (the

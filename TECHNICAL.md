@@ -3500,7 +3500,7 @@ from the EEPROM. They go into the EEPROM before every power on. Changed
 in the main menu before PLAY, the board starts again behind the menu
 when the screen is left; from the pause menu they apply at MAIN MENU.
 
-## 11. Widescreen (stage 8; `src/core/video/vk_renderer.cpp`, `hud_spread.*`)
+## 11. Widescreen (stage 8; `src/core/video/vk_renderer.cpp`, `wide_layout.*`, `src/games/daytona/hud_spread.*`)
 
 What was there before stage 8: full-screen viewports fill the output's
 width with the same scale at the centre (the 3D sees more at the sides);
@@ -3517,7 +3517,9 @@ columns); the layers above the 3D only their 496 middle columns.
   398,118), the rev counter's dial and the course map (each a full-screen
   viewport). Course select has a priority-3 viewport too (the driver,
   82x83 at 13,286), not the counter's.
-- **The spread** (`hud_spread.*`): only when the position counter's
+- **The spread** (`hud_spread.*`, `HudSpread`: the core's `WideLayout`
+  hook, `src/core/video/wide_layout.h`, since the core split's step 4):
+  only when the position counter's
   viewport is there (`hud_race`: a race, the attract's too). Each piece
   wholly in the left third (ends before x 169 of 496) moves left, wholly
   in the right third (starts after 327) moves right, by the width the
@@ -3528,7 +3530,7 @@ columns); the layers above the 3D only their 496 middle columns.
   pieces, the rest cleared) and drawn its whole width. 3D: per viewport,
   a sub-rectangle by its own rectangle, a full-screen one by where its
   polygons land; moved by a clip-space shift (`model.vert` proj.w) or
-  its rectangle. `RenderSettings::hud_spread` (on). Checked at 16:9 and
+  its rectangle. `RenderSettings::game_layout` (on). Checked at 16:9 and
   21:9 through a BEGINNER race (`cab603_headless --gpu 1008x432 --wide`): lap,
   times, MAX SPEED RECORD to the left edge, POSITION, CONDITION, map to
   the right; dial and speed in the middle.
@@ -3612,7 +3614,9 @@ columns); the layers above the 3D only their 496 middle columns.
   from 3360: headless draws the tile layers only on frames it shoots, and
   the tracker needs them all): -5 every frame to 3683, still 3684-3722 with
   the banner centred, gone at 3723.
-- **Screens that cover the picture** (`cover_sides`): an above layer
+- **Screens that cover the picture** (`cover_sides`, the core's
+  `wide_layout.cpp`: plain widescreen, used when no game layout spreads
+  the frame): an above layer
   drawn over 99% of the 496x384 (SEGA PRESENTS on black, the white SEGA
   flash, fades) has its sides filled with each line's end pixels and is
   drawn its whole width; before, the 3D (drawn wide) showed beside it.
@@ -3784,7 +3788,7 @@ columns); the layers above the 3D only their 496 middle columns.
   that, centred, black bars beyond; full-screen viewports fill the box,
   the layers are `layer_width()` wide for it, the HUD spreads to its edges.
   `M3_NO_SPREAD=1` (`cab603_headless`, debug) turns the spread off
-  (`RenderSettings::hud_spread`): the HUD where the arcade draws it.
+  (`RenderSettings::game_layout`): the HUD where the arcade draws it.
 - **Cars at the sides**: in 32:9 pictures of the rolling start and the
   race, cars and scenery show in the side margins (a car at the far
   right), so no culling to 4:3 has been seen. **In motion**
@@ -4464,7 +4468,7 @@ course, and what differs.
   set), the NVRAM is the set's own (`<save>/<set>/`). ~0.5 s. Daytona-only
   parts are kept to Daytona sets: the operator settings (`d2_set_settings`
   would write Daytona's offsets into Scud's EEPROM), the dome chooser (it
-  reads Daytona's RAM), the HUD spread (`RenderSettings::hud_spread`),
+  reads Daytona's RAM), the HUD spread (`RenderSettings::game_layout`),
   Link play (hidden for Scud until 2026-12-04, section 13), the logo making (Daytona's title frame).
   The menu's music stays Daytona 2's tunes. Checked in the window: switch
   both ways, play each, Region USA in Scud's EEPROM (CRC accepted by the
@@ -10163,3 +10167,43 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   all` 52 same, none different; the Android headless and app builds; the
   guide (`--strict`, `check_guide.py`); the window 23.8 and 25.5 s for
   4200 frames (3b: 22.5 and 27.0): no slower.
+
+### The core split, step 4: the renderer's layout hook (2026-12-20, branch `core-split`)
+
+- **What**: `vk_renderer.*` no longer includes anything of the games: the
+  core knows plain widescreen only (full-screen viewports fill the width;
+  the above layer 4:3 in the middle unless `cover_sides` finds it covers
+  the picture: moved, unchanged, from `hud_spread.cpp` to the core's
+  `src/core/video/wide_layout.cpp`). A game's own rules come through
+  `struct WideLayout` (`wide_layout.h`), one per renderer, owned by it
+  (`VkRenderer::set_layout`), asked per frame, never per polygon:
+  - `frame(scene, layer_w)`: once a frame, when widescreen, the setting on
+    and the layers wider than 496: is this picture laid out the game's
+    way? false: plain widescreen (`cover_sides` when the layers change).
+  - `layers(scene, above, overlay, layer_w, moving_rows)`: when the 2D
+    layers were redrawn, after `frame()` whatever it answered (so a debug
+    print can show both answers); when it said true it rewrites `above`
+    (then drawn its whole width) and lays out the game's own overlay (or
+    null) before the core lays it over `above`.
+  - `viewport_shifts(scene, side, shift)`: after `frame()` said true, per
+    viewport its shift in arcade pixels.
+- **Renamed**: `RenderSettings::hud_spread` -> `game_layout` (the game's
+  layout used; the window on, `M3_NO_SPREAD` off, the title picture off).
+  Gone from the renderer: `select_pieces` (now `HudSpread`'s).
+- **Daytona's side** (`hud_spread.*`): `class HudSpread : WideLayout`
+  holds `race`, `select_k` and the select's pieces; `frame` is the old
+  `hud_race` / `hud_select` + `select_spread_factor`, `layers` the old
+  select / race layer spread and the overlay's (SB's bowling, in a race
+  only), with the `M3_PRINT_SPREAD` line, `viewport_shifts` the old
+  `select_spread` / `hud_viewport_shifts`. The window (`main.cpp`, after
+  `gpu.init`) and `cab603_headless` set one; the title picture's capture
+  runs with `game_layout` off, as before.
+- **Checked**: old and new `cab603_headless` with `--wide --gpu 896x384`
+  (and one 1366x384), 13 shots each from frame 600 to 4200 (attract,
+  selects, race): PE, PE with `M3_NO_SPREAD`, SB, SB's special-car select,
+  MEDIUM, BotE, Scud Race: 104 pictures byte equal; SB's select held to
+  2100: 18 more equal, 14 frames spread at k 1.56; the `M3_PRINT_SPREAD`
+  lines the same. `regress.sh` all passed (with exactness); `ctest`;
+  `win_check.sh all` 52 same, none different; the Android headless and
+  app builds; the window 24.7 and 26.4 s for 4200 frames (3c: 23.8 and
+  25.5; 3a: 23.8 and 28.0): within run-to-run spread.

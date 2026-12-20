@@ -4,10 +4,12 @@
 // or right part of the arcade's 4:3 picture moves out by the width the wide
 // picture adds on that side, so it keeps its distance from the edge.
 // Pieces across the middle (the rev counter, the countdown, the big
-// messages) stay where they are.
+// messages) stay where they are. HudSpread is Cab603's WideLayout (the
+// core's hook, core/video/wide_layout.h): the race HUD and the selects.
 #pragma once
 #include <cstdint>
 #include <vector>
+#include "../../core/video/wide_layout.h"
 
 namespace m3 {
 struct Scene;
@@ -29,10 +31,6 @@ void hud_spread_layer(uint32_t* above, int layer_w, const uint8_t* moving_rows =
 // the bottom row (from line 344: the tank's hit counters) kept
 void hud_spread_overlay(uint32_t* overlay, int layer_w);
 
-// a layer that covers the arcade's whole picture (a screen of its own, a
-// flash, a fade over the 3D): its sides filled with each line's end
-// pixels; false (unchanged) when it does not cover it
-bool cover_sides(uint32_t* layer, int layer_w);
 
 // ---- Daytona 2's car select and AT/MT select: the turntable spread ----
 // Each car is a priority-3 viewport of the picture's full height and part of
@@ -49,5 +47,18 @@ void select_spread(const Scene& s, float k, const std::vector<SpreadPiece>& piec
 // the above layer rewritten (pieces moved, the rest cleared); its pieces kept
 // for the frames the layer is not drawn again
 void select_spread_layer(uint32_t* above, int layer_w, const Scene& s, float k, std::vector<SpreadPiece>& pieces);
+
+// Cab603's widescreen layout (one per renderer): a race (hud_race) its HUD
+// spread, Daytona 2's car / AT-MT select (hud_select) its turntable spread
+class HudSpread : public WideLayout {
+public:
+    bool frame(const Scene& s, int layer_w) override;
+    void layers(const Scene& s, uint32_t* above, uint32_t* overlay, int layer_w, const uint8_t* moving_rows) override;
+    void viewport_shifts(const Scene& s, float side, std::vector<float>& shift) override;
+private:
+    bool race = false;
+    float select_k = 0;                     // > 0: a select's spread factor
+    std::vector<SpreadPiece> select_pieces; // the select's 2D pieces, from the last layer drawn
+};
 
 } // namespace m3

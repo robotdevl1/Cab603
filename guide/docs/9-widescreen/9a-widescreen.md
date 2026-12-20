@@ -72,7 +72,8 @@ scale; sub-rectangle viewports keep their place. The 2D layers are drawn
 `layer_width()` wide. Settings' **Picture width** (`max_aspect`) can stop
 the picture at 16:9 or 21:9 with black bars beyond.
 
-**The race HUD** (`src/games/daytona/hud_spread.*`), only while the position
+**The race HUD** (`src/games/daytona/hud_spread.*`: Cab603's `WideLayout`,
+the renderer's hook in `src/core/video/wide_layout.h`), only while the position
 counter's viewport is there (Scud Race: its course map):
 
 - The picture is cut in thirds of the 496. A piece wholly in the left
@@ -104,7 +105,7 @@ covering the 4:3 picture, is drawn again beside itself out to the edges
 
 **The layers' sides** (`src/core/video/tilegen.cpp`), made per layer:
 
-- `cover_sides`: a layer covering 99% of the picture (SEGA PRESENTS on
+- `cover_sides` (`src/core/video/wide_layout.cpp`): a layer covering 99% of the picture (SEGA PRESENTS on
   black, the white flash, fades) is drawn its whole width, its lines'
   end pixels carried out, so the 3D does not show beside it.
 - The map's 16 hidden columns sit just outside the 4:3 edges. When they
@@ -247,6 +248,6 @@ flames from edge to edge.
 ## Where the detail is
 
 TECHNICAL.md 11 "Widescreen" (every rule above with its numbers);
-`src/games/daytona/hud_spread.*`, `src/core/video/tilegen.cpp` (`picture_sides`,
+`src/games/daytona/hud_spread.*`, `src/core/video/wide_layout.*`, `src/core/video/tilegen.cpp` (`picture_sides`,
 `wide_sides`, `MarqueeTrack`), `src/core/video/vk_renderer.cpp`
 (`backdrop_width`, the viewports' shifts).

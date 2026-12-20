@@ -261,22 +261,27 @@ void select_spread_layer(uint32_t* above, int layer_w, const Scene& s, float k, 
     move_pieces(above, layer_w, src, label, move, none);
 }
 
-bool cover_sides(uint32_t* layer, int layer_w) {
-    if (layer_w <= 496) return false;
-    const int xoff = (layer_w - 496) / 2;
-    size_t holes = 0;
-    for (int y = 0; y < 384; y++) {
-        const uint32_t* row = layer + size_t(y) * layer_w + xoff;
-        for (int x = 0; x < 496; x++) holes += row[x] == 0;
-        if (holes > 496 * 384 / 100) return false;   // 99% covered
-    }
-    for (int y = 0; y < 384; y++) {
-        uint32_t* row = layer + size_t(y) * layer_w;
-        // sides the tile generator has made already (picture_sides) are kept
-        if (!row[0] && !row[xoff - 1]) std::fill(row, row + xoff, row[xoff]);
-        if (!row[layer_w - 1] && !row[xoff + 496]) std::fill(row + xoff + 496, row + layer_w, row[xoff + 495]);
-    }
-    return true;
+// ---- HudSpread: the core's hook (wide_layout.h) ----
+
+bool HudSpread::frame(const Scene& s, int layer_w) {
+    race = hud_race(s);
+    select_k = !race && hud_select(s) ? select_spread_factor((layer_w - 496) * 0.5f) : 0.0f;
+    return race || select_k > 0;
+}
+
+void HudSpread::layers(const Scene& s, uint32_t* above, uint32_t* overlay, int layer_w, const uint8_t* moving_rows) {
+    const bool spread = race || select_k > 0;
+    static const bool print_spread = getenv("M3_PRINT_SPREAD") != nullptr;
+    if (print_spread) fprintf(stderr, "spread %d, select %.2f, layer_w %d, moving %d\n", int(spread), select_k, layer_w, moving_rows ? 384 : 0);   // debug
+    if (select_k > 0) select_spread_layer(above, layer_w, s, select_k, select_pieces);
+    else if (spread) hud_spread_layer(above, layer_w, moving_rows);
+    // our own overlay (SB's bowling): spread alone (no banner rows) in a race
+    if (overlay && race) hud_spread_overlay(overlay, layer_w);
+}
+
+void HudSpread::viewport_shifts(const Scene& s, float side, std::vector<float>& shift) {
+    if (select_k > 0) select_spread(s, select_k, select_pieces, shift, nullptr);
+    else hud_viewport_shifts(s, side, shift);
 }
 
 } // namespace m3

@@ -11,6 +11,7 @@
 #include "core/video/scene.h"
 #include "games/daytona/dome.h"
 #include "games/daytona/race_extras.h"
+#include "games/daytona/hud_spread.h"
 #include "games/scud/scenery_packs.h"
 #include "core/video/tilegen.h"
 #include "core/video/vk_renderer.h"
@@ -376,6 +377,7 @@ int main(int argc, char** argv) {
 #endif
         return 1;
     }
+    gpu.set_layout(std::make_unique<m3::HudSpread>());   // Cab603's widescreen layout: the race HUD and the selects (hud_spread.h)
     // Android: the app's window may not be there yet (the phone locked, the app
     // left at once): making a surface without one crashes in the driver
     // (SDL sets the window property when the surface comes, but does not clear it when
@@ -472,7 +474,7 @@ int main(int argc, char** argv) {
         rs.texture_filter = settings.texture_filter;
         rs.msaa = settings.msaa;
         rs.bloom = settings.bloom;
-        rs.hud_spread = true;   // Daytona 2 and Scud Race (hud_race: each game's race HUD, hud_spread.h)
+        rs.game_layout = true;   // Daytona 2 and Scud Race (HudSpread, set at init: each game's race HUD, hud_spread.h)
         gpu.set_output(rs);
     };
     set_output(pw, ph);
