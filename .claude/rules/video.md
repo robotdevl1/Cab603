@@ -12,8 +12,11 @@ leaves out of a car's nodes or draws there comes through `SceneExtras`
 draw get a `SceneDraw`). Daytona's is `RaceExtras` (`race_extras.*`: the
 pack's questions to `DomePack::at_node` / `substitute`, SB's toys, the
 special cars' camera, the player's car shadow; `RaceState` kept from
-picture to picture; TECHNICAL 18 "step 3a", "step 3b"). Only the pack's
-light still reads `Scene::dome` (step 3c).
+picture to picture; TECHNICAL 18 "step 3a", "step 3b", "step 3c"): also
+the pack's light (`viewport_light`, `car_light`, `lights`, `Substitute::scales`),
+the sky's scroll (`RaceExtras::sky_x`) and the pack itself (`RaceExtras::pack`,
+`pack_hold`: no `Scene::dome` any more). The bake's walks (`light_bake.cpp`)
+use the core's `walk_node`.
 Files: `hud_spread.*` (wide HUD; car / AT-MT select spread), `dome.*` (the
 dome; a Scud course's scenery: one pack kind; SB's toys and the player's special cars recorded there,
 drawn by `race_extras.cpp`), `light_bake.*` (light along the track, baked into

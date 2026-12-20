@@ -3,6 +3,7 @@
 // recorded camera place: a fixed fan over the sky, a few toward the sun.
 #include "light_bake.h"
 #include "dome.h"
+#include "../../core/video/scene.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -400,6 +401,63 @@ double bake_probes(const DomePack& pack, std::vector<float>& probes, bool self_l
         fprintf(stderr, "\n");
     }
     return secs;
+}
+
+// (moved from the core's scene.cpp, core split step 3c: they walk the pack's
+// nodes with the core's walk_node)
+void pack_polys(const DomePack& pack, size_t i, std::vector<float>& polys) {
+    polys.clear();
+    Scene s;
+    walk_node(pack.mem, pack.sections[i], &pack.mats[i * 12], s, &polys);
+}
+
+void pack_flames(const DomePack& pack, std::vector<float>& out) {
+    out.clear();
+    auto flame = [](uint32_t n) { return (n >= 0x34C3E && n < 0x34D75) || (n >= 0x35008 && n < 0x3512B); };
+    Scene s;
+    for (size_t i = 0; i < pack.sections.size(); i++) {
+        if (!flame(pack.sections[i])) continue;
+        walk_node(pack.mem, pack.sections[i], &pack.mats[i * 12], s);
+        float c[3] = {0, 0, 0};
+        size_t n = 0;
+        for (const auto* v : {&s.opaque, &s.alpha})
+            for (const SceneVertex& x : *v) { for (int j = 0; j < 3; j++) c[j] += x.pos[j]; n++; }
+        if (!n) continue;
+        for (float& x : c) x /= float(n);
+        bool seen = false;   // one light a place (a flame steps through its nodes where it stands)
+        for (size_t k = 0; k < out.size() && !seen; k += 3)
+            seen = (out[k] - c[0]) * (out[k] - c[0]) + (out[k + 1] - c[1]) * (out[k + 1] - c[1]) + (out[k + 2] - c[2]) * (out[k + 2] - c[2]) < 4.0f;
+        if (!seen) out.insert(out.end(), c, c + 3);
+    }
+    if (getenv("M3_PRINT_FLAMES")) {   // debug: the flames found
+        fprintf(stderr, "flames: %zu places\n", out.size() / 3);
+        for (size_t k = 0; k < out.size(); k += 3) fprintf(stderr, "  flame %.1f %.1f %.1f\n", out[k], out[k + 1], out[k + 2]);
+    }
+}
+
+void pack_triangles(const DomePack& pack, std::vector<float>& tri, std::vector<uint8_t>& self_lit) {
+    tri.clear(); self_lit.clear();
+    Scene s;
+    size_t moving = 0, far = 0, opaque = 0, alpha = 0;
+    for (size_t i = 0; i < pack.sections.size(); i++) {
+        const uint32_t node = pack.sections[i];
+        if (i < pack.moving.size() && pack.moving[i]) { moving++; continue; }
+        if ((node >= SCUD_BACKDROP_LO && node < SCUD_BACKDROP_HI) || (node >= SCUD_SEA_LO && node < SCUD_SEA_HI)) { far++; continue; }   // the far backdrop (the sky round the course), the sea
+        walk_node(pack.mem, node, &pack.mats[i * 12], s);   // both sides of every polygon block light
+        auto take = [&](const std::vector<SceneVertex>& v, bool cutouts_only) {
+            for (size_t k = 0; k + 2 < v.size(); k += 3) {
+                if (cutouts_only && !(v[k].flags & 8)) continue;   // see-through: only cut-out (contour) polygons block
+                for (int j = 0; j < 3; j++) tri.insert(tri.end(), v[k + j].pos, v[k + j].pos + 3);
+                self_lit.push_back((v[k].flags & (1u << 28)) ? 0 : 1);
+            }
+        };
+        take(s.opaque, false);
+        take(s.alpha, true);
+        opaque += s.opaque.size() / 3; alpha += s.alpha.size() / 3;
+    }
+    if (getenv("M3_PRINT_BAKE"))   // debug: what the bake sees
+        fprintf(stderr, "bake: %zu instances (%zu moving, %zu backdrop / sea left out), %zu opaque + %zu see-through triangles walked, %zu kept\n",
+                pack.sections.size(), moving, far, opaque, alpha, self_lit.size());
 }
 
 } // namespace m3

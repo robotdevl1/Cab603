@@ -467,8 +467,8 @@ int main(int argc, char** argv) {
         rs.max_aspect = ui::Settings::aspect_of(settings.max_aspect);
         rs.lighting = settings.lighting;
         race_state.car_shadow = settings.car_shadow;   // read by the scene thread's next walk
-        m3::scene_baked_light = settings.baked_light;
-        m3::scene_flame_light = settings.flame_light;
+        race_state.baked_light = settings.baked_light;   // (as car_shadow)
+        race_state.flame_light = settings.flame_light;
         rs.texture_filter = settings.texture_filter;
         rs.msaa = settings.msaa;
         rs.bloom = settings.bloom;
@@ -1528,38 +1528,39 @@ int main(int argc, char** argv) {
             game_time += frame_s;
             if (board.frame_3d_ready) {
                 auto sc = free_scene();
-                sc->dome_hold = scud_hook.racing() >= 0 ? scud_packs.pack(scud_hook.racing()) : nullptr;
-                sc->dome = sc->dome_hold ? sc->dome_hold.get()
-                         : dome_ready && scud_hook.racing() < 0 && dome_choice.dome(settings.beginner) ? &dome : nullptr;
                 m3::RaceExtras& rx = m3::race_extras(*sc);   // Daytona's additions to the walk: the pack, toys, the car shadow (race_extras.h)
                 rx.st = &race_state;
-                rx.pack = sc->dome;
-                sc->corners_blue = dome_ready && dome_choice.blue;
-                sc->car_corners_blue = scud_hook.special_asked(board);
+                rx.pack_hold = scud_hook.racing() >= 0 ? scud_packs.pack(scud_hook.racing()) : nullptr;
+                rx.pack = rx.pack_hold ? rx.pack_hold.get()
+                        : dome_ready && scud_hook.racing() < 0 && dome_choice.dome(settings.beginner) ? &dome : nullptr;
+                sc->recolour.clear();   // PE's select corners blue: the dome chosen, a special car asked
+                if (dome_ready && dome_choice.blue) sc->recolour.push_back({m3::PE_SELECT_CORNERS, 0x0000ff});
+                if (scud_hook.special_asked(board)) sc->recolour.push_back({m3::PE_CAR_CORNERS, 0x0000ff});
                 sc->hide.clear();
                 if ((scud_hook.asking || scud_hook.unseen()) && scud_course_dev < 0)   // our select over Daytona's (and its "course decided" after the pick): its checker and turning car (0x30200-0x30310), its red bracket
                     sc->hide = {{0x30200, 0x30310}, {0x7A200, 0x7A210}};
                 rx.objects.clear();
                 rx.objects_hide = 0;
-                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { bowling.objects(rx.objects); rx.objects_hide = m3::bowling::PIN_NODE; }
-                if (sc->dome) sc->dome->track_at(board.frame, rx.objects);   // SB's cat and rat, on their own clock
+                if (rx.pack_hold && scud_hook.racing() == m3::bowling::COURSE) { bowling.objects(rx.objects); rx.objects_hide = m3::bowling::PIN_NODE; }
+                if (rx.pack) rx.pack->track_at(board.frame, rx.objects);   // SB's cat and rat, on their own clock
                 rx.toy_cars.clear();
                 rx.toy_lifts.clear();
                 static std::vector<float> toy_last, lift_last;   // the cars' places and lifts at the last picture
-                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { m3::bowling::car_places(board, rx.toy_cars, toy_last); m3::bowling::car_lifts(board, rx.toy_lifts, lift_last); }
+                if (rx.pack_hold && scud_hook.racing() == m3::bowling::COURSE) { m3::bowling::car_places(board, rx.toy_cars, toy_last); m3::bowling::car_lifts(board, rx.toy_lifts, lift_last); }
                 else { toy_last.clear(); lift_last.clear(); }   // SB's toys in place of the AI cars
                 static std::vector<float> player_last;   // the player's car's place at the last picture (its shadow)
                 if (board.cfg.step >= 0x20) m3::bowling::car_places(board, rx.player_car, player_last, 1);
                 else { rx.player_car.clear(); player_last.clear(); }
                 sc->mirror = scud_hook.mirrored(board);
+                sc->map_node = m3::PE_MAP_NODE;   // PE's HUD map: flipped about its own middle in a mirrored race
                 rx.player_toy = scud_hook.special_drawn(board);
                 rx.player_toy_goal = board.ram[0x105005] >= 0x12;   // GOAL! on: the orbit round the toy pushed out
                 scud_hook.lap_board(board, rx.board_done, rx.board_laps);   // Scud's LED lap board (bug 24)
                 rx.board_frame = board.frame;
                 rx.player_boost = rx.player_toy >= 0 && scud_hook.boosting();
-                if (sc->dome && rx.player_toy >= 0 && scud_hook.sp.shell.live) {   // the tank's shell (plan step 5c)
+                if (rx.pack && rx.player_toy >= 0 && scud_hook.sp.shell.live) {   // the tank's shell (plan step 5c)
                     const auto& sh = scud_hook.sp.shell;
-                    sc->dome->shells_at({sh.p[0], sh.p[1], sh.p[2], sh.v[0], sh.v[1], sh.v[2]}, rx.objects);
+                    rx.pack->shells_at({sh.p[0], sh.p[1], sh.p[2], sh.v[0], sh.v[1], sh.v[2]}, rx.objects);
                 }
                 if (scene_inline) {
                     sc->build(board.real3d);
@@ -2596,7 +2597,7 @@ int main(int argc, char** argv) {
             above.assign(size_t(layer_w) * 384, 0);
             m3::TileSrc src = f.tiles.src();
             m3::TileGen::draw(src, false, below.data(), layer_w);
-            if (f.scene && f.scene->dome) m3::draw_sky(*f.scene->dome, f.scene->sky_x, below.data(), layer_w);   // SB's sky (the pack's)
+            if (const m3::RaceExtras* rs = f.scene ? m3::race_extras(std::as_const(*f.scene)) : nullptr; rs && rs->pack) m3::draw_sky(*rs->pack, rs->sky_x, below.data(), layer_w);   // SB's sky (the pack's)
             if (photo >= 0) {   // where the layers leave it clear; wide: scaled to the width, cropped top and bottom
                 const uint32_t* ph = course_photo[photo].data();
                 const int W = m3::TileGen::W, H = m3::TileGen::H;
@@ -2686,13 +2687,14 @@ int main(int argc, char** argv) {
             sheet_drawn = sheet_version;
             static const m3::Scene empty_scene;
             // sheet pages 2-3: the newest scene's pack (a Scud course's), else the dome's
-            const m3::DomePack* want_sheets = f.scene && f.scene->dome ? f.scene->dome : dome_ready ? &dome : nullptr;
+            const m3::RaceExtras* rs = f.scene ? m3::race_extras(std::as_const(*f.scene)) : nullptr;
+            const m3::DomePack* want_sheets = rs && rs->pack ? rs->pack : dome_ready ? &dome : nullptr;
             if (want_sheets && want_sheets != sheets_given) {
                 gpu.graft_sheet[0] = want_sheets->mem.texture_ram[0].data();
                 gpu.graft_sheet[1] = want_sheets->mem.texture_ram[1].data();
                 gpu.graft_dirty = true;
                 sheets_given = want_sheets;
-                sheets_hold = f.scene ? f.scene->dome_hold : nullptr;   // the renderer may read the sheets again (kept alive)
+                sheets_hold = rs ? rs->pack_hold : nullptr;   // the renderer may read the sheets again (kept alive)
             }
             gpu.draw(shown ? shown : &empty_scene, sheet0.data(), sheet1.data(), changed, overlay);
         }

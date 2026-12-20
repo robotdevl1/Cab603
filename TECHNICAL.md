@@ -1331,8 +1331,8 @@ found out what the games themselves do, on our board, against Supermodel.
   `probe_scales`, `model.frag`). Cars on Scud's courses darken in the
   mansion hall, the temple, tunnels and under bridges. **The bake**
   (`make_scenery_pack`, Scud courses 0-3; pack version 13): the pack's
-  still scenery as world triangles (`pack_triangles`: the walk with an
-  identity camera, no back-face culling; moving instances, the backdrop
+  still scenery as world triangles (`pack_triangles`, `light_bake.cpp`: the
+  core's `walk_node` with an identity camera, no back-face culling; moving instances, the backdrop
   0x41620-0x41820 and the sea left out; see-through polygons only if
   cut-out). Most instances are moving (MEDIUM: 56,292 of 62,003), so a
   course is only 40-130 k still triangles (the 1.3-6.7 M "all at once" counts
@@ -1445,7 +1445,8 @@ found out what the games themselves do, on our board, against Supermodel.
   artists (`M3_PICK`: flag 28 clear, shade 2.0), so they look as before.
   **Smoke**: the game's own self-lit see-through polygons (tyre smoke,
   spray, in a viewport of their own near the camera) take the ambient scale
-  of the probe under the camera (`probe_self`, set per viewport): grey in
+  of the probe under the camera (`probe_self`, set per viewport; since
+  core split step 3c the game's `ViewportLight::self`): grey in
   the hall, white outside. The `M3_PROBE_SCENERY` preview is gone.
   **Seen**: MEDIUM's hall (start, START arch, entrance) darkened smoothly
   under its roof, no blotches (a polygon-count mismatch would show as
@@ -4094,7 +4095,8 @@ course, and what differs.
 - **In the window** (`src/main.cpp`): when `<data>/../daytona2/vrom.bin`
   exists, a thread loads `cache/daytona2/dome.bin`, or makes it first
   (`make_dome_pack`, ~50 s here, while the menu runs); the game thread
-  sets `Scene::dome` when the pack is ready and Settings `beginner = 1`
+  sets the scene's `RaceExtras::pack` (`Scene::dome` before core split
+  step 3c) when the pack is ready and Settings `beginner = 1`
   (Game options > Beginner course: Outdoor / The dome); the picture thread
   hands the pack's sheets to the renderer once. Quitting while it is made
   leaves the thread to die with the program (a `.tmp` file at most).
@@ -5012,7 +5014,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     missing pack behind it (at start-up when `M3_SCUD_COURSE=N` is set or the
     Courses option is on, or when the option is first turned on; Scud's ROMs made). One pack is
     held loaded (~55-105 MB file + Scud's 64 MB VROM); `pack(n)` gives it as
-    a shared pointer, which the scene keeps (`Scene::dome_hold`) so a pack
+    a shared pointer, which the scene keeps (`RaceExtras::pack_hold`; `Scene::dome_hold` before
+    core split step 3c) so a pack
     replaced by another stays alive while a scene shows it. The sheet pages
     2-3 handed to the renderer now follow the newest scene's pack (a Scud
     course's), else the dome's (render thread, under the sheet lock; also
@@ -6371,7 +6374,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
       0's u (the sky below the 3D, SB's pack sky too, turns with it). The
       HUD's priority-3 viewports stay, but for the one holding PE's map
       node (`SceneViewport::course_map`, set by the walk at
-      `PE_MAP_NODE`, Scud's map in its place too): flipped about its own
+      `Scene::map_node`, which the shells set to `PE_MAP_NODE`; Scud's map in its place too): flipped about its own
       middle (the x extent of its vertices in NDC; the shift push
       constant `2 * mid`). The 2D layers above (Daytona's HUD text) stay.
       SB's pin map (ours) turns its columns round (`Hud::mirror`).
@@ -6483,7 +6486,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     **0x72e359** (found with the debug switch `M3_BLUE_MODEL=HEX`, which
     draws a model's untextured polygons blue; AT/MT's frame is 0x72e2a7).
     `Hook::special_asked` (special >= 0 in mode 0x0d step 0x0c phase 3, SB
-    grafted) -> `Scene::car_corners_blue` -> colour 0x0000ff. Checked
+    grafted) -> `Scene::car_corners_blue` (since core split step 3c a `Scene::recolour`
+    entry for `PE_CAR_CORNERS`) -> colour 0x0000ff. Checked
     headless: START down at 1950, the frame blue from the next picture.
 
 ### The specials' START actions
@@ -7922,7 +7926,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 - **Fix** (pack version 16): `ScenerySource::sky_layer` (SB: 2); at
   `snapshot_at` the pack run keeps the layer whole (`TileGen::draw_plane`:
   x scroll 0, its y scroll, no stencil) as `DomePack::sky_art` (512 x 384
-  RGBA). `DomePack::substitute` works out `Scene::sky_x` from our camera's heading by
+  RGBA). `DomePack::substitute` works out the sky's x (`RaceExtras::sky_x`; `Scene::sky_x` before core
+  split step 3c) from our camera's heading by
   Scud's rule (`M3_PRINT_DOME` prints it); the window and headless draw
   the strip into the below-3D layers in place of Daytona's
   (`m3::draw_sky`, wrapping round for widescreen). Only SB has one; every
@@ -10093,3 +10098,68 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   `win_check.sh all` 52 same, none different; the Android headless and app
   builds; the window 22.5 and 27.0 s for 4200 frames (3a: 23.8 and 28.0): no
   slower.
+
+### The core split, step 3c: the pack's light (2026-12-20, branch `core-split`)
+
+- **What**: the core's walk (`scene.cpp`, `scene.h`) no longer includes
+  anything of Daytona's: the light along the track, the flame lights, the
+  scenery's baked light, the bake walks, the sky's scroll, the HUD map's
+  node and the select screens' blue corners left it. Gone from `Scene`:
+  `dome`, `dome_hold`, `dome_drawn` (unread), `sky_x`, `corners_blue`,
+  `car_corners_blue`; gone from the core: `scene_baked_light`,
+  `scene_flame_light`. New in `scene_extras.h`:
+  - `viewport_light(pri, ViewportLight&)`: at the start of each viewport
+    (where `pack_lit` was worked out). `lit`: the game lights its cars
+    and gives it point lights; `self`: the scale on the frame's own
+    self-lit see-through polygons (smoke, spray; was `probe_self`).
+  - `lights(wv, pri, out)`: a lit viewport's point lights, asked once at
+    the first world -> view matrix met (a placed car's parent, or the
+    substitute's camera; the coordinate system in it), 8 floats each. The
+    core keeps the once-a-viewport rule, the same-matrix reuse (`last_wv`)
+    and the per-polygon reach mask (at most 32).
+  - `car_light(CarNode, sun, amb)`: a lit viewport's placed car node,
+    after its point lights and before `at_car_node`; the scales stay on
+    below it and are put back after (as before).
+  - `Substitute::scales`: 512 floats, the baked bytes (sun, sky) to the
+    sun's and the ambient's scales (`[b]`, `[256 + b]`), in place of the
+    core's per-vertex `scenery_scales` call. Its two halves depend on one
+    byte each, and the table is made with the same sums (`-ffp-contract=off`),
+    so the shades are the same bit for bit.
+  - `substitute` lost its `baked_light` argument (the game knows it).
+  - The core's `walk_node(mem, node, m12, scene, bake)` (`scene.h`): one
+    node walked alone at a world matrix, both sides of every polygon,
+    `full_light` off, its vertices (and with `bake` its 16-float polygon
+    records). `pack_polys`, `pack_flames` and `pack_triangles` moved to
+    `light_bake.cpp` on it (they read Scud's node ranges).
+  - `Scene::map_node` (the shells set `PE_MAP_NODE`: the viewport holding
+    it is the course map, flipped about its middle in a mirrored race) and
+    `Scene::recolour` (VROM model -> colour: the shells add
+    `PE_SELECT_CORNERS` / `PE_CAR_CORNERS` blue when the dome is chosen / a
+    special car asked): data the game fills, in place of Daytona's
+    addresses in the walk (planned for step 4, done here to drop `dome.h`).
+- **Daytona's side** (`race_extras.*`): `RaceExtras` gains `pack_hold` (the
+  window's shared pointer, was `Scene::dome_hold`), `sky_x` (written by
+  `DomePack::substitute`, reset in `begin`; the shells read it through
+  `race_extras(const Scene&)`, null when a scene has no extras), and the
+  hooks holding the moved code: `viewport_light` (Scud pack with its own
+  light and probes, "Baked light" on, below the HUD; `self` from the
+  probe at `DomePack::nearest`), `car_light` (`probe_at`, `M3_PRINT_PROBE`),
+  `lights` (the flames, `M3_FLAME_R` / `_I` / `_MAX`, the flicker on
+  `RaceState::picture`, which is the core's build count). `RaceState`
+  gains `baked_light` / `flame_light` (atomic, set as `car_shadow`; copied
+  in `begin`). `probe_floor`, `probe_fill`, `scenery_scales` and the table
+  (`baked_scales`) are Daytona's now. `M3_PRINT_FLAMES`'s viewport line
+  gives the priority only.
+- Still in the core and Daytona's (later steps): `vk_renderer`'s
+  `hud_spread.h` (step 4); `headless.cpp`, `settings.h`, `prepare.cpp`,
+  `logo.cpp` (steps 5-6).
+- **Checked**: `regress.sh` all passed (pe, dome, scud_medium, sb, sb_cat,
+  bote, scudplus; exactness); the new build against the old, `--gpu`
+  shots compared byte for byte (all the same): MEDIUM to frame 4200 as it
+  is, with `--no-flame-light` (the flames light frame 3300: that shot
+  differs from the default run), `--no-baked-light`, `--mirror`; the dome
+  and SB's special-car select to 2100; the dome's blue corners (VIEW held
+  at the select, frame 1700: 1752 blue pixels); `ctest`; `win_check.sh
+  all` 52 same, none different; the Android headless and app builds; the
+  guide (`--strict`, `check_guide.py`); the window 23.8 and 25.5 s for
+  4200 frames (3b: 22.5 and 27.0): no slower.

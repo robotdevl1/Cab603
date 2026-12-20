@@ -6,6 +6,7 @@
 #include "../../core/video/scene.h"
 #include "../../core/board/real3d.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -48,7 +49,47 @@ void camera_pos(const float a[4][4], float out[3]) {
         {c02 / det, (a[0][1] * a[2][0] - a[0][0] * a[2][1]) / det, (a[0][0] * a[1][1] - a[0][1] * a[1][0]) / det}};
     for (int j = 0; j < 3; j++) out[j] = -(a[3][0] * inv[0][j] + a[3][1] * inv[1][j] + a[3][2] * inv[2][j]);
 }
+
+// light along the track (TECHNICAL 5d "Light along the track"): a probe's sun
+// and sky seen to the car's sun and ambient scales. Sky is measured against
+// an open road's (about half the sky: walls, banks, hills); the sun's
+// blocking leaves `fill` of it (bounced light), as on the scenery's own
+// baked shadows (2b); the ambient keeps a floor (a tunnel dark, not black)
+constexpr float PROBE_FILL = 0.3f;   // a covered place keeps this much of the sun's light (bounced light)
+float probe_floor() {
+    static const float f = getenv("M3_PROBE_FLOOR") ? float(atof(getenv("M3_PROBE_FLOOR"))) : 0.35f;   // debug: tuning
+    return f;
 }
+float probe_fill() {
+    static const float f = getenv("M3_PROBE_FILL") ? float(atof(getenv("M3_PROBE_FILL"))) : PROBE_FILL;   // debug: tuning
+    return f;
+}
+// a scenery vertex's (baked at the vertex, over its own side: an open
+// wall sees half the sky) and a car's (its probes'), alike since the
+// scenery has its own shadows (2b): a covered place keeps `fill` of the sun
+void scenery_scales(float sun, float sky, float& sun_k, float& amb_k) {
+    const float open = std::min(1.0f, sky / 0.5f);
+    sun_k = probe_fill() + (1.0f - probe_fill()) * sun;
+    amb_k = probe_floor() + (1.0f - probe_floor()) * open;
+}
+// the scenery's baked bytes (sun, sky) to scales (Substitute::scales): [b]
+// the sun's, [256 + b] the ambient's; the same sums as scenery_scales
+const float* baked_scales() {
+    static const std::array<float, 512> t = [] {
+        std::array<float, 512> a{};
+        for (int b = 0; b < 256; b++) {
+            float sun_k, amb_k;
+            scenery_scales(b / 255.0f, b / 255.0f, sun_k, amb_k);
+            a[size_t(b)] = sun_k;
+            a[256 + size_t(b)] = amb_k;
+        }
+        return a;
+    }();
+    return t.data();
+}
+}
+
+const RaceExtras* race_extras(const Scene& s) { return dynamic_cast<const RaceExtras*>(s.extras.get()); }
 
 RaceExtras& race_extras(Scene& s) {
     if (auto* x = dynamic_cast<RaceExtras*>(s.extras.get())) return *x;
@@ -66,6 +107,9 @@ void RaceExtras::begin(uint32_t picture) const {
     std::fill(std::begin(t.car_tops[0]), std::end(t.car_tops[0]), 0u);
     t.picture = t.last_picture = picture;
     t.shadow_on = t.car_shadow;
+    t.baked_on = t.baked_light;
+    t.flames_on = t.flame_light;
+    sky_x = -1;
     t.player_shadow_done = false;
     static const bool print_toys = getenv("M3_PRINT_TOYS") != nullptr;   // debug: pictures apart in the toys' printout
     if (print_toys && !toy_cars.empty()) fprintf(stderr, "toys: picture %u\n", picture);
@@ -80,8 +124,82 @@ SceneExtras::At RaceExtras::at_node(NodeAsk& a) const {
     return pack->at_node(a, cars_viewport);
 }
 
-void RaceExtras::substitute(Scene& s, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const {
-    if (pack) pack->substitute(s, *this, cam, view, baked_light, out);
+void RaceExtras::substitute(Scene&, const float cam[3], const float view[4][4], Substitute& out) const {
+    if (!pack) return;
+    pack->substitute(*this, cam, view, st->baked_on, out);
+    out.scales = baked_scales();
+}
+
+// a Scud pack's light (TECHNICAL 5d "Light along the track", "Flame light"):
+// the viewports below the HUD's are lit when the pack has its own light and
+// probes, and "Baked light" is on
+void RaceExtras::viewport_light(int pri, ViewportLight& vl) const {
+    vl.lit = st->baked_on && pack && pack->own_light && !pack->probes.empty() && pri < 3;
+    // the game's own self-lit see-through polygons (tyre smoke, spray: drawn
+    // in viewports of their own, near the camera): the ambient scale of the
+    // probe under the camera, so smoke is not white in the dark
+    if (vl.lit && pack->nearest >= 0 && size_t(pack->nearest) < pack->samples()) {
+        const float* q = &pack->probes[(size_t(pack->nearest) * DomePack::LANES + DomePack::LANES / 2) * DomePack::PROBE];
+        float ks;
+        if (q[4] >= 0) scenery_scales(q[3], q[4], ks, vl.self);
+    }
+}
+
+// a car's light: the probes' at its world place
+bool RaceExtras::car_light(const CarNode& cn, float& sun_k, float& amb_k) const {
+    const float* at = cn.own[3];
+    float sun, sky;
+    static const bool print = getenv("M3_PRINT_PROBE") != nullptr;   // debug: each car's light
+    if (pack->probe_at(at, sun, sky)) {
+        scenery_scales(sun, sky, sun_k, amb_k);
+        if (print) fprintf(stderr, "probe dl %06x at %.1f %.1f %.1f: sun %.2f sky %.2f -> x%.2f x%.2f\n", cn.addr, at[0], at[1], at[2], sun, sky, sun_k, amb_k);
+        return true;
+    }
+    if (print) {
+        float best = 1e30f; const float* bq = nullptr;
+        for (size_t k = 0; k * DomePack::PROBE < pack->probes.size(); k++) {
+            const float* q = &pack->probes[k * DomePack::PROBE];
+            if (q[4] < 0) continue;
+            const float d = (q[0] - at[0]) * (q[0] - at[0]) + (q[1] - at[1]) * (q[1] - at[1]) + (q[2] - at[2]) * (q[2] - at[2]);
+            if (d < best) { best = d; bq = q; }
+        }
+        if (bq) fprintf(stderr, "probe miss dl %06x at %.1f %.1f %.1f: nearest %.1f %.1f %.1f (%.1f away)\n", cn.addr, at[0], at[1], at[2], bq[0], bq[1], bq[2], std::sqrt(best));
+    }
+    return false;
+}
+
+// flame light (proof of concept, TECHNICAL 5d "Flame light"): the pack's
+// flames as point lights, the nearest to the eye first, at most M3_FLAME_MAX
+// (8) within 150, each flickering on the pictures' clock
+void RaceExtras::lights(const float wv[4][4], int pri, std::vector<float>& out) const {
+    if (!st->flames_on || pack->flames.empty()) return;
+    static const float radius = getenv("M3_FLAME_R") ? float(atof(getenv("M3_FLAME_R"))) : 40.0f;
+    static const float power = getenv("M3_FLAME_I") ? float(atof(getenv("M3_FLAME_I"))) : 2.5f;
+    struct L { float d, p[3]; uint32_t i; };
+    std::vector<L> near;
+    for (size_t i = 0; i * 3 < pack->flames.size(); i++) {
+        const float* f = &pack->flames[i * 3];
+        L l{};
+        for (int j = 0; j < 3; j++) l.p[j] = f[0] * wv[0][j] + f[1] * wv[1][j] + f[2] * wv[2][j] + wv[3][j];
+        l.d = l.p[0] * l.p[0] + l.p[1] * l.p[1] + l.p[2] * l.p[2];
+        l.i = uint32_t(i);
+        if (l.d < 150.0f * 150.0f) near.push_back(l);
+    }
+    std::sort(near.begin(), near.end(), [](const L& a, const L& b) { return a.d < b.d; });
+    static const size_t most = getenv("M3_FLAME_MAX") ? size_t(atoi(getenv("M3_FLAME_MAX"))) : 8;   // cost: each pixel looks at every light (HD 620: ~1 ms a light at 1080p)
+    if (near.size() > most) near.resize(most);
+    if (getenv("M3_PRINT_FLAMES")) {   // debug: the lights put in this viewport
+        fprintf(stderr, "flame lights pri %d: %zu", pri, near.size());
+        for (size_t k = 0; k < near.size() && k < 4; k++) fprintf(stderr, " (%.1f %.1f %.1f)", near[k].p[0], near[k].p[1], near[k].p[2]);
+        fprintf(stderr, "\n");
+    }
+    const float t = float(st->picture);   // pictures built: the flicker's clock
+    for (const L& l : near) {
+        // a flame's flicker: two slow waves and a fast one, each flame its own
+        const float k = 0.82f + 0.10f * std::sin(t * 0.31f + l.i * 1.7f) + 0.05f * std::sin(t * 0.83f + l.i * 3.1f) + 0.03f * std::sin(t * 2.3f + l.i * 0.7f);
+        const float c[3] = {1.0f * power * k, 0.55f * power * k, 0.22f * power * k};
+        out.insert(out.end(), {l.p[0], l.p[1], l.p[2], radius, c[0], c[1], c[2], 0.0f});
+    }
 }
 
 // SB's special cars (TECHNICAL 15): in the near chase view the world's

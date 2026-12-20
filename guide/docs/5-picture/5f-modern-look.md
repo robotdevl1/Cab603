@@ -103,7 +103,8 @@ our board and against Supermodel's picture (read and run, never copied).
   sky they see (64 rays up) and the sun (8 rays round its direction).
   A car looks up the probes at its place and darkens in the hall, the
   temple, tunnels and under bridges. Self-lit polygons (tail lights) are
-  untouched.
+  untouched. The walk asks the game for this light at each car
+  (`car_light` in `src/games/daytona/race_extras.cpp`).
 - **Baked light on the scenery**: the same tree, from each vertex of each
   still polygon (16 rays about its face, 4 toward the sun), stored in the
   pack: the hall darkens smoothly under its roof. Rays come in a fixed

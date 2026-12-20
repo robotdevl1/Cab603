@@ -81,18 +81,18 @@ SceneExtras::At DomePack::at_node(NodeAsk& a, bool cars_viewport) const {
 
 // the pack's sections for this camera, in BotE's (or Scud's) memories, then
 // ours (x.objects, world matrices as the pack's)
-void DomePack::substitute(Scene& s, const RaceExtras& x, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const {
+void DomePack::substitute(const RaceExtras& x, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const {
     static thread_local std::vector<uint32_t> list;
     choose(cam, list);
     board_now(list, x.board_done, x.board_laps, x.board_frame);
     static const bool print = getenv("M3_PRINT_DOME") != nullptr;
-    if (!sky_art.empty() && s.sky_x < 0) {
+    if (!sky_art.empty() && x.sky_x < 0) {
         // SUPER BEGINNER's sky layer (TECHNICAL 15 "SB's sky through the
         // windows"): Scud scrolls it 1536 pixels a turn of the camera's
         // heading (the 512-pixel strip three times round), x = -heading
         const float yaw = std::atan2(view[0][2], view[0][0]);
-        s.sky_x = int(std::lround(-yaw * (1536.0f / 6.2831853f))) & 511;
-        if (print) fprintf(stderr, "dome sky: heading %.1f, x %d\n", yaw * 57.29578f, s.sky_x);
+        x.sky_x = int(std::lround(-yaw * (1536.0f / 6.2831853f))) & 511;
+        if (print) fprintf(stderr, "dome sky: heading %.1f, x %d\n", yaw * 57.29578f, x.sky_x);
     }
     if (const float* l = light_here()) {
         if (print) fprintf(stderr, "dome light: sample %lld sun %.3f %.3f %.3f int %.3f amb %.3f fog %.3f %.3f %.3f d %.5f s %.3f a %.3f\n",

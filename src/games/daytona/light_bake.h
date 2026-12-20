@@ -15,18 +15,18 @@ struct DomePack;
 // The pack's still scenery as world-space triangles (9 floats each) and, per
 // triangle, 1 when the polygon is self-lit (no lighting: lamps, painted
 // light). Moving instances, Scud's far backdrop and sea, and see-through
-// polygons (other than cut-out ones) are left out. In scene.cpp (the walk).
+// polygons (other than cut-out ones) are left out. Walked with the core's walk_node (scene.h).
 void pack_triangles(const DomePack& pack, std::vector<float>& tri, std::vector<uint8_t>& self_lit);
 
 // One instance of the pack (its index as loaded) walked for the bake: 16
 // floats a polygon, in the walk's order (4 world places, the face normal,
-// its vertex count). In scene.cpp.
+// its vertex count).
 void pack_polys(const DomePack& pack, size_t instance, std::vector<float>& polys);
 
 // Flame light (proof of concept): the places of the pack's flames (the
 // still or moving objects of Scud's flame nodes, 0x34C3E-0x34D74 and
 // 0x35008-0x3512A, MEDIUM's), one per place however many nodes it steps
-// through, 3 floats each (the middle of what it draws). In scene.cpp.
+// through, 3 floats each (the middle of what it draws).
 void pack_flames(const DomePack& pack, std::vector<float>& out);
 
 // The probes for every sample of the pack (DomePack::PROBE floats a sample:

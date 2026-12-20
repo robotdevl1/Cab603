@@ -10,6 +10,7 @@
 #include "../scud/scud_bowling.h"
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace m3 {
@@ -20,6 +21,11 @@ struct RaceState {
     // the player's car gets the shadow the game gives the AI cars (the
     // setting "Car shadow", TECHNICAL 5d; set by the window's thread, read once a walk)
     std::atomic<bool> car_shadow{false};
+    // a Scud pack's light (TECHNICAL 5d): the settings "Baked light" (cars
+    // and scenery take the light baked in the pack) and "Flame light" (the
+    // flames light what is near them); set by the window's thread, read once a walk
+    std::atomic<bool> baked_light{true}, flame_light{true};
+    bool baked_on = true, flames_on = true;   // the two, this walk
 
     uint32_t picture = 0, last_picture = 0;   // SceneExtras::begin's count
     // SUPER BEGINNER's toys a picture or a few ago (TECHNICAL 15 "Toys kept"):
@@ -54,7 +60,12 @@ struct RaceState {
 };
 
 struct RaceExtras final : SceneExtras {
-    const DomePack* pack = nullptr;   // the dome or a Scud pack (Scene::dome), or null
+    const DomePack* pack = nullptr;   // the dome or a Scud pack, or null
+    std::shared_ptr<const DomePack> pack_hold;   // keeps a pack loaded in the window alive while this scene is shown
+    // set by the walk when the pack has a sky layer (DomePack::sky_art): the
+    // layer's x scroll for this camera, as the recorded game sets it
+    // (0-511); -1 none (draw_sky)
+    mutable int sky_x = -1;
     RaceState* st = nullptr;
     // objects of our own drawn with the pack's memories at world matrices (the
     // bowling pins, scud_bowling.h; SB's cat and rat; the tank's shell); the
@@ -87,7 +98,10 @@ struct RaceExtras final : SceneExtras {
 
     void begin(uint32_t picture) const override;
     At at_node(NodeAsk&) const override;
-    void substitute(Scene&, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const override;
+    void substitute(Scene&, const float cam[3], const float view[4][4], Substitute& out) const override;
+    void viewport_light(int pri, ViewportLight&) const override;
+    void lights(const float wv[4][4], int pri, std::vector<float>& out) const override;
+    bool car_light(const CarNode&, float& sun, float& amb) const override;
     void viewport_begin(int pri, float eye[3]) const override;
     void viewport_end(SceneDraw&) const override;
     Car at_car_node(const CarNode&, SceneDraw&) const override;
@@ -101,5 +115,7 @@ private:
 
 // the scene's RaceExtras (made the first time), set as its extras
 RaceExtras& race_extras(Scene&);
+// the scene's RaceExtras if it has them, else null
+const RaceExtras* race_extras(const Scene&);
 
 } // namespace m3

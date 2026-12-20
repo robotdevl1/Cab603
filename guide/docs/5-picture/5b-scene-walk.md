@@ -85,6 +85,14 @@ always over priority 0 (the world), whatever the depths.
   texture's place and format, flags) to the viewport's opaque or
   translucent list. A `SceneInstance` remembers each model drawn, for
   motion smoothing (chapter 5e).
+- **The walk knows no game.** What a game adds comes through hooks
+  (`src/core/video/scene_extras.h`, a `SceneExtras` object set on the
+  scene): a node replaced by other scenery, a car's node left out or drawn
+  over, the eye moved, a viewport's light, its cars' light and its point
+  lights. Daytona's are in `src/games/daytona/race_extras.*` (the dome,
+  Scud's courses, SUPER BEGINNER's toys, the car shadow, the light along
+  the track). The hooks are asked once a node, a viewport or a picture,
+  never once a polygon.
 - The CPU does the walk and the transform; the GPU only projects
   (chapter 5c). The scene is built on a thread of its own (chapter 5d).
 
