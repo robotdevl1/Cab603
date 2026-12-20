@@ -348,7 +348,10 @@ int main(int argc, char** argv) {
             drop("The chosen driver is no longer installed: back to System.");
         else if (!settings.gpu_driver.empty()) {
             std::string e, gpu_name;
-            void* gipa = plat::gpu_driver::open(drivers_root, d, native_lib_dir(), std::string(internal ? internal : "."), e);
+            // M3_GPU_DRIVER_DIRECT=1 (--env): opened directly, not through libadrenotools (a test)
+            const char* force = getenv("M3_GPU_DRIVER_DIRECT");
+            const bool direct = force && *force == '1';
+            void* gipa = plat::gpu_driver::open(drivers_root, d, direct, native_lib_dir(), std::string(internal ? internal : "."), e);
             if (gipa && plat::gpu_driver::probe(gipa, gpu_name, e)) {
                 if (FILE* f = fopen(driver_trying.c_str(), "w")) { fprintf(f, "%s\n", d.label().c_str()); fclose(f); driver_trial = true; }
                 gpu.use_loader(reinterpret_cast<PFN_vkGetInstanceProcAddr>(gipa));
@@ -562,14 +565,14 @@ int main(int argc, char** argv) {
     ui::FrontEnd fe;
     fe.init(&settings);
 #ifdef __ANDROID__
-    // Settings > Display's GPU driver rows: Qualcomm's GPUs only (libadrenotools)
+    // Settings > Display's GPU driver rows: Adreno and Mali (both through libadrenotools)
     std::mutex driver_mu;
     std::string driver_chosen;                 // the file dialog's answer (another thread)
     auto drivers_view = [&]() {
         fe.drivers.drivers.clear();
         for (auto& d : plat::gpu_driver::list(drivers_root)) fe.drivers.drivers.push_back({d.dir, d.short_name()});
     };
-    fe.drivers.shown = gpu.vendor_id == 0x5143;
+    fe.drivers.shown = plat::gpu_driver::supported(gpu.vendor_id);
     fe.drivers.in_use = gpu.device_name + ", " + gpu.driver_info;
     fe.drivers.status = driver_note;
     drivers_view();

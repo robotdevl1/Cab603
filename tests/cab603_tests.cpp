@@ -413,6 +413,15 @@ static void test_gpu_driver() {
     CHECK_EQ(int(gd::list(root).size()), 2);   // no half-made folder listed
     CHECK(gd::remove(root, d.dir));
     CHECK_EQ(int(gd::list(root).size()), 1);
+    // the GPUs offered a driver of their own
+    CHECK(gd::supported(gd::VENDOR_QUALCOMM) && gd::supported(gd::VENDOR_ARM) && !gd::supported(0x1002));
+#ifndef _WIN32
+    // a library that is no driver, and none at all: refused with a reason
+    err.clear();
+    CHECK(!gd::open_library((fs::path(root) / "none.so").string(), err) && !err.empty());
+    err.clear();
+    CHECK(!gd::open_library("libm.so.6", err) && !err.empty());
+#endif
 }
 
 static void test_fs() {

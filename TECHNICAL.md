@@ -9654,7 +9654,7 @@ before each timed run), not charging:
 
 ### Custom GPU drivers: libadrenotools (2026-12-20; issue #3 steps 2-3; `src/platform/gpu_driver.*`, `main.cpp`, `frontend.cpp`)
 
-- **What the player sees** (Android, a Qualcomm GPU only: vendor 0x5143):
+- **What the player sees** (Android, Qualcomm and, since 2026-12-20 after v0.1.15, Arm GPUs: vendor 0x5143 or 0x13B5, `gpu_driver::supported`):
   Settings > Display, after Menu colour: **GPU driver** (System, then each
   installed driver by a short name, `Driver::short_name`: "Turnip v26.0.0
   R8"), **Install GPU driver…** (Android's document picker on a zip),
@@ -9766,6 +9766,42 @@ before each timed run), not charging:
   Pixel 3, the v0.1.15 release APK): Turnip v26.0.0 R8 installed through
   Settings > Display, chosen, a race driven by hand: all fine (no frame
   rates taken).
+
+### Custom GPU drivers on Mali (2026-12-20, after v0.1.15; issue #3's reporter asked; `src/platform/gpu_driver.*`, `main.cpp`)
+
+- **The drivers**: Mesa's PanVK upstream needs the open kernel drivers
+  (panfrost / panthor), which phones do not have. Community forks add a
+  backend for Arm's own kernel driver on Android (`mali_kbase`,
+  `/dev/mali0`), built as driver zips for the emulators (several
+  `panvk-kbase-android` forks on GitHub, Mesa 26.x, Mali v6 to v14
+  claimed; experimental, their own test tables; a `vkCreateDevice` failure
+  reported on an older kbase). Not in upstream Mesa (searched 2026-12-20).
+- **The way in is libadrenotools, as on Adreno.** Its custom-driver path
+  is not Qualcomm's: it loads `/system/lib64/libvulkan.so` in a linker
+  namespace of its own linked to the default one (`linkernsbypass`) and
+  hooks `android_load_sphal_library` / `android_dlopen_ext` for any name
+  with `vulkan.` in it (the HAL module the system loader opens: on Mali
+  phones a `vulkan.<board>.so` too), opening our library instead. Only
+  its other features touch `/dev/kgsl-3d0` (GPU mappings, turbo), and we
+  use none. Read in its `src/driver.cpp`, `src/hook/hook_impl.cpp`.
+- **Opened directly does not do** (tried first): `dlopen` of Turnip from
+  the app (`M3_GPU_DRIVER_DIRECT=1` through `--env`, the Pixel, the
+  release-signed app) stops at `library "libcutils.so" not found: needed
+  by .../vulkan.ad07xx.so in namespace clns-4`: an app's namespace reaches
+  the NDK's public libraries only, and Android builds of Mesa need
+  libcutils and the like. So `gpu_driver::open` tries libadrenotools and
+  opens directly (`open_library`) only if that fails (a driver needing
+  the NDK's libraries alone would still load); both reasons kept in the
+  message. `open_library` is also headless' `M3_VK_DRIVER` (checked on
+  the laptop: `/usr/lib/libvulkan_intel.so` drew a frame).
+- **Checked**: the Pixel 3 (Adreno): Turnip through libadrenotools as
+  before; forced direct: the libcutils failure, back to System with the
+  reason. Settings' rows now shown for `0x13B5` too, help "Adreno and
+  Mali GPUs: ...". **Not checked: any Mali phone** (we have none): the
+  issue's reporter asked to try a test build. A risk to watch: if a Mali
+  phone's loader opened its driver by a path the hook does not see, the
+  phone's own driver would run while Settings says the custom one is
+  chosen; the row's "Now:" line (the driver's own name) shows which.
 
 ## 18. The tests (2026-12-16; `tests/`, `tools/dev/regress.sh`)
 

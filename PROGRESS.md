@@ -128,7 +128,10 @@ Open:
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
   newer Qualcomm one) loaded through libadrenotools in place of the
   phone's own, picked in Settings, the system driver the default and the
-  fallback. Adreno only: no such drivers exist for other GPUs. First the
+  fallback. Mali phones too since 2026-12-20 (after v0.1.15; the issue's
+  reporter asked): community PanVK builds for Mali's own kernel driver
+  (`mali_kbase`) exist, loaded the same way (libadrenotools' hook is not
+  Qualcomm's); not yet tried on a Mali phone (we have none). First the
   renderer's Vulkan calls move to loaded function pointers (every
   platform): done 2026-12-20 (volk; nothing links
   libvulkan now). The picker and libadrenotools: done 2026-12-20

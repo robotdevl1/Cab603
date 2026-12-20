@@ -102,11 +102,18 @@ Here "the hardware" is the phone, not the arcade board:
 - Since 2026-12-20 nothing of Vulkan is linked at all: volk loads every
   function at start, from the system's loader or from a
   `vkGetInstanceProcAddr` handed to it (`VkRenderer::use_loader`), the
-  way in for custom GPU drivers on Adreno phones (issue #3): on a
-  Snapdragon phone, Settings > Display > GPU driver installs a driver zip
-  into the app's internal files and, from the next start, opens it with
-  libadrenotools and hands its `vkGetInstanceProcAddr` to volk
-  (`src/platform/gpu_driver.cpp`).
+  way in for custom GPU drivers on Adreno and Mali phones (issue #3):
+  Settings > Display > GPU driver installs a driver zip into the app's
+  internal files and, from the next start, opens it with libadrenotools
+  and hands its `vkGetInstanceProcAddr` to volk
+  (`src/platform/gpu_driver.cpp`). Opened directly instead (`dlopen`),
+  Turnip stops at `library "libcutils.so" not found`: an app's linker
+  namespace reaches only the NDK's public libraries, and drivers built
+  for Android need more. libadrenotools gets around that: it loads the
+  system's `libvulkan` in a namespace of its own, linked to the system's
+  libraries, and hooks the moment it opens its `vulkan.*` driver module,
+  so ours is opened in its place. Nothing in that is Qualcomm's, so Mali
+  phones (PanVK builds for their own kernel driver) go the same way.
 
 **Running it on a phone**: the program, the player's `data/<set>/` (made
 by the import on the PC: it goes only from the PC to the phone, both the
