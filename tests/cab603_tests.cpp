@@ -9,6 +9,8 @@
 #include "recomp/jit.h"
 #include "net/link.h"
 #include "platform/fs.h"
+#include "platform/gpu_driver.h"
+#include "miniz.h"
 #include "ui/settings.h"
 #include <atomic>
 #include <cmath>
@@ -363,6 +365,56 @@ static void test_settings() {
 
 // ---------------------------------------------------------------- files
 
+// Android's custom GPU drivers (platform/gpu_driver.*): a driver zip unpacked,
+// listed, put in again over itself and removed; zips that are no driver refused
+static void test_gpu_driver() {
+    namespace gd = plat::gpu_driver;
+    const std::string root = (temp_dir() / "drivers").string();
+    auto zip_of = [](std::vector<std::pair<std::string, std::string>> files) {
+        mz_zip_archive z{};
+        mz_zip_writer_init_heap(&z, 0, 0);
+        for (auto& [n, d] : files) mz_zip_writer_add_mem(&z, n.c_str(), d.data(), d.size(), MZ_DEFAULT_COMPRESSION);
+        void* buf = nullptr; size_t len = 0;
+        mz_zip_writer_finalize_heap_archive(&z, &buf, &len);
+        std::string out(static_cast<char*>(buf), len);
+        mz_zip_writer_end(&z);
+        return out;
+    };
+    // the usual zip: meta.json (in a folder here) naming the library
+    std::string z = zip_of({{"turnip/meta.json", "{\"schemaVersion\": 1, \"name\": \"Turnip \\\"test\\\"\", \"driverVersion\": \"Vulkan 1.3.289\",\n \"libraryName\": \"vulkan.ad07XX.so\", \"minApi\": 27}"},
+                            {"turnip/vulkan.ad07XX.so", "ELF"}, {"readme.txt", "not ours"}});
+    gd::Driver d;
+    std::string err;
+    CHECK(gd::install(z.data(), z.size(), root, d, err));
+    CHECK(d.name == "Turnip \"test\""); CHECK(d.version == "Vulkan 1.3.289"); CHECK(d.library == "vulkan.ad07XX.so");
+    CHECK(d.dir == "Turnip_test_Vulkan_1.3.289");
+    { gd::Driver t; t.name = "Mesa Turnip driver v26.0.0 - R8"; CHECK(t.short_name() == "Turnip v26.0.0 R8");
+      t.name = "Qualcomm driver v840 for Adreno 7xx"; CHECK(t.short_name() == "Qualcomm v840 for\xe2\x80\xa6"); }
+    CHECK(fs::is_regular_file(fs::path(root) / d.dir / "vulkan.ad07XX.so"));
+    CHECK(!fs::exists(fs::path(root) / d.dir / "readme.txt"));   // outside the driver's folder
+    CHECK(gd::install(z.data(), z.size(), root, d, err));         // again: replaced, still one
+    // a lone .so: its name, our meta.json written
+    std::string z2 = zip_of({{"libvulkan_freedreno.so", "ELF"}});
+    gd::Driver d2;
+    CHECK(gd::install(z2.data(), z2.size(), root, d2, err));
+    CHECK(d2.name == "libvulkan_freedreno"); CHECK(d2.version.empty());
+    auto all = gd::list(root);
+    CHECK_EQ(int(all.size()), 2);
+    gd::Driver f;
+    CHECK(gd::find(root, d.dir, f) && f.label() == d.label());
+    CHECK(!gd::find(root, "../drivers", f)); CHECK(!gd::find(root, "", f));
+    // not drivers
+    std::string bad1 = zip_of({{"a.so", "x"}, {"b.so", "y"}}), bad2 = zip_of({{"meta.json", "{\"name\": \"x\", \"libraryName\": \"gone.so\"}"}}),
+                bad3 = zip_of({{"meta.json", "{\"name\": \"x\", \"libraryName\": \"../../evil.so\"}"}, {"x.so", "z"}});
+    CHECK(!gd::install(bad1.data(), bad1.size(), root, f, err));
+    CHECK(!gd::install(bad2.data(), bad2.size(), root, f, err));
+    CHECK(!gd::install(bad3.data(), bad3.size(), root, f, err));
+    CHECK(!gd::install("nope", 4, root, f, err));
+    CHECK_EQ(int(gd::list(root).size()), 2);   // no half-made folder listed
+    CHECK(gd::remove(root, d.dir));
+    CHECK_EQ(int(gd::list(root).size()), 1);
+}
+
 static void test_fs() {
     const fs::path dir = temp_dir() / "fs";
     CHECK(plat::make_dir(dir.string()));
@@ -448,6 +500,7 @@ int main(int argc, char** argv) {
         {"fuzz", [&] { if (only == "fuzz" && argc > 2) test_fuzz(atoi(argv[2]), argc > 3 ? uint32_t(strtoul(argv[3], nullptr, 0)) : 1); else test_fuzz(); }},
         {"settings", test_settings},
         {"fs", test_fs},
+        {"gpu_driver", test_gpu_driver},
         {"link", test_link},
     };
     int ran = 0;

@@ -166,6 +166,11 @@ from the ROMs screen's **Choose zips…** (step by step below).
 8. Linked play needs the phone and the other players on the same Wi-Fi, all on the same Cab603 version.
    Some privacy ROMs block a new app's network: allow Cab603 in the
    phone's firewall (App info > Mobile data / network).
+9. Snapdragon phones only: **Settings > Display > GPU driver** can use a
+   Vulkan driver of your own in place of the phone's (Mesa's Turnip, or a
+   newer Qualcomm one, as a driver zip the Android emulators take; where
+   you get it is your choice). Used from the next start; one that does not
+   work goes back to System.
 
 **For advanced users (adb, from a computer)**
 

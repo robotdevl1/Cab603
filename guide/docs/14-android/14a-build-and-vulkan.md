@@ -102,7 +102,11 @@ Here "the hardware" is the phone, not the arcade board:
 - Since 2026-12-20 nothing of Vulkan is linked at all: volk loads every
   function at start, from the system's loader or from a
   `vkGetInstanceProcAddr` handed to it (`VkRenderer::use_loader`), the
-  way in for custom GPU drivers on Adreno phones (issue #3, being built).
+  way in for custom GPU drivers on Adreno phones (issue #3): on a
+  Snapdragon phone, Settings > Display > GPU driver installs a driver zip
+  into the app's internal files and, from the next start, opens it with
+  libadrenotools and hands its `vkGetInstanceProcAddr` to volk
+  (`src/platform/gpu_driver.cpp`).
 
 **Running it on a phone**: the program, the player's `data/<set>/` (made
 by the import on the PC: it goes only from the PC to the phone, both the

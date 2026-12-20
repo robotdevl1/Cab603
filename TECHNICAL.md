@@ -9637,6 +9637,87 @@ before each timed run), not charging:
   the same within the phone's spread. Turnip (step 3) gives a630 Vulkan
   1.3, so the renderer would take its 1.3 path there.
 
+### Custom GPU drivers: libadrenotools (2026-12-20; issue #3 steps 2-3; `src/platform/gpu_driver.*`, `main.cpp`, `frontend.cpp`)
+
+- **What the player sees** (Android, a Qualcomm GPU only: vendor 0x5143):
+  Settings > Display, after Menu colour: **GPU driver** (System, then each
+  installed driver by a short name, `Driver::short_name`: "Turnip v26.0.0
+  R8"), **Install GPU driver…** (Android's document picker on a zip),
+  **Remove GPU driver** (when one is chosen). A choice is used from the
+  app's next start. The GPU driver row's help ends "Now: <the GPU>, <the
+  driver's own name and version>" (`VkRenderer::driver_info`: Vulkan 1.2's
+  driver properties, else Qualcomm's number as a Vulkan version,
+  512.490.0); an install's, a removal's or a fallback's news stands in for
+  the rows' help (the help has two lines).
+- **The zip**: the kind the Android emulators take (AdrenoTools'
+  packaging): `meta.json` (`name`, `driverVersion` or `packageVersion`,
+  `libraryName`) beside the `.so`, at the root or in a folder; or else a
+  zip with exactly one `.so` (we write its `meta.json`). Read whole through
+  `SDL_LoadFile` (the picker's `content://`), unpacked with miniz into
+  **`<internal files>/drivers/<name and version>/`**
+  (`SDL_GetAndroidInternalStoragePath`, `/data/data/org.cab603.app/files`):
+  Android refuses to run a `.so` from the external folder where our ROMs
+  are. Unpacked into `<folder>.part` first, then moved in; a driver of
+  the same name and version replaced. Paths with `..` are skipped; a
+  `libraryName` with one is refused. `settings.ini`: `gpu_driver = <folder>`
+  (Android only; empty: System).
+- **At start** (`main.cpp`, before `VkRenderer::init`): the chosen
+  driver's folder found -> `adrenotools_open_libvulkan(RTLD_NOW,
+  ADRENOTOOLS_DRIVER_CUSTOM, ..., <native lib dir>/, <driver folder>/,
+  <library>)` -> `dlsym(vkGetInstanceProcAddr)` -> `gpu_driver::probe`
+  (an instance made and a Vulkan 1.1 GPU found with that driver alone,
+  all destroyed) -> `VkRenderer::use_loader`. The native library folder
+  is `ApplicationInfo.nativeLibraryDir` through JNI.
+- **Fallbacks, so a bad driver never stops the app for good**: not found,
+  not opened or the probe fails: the log says why, `gpu_driver` cleared and
+  saved, the phone's driver used this start, the reason shown in Settings.
+  `VkRenderer::init` fails with it: cleared, the app ends (the next start
+  is on System). A crash inside the driver: `drivers/trying` (the driver's
+  name) is written before the renderer starts and removed after 8 s of
+  the main loop; found at the next start, the driver is dropped with "The
+  driver X stopped the app". (Left within 8 s, a working driver is dropped
+  too: the player chooses it again.)
+- **libadrenotools** (BSD-2-Clause, Billy Laws; with its submodule
+  liblinkernsbypass, BSD-2-Clause) is fetched at commit `8fae8ce` (master,
+  2024-09) for Android only (`CMakeLists.txt`, linked into `cab603_ui`).
+  Its hooks `libhook_impl.so` and `libmain_hook.so` are built with the app
+  and put beside `libmain.so` (`tools/build_android.sh --app`, stripped):
+  it loads them from the native library folder, so the APK keeps its
+  libraries unpacked at install (`useLegacyPackaging = true`,
+  `extractNativeLibs=true`; the APK the same size, the installed app a
+  few MB larger). Its other hooks (file redirect, GPU memory import) are
+  not used.
+- **The tests**: `cab603_tests gpu_driver` (a zip with `meta.json` in a
+  folder; again over itself; a lone `.so`; refused: two `.so`s, a missing
+  library, `..` in its name, not a zip; nothing half made listed; removed;
+  `short_name`). `cab603_headless` takes **`M3_VK_DRIVER=lib.so`**: that
+  driver opened directly (`vk_icdGetInstanceProcAddr`, no loader, no
+  libadrenotools), for timing a driver from adb's shell; its GPU line now
+  names the driver (`driver_info`).
+- **Checked on the Pixel 3** (the app, debug build): the phone's own
+  driver as before ("Adreno (TM) 630", 1.1 render passes); the rows shown;
+  **Install** -> the picker (Download, list view) -> the zip tapped:
+  "Installed: Mesa Turnip driver v26.0.0 - R8 Vulkan 1.4.335", folder
+  made, `vulkan.ad07xx.so` there; chosen (`gpu_driver` saved); the app
+  started again: the hook loaded our file (logcat `hook_impl: loading
+  custom driver: /data/data/org.cab603.app/files/drivers/.../vulkan.ad07xx.so`),
+  `GPU: Turnip Adreno (TM) 630` (the Vulkan 1.3 path, dynamic rendering),
+  the attract's 3D and the title drawn right, `drivers/trying` gone after
+  8 s. Windows (`build_windows.sh`, `win_check.sh window`) and Linux
+  build and run as before (the rows are Android's alone).
+- **The driver tried** (step 3, the maintainer's choice: the Turnip build
+  in common use now): K11MCH1's AdrenoToolsDrivers (github.com/K11MCH1/
+  AdrenoToolsDrivers, the most used; 5,200 stars), release
+  `v26.0.0-rc08`, **`Turnip_v26.0.0_R8.zip`** (2026-01-08; Mesa
+  26.0.0-devel, base commit e9a83d530cce, Vulkan 1.4.335; zip sha256
+  e634db0f…5715): `meta.json` + `vulkan.ad07xx.so` (17 MB). Newer builds
+  exist from smaller sources (whitebelyash's mainline V32, 2026-09;
+  MrPurple666's T31, 2026-12). We never ship or link a driver.
+- **Not yet measured**: Turnip's frame time against the baseline above
+  (`ft.sh` with `M3_VK_DRIVER=./vulkan.ad07xx.so`; the first try printed
+  nothing, not looked into yet), and a race driven under Turnip compared
+  picture for picture.
+
 ## 18. The tests (2026-12-16; `tests/`, `tools/dev/regress.sh`)
 
 Two tiers: what needs no game runs in CI on every push; what needs the

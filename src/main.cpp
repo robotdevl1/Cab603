@@ -34,6 +34,7 @@
 #include <SDL3/SDL_vulkan.h>
 #include "platform/console.h"
 #include "platform/threads.h"
+#include "platform/gpu_driver.h"
 #include "ui/state_dump.h"
 #include <SDL3/SDL_main.h>   // Windows: WinMain calls our main; Android: SDL's activity calls it
 #ifdef __ANDROID__
@@ -181,6 +182,36 @@ private:
     std::string error;
 };
 
+#ifdef __ANDROID__
+// the app's native library folder (ApplicationInfo.nativeLibraryDir): libadrenotools'
+// hooks are there (the APK's libraries unpacked: useLegacyPackaging)
+std::string native_lib_dir() {
+    JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    jobject act = static_cast<jobject>(SDL_GetAndroidActivity());
+    if (!env || !act) return "";
+    std::string out;
+    jclass cls = env->GetObjectClass(act);
+    jmethodID m = env->GetMethodID(cls, "getApplicationInfo", "()Landroid/content/pm/ApplicationInfo;");
+    jobject ai = m ? env->CallObjectMethod(act, m) : nullptr;
+    if (ai && !env->ExceptionCheck()) {
+        jclass aic = env->GetObjectClass(ai);
+        jfieldID f = env->GetFieldID(aic, "nativeLibraryDir", "Ljava/lang/String;");
+        jstring js = f ? static_cast<jstring>(env->GetObjectField(ai, f)) : nullptr;
+        if (js) {
+            const char* c = env->GetStringUTFChars(js, nullptr);
+            if (c) { out = c; env->ReleaseStringUTFChars(js, c); }
+            env->DeleteLocalRef(js);
+        }
+        env->DeleteLocalRef(aic);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    if (ai) env->DeleteLocalRef(ai);
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(act);
+    return out;
+}
+#endif
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -287,7 +318,58 @@ int main(int argc, char** argv) {
     const char* const* sdl_exts = SDL_Vulkan_GetInstanceExtensions(&n_ext);
     std::vector<const char*> exts(sdl_exts, sdl_exts + n_ext);
     m3::VkRenderer gpu;
-    if (!gpu.init(exts, err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
+    // Android, Adreno: the player's own Vulkan driver (Settings > Display > GPU driver;
+    // TECHNICAL 17 "Custom GPU drivers"), tried before the renderer takes it; one that
+    // fails is dropped (settings back to System). drivers/trying names the driver while
+    // it is new: still there at the next start, the driver stopped the app: dropped too
+    std::string driver_note, driver_used;     // why the chosen one was not used; its name when used
+#ifdef __ANDROID__
+    const char* internal = SDL_GetAndroidInternalStoragePath();
+    const std::string drivers_root = std::string(internal ? internal : ".") + "/drivers";
+    const std::string driver_trying = drivers_root + "/trying";
+    bool driver_trial = false;                 // drivers/trying written this run
+    {
+        auto drop = [&](const std::string& why) {
+            driver_note = why;
+            printf("GPU driver: %s\n", why.c_str());
+            settings.gpu_driver.clear();
+            save_settings();
+        };
+        if (FILE* f = fopen(driver_trying.c_str(), "r")) {
+            char name[256] = {};
+            if (!fgets(name, sizeof name, f)) name[0] = 0;
+            fclose(f);
+            remove(driver_trying.c_str());
+            name[strcspn(name, "\r\n")] = 0;
+            drop(std::string("The driver ") + name + " stopped the app: back to System.");
+        }
+        plat::gpu_driver::Driver d;
+        if (!settings.gpu_driver.empty() && !plat::gpu_driver::find(drivers_root, settings.gpu_driver, d))
+            drop("The chosen driver is no longer installed: back to System.");
+        else if (!settings.gpu_driver.empty()) {
+            std::string e, gpu_name;
+            void* gipa = plat::gpu_driver::open(drivers_root, d, native_lib_dir(), std::string(internal ? internal : "."), e);
+            if (gipa && plat::gpu_driver::probe(gipa, gpu_name, e)) {
+                if (FILE* f = fopen(driver_trying.c_str(), "w")) { fprintf(f, "%s\n", d.label().c_str()); fclose(f); driver_trial = true; }
+                gpu.use_loader(reinterpret_cast<PFN_vkGetInstanceProcAddr>(gipa));
+                driver_used = d.label();
+                printf("GPU driver: %s (%s), %s\n", d.label().c_str(), d.dir.c_str(), gpu_name.c_str());
+            } else drop("The driver " + d.label() + " did not start (" + e + "): back to System.");
+        }
+    }
+#endif
+    if (!gpu.init(exts, err)) {
+        fprintf(stderr, "%s\n", err.c_str());
+#ifdef __ANDROID__
+        if (!driver_used.empty()) {   // the next start on the phone's own driver
+            remove(driver_trying.c_str());
+            printf("GPU driver: %s failed (%s): System from the next start\n", driver_used.c_str(), err.c_str());
+            settings.gpu_driver.clear();
+            save_settings();
+        }
+#endif
+        return 1;
+    }
     // Android: the app's window may not be there yet (the phone locked, the app
     // left at once): making a surface without one crashes in the driver
     // (SDL sets the window property when the surface comes, but does not clear it when
@@ -479,6 +561,51 @@ int main(int argc, char** argv) {
     };
     ui::FrontEnd fe;
     fe.init(&settings);
+#ifdef __ANDROID__
+    // Settings > Display's GPU driver rows: Qualcomm's GPUs only (libadrenotools)
+    std::mutex driver_mu;
+    std::string driver_chosen;                 // the file dialog's answer (another thread)
+    auto drivers_view = [&]() {
+        fe.drivers.drivers.clear();
+        for (auto& d : plat::gpu_driver::list(drivers_root)) fe.drivers.drivers.push_back({d.dir, d.short_name()});
+    };
+    fe.drivers.shown = gpu.vendor_id == 0x5143;
+    fe.drivers.in_use = gpu.device_name + ", " + gpu.driver_info;
+    fe.drivers.status = driver_note;
+    drivers_view();
+    auto driver_choose = [&]() {
+        static const SDL_DialogFileFilter zips[] = {{"Zip files", "zip"}};
+        static std::pair<std::mutex*, std::string*> ctx;
+        ctx = {&driver_mu, &driver_chosen};
+        SDL_ShowOpenFileDialog([](void* u, const char* const* files, int) {
+            if (!files || !*files) return;
+            auto* c = static_cast<std::pair<std::mutex*, std::string*>*>(u);
+            std::lock_guard<std::mutex> l(*c->first);
+            *c->second = *files;
+        }, &ctx, win, zips, 1, nullptr, false);
+    };
+    // a zip chosen: unpacked into drivers/ (a few MB, read through SDL for content://)
+    auto driver_install = [&]() {
+        std::string path;
+        {
+            std::lock_guard<std::mutex> l(driver_mu);
+            path.swap(driver_chosen);
+        }
+        if (path.empty()) return;
+        size_t n = 0;
+        void* bytes = SDL_LoadFile(path.c_str(), &n);
+        plat::gpu_driver::Driver d;
+        std::string e;
+        if (!bytes) fe.drivers.status = std::string("Not installed: the zip could not be read (") + SDL_GetError() + ").";
+        else if (!plat::gpu_driver::install(bytes, n, drivers_root, d, e)) fe.drivers.status = "Not installed: " + e + ".";
+        else {
+            fe.drivers.status = "Installed: " + d.label() + ". Choose it above, then start the app again.";
+            printf("GPU driver: installed %s in %s/%s (library %s)\n", d.label().c_str(), drivers_root.c_str(), d.dir.c_str(), d.library.c_str());
+        }
+        SDL_free(bytes);
+        drivers_view();
+    };
+#endif
 
     // ---- what is made from the ROMs after the import, in one go (TECHNICAL
     // 16, "One preparing step"): the logos, the dome, Scud's courses once
@@ -1829,6 +1956,13 @@ int main(int argc, char** argv) {
         double now = clock_s();
         float dt = float(now - last_t);
         last_t = now;
+#ifdef __ANDROID__
+        driver_install();   // a driver's zip chosen in Settings
+        if (driver_trial && now > 8) {   // the new driver has drawn for a while: no longer on trial
+            driver_trial = false;
+            remove(driver_trying.c_str());
+        }
+#endif
         {   // the state dump's history: a row a second
             static double next = 1, cpu_prev = 0, tiles_prev = 0, gpu_prev = 0;
             static uint64_t frames_prev = 0, presents_prev = 0, board_prev = 0, scene_prev = 0, late_prev = 0;
@@ -2343,6 +2477,23 @@ int main(int argc, char** argv) {
                 break;
             case ui::Request::RomsChoose: roms_choose(); break;
             case ui::Request::RomsLook: roms_start(); break;
+            case ui::Request::DriverInstall:
+#ifdef __ANDROID__
+                driver_choose();
+#endif
+                break;
+            case ui::Request::DriverRemove:
+#ifdef __ANDROID__
+                if (plat::gpu_driver::Driver d; plat::gpu_driver::find(drivers_root, settings.gpu_driver, d)) {
+                    const bool ok = plat::gpu_driver::remove(drivers_root, d.dir);
+                    fe.drivers.status = ok ? "Removed: " + d.label() + "." + (driver_used == d.label() ? " The phone's own driver from the next start." : "")
+                                           : "Not removed: " + d.label() + ".";
+                }
+                settings.gpu_driver.clear();
+                save_settings();
+                drivers_view();
+#endif
+                break;
             case ui::Request::None: break;
             }
             if (!running) break;

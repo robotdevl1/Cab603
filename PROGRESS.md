@@ -131,7 +131,11 @@ Open:
   fallback. Adreno only: no such drivers exist for other GPUs. First the
   renderer's Vulkan calls move to loaded function pointers (every
   platform): done 2026-12-20 (volk; nothing links
-  libvulkan now). Next: libadrenotools and the driver picker.
+  libvulkan now). The picker and libadrenotools: done 2026-12-20
+  (Settings > Display > GPU driver / Install / Remove; a driver that
+  fails or crashes falls back to System; Turnip v26.0.0 R8 runs on the
+  Pixel 3, Vulkan 1.3 path). Left: Turnip's frame times against the
+  phone's own driver, then the push and a release.
 - **The guide** (2026-12-17): a website teaching how Cab603 works and was
   built, for a reader who knows C++ but not emulation: MkDocs Material from
   `guide/` on `main`, published to GitHub Pages
