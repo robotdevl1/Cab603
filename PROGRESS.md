@@ -137,7 +137,8 @@ Open:
   Pixel 3, Vulkan 1.3 path). Frame times (one race frame drawn over):
   Turnip 1.7-1.9x faster on heavy settings (4x MSAA, 2160x1080); on light
   ones the phone's clock governor decides (TECHNICAL 17). Released in
-  v0.1.15 (2026-12-20). Left: a race under Turnip in the app (show_fps).
+  v0.1.15 (2026-12-20). A race under Turnip in the app driven by
+  the maintainer on the Pixel 3: fine.
 - **The guide** (2026-12-17): a website teaching how Cab603 works and was
   built, for a reader who knows C++ but not emulation: MkDocs Material from
   `guide/` on `main`, published to GitHub Pages

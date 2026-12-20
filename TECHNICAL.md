@@ -9762,8 +9762,10 @@ before each timed run), not charging:
   (`/sys/class/kgsl/kgsl-3d0/devfreq/*` refused). So: Turnip wins on the
   heavy settings and at the phone's full size; at 720p without MSAA the
   phone's own driver is as good or better under this governor.
-- **Not yet measured**: a race driven under Turnip in the app (show_fps),
-  the real game's load rather than one frame drawn over.
+- **A race under Turnip in the app** (2026-12-20, the maintainer on the
+  Pixel 3, the v0.1.15 release APK): Turnip v26.0.0 R8 installed through
+  Settings > Display, chosen, a race driven by hand: all fine (no frame
+  rates taken).
 
 ## 18. The tests (2026-12-16; `tests/`, `tools/dev/regress.sh`)
 
