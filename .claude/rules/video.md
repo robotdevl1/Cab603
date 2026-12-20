@@ -35,3 +35,6 @@ bloom, shadows, Supermodel captures): skill `video-debug`. A new switch goes the
 - The attract (PE, SINGLE EEPROM) runs frame for frame with MAME up to ~3600
   (`SHOT_EVERY=10 SHOT_FROM=N` MAME runs, ~2 min for 1000 frames): the best
   place to compare a car, wheel or HUD picture.
+- Vulkan is not linked: every `vk*` is volk's pointer, loaded in
+  `VkRenderer::init` (or from `use_loader`'s custom driver). Look a function
+  up through our `vkGetInstanceProcAddr`, never SDL's (TECHNICAL 17 "volk").

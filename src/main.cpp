@@ -331,8 +331,8 @@ int main(int argc, char** argv) {
         env->DeleteLocalRef(cls);
         env->DeleteLocalRef(act);
         if (!w) return VK_NULL_HANDLE;
-        auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
-        auto create = gipa ? reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(gipa(gpu.instance(), "vkCreateAndroidSurfaceKHR")) : nullptr;
+        // from the loader the renderer uses (volk), not SDL's: a custom driver's instance
+        auto create = reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(vkGetInstanceProcAddr(gpu.instance(), "vkCreateAndroidSurfaceKHR"));
         VkAndroidSurfaceCreateInfoKHR ci{};
         ci.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
         ci.window = w;

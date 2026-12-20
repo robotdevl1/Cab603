@@ -99,6 +99,10 @@ Here "the hardware" is the phone, not the arcade board:
 - The 1.3 calls are no longer linked: `vkCmdBeginRendering` /
   `vkCmdEndRendering` are looked up with `vkGetDeviceProcAddr`, and only
   on a 1.3 GPU. That is what lets API 31 link.
+- Since 2026-12-20 nothing of Vulkan is linked at all: volk loads every
+  function at start, from the system's loader or from a
+  `vkGetInstanceProcAddr` handed to it (`VkRenderer::use_loader`), the
+  way in for custom GPU drivers on Adreno phones (issue #3, being built).
 
 **Running it on a phone**: the program, the player's `data/<set>/` (made
 by the import on the PC: it goes only from the PC to the phone, both the

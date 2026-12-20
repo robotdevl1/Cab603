@@ -86,10 +86,9 @@ into `build-win/` (toolchain file `tools/windows/mingw64.cmake`):
 
 - SDL3 is fetched and linked static, and the programs are linked
   `-static`, so the `.exe` needs no MinGW DLLs.
-- Vulkan needs no SDK. At configure time the build writes a `.def` file
-  listing every `vkXxx` function in the fetched `vulkan_core.h`, and
-  `dlltool` turns it into an import library for `vulkan-1.dll`, the loader
-  every GPU driver installs.
+- Vulkan needs no SDK and nothing is linked: volk (a small MIT library)
+  opens `vulkan-1.dll`, the loader every GPU driver installs, when the
+  program starts and loads every function the renderer calls.
 - A manifest (`tools/windows/app.manifest`) sets the UTF-8 code page (so
   folder names with accents work through ordinary file calls), DPI
   awareness and Windows 10+.

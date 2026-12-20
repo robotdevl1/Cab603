@@ -8353,11 +8353,10 @@ The build (`tools/build_windows.sh [--package]`, toolchain file
 `tools/windows/mingw64.cmake`, into `build-win/`):
 - SDL3 fetched and built static (`D2_FETCH_SDL`); `-static` so the .exe
   needs no MinGW DLLs; `NOMINMAX`, `WIN32_LEAN_AND_MEAN`, `_USE_MATH_DEFINES`.
-- Vulkan: the import library for `vulkan-1.dll` (the loader every GPU
-  driver installs) is made at configure time by `dlltool` from a `.def`
-  of every `vkXxx` prototype in the fetched `vulkan_core.h`; we call only
-  core 1.0-1.3 and the surface / swapchain functions, all exported by the
-  loader. No Vulkan SDK.
+- Vulkan: nothing linked (since 2026-12-20): volk opens `vulkan-1.dll`
+  (the loader every GPU driver installs) at start and loads every function
+  (TECHNICAL 17 "Vulkan through loaded pointers"). No Vulkan SDK, no import
+  library (until then one was made by `dlltool` from the headers).
 - `m68kmake` (run while building) is made with this machine's C compiler
   when cross-compiling.
 - MIR builds with its own `_WIN32` code (VirtualAlloc, the Win64 calling
@@ -9597,6 +9596,44 @@ before each timed run), not charging:
   before the ROMs were mapped, 2e). The grafted BEGINNER DAY race: the
   same 14 autopilot lines on phone and laptop (phone 185% of real time
   without pictures, laptop 459%).
+
+### Vulkan through loaded pointers: volk (2026-12-20; issue #3 step 1; `CMakeLists.txt`, `vk_renderer.*`)
+
+- **Why**: custom GPU drivers on Android (issue #3, plan
+  `local/plans/android-custom-driver.md`) come as a library handle at run
+  time; a renderer linked against `libvulkan` cannot use them.
+- **What**: **volk** (MIT, Arseny Kapoulkine; fetched at the
+  `vulkan-sdk-1.3.296.0` tag, as the fetched headers) is compiled into
+  `m3_video`; `VK_NO_PROTOTYPES` on it (public), so every `vk*` name is
+  volk's global pointer. `VkRenderer::init` opens the loader
+  (`volkInitialize`: `libvulkan.so.1`, `vulkan-1.dll`, Android's
+  `libvulkan.so`), or takes a given `vkGetInstanceProcAddr`
+  (`VkRenderer::use_loader`, for a custom driver, before `init`);
+  `volkLoadInstanceOnly` after the instance, `volkLoadDevice` after the
+  device (device calls straight to the driver: one device a process).
+  Nothing links libvulkan now (Linux `ldd`, Windows imports checked);
+  Windows' `dlltool` import library is gone.
+- **Android's surface**: `vkCreateAndroidSurfaceKHR` is now looked up
+  through our loader, not SDL's (`SDL_Vulkan_GetVkGetInstanceProcAddr`):
+  with a custom driver the instance comes from a different loader. The
+  desktop windows still have SDL make the surface (the same system loader
+  library both ways).
+- **Checked**: `tools/dev/regress.sh` all seven races and the exactness
+  checks pass (pictures included); `ctest`; Windows under Wine (`win_check.sh
+  race`: same, `window`: the race drawn); the Linux window (`--size
+  960x540 --unthrottled`) to a race picture; the Pixel 3 headless (a race
+  frame drawn right; `ft.sh` of guide 14a: the same times as before, see
+  below). **Not checked**: the app on the phone (the installed app is the
+  release-signed one; a debug build cannot replace it without
+  uninstalling), and real Windows.
+- **The Pixel 3's driver and the baseline** (2026-12-20, before volk):
+  `cmd gpu vkjson`: Adreno 630, API 1.1.128, driver 512.490.0 (Qualcomm's).
+  `ft.sh`, ms a picture (4x MSAA + bloom / bloom / plain): 2160x1080 124.8 /
+  70.4-70.9 / 62.1; 1280x720 67.0-67.3 / 38.7-38.9 / 33.8-34.2; 960x540
+  48.4-48.8 / 28.0-28.1 / 58.6-59.5 (the slow clock level, as on 12-17).
+  With volk: 124.5 / 70.6 / 64.3; 67.0 / 38.7 / 33.7; 48.6 / 28.1 / 59.9:
+  the same within the phone's spread. Turnip (step 3) gives a630 Vulkan
+  1.3, so the renderer would take its 1.3 path there.
 
 ## 18. The tests (2026-12-16; `tests/`, `tools/dev/regress.sh`)
 

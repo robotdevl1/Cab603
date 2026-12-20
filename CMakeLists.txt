@@ -31,25 +31,16 @@ if(NOT VULKAN_HEADER_DIR)
   FetchContent_MakeAvailable(vulkan_headers)
   set(VULKAN_HEADER_DIR ${vulkan_headers_SOURCE_DIR}/include)
 endif()
-if(WIN32)
-  # vulkan-1.dll (the Vulkan loader, part of every Windows GPU driver): its
-  # import library made here from the headers' function names, no SDK needed
-  file(STRINGS ${VULKAN_HEADER_DIR}/vulkan/vulkan_core.h VK_PROTOS REGEX "^VKAPI_ATTR .* VKAPI_CALL vk[A-Za-z0-9]+\\(")
-  set(VK_DEF "LIBRARY vulkan-1.dll\nEXPORTS\n")
-  foreach(l ${VK_PROTOS})
-    string(REGEX REPLACE ".* VKAPI_CALL (vk[A-Za-z0-9]+)\\(.*" "\\1" fn "${l}")
-    if(fn MATCHES "^vk[A-Za-z0-9]+$")   # (a one-line prototype's ';' splits it in two)
-      string(APPEND VK_DEF "  ${fn}\n")
-    endif()
-  endforeach()
-  file(WRITE ${CMAKE_BINARY_DIR}/vulkan-1.def "${VK_DEF}")
-  set(VULKAN_LIB ${CMAKE_BINARY_DIR}/libvulkan-1.a)
-  execute_process(COMMAND ${CMAKE_DLLTOOL} -d ${CMAKE_BINARY_DIR}/vulkan-1.def -l ${VULKAN_LIB} RESULT_VARIABLE r)
-  if(r)
-    message(FATAL_ERROR "dlltool could not make the vulkan-1.dll import library")
-  endif()
-else()
-  find_library(VULKAN_LIB NAMES vulkan libvulkan.so.1 REQUIRED)
+# volk (MIT): every Vulkan function through pointers loaded at run time, none
+# linked, so a driver other than the system's can be used (Android's custom
+# drivers, TECHNICAL 17); the loader itself (libvulkan.so.1 / vulkan-1.dll /
+# Android's libvulkan.so) is opened by volk, no import library needed
+FetchContent_Declare(volk
+  GIT_REPOSITORY https://github.com/zeux/volk.git
+  GIT_TAG 59d26900f53c7621a8ba8ab0e3f18d3bd883fa9a)   # vulkan-sdk-1.3.296.0, as the headers
+FetchContent_GetProperties(volk)
+if(NOT volk_POPULATED)
+  FetchContent_Populate(volk)
 endif()
 
 # ---- SDL3 (zlib)
@@ -256,10 +247,11 @@ endforeach()
 add_custom_target(shaders DEPENDS ${SHADER_INCS})
 
 # ---- the picture: the Real3D scene and our Vulkan renderer
-add_library(m3_video STATIC src/video/scene.cpp src/video/dome.cpp src/video/light_bake.cpp src/video/scenery_packs.cpp src/video/vk_renderer.cpp src/video/vk_passes.cpp src/video/bloom.cpp src/video/hud_spread.cpp)
+add_library(m3_video STATIC src/video/scene.cpp src/video/dome.cpp src/video/light_bake.cpp src/video/scenery_packs.cpp src/video/vk_renderer.cpp src/video/vk_passes.cpp src/video/bloom.cpp src/video/hud_spread.cpp ${volk_SOURCE_DIR}/volk.c)
 add_dependencies(m3_video shaders)
-target_include_directories(m3_video PUBLIC ${VULKAN_HEADER_DIR} ${SHADER_DIR})
-target_link_libraries(m3_video PUBLIC m3_core ${VULKAN_LIB})
+target_include_directories(m3_video PUBLIC ${VULKAN_HEADER_DIR} ${volk_SOURCE_DIR} ${SHADER_DIR})
+target_compile_definitions(m3_video PUBLIC VK_NO_PROTOTYPES)
+target_link_libraries(m3_video PUBLIC m3_core ${CMAKE_DL_LIBS})
 target_compile_options(m3_video PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
 # ---- the front end without SDL: menus, their drawing, settings, the logo
