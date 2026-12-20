@@ -9909,3 +9909,21 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   11.5%, 0.4%, the RAM the same).
 - Seen on the way: BotE's car select at 3000 shows a patch of a texture
   sheet in its top left (BotE is only the dome's source; recorded as it is).
+
+### The speed baseline before the core split (2026-12-20, `caddbdb`, the laptop)
+
+- **What**: the figures the core split (plan in `local/plans/CORE_SPLIT.md`)
+  is checked against after each step, on the laptop (i7-7600U, HD 620),
+  with `tools/dev/regress.sh` passing on `main` (no re-record).
+- **The window**: `build/cab603 --size 960x540 --unthrottled --frames 4200`
+  with regress's BEGINNER race script, a SINGLE EEPROM: 4200 frames in
+  27.5 and 29.6 s (the window's own last line: "259.1% of arcade speed"),
+  about 6.7 ms a game frame with its pictures.
+- **The game alone**: `cab603_headless --frames 4200 --no-sound`, the same
+  script: 12.7 and 13.4 s (about 3.1 ms a frame).
+- **The renderer**: BEGINNER's race frame 4200 (`--dump-3d`, then
+  `M3_DRAW_REPEAT=20 M3_DRAW_NO_READ=1 cab603_headless --from-3d f04200.pic --wide`):
+  1920x1080 29.5 ms with bloom, 25.3 ms without; 960x540 12.1 and 9.4 ms;
+  the CPU's part 1.5-2.2 ms.
+- Runs vary by ~10% on the laptop (its clocks); a step that moves a figure
+  by more than that is looked at.
