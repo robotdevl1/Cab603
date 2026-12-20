@@ -131,7 +131,8 @@ Open:
   fallback. Mali phones too since 2026-12-20 (after v0.1.15; the issue's
   reporter asked): community PanVK builds for Mali's own kernel driver
   (`mali_kbase`) exist, loaded the same way (libadrenotools' hook is not
-  Qualcomm's); not yet tried on a Mali phone (we have none). First the
+  Qualcomm's); released in v0.1.16, experimental: not yet tried on a
+  Mali phone (we have none; asked the reporter). First the
   renderer's Vulkan calls move to loaded function pointers (every
   platform): done 2026-12-20 (volk; nothing links
   libvulkan now). The picker and libadrenotools: done 2026-12-20
