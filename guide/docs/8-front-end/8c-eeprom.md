@@ -90,7 +90,7 @@ The first picks the voices' table, the second a flag for the music.
 
 ## Our design and code
 
-- **`src/board/d2_eeprom.h`**: the record's offsets, `crc`, `valid` (the
+- **`src/games/daytona/d2_eeprom.h`**: the record's offsets, `crc`, `valid` (the
   mark and the CRC), `set` (a byte into both copies, the CRC made again),
   and `D2Settings` / `ScudSettings` with `get` and `set` functions. A new
   EEPROM holds nothing yet (the game writes its defaults on its first
@@ -110,7 +110,7 @@ The first picks the voices' table, the second a flag for the music.
 - **A new EEPROM** is LINK ID MASTER, which waits for a link forever; our
   board makes it SINGLE 400 frames into its first boot
   (`Model3::single_if_new`, chapter [2b](../2-board/2b-boot.md)).
-- **`src/board/d2_patches.h`**: the "not Japan" branch of each VOCAL
+- **`src/games/daytona/d2_patches.h`**: the "not Japan" branch of each VOCAL
   reader becomes a no-op in the program image as it loads, only where the
   word there is that branch and only for `dayto2pe`. `M3_NO_PATCH=1`
   leaves the program as it is. The recompiler's cache compares each
@@ -211,5 +211,5 @@ copy back when done: `cp s/eeprom.orig s/eeprom.bin`.
 ## Where the detail is
 
 TECHNICAL.md 10b "The operator settings in the EEPROM"; 10 "After the
-SER8's first look" for free play by default; `src/board/d2_eeprom.h`,
-`src/board/d2_patches.h`.
+SER8's first look" for free play by default; `src/games/daytona/d2_eeprom.h`,
+`src/games/daytona/d2_patches.h`.

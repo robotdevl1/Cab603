@@ -68,7 +68,7 @@ always over priority 0 (the world), whatever the depths.
 
 ## Our code
 
-`src/video/scene.cpp` and `.h`: the `Walker` reads the board's memories
+`src/core/video/scene.cpp` and `.h`: the `Walker` reads the board's memories
 (or a snapshot's) into a `Scene`.
 
 - **`Walker::viewport`** follows the linked list, keeps the viewports of

@@ -66,7 +66,7 @@ music, the colours, free play by default.
 
 ## Our design and code
 
-The front end began in SegaBassNative (ours): `src/ui/canvas.*` (text,
+The front end began in SegaBassNative (ours): `src/core/ui/canvas.*` (text,
 panels, images in one atlas; a `UiFrame` the renderer draws over the
 game), `frontend.*` (screens, rows, keyboard, pad and mouse),
 `settings.*`, `bindings.*`. The modes and the board's threads are in

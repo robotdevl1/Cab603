@@ -126,7 +126,7 @@ flowchart LR
   subgraph study["study: tools/dev/scud_course.py"]
     T["a test ROM in a<br/>--data folder"]
   end
-  subgraph prog["the program: src/board/scud_graft.*"]
+  subgraph prog["the program: src/games/scud/scud_graft.*"]
     M["make: the ROM ranges<br/>to change, per course"] --> A["apply at Daytona's<br/>course select"]
     A --> U["undo at the attract:<br/>ROM as before"]
   end
@@ -261,5 +261,5 @@ In `grafts.png`, a row per graft, frames 3700, 4300, 7200 and 9000:
 TECHNICAL.md 15 "Scud courses in Daytona 2: the study" (the cars, the
 directory, the road surface, Scud's tables, the graft, the NaN, the pit
 zone, the surface kinds, "The graft in the program");
-`tools/dev/scud_course.py`, `src/board/scud_graft.*` (`make`, `apply`,
+`tools/dev/scud_course.py`, `src/games/scud/scud_graft.*` (`make`, `apply`,
 `undo`, `Hook`), `tools/dev/program_map.csv` (the routines named here).

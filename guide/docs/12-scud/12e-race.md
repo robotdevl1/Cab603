@@ -71,7 +71,7 @@ tunes are its DSBZ80's (BD 3, MEDIUM 1, BN 2, EXPERT 5, SB 4).
 
 ## How we found it out
 
-1. **The test autopilot** (`--drive F`, `src/tools/drive.h`): from frame F
+1. **The test autopilot** (`--drive F`, `src/games/daytona/drive.h`): from frame F
    it steers player 1 toward a point of AI line 0 ahead; `M3_DRIVE_EVERY=N`
    prints place, speed, lap, segment, pit phase, damage and the frames
    left; `M3_DRIVE_STATE=1` adds every AI car; `M3_DRIVE_OFFSET=U` aims U
@@ -92,7 +92,7 @@ tunes are its DSBZ80's (BD 3, MEDIUM 1, BN 2, EXPERT 5, SB 4).
 
 ## Our design and code
 
-All in `src/board/scud_graft.cpp` (and the same in `tools/dev/scud_course.py`
+All in `src/games/scud/scud_graft.cpp` (and the same in `tools/dev/scud_course.py`
 where it is part of the graft: byte-equal on all five courses), and
 undone with the graft.
 
@@ -400,6 +400,6 @@ laps", "AI cars at EXPERT's last corner", "MEDIUM's AI cars slow",
 "EXPERT's second crash place", "EXPERT's blue block before the line",
 "MEDIUM's spin at the wall before the line", "AI cars smoking on EXPERT",
 "The Hornet's body on Scud's courses", "The Hornet's handling is the
-game's own"; `src/board/scud_graft.cpp` (`rules`, `pit_tables`,
+game's own"; `src/games/scud/scud_graft.cpp` (`rules`, `pit_tables`,
 `complete_cells`, `levels`, `scrape_hold`, `keep_ai_damage`,
-`finish_in_lane`, `lap_board`), `src/tools/drive.h`.
+`finish_in_lane`, `lap_board`), `src/games/daytona/drive.h`.

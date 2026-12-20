@@ -94,7 +94,7 @@ flowchart LR
   P --> D
 ```
 
-**The pack** (`src/video/dome.*`, `make_dome_pack`; `cab603_headless
+**The pack** (`src/games/daytona/dome.*`, `make_dome_pack`; `cab603_headless
 --make-dome`; in the window the PREPARE screen's job, [8b](../8-front-end/8b-arcade-look.md)):
 
 - BotE runs on our board from a new EEPROM (400 frames to write its
@@ -319,6 +319,6 @@ sample three times, the first at the race's start.
 TECHNICAL.md 12 "The dome" (the study and the first version, with every
 number), and in TECHNICAL.md 15 "The pack is the dome's, made general",
 "Waterfalls look solid" and "The waterfall goes out";
-`src/video/dome.*` (`make_dome_pack`, `bote_dome_source`, `choose`,
-`find_moving`, `DomeChoice`), `src/video/scene.cpp` (`draw_dome`, the
-recorder), `src/ui/prepare.cpp` (the window's job).
+`src/games/daytona/dome.*` (`make_dome_pack`, `bote_dome_source`, `choose`,
+`find_moving`, `DomeChoice`), `src/core/video/scene.cpp` (`draw_dome`, the
+recorder), `src/core/ui/prepare.cpp` (the window's job).

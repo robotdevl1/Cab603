@@ -1,13 +1,13 @@
 // The dome pack (TECHNICAL.md 12): made by running Battle on the Edge on
 // our board to its BEGINNER race, the way cab603_headless's study runs did.
 #include "dome.h"
-#include "../platform/threads.h"
+#include "../../core/platform/threads.h"
 #include "light_bake.h"
-#include "../platform/fs.h"
-#include "scene.h"
-#include "tilegen.h"
-#include "../board/model3.h"
-#include "../board/d2_eeprom.h"
+#include "../../core/platform/fs.h"
+#include "../../core/video/scene.h"
+#include "../../core/video/tilegen.h"
+#include "../../core/board/model3.h"
+#include "d2_eeprom.h"
 #include <algorithm>
 #include <functional>
 #include <map>

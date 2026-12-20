@@ -148,5 +148,5 @@ TECHNICAL.md 11: "The course map jumped during ROLLING START",
 "GENTLEMEN's flames flickered with chequer at the sides", "Only marquees
 are drawn whole: BACK and car select's plates", and "The marquee's skip"
 and "The marquee's end" for the tracker itself. Code:
-`src/video/hud_spread.cpp` (`hud_viewport_shifts`),
-`src/video/tilegen.cpp` (`picture_sides`, `drop_strays`, `MarqueeTrack`).
+`src/games/daytona/hud_spread.cpp` (`hud_viewport_shifts`),
+`src/core/video/tilegen.cpp` (`picture_sides`, `drop_strays`, `MarqueeTrack`).

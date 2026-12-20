@@ -9,8 +9,8 @@ is made on the player's machine.
 
 | What | Where | Made by |
 |---|---|---|
-| The unpacked ROMs (program, 3D models, textures, sound, music) | `data/<set>/` | the program's import (`src/board/romset_import.*`) from the player's zips |
-| The game's code translated to native code | `cache/<set>/` | our recompiler (`src/recomp/`), as the game runs |
+| The unpacked ROMs (program, 3D models, textures, sound, music) | `data/<set>/` | the program's import (`src/core/board/romset_import.*`) from the player's zips |
+| The game's code translated to native code | `cache/<set>/` | our recompiler (`src/core/recomp/`), as the game runs |
 | The menu's logo, Scud's course pictures | `data/<set>/*.png` | from the game's own title and select screens |
 | The dome and Scud's scenery packs | `cache/` | from a run of the player's game |
 | Saves (EEPROM, backup RAM), settings | `save/` | the game and our menus |
@@ -28,8 +28,8 @@ interpreter and recompiler, working on the player's ROMs.
   MAME publishes them), Musashi, the Z80 core, miniz, stb, fonts (Outfit,
   OFL).
 - Maps of the program: addresses and our own notes on what lives there
-  (`tools/dev/program_map.csv`, the patch places in `src/board/d2_patches.h`,
-  the graft's table places in `src/board/scud_graft.*`). The patches are
+  (`tools/dev/program_map.csv`, the patch places in `src/games/daytona/d2_patches.h`,
+  the graft's table places in `src/games/scud/scud_graft.*`). The patches are
   single PowerPC instructions of ours, written from their fields; they go
   in only where the word already there is the one expected.
 - No disassembly, no ROM bytes, no hashes of whole regions.

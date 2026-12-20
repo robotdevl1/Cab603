@@ -144,7 +144,7 @@ flowchart LR
   C1 -->|"frame, every state,<br/>every block"| C3
 ```
 
-**The simulated board** (`CommBoard`, `src/board/comm.*`; MAME's
+**The simulated board** (`CommBoard`, `src/core/board/comm.*`; MAME's
 `m3comm.cpp` for the memory map, BSD-3). It answers the mailbox at once
 (always good). After init it ticks register 0x88's low byte each frame;
 when every cabinet has sent init, all report phase 1 in the same frame.
@@ -155,7 +155,7 @@ own error and restarts. With LINK ID SINGLE only the mailbox runs, so a
 single-player game is exactly as before.
 
 **The network** (`net::NetLink`, `src/net/link.*`; sockets through
-`src/platform/sock.h`, so Linux, Windows and Android alike):
+`src/core/platform/sock.h`, so Linux, Windows and Android alike):
 
 - A **star over TCP** (port 9178, Nagle off). Joiners connect and say
   hello: the protocol, the game and Cab603's version. The host turns away
@@ -375,8 +375,8 @@ Not checked yet: 4 or more cabinets, two PCs on a real LAN.
 
 TECHNICAL.md 2c "The comm board", 2d "What the game asks of the comm board
 for link play", 13 "Linked play" and "The same Cab603 on every PC:
-protocol 4"; `src/board/comm.*` (`CommBoard`, `end_frame`, `block_size`),
+protocol 4"; `src/core/board/comm.*` (`CommBoard`, `end_frame`, `block_size`),
 `src/net/link.*` (`NetLink`, `Beacon`, `Found::why_not`),
-`src/net/lobby.*`, `src/ui/frontend.cpp` (the LINK and LOBBY screens),
+`src/net/lobby.*`, `src/core/ui/frontend.cpp` (the LINK and LOBBY screens),
 `src/main.cpp` (the start, the pause and the lost link),
-`src/tools/headless.cpp` (`start_link`).
+`src/core/tools/headless.cpp` (`start_link`).

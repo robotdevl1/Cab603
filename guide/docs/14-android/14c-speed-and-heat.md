@@ -186,7 +186,7 @@ it inside 17.4.
   is the C++ library's own choice: libstdc++ on Linux and Windows, libc++
   on Android. With the leaves in another order, two hits at exactly the
   same distance were taken in another order, and a ray counted as sky on
-  one system and not on the other. **Fix** (`src/video/light_bake.cpp`):
+  one system and not on the other. **Fix** (`src/games/daytona/light_bake.cpp`):
   ties broken by the triangle's number, each leaf's triangles sorted, and
   the fans' sines and cosines our own (`det_sincos`), so nothing depends
   on the system's library. All five packs are now byte-identical across
@@ -212,12 +212,12 @@ Three limits, each found by the app being killed (the cases below):
 
 | File | What |
 |---|---|
-| `src/platform/threads.*` | `plat::pin_thread`, `plat::parse_cpus`: the `M3_*_CPU` switches; `plat::physical_memory` |
-| `src/video/vk_renderer.cpp`, `src/video/shaders/model.frag` | `M3_LOG_GPU_TIME`; the filter as a specialization constant, the pipelines per filter |
-| `src/cpu/` (`Cpu::run`) | block linking, the clock once a chain |
-| `src/recomp/mir-patches/` | our patches to MIR's ARM64 back end |
-| `src/video/light_bake.cpp` | the ray tree the same on every system, `det_sincos` |
-| `src/video/dome.cpp`, `src/video/scenery_packs.*` | special-car boards and pack makers by memory |
+| `src/core/platform/threads.*` | `plat::pin_thread`, `plat::parse_cpus`: the `M3_*_CPU` switches; `plat::physical_memory` |
+| `src/core/video/vk_renderer.cpp`, `src/core/video/shaders/model.frag` | `M3_LOG_GPU_TIME`; the filter as a specialization constant, the pipelines per filter |
+| `src/core/cpu/` (`Cpu::run`) | block linking, the clock once a chain |
+| `src/core/recomp/mir-patches/` | our patches to MIR's ARM64 back end |
+| `src/games/daytona/light_bake.cpp` | the ray tree the same on every system, `det_sincos` |
+| `src/games/daytona/dome.cpp`, `src/games/scud/scenery_packs.*` | special-car boards and pack makers by memory |
 | `src/main.cpp` | the "slow game" and "slow pictures" lines; the surface made from the activity's own (the locked start) |
 
 ## Try it

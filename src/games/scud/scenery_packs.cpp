@@ -1,5 +1,5 @@
 #include "scenery_packs.h"
-#include "../platform/threads.h"
+#include "../../core/platform/threads.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>

@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/sound/**"
+  - "src/core/sound/**"
 ---
 # Sound board, SCSP, DSB2, DSBZ80 (TECHNICAL 6, 14)
 

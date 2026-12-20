@@ -102,7 +102,7 @@ flowchart TB
   G --> C["'course decided': ours dimmed;<br/>Scud's map flies, badge on car select"]
 ```
 
-- **The pictures** (`src/ui/course_pictures.*`, `cab603_headless
+- **The pictures** (`src/games/scud/course_pictures.*`, `cab603_headless
   --course-pictures DIR`): Scud's own select run once on our board, the
   wheel held 60 frames at each of 0x20, 0x80, 0xAC, 0xC0, 0xE8; written
   `course<N>.png` (the photo) and `course<N>_card.png` (the card), N in
@@ -337,7 +337,7 @@ on Daytona's course decided and car select", "Daytona's voice at our
 select", "The announcer calls the Scud course", "Our select steered as
 Daytona's", "Our course select checked", "PE's course select, layer by
 layer", "PE's course select: nodes, timer, badges, the car select's map",
-"A second select, the row turned off"; `src/board/scud_graft.*`
-(`Hook::ask`, `choose`, `inputs`, `unseen`), `src/ui/frontend.cpp`
-(`draw_scud_select`, `course_wheel`), `src/ui/course_pictures.*`,
+"A second select, the row turned off"; `src/games/scud/scud_graft.*`
+(`Hook::ask`, `choose`, `inputs`, `unseen`), `src/core/ui/frontend.cpp`
+(`draw_scud_select`, `course_wheel`), `src/games/scud/course_pictures.*`,
 `src/main.cpp` (`select_over`, `course_photo`, `select_anim`).

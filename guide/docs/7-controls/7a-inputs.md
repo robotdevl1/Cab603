@@ -51,7 +51,7 @@ keys pressed `40` or `80` alone, and the game stayed in neutral.
 
 ## Our design and code
 
-All under `src/ui/`; the window reads the controls on its main thread
+All under `src/core/ui/`; the window reads the controls on its main thread
 and hands the result to the board's thread each frame
 ([5d](../5-picture/5d-threads.md)).
 

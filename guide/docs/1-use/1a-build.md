@@ -92,7 +92,7 @@ into `build-win/` (toolchain file `tools/windows/mingw64.cmake`):
 - A manifest (`tools/windows/app.manifest`) sets the UTF-8 code page (so
   folder names with accents work through ordinary file calls), DPI
   awareness and Windows 10+.
-- What differs between the systems lives in `src/platform/`: sockets
+- What differs between the systems lives in `src/core/platform/`: sockets
   (`sock.h`), files (`fs.h`), environment (`env.h`), thread names and
   priorities (`threads.*`). Code elsewhere calls `plat::...` and does not
   include `windows.h`.

@@ -151,11 +151,11 @@ sets a value to try. About 250 of them; by kind:
 
 | File | What |
 |---|---|
-| `src/ui/state_dump.h`, `.cpp` | the history, the folder, `threads.txt` (threads and the machine) |
+| `src/core/ui/state_dump.h`, `.cpp` | the history, the folder, `threads.txt` (threads and the machine) |
 | `src/main.cpp` (`dump_now`, the game thread's dump part, the slow-play report) | `info.txt`, `game.txt`, `ram.bin`, the picture; the slow lines |
-| `src/platform/threads.*` | thread names, the process's CPU time, a thread's core |
-| `src/ui/prepare.*` (`Preparer::making`) | PREPARE's jobs under way, for the report and the dump |
-| `src/board/model3.h` (`pc_samples`) | the PC at each run slice's end |
+| `src/core/platform/threads.*` | thread names, the process's CPU time, a thread's core |
+| `src/core/ui/prepare.*` (`Preparer::making`) | PREPARE's jobs under way, for the report and the dump |
+| `src/core/board/model3.h` (`pc_samples`) | the PC at each run slice's end |
 
 ## Try it
 
@@ -328,4 +328,4 @@ TECHNICAL.md 9b3 "The state dump", 4 "The headless tool" (`--pc-hist`
 and the other options), 7 (the poll-loop skip and the wait loops), 8
 "The recompiler's memory", and the bug 18 note "SB's slow second race
 and the slow-play report"; the appendix's [`M3_*`
-switches](../appendix/switches.md); `src/ui/state_dump.*`.
+switches](../appendix/switches.md); `src/core/ui/state_dump.*`.

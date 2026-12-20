@@ -1,7 +1,7 @@
 // A Scud Race Plus course in Daytona USA 2's program: see scud_graft.h and
 // TECHNICAL.md 15. Our code (MIT); a port of tools/dev/scud_course.py graft.
 #include "scud_graft.h"
-#include "model3.h"
+#include "../../core/board/model3.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

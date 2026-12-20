@@ -71,7 +71,7 @@ shared chips.)
 
 ## Our design and code
 
-**The import** (`src/board/romset_import.*`; zips read with miniz,
+**The import** (`src/core/board/romset_import.*`; zips read with miniz,
 MIT):
 
 - **By checksum, not by name.** `scan` reads only the directory of each
@@ -291,7 +291,7 @@ hex runs of 16+ bytes: 29 (0 in game files)
 ```
 
 (The 29 runs are the 315-5881's decompression trees, MAME's, in
-`src/board/sega5881.cpp`.) And that it finds what it should: 8 KB of
+`src/core/board/sega5881.cpp`.) And that it finds what it should: 8 KB of
 the program put after 70,000 random bytes, in a folder of its own:
 
 ```sh
@@ -365,6 +365,6 @@ start on Daytona's EEPROM) are in [1b](../1-use/1b-import-and-play.md).
 TECHNICAL.md 1 "The ROM sets" (1a the chips, 1b `data/<set>/`), 16 "The
 import" (the ROMs screen, the shareable package, the sharing audit),
 "The common ROM folders", "Making a release"; `docs/SHARING.md`;
-`src/board/romset_import.*`, `tools/romtool.py`,
+`src/core/board/romset_import.*`, `tools/romtool.py`,
 `tools/dev/mame_romsets.py`, `tools/dev/check_regions.py`,
 `tools/dev/check_sharing.py`, `tools/dev/check_guide.py`.

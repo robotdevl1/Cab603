@@ -1,6 +1,6 @@
 // Linked play over the LAN (see link.h).
 #include "link.h"
-#include "../platform/sock.h"
+#include "../core/platform/sock.h"
 #include "../version.h"
 #include <algorithm>
 #include <cstdio>

@@ -13,7 +13,7 @@ Two rules hold for all of them:
 - **They print a few lines.** Each answers one question (a routine, a
   count, same or different), so its answer fits on a screen.
 
-## The programs: `src/tools/`
+## The programs: `src/core/tools/`
 
 Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 

@@ -72,7 +72,7 @@ TODO. So we ran the program and watched the motor:
 
 ## Our design and code
 
-- **The board** (`src/board/drive_board.*`): the Z80 (superzazu's core, a
+- **The board** (`src/core/board/drive_board.*`): the Z80 (superzazu's core, a
   fetched dependency) runs `drive_prog.bin` from the player's ROM at 8 MHz
   (Supermodel's clock; not checked), one frame at a time after the main
   board's, with the wheel's position from our steering. ROM below
@@ -99,7 +99,7 @@ TODO. So we ran the program and watched the motor:
   | `90`-`AF` | the motor off for ~3 frames |
 
   Running the board costs ~0.24 ms a frame on our laptop.
-- **Out to the player** (`src/ui/force.*`). The game thread copies the
+- **Out to the player** (`src/games/daytona/force.*`). The game thread copies the
   decoded motor after each frame; the window's main thread calls
   `Force::update` with the wheel the steering is bound to and the open
   pads. On the **wheel** (SDL haptic, if it can do a constant force):
@@ -157,8 +157,8 @@ and the gain is `0.80` in 932 of the frames printed: MOTOR POWER's 80 %.
 ```sh
 cd ..
 gcc -O2 -c build/_deps/z80core-src/z80.c -o build/z80_probe.o
-g++ -O2 -std=c++17 -Isrc/board -Ibuild/_deps/z80core-src tools/dev/drive_probe.cpp \
-    src/board/drive_board.cpp build/z80_probe.o -o build/drive_probe
+g++ -O2 -std=c++17 -Isrc/core/board -Ibuild/_deps/z80core-src tools/dev/drive_probe.cpp \
+    src/core/board/drive_board.cpp build/z80_probe.o -o build/drive_probe
 cd try
 ../build/drive_probe data/dayto2pe 0x60 0x17 0x0f 0x60 0x68 0x48 0x90
 ../build/drive_probe data/dayto2pe 0xa0 0x17 0x0f 0x60 0x68 0x48 0x90

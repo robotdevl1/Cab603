@@ -1,7 +1,7 @@
 // A test autopilot (cab603_headless --drive F, cab603 --drive F): player 1 steered
 // along AI line 0 so a test races laps on its own.
 #pragma once
-#include "../board/model3.h"
+#include "../../core/board/model3.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

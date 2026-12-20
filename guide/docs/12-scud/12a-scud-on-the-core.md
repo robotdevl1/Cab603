@@ -123,12 +123,12 @@ on the same shots. (In MAME Scud's accelerator is the input called *Pedal
 
 ## Our design and code
 
-**The board** (`src/board/model3.*`): `Config` per set says the step, the
+**The board** (`src/core/board/model3.*`): `Config` per set says the step, the
 bridge, `scsi_base` and the music board. Loading a set clears the page
 map and unloads the other music board's program, so one `Model3` runs
 either game.
 
-**The DSBZ80** (`src/sound/dsbz80.*`, from MAME's `dsbz80.cpp`, BSD-3): a
+**The DSBZ80** (`src/core/sound/dsbz80.*`, from MAME's `dsbz80.cpp`, BSD-3): a
 Z80 core (superzazu/z80, MIT, fetched at build time) at 4 MHz (MAME's
 guess), the serial chip, and and the MPEG player, with the same MPEG decoder as the DSB2 (`mpeg_audio.h`).
 Its streams are resampled to 44.1 kHz and mixed with the sound board's
@@ -248,7 +248,7 @@ Not done: the SCSP's effects not yet listened to by ear in Scud.
 
 TECHNICAL.md 14 "Scud Race Plus" (the board fixes, the DSBZ80 and its
 ports, the music list, the course select, the EEPROM and settings, the
-window, the logo, the comparison with MAME); `src/board/model3.*`
-(`Config`, the MPC105), `src/sound/dsbz80.*`, `src/board/d2_eeprom.h`
+window, the logo, the comparison with MAME); `src/core/board/model3.*`
+(`Config`, the MPC105), `src/core/sound/dsbz80.*`, `src/games/daytona/d2_eeprom.h`
 (`ScudSettings`), `src/main.cpp` (the Game row),
 `tools/mame/dsbz80_ports.lua`.

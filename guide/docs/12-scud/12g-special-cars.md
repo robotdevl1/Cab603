@@ -256,6 +256,6 @@ terms", "The specials' START actions built", "The specials' checks",
 "The goal's orbit round a special car", "The rocket's flame and the
 tank's shell recorded", "The tank's hit counters", "Toys kept in the flip
 and after the finish", "The tank's hit counters wait for the race", "The
-shell's reach by the hit toy"; `src/board/scud_graft.cpp`
-(`Hook::specials`, `choose`, `mirrored`), `src/video/scene.cpp`
-(`draw_toy`), `src/video/dome.cpp` (`ToyRecorder`).
+shell's reach by the hit toy"; `src/games/scud/scud_graft.cpp`
+(`Hook::specials`, `choose`, `mirrored`), `src/core/video/scene.cpp`
+(`draw_toy`), `src/games/daytona/dome.cpp` (`ToyRecorder`).

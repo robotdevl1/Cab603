@@ -44,8 +44,8 @@ so what works on the Pixel 3 works on them. The app is installed with
 ## What needs work (found in the code)
 
 1. **Paths**: the program uses paths relative to where it runs: `roms`,
-   `save`, `cache`, `data/<set>` (`src/main.cpp`, `src/ui/frontend.h`,
-   `src/board/model3.cpp`, `src/tools/headless.cpp`). The least change: at
+   `save`, `cache`, `data/<set>` (`src/main.cpp`, `src/core/ui/frontend.h`,
+   `src/core/board/model3.cpp`, `src/core/tools/headless.cpp`). The least change: at
    start on Android, `chdir` to the app's own external files folder
    (`SDL_GetAndroidExternalStoragePath()`, i.e.
    `Android/data/<app id>/files`), so every relative path keeps working. That
@@ -54,16 +54,16 @@ so what works on the Pixel 3 works on them. The app is installed with
    shared folders. The player picks their zips with the system file picker
    (`SDL_ShowOpenFileDialog`, which returns `content://` addresses that
    `SDL_IOFromFile` can open on Android); we copy them into `roms/` and run
-   our import (`src/board/romset_import.*`) as now. For testing, `adb push`
+   our import (`src/core/board/romset_import.*`) as now. For testing, `adb push`
    into the folder above is enough.
-3. **Executable memory**: `src/recomp/jit.cpp` maps code memory and makes it
+3. **Executable memory**: `src/core/recomp/jit.cpp` maps code memory and makes it
    writable and executable at once while MIR writes (`mmap` / `mprotect`
    with `PROT_WRITE | PROT_EXEC`). Android allows this to apps (other
    emulators' recompilers do it), but `adb shell` and an app run under
    different security rules: check it in both (phases 1 and 3). If an app is
    refused, the fallback is a W^X switch (write, then make read+execute) in
    `code_protect`, which MIR already calls on both sides.
-4. **Bionic (Android's C library) differences**: `src/platform/threads.cpp`
+4. **Bionic (Android's C library) differences**: `src/core/platform/threads.cpp`
    uses `mallinfo2()` (glibc only; Bionic has `mallinfo()`) and reads
    `/proc/loadavg`, `/proc/meminfo`, `/proc/self/*` for the F10 dump and
    `--mem-every`: these must build, and fail quietly where refused.
@@ -170,7 +170,7 @@ first point. Bionic needed no fix (`mallinfo2` was already glibc-only).
 - **The Vulkan 1.1 path** (the maintainer's choice, 2026-12-11): the Pixel 3's
   Adreno 630 has Vulkan 1.1 only, without dynamic rendering. The renderer
   now draws with render passes and framebuffers on such GPUs
-  (`src/video/vk_passes.cpp`), made from the same descriptions the 1.3 path
+  (`src/core/video/vk_passes.cpp`), made from the same descriptions the 1.3 path
   uses; the drawing code is shared. It also serves Adreno 650-class
   handhelds. On the PC `M3_VK11=1` forces it: pictures **identical** to the
   1.3 path's. Details: TECHNICAL 17 "Phase 2".

@@ -1,8 +1,9 @@
 ---
 paths:
-  - "src/cpu/**"
-  - "src/recomp/**"
-  - "src/board/**"
+  - "src/core/cpu/**"
+  - "src/core/recomp/**"
+  - "src/core/board/**"
+  - "src/games/**"
 ---
 # CPU, recompiler, board (TECHNICAL 2, 4, 7, 8)
 
@@ -79,7 +80,7 @@ build/cab603_headless --data data/daytona2 ...                     # Battle on t
 build/cab603_headless --gpu --data data/scudplus ...               # Scud Plus, Step 1.5 (EEPROM: ref/nv-ours/scudplus-single.bin; TECHNICAL 14)
 ```
 gprof build: `cmake -S . -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O2 -g -pg" -DCMAKE_EXE_LINKER_FLAGS=-pg`, run in its folder, `gprof -b -p`.
-- MIR is patched (`src/recomp/mir-patches/*.patch`, listed in CMake's
+- MIR is patched (`src/core/recomp/mir-patches/*.patch`, listed in CMake's
   `MIR_PATCHES`, applied to the fetched source, their names in the kept
   code's key). A new patch: `git -C build/_deps/mir-src add -A` (the
   patches before it applied), edit, `git diff` > the new patch, `git

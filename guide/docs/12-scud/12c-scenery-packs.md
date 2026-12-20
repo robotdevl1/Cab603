@@ -95,7 +95,7 @@ flowchart LR
   P --> D
 ```
 
-**One maker for both** (`src/video/dome.*`): a `ScenerySource` says
+**One maker for both** (`src/games/daytona/dome.*`): a `ScenerySource` says
 which set, the board's step, the culling ranges, the presses, and when to
 record and keep the memories; `bote_dome_source()` and
 `scud_course_source(N)` fill it in, `make_scenery_pack` runs it.
@@ -132,7 +132,7 @@ Per course, about 30-70 thousand object instances; packs of 24-36 MB,
 about 45-55 s each. The pack holds Scud's memories: made from the player's
 ROMs, never shared.
 
-**In the window** (`src/video/scenery_packs.*`): one worker thread. The
+**In the window** (`src/games/scud/scenery_packs.*`): one worker thread. The
 PREPARE screen makes missing packs, several at once
 ([8b](../8-front-end/8b-arcade-look.md)). Picking a course on our select
 ([12d](12d-course-select.md)) asks for its pack at once; if it is not
@@ -280,6 +280,6 @@ and drawn", "MEDIUM's face: a LOD table of nodes", and the reports
 "Scud's pit crew in the packs", "Scud MEDIUM's pulsing light", "Scud
 MEDIUM's flames come on late", "MEDIUM's flames jump coming to the line",
 "Flames sliding in the smoothing", "The bridge lamps flicker", "SB's sky
-through the windows"; `src/video/dome.*` (`ScenerySource`,
-`scud_course_source`, `make_scenery_pack`, `choose`), `src/video/scene.cpp`
-(`Scene::record`), `src/video/scenery_packs.*`.
+through the windows"; `src/games/daytona/dome.*` (`ScenerySource`,
+`scud_course_source`, `make_scenery_pack`, `choose`), `src/core/video/scene.cpp`
+(`Scene::record`), `src/games/scud/scenery_packs.*`.

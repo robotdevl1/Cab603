@@ -5,13 +5,13 @@
 //   cab603_tests NAME            one test: ppc, fuzz, settings, fs, link
 // The game-level checks (races run with the player's ROMs) are
 // tools/dev/regress.sh; this file covers the parts that are plain logic.
-#include "cpu/ppc.h"
-#include "recomp/jit.h"
+#include "core/cpu/ppc.h"
+#include "core/recomp/jit.h"
 #include "net/link.h"
-#include "platform/fs.h"
-#include "platform/gpu_driver.h"
+#include "core/platform/fs.h"
+#include "core/platform/gpu_driver.h"
 #include "miniz.h"
-#include "ui/settings.h"
+#include "core/ui/settings.h"
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -365,7 +365,7 @@ static void test_settings() {
 
 // ---------------------------------------------------------------- files
 
-// Android's custom GPU drivers (platform/gpu_driver.*): a driver zip unpacked,
+// Android's custom GPU drivers (core/platform/gpu_driver.*): a driver zip unpacked,
 // listed, put in again over itself and removed; zips that are no driver refused
 static void test_gpu_driver() {
     namespace gd = plat::gpu_driver;

@@ -124,6 +124,14 @@ seven scripted races with the ROMs against recordings on the maintainer's
 machine, plus the exactness checks (TECHNICAL 18).
 
 Open:
+- **The core split** (2026-12-20, the maintainer's decision): the Model 3
+  core (CPU, recompiler, board, renderer, sound, menus' framework) is
+  drawn apart from the games on it, to become its own project (core603)
+  shared with the fishing game's port (Reel603); players see no change at
+  any step. Step 1 (folders `src/core/` and `src/games/{daytona,scud}`,
+  moves only): done 2026-12-20, every check the same as before. Next: the
+  board's hooks, then the scene's, the HUD layout, the front end, the
+  app shell, the import, the tests.
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
   newer Qualcomm one) loaded through libadrenotools in place of the

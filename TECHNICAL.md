@@ -116,7 +116,7 @@ both games; **Daytona 2** then uses the MPC106's configuration ports
   is at `0xF0180000 + 4 * addr` (every other 32-bit word of that RAM is
   unused).
 
-### 2a. Our board (`src/board/model3.*`, stage 2)
+### 2a. Our board (`src/core/board/model3.*`, stage 2)
 
 Started from SegaBassNative's Step 1.0 board (ours); what Step 2.1 changed:
 
@@ -141,7 +141,7 @@ Started from SegaBassNative's Step 1.0 board (ours); what Step 2.1 changed:
   length word that starts the copy, a busy bit that clears after
   `cpu_hz / 20000` cycles, IRQ bit; byte-swap unless bit 7 of the endian
   register. Step 1.x keeps the 53C810 at `0xF9000000` instead.
-- **315-5881** (`src/board/sega5881.*`, adapted from MAME's
+- **315-5881** (`src/core/board/sega5881.*`, adapted from MAME's
   `315-5881_crypt.cpp`, BSD-3, credits in the file and `THIRD_PARTY.md`):
   registers at `0xF01A0000` as 16-bit lanes of 64-bit words (lane 0 ready,
   0x10 address low, 0x12 address high, 0x18 subkey, 0x1C decrypt). Its input
@@ -159,7 +159,7 @@ Started from SegaBassNative's Step 1.0 board (ours); what Step 2.1 changed:
   frame it read 65.794 MHz, and with no advance at all the boot never got
   past the system screen (it waits for the seconds to change).
 
-### The PowerPC interpreter (`src/cpu/ppc.*`; written up 2026-12-17 for the guide, 3a)
+### The PowerPC interpreter (`src/core/cpu/ppc.*`; written up 2026-12-17 for the guide, 3a)
 
 - **From the books**: the PowerPC architecture books and IBM's 603e
   user's manual; MAME only for board-level values (the PVR, the time
@@ -231,7 +231,7 @@ to the end of those screens: Scud ~11.0 -> 3.0 s, BotE ~9.4 -> 3.5 s, PE
 "The sound on its own thread", its "The boot is the slow part"). The board's frames are the same:
 only the wall clock changes.
 
-### 2c. The comm board (`src/board/comm.*`; MAME `m3comm.cpp`, BSD-3, MetalliC)
+### 2c. The comm board (`src/core/board/comm.*`; MAME `m3comm.cpp`, BSD-3, MetalliC)
 
 At `0xC0000000-0xC003FFFF` on Step 1.5 and later:
 - `+0x00000-0x0FFFF`: comm RAM, one 64 KB bank of 128 KB (bank chosen by
@@ -299,7 +299,7 @@ boot; `M3_LINK_SIM=1` turns the simulated board on without a network.
   car and AT/MT selects (MIX course offered) and then waits on "please
   wait" for the others.
 
-### 2e. The ROMs mapped from their files (2026-12-13; `src/platform/rom_file.*`)
+### 2e. The ROMs mapped from their files (2026-12-13; `src/core/platform/rom_file.*`)
 
 - **What**: the ROMs the program only reads are mapped from their files
   (`plat::RomFile`: `mmap(PROT_READ, MAP_PRIVATE)` + `MADV_RANDOM` on Linux and
@@ -378,7 +378,7 @@ boot; `M3_LINK_SIM=1` turns the simulated board on without a network.
 - Speed: the 2D boot screens ~80-100% of real time, the 3D attract ~34% on
   this laptop: long captures go in the background.
 
-## 4. The headless tool (`build/cab603_headless`, `src/tools/headless.cpp`)
+## 4. The headless tool (`build/cab603_headless`, `src/core/tools/headless.cpp`)
 
 ```
 build/cab603_headless [--data data/dayto2pe] [--save DIR] [--frames N]
@@ -442,7 +442,7 @@ programs (addresses, our notes, status guess / seen / checked). The
 procedures are skills in `.claude/skills/` (`study-routine`,
 `check-exact`, `mame-reference`); commands by area in `.claude/rules/`.
 
-## 5. The picture (stage 3; `src/video/scene.*`, `vk_renderer.*`, `src/main.cpp`)
+## 5. The picture (stage 3; `src/core/video/scene.*`, `vk_renderer.*`, `src/main.cpp`)
 
 SegaBassNative's renderer (its TECHNICAL.md 8 has the Real3D formats, from
 MAME, and its own findings) with what Step 1.5+ / Daytona 2 needs:
@@ -882,7 +882,7 @@ yet (stage 7).
   pre-decoded blocks or the recompiler.
 - `cab603 --unthrottled`: game frames as fast as they run (tests).
 
-### 5b. Motion smoothing (stage 8; `scene_between` in `src/video/scene.cpp`, `src/main.cpp`)
+### 5b. Motion smoothing (stage 8; `scene_between` in `src/core/video/scene.cpp`, `src/main.cpp`)
 
 The board makes 57.52 pictures a second; screens refresh at 60, 120, 144 Hz.
 
@@ -1481,7 +1481,7 @@ found out what the games themselves do, on our board, against Supermodel.
 
 #### Bloom
 
-- **Bloom** (lighting 4a, 2026-12-07; `src/video/bloom.cpp`,
+- **Bloom** (lighting 4a, 2026-12-07; `src/core/video/bloom.cpp`,
   `shaders/bloom.*`; Settings > Bloom, **on by default** (the maintainer, after a look on the 780M PC); headless
   `--bloom`): a glow round the brightest things. `model.frag` writes a
   glow mask as a second colour output (R8 `glow`, `glow_ms` resolved into
@@ -1531,7 +1531,7 @@ found out what the games themselves do, on our board, against Supermodel.
   `M3_PACK_DUMP_AT=F,G,..` (a list), `M3_PICK` prints the vertex light and
   normal.
 
-## 6. The sound (stage 4; `src/sound/`)
+## 6. The sound (stage 4; `src/core/sound/`)
 
 - **One 68000 core for two boards.** Musashi is one global CPU; the sound
   board and the DSB2 each keep a Musashi context and swap it in for their
@@ -1555,7 +1555,7 @@ found out what the games themselves do, on our board, against Supermodel.
   (none here).
 - **The MPEG data**: `dsb_mpeg.bin`, 16 MB of plain MPEG-1 Layer II frames
   (sync words `FFFC`/`FFFD`) at 32 kHz. Decoded by MAME's `mpeg_audio`
-  (`src/sound/mpeg_audio.*`, copied with its BSD-3 notice; only the MAME
+  (`src/core/sound/mpeg_audio.*`, copied with its BSD-3 notice; only the MAME
   include replaced), resampled linearly to 44.1 kHz, added to the sound
   board's output. A stream plays from start to end once (MAME does not
   loop either; the program restarts a piece itself, to check in a race).
@@ -1652,7 +1652,7 @@ found out what the games themselves do, on our board, against Supermodel.
   RMS numbers above and in TECHNICAL 15 are from before (now half). Not
   checked: by ear (the maintainer, on the 780M PC).
 
-### The sound board's glue (`src/sound/sound_board.*`, `m68k_bus.h`; noted 2026-12-17 for the guide's 6a)
+### The sound board's glue (`src/core/sound/sound_board.*`, `m68k_bus.h`; noted 2026-12-17 for the guide's 6a)
 
 - **The map** (the 68000's): `0x000000` SCSP 1's 512 KB RAM (the program's
   first 16 bytes copied there at reset: the vectors, as MAME), `0x100000`
@@ -1713,7 +1713,7 @@ found out what the games themselves do, on our board, against Supermodel.
   time: PE 21-23 s against 26.5 s inline; Scud 20.0 against 23.9; BotE 21.4
   against 23.6.
 
-## 7. Speed: the poll-loop skip (`src/cpu/ppc.cpp`)
+## 7. Speed: the poll-loop skip (`src/core/cpu/ppc.cpp`)
 
 The game spends most of its time waiting. Sampling the PC at each run
 slice's end (`cab603_headless --pc-hist F`) in the attract: 65% at
@@ -1774,7 +1774,7 @@ Debug switches: `M3_POLL_LOG` (each loop's verdict), `M3_POLL_ONLY=hex`
 (CPU state at frame F's start), `M3_PC_FILE` (with `--pc-hist`: the PC and
 cycle count of every slice to a file, a marker per frame).
 
-## 8. The recompiler (stage 5; `src/recomp/`)
+## 8. The recompiler (stage 5; `src/core/recomp/`)
 
 **Where the code is** (`M3_CODE_MAP=FILE` in `cab603_headless`, a debug trace
 of every word run): in a 3000-frame scripted race the game runs 65,238
@@ -1922,7 +1922,7 @@ board on again at that frame) is exact, with 3169 blocks kept and 2
 compiled after it. Before, the board made a new Jit, which compiled the
 whole cache again (~11 s on this laptop) after MAIN MENU.
 
-### The recompiler's memory (bug 18, 2026-12-09; `src/recomp/jit.cpp`)
+### The recompiler's memory (bug 18, 2026-12-09; `src/core/recomp/jit.cpp`)
 - **Found** from the maintainer's F10 dumps (780M PC, 16 min of play: MEDIUM after
   SB, EXPERT, BEGINNER): the process held 20.2 GB (peak 22.4) of 24 GB, no
   memory or swap left; the board ran at 57 frames a second, the pictures
@@ -1971,7 +1971,7 @@ whole cache again (~11 s on this laptop) after MAIN MENU.
   N frames: the seconds since the start (`t`, added 2026-12-11: speed per interval), RSS, malloc's heap in use (glibc `mallinfo2` uordblks + hblkhd),
   free in its arenas (fordblks), malloc's own mmaps, the recompiler's
   machine code mapped (`rec::code_bytes()`, counted in `code_map`), blocks
-  ready / asked / invalidations (`plat::mem_use()`, `src/platform/threads.*`;
+  ready / asked / invalidations (`plat::mem_use()`, `src/core/platform/threads.*`;
   Windows: RSS alone). The window's F10 `history.csv` has `rss_mb` and
   `heap_mb` columns (TECHNICAL 9b3).
 - **The matrix** (`tools/dev/mem_matrix.sh [FRAMES] [KIND...]`, 30,000
@@ -1996,7 +1996,7 @@ whole cache again (~11 s on this laptop) after MAIN MENU.
   `M3_JIT_NO_TRIM=1` not): Scud 791 -> 599 MB, with the GPU 1072 -> 876 MB,
   flat after. `jit_exact.sh 3000` EXACT.
 
-### The kept code: compiled blocks loaded at start (2026-12-12; stage 1b; `src/recomp/jit.cpp`)
+### The kept code: compiled blocks loaded at start (2026-12-12; stage 1b; `src/core/recomp/jit.cpp`)
 
 Every start compiled the whole block cache again (`blocks.bin` holds the
 PowerPC words only): ~50 s of three gold cores on the Pixel 3, heating it
@@ -2171,7 +2171,7 @@ an `stmw` of 16 registers or fewer; `codehit` stays for longer `stmw`.
   with the code compiled fresh and loaded from the kept file. Windows not
   run (the change is in the generated C only, the same on every system).
 
-### Logical immediates in MIR's ARM64 back end (2026-12-12; `src/recomp/mir-patches/aarch64-logical-imm.patch`)
+### Logical immediates in MIR's ARM64 back end (2026-12-12; `src/core/recomp/mir-patches/aarch64-logical-imm.patch`)
 
 Plan `local/plans/arm64-codegen.md` step 2 (the maintainer's OK to patch
 MIR). MIR's ARM64 back end had `and` / `orr` / `eor` only with three
@@ -2209,7 +2209,7 @@ first: 18.7% of the translated code's samples on the Pixel 3.
   (next heading). Laptop `jit_exact.sh 3000` EXACT; Windows builds (the
   patch applied to a clean MIR source).
 
-### A byte-swap instruction in MIR (2026-12-12; `src/recomp/mir-patches/bswap-insn.patch`)
+### A byte-swap instruction in MIR (2026-12-12; `src/core/recomp/mir-patches/bswap-insn.patch`)
 
 Plan `local/plans/arm64-codegen.md` step 3. MIR had no byte swap, so the
 prelude's `bs32` (every guest load and store: the game is big-endian) was
@@ -2369,7 +2369,7 @@ is known to change the play. Not handled (both hosts quiet it the same way, so n
 of a signalling NaN; the 603 converts it to double without quieting,
 the host's float-to-double conversion sets the quiet bit.
 
-### Scud crashed on ARM64: MIR's leaf functions and x18 (2026-12-16; `src/recomp/mir-patches/aarch64-leaf-lr.patch`, `aarch64-x18-android.patch`)
+### Scud crashed on ARM64: MIR's leaf functions and x18 (2026-12-16; `src/core/recomp/mir-patches/aarch64-leaf-lr.patch`, `aarch64-x18-android.patch`)
 
 - **What was seen**: the Pixel 3's app (v0.1.11) died in every Scud Race
   Plus race after ~3.5 minutes, linked or single: SIGSEGV on the game
@@ -2431,7 +2431,7 @@ the host's float-to-double conversion sets the quiet bit.
   (`enable_recompiler` before `single_if_new`'s run and again after
   power on), ~1.3 s each on the laptop; only on that folder's first start.
 
-## 9. The controls (stage 6; `src/ui/`)
+## 9. The controls (stage 6; `src/core/ui/`)
 
 ### 9a. The cabinet's inputs (read from the game's own INPUT TEST)
 
@@ -2458,17 +2458,17 @@ one bit or combination per shot. MAME's port names for IN2 (`Shift 1` =
 
 ### 9b. Bindings, settings, controllers
 
-`ui/bindings.*`: the actions (steer left / right, accelerate, brake, shift
+`core/ui/bindings.*`: the actions (steer left / right, accelerate, brake, shift
 up / down, gears 1-4, change view, views 1-4, start, coin, test,
 service), each one key and one controller input, stored as SDL names.
 Controller inputs: gamepad names (`a`, `leftshoulder`, `leftx-`,
 `righttrigger`) or, for wheels and other joysticks SDL does not map as
 gamepads, `jbuttonN`, `jhatNup`, `jaxisN-`/`+` (half an axis from the
 middle) and `jaxisN~+`/`~-` (the whole axis: pedals; `~-` when the pedal
-rests at the top). `ui/settings.*`: `save/settings.ini` (dead zone, keyboard
+rests at the top). `core/ui/settings.*`: `save/settings.ini` (dead zone, keyboard
 steering speed, bindings), read at start and written back so it lists
 everything; unknown names give a warning and keep the default; Escape,
-F9, F11, F12 cannot be bound. `ui/controls.*` (SDL): opens every pad and
+F9, F11, F12 cannot be bound. `core/ui/controls.*` (SDL): opens every pad and
 joystick (hot plug), reads keys from `SDL_GetKeyboardState`, and keeps:
 - **the lever**: a gear 1-4 (starts in 1, never neutral); shift up / down
   move it on a press, gear N puts it straight there; IN2 holds that
@@ -2544,7 +2544,7 @@ resting at the top, as most wheels' pedals: 255 at rest, 0 pressed),
     unreachable from a pad before, now is. Not raced or compared with
     MAME.
 
-### 9b3. The state dump (F10; `src/ui/state_dump.*`, `src/platform/threads.*`, 2026-12-09)
+### 9b3. The state dump (F10; `src/core/ui/state_dump.*`, `src/core/platform/threads.*`, 2026-12-09)
 For slow play seen only on the player's machine (bug 18: SB's frame rate
 falling to single digits, the CPU at 100%). F10 (fixed, everywhere in the
 window; on a pad both sticks pressed in, L3 and R3, held 1 s: the phone, 17
@@ -2624,7 +2624,7 @@ frame). Offsets: our 0..6 = ports A..G; port E is Supermodel's register
   program) and its motor output would drive rumble / a wheel's force.
   Later (PROGRESS).
 
-### 9c2. The drive board runs (2026-12-10; force feedback plan step 0; `src/board/drive_board.*`)
+### 9c2. The drive board runs (2026-12-10; force feedback plan step 0; `src/core/board/drive_board.*`)
 
 Our model: the Z80 (superzazu's core) runs `drive_prog.bin` at 8 MHz
 (Supermodel's clock; not checked) once a frame after the main board's frame;
@@ -2710,7 +2710,7 @@ at a fixed wheel; build line in its head) and a race's log
 - **Cost**: ~0.24 ms a frame on the laptop (i7-7600U), ~1.4 % of a frame,
   on the game thread.
 
-### 9c4. Force feedback out to wheels and pads (2026-12-10; plan steps 3-5; `src/ui/force.*`)
+### 9c4. Force feedback out to wheels and pads (2026-12-10; plan steps 3-5; `src/games/daytona/force.*`)
 
 - **The path**: the game thread copies `board.drive.motor` after each frame
   (`motor_now`, under `input_mutex`); the window's loop, after
@@ -2862,7 +2862,7 @@ ignored). The game's commands: 0xCB, 0xC1 at boot, 0xC2 / 0xC4 at the coin,
   naming its memory; `mark_core_as_ready`); we dropped a refused update
   and only sent a level again when it changed by 1/256, so the wheel could
   keep a stale force.
-- **Fixed** (`src/ui/force.cpp`): every effect is 30000 ms long (SDL
+- **Fixed** (`src/games/daytona/force.cpp`): every effect is 30000 ms long (SDL
   clamps a length to 32767) and is run again every 20 s while it plays
   (`Force::started`); a level is kept as sent only when
   `SDL_UpdateHapticEffect` succeeds, so a refused one goes again next
@@ -2876,7 +2876,7 @@ ignored). The game's commands: 0xCB, 0xC1 at boot, 0xC2 / 0xC4 at the coin,
   report); Windows (DirectInput takes INFINITE as such, and the finite
   lengths do no harm there).
 
-## 10. The front end (stage 7; `src/ui/`, `src/main.cpp`)
+## 10. The front end (stage 7; `src/core/ui/`, `src/main.cpp`)
 
 From SegaBassNative's (ours): `canvas.*` (text in Outfit packed with
 stb_truetype, rounded panels, the logo from the atlas; a `UiFrame` the
@@ -3034,7 +3034,7 @@ words) and `tools/dev/pic_font.py` (the glyphs drawn with their palette).
   with an extinguisher), 3350 (#41 from behind). The attract's run is the
   same frame for frame in ours, so the numbers hold for a SINGLE EEPROM.
 
-#### The font and the title picture made on the player's machine (2026-12-14; `src/ui/game_font.*`, `src/ui/title_picture.*`)
+#### The font and the title picture made on the player's machine (2026-12-14; `src/core/ui/game_font.*`, `src/core/ui/title_picture.*`)
 
 Plan steps 2 and 3. Both come from the logo's run (`ui::run_to_logo`, a
 board of its own from power on, a new EEPROM made SINGLE, no inputs), so the
@@ -3071,7 +3071,7 @@ while `font.png` or `title.scene` is missing; a failure leaves
   `title.scene` in DIR the same way and draws `title.png` from the file
   (`M3_LOG_TITLE=1`: the frame taken).
 
-#### The pause menu in the arcade look (2026-12-14; `src/ui/frontend.cpp` `draw_arcade_pause`, `draw_game_rows`)
+#### The pause menu in the arcade look (2026-12-14; `src/core/ui/frontend.cpp` `draw_arcade_pause`, `draw_game_rows`)
 
 Plan step 4, first part. When the game's font is made (`Canvas::game_font_ok`),
 the pause menu and the pages opened from it are drawn in the game's look
@@ -3235,7 +3235,7 @@ What the maintainer saw on the first start on the SER8, and what changed:
   pause script): the title, pause and Settings as on Linux.
 - Not checked: the SER8.
 
-#### The main menu in the arcade look (2026-12-15; `src/ui/frontend.cpp` `draw_arcade_menu`, `draw_game_credits`)
+#### The main menu in the arcade look (2026-12-15; `src/core/ui/frontend.cpp` `draw_arcade_menu`, `draw_game_credits`)
 
 Plan step 4, second part. The pause menu's drawing became `draw_arcade_menu`,
 which draws either menu: `FrontEnd::arcade_menu` is true (with the font made)
@@ -3273,7 +3273,7 @@ Link play. Without the title picture the main menu stays today's look.
   Not checked: the lobby, the mouse, the SER8, Windows. PREPARE, the first
   start's ROMs and the Courses pop-up: below.
 
-#### The menu colour in the arcade look (2026-12-15; `src/ui/frontend.cpp` `BARS`, `LINES`)
+#### The menu colour in the arcade look (2026-12-15; `src/core/ui/frontend.cpp` `BARS`, `LINES`)
 
 Settings > Menu colour (`menu_colours`: 0 yellow, 1 blue, 2 red) set only
 `ACCENT`, which the Outfit-look screens use; the arcade look had its bar and
@@ -3284,7 +3284,7 @@ game's own) and the line under the chequered band (0xF0C000, 0x1070F0,
 0xE01010). The text stays the game's amber in all three. Checked: the main
 menu in each colour (`M3_UI_SHOTS`, 960x540).
 
-#### The Play row (2026-12-16; `src/ui/frontend.cpp` `items_for(MAIN)`, `activate` `GAME`)
+#### The Play row (2026-12-16; `src/core/ui/frontend.cpp` `items_for(MAIN)`, `activate` `GAME`)
 
 The maintainer's change: with more than one game made, the main menu's
 Play button and Game row are one row, **Play** (id `GAME`, a CHOICE):
@@ -3298,7 +3298,7 @@ row is the plain Play button as before. Tested in the window (Xwayland :7,
 `vwheel.py` mapped as a gamepad by `SDL_GAMECONTROLLERCONFIG`): right steps
 the game, Start boots the shown one.
 
-#### Daytona USA 2 + Scud on the Game row (2026-12-15; since 2026-12-16 the Play row; `src/ui/frontend.cpp` `GAME_BOTH`, `src/main.cpp` `change_game`)
+#### Daytona USA 2 + Scud on the Game row (2026-12-15; since 2026-12-16 the Play row; `src/core/ui/frontend.cpp` `GAME_BOTH`, `src/main.cpp` `change_game`)
 
 The maintainer's tidy-up: Scud's courses in Daytona are chosen as a game,
 not as an option. The main menu's Game row (both sets made) cycles
@@ -3404,7 +3404,7 @@ EEPROM, frames 1500, 3000, 4250) with `tools/dev/pic_tilemap.py` and
   in the window: its font is not at 0x1e60 at frame 2000 (not looked further),
   so `game_font_base` names only `dayto2pe` and `scudplus`.
 
-#### The logo's pop (2026-12-15; `src/ui/pop.*`)
+#### The logo's pop (2026-12-15; `src/core/ui/pop.*`)
 - **What** (the maintainer's idea): when a game's logo has just been made on
   the player's machine and appears top right, a small bubble pop plays.
   Only then: a logo loaded from `data/<set>/logo.png` at a later start is silent.
@@ -3437,7 +3437,7 @@ own defaults (JAPAN), whatever the player's Game options. A run of
 other base (`pic_font.py F.pic OUT.ppm 1d10`). Not checked: USA,
 INTERNATIONAL, AUSTRALIA.
 
-### 10b. The operator settings in the EEPROM (`src/board/d2_eeprom.h`)
+### 10b. The operator settings in the EEPROM (`src/games/daytona/d2_eeprom.h`)
 
 Found by changing one setting at a time in the game's own TEST menu (GAME
 ASSIGNMENTS: 8 SERVICE presses from the top; COIN ASSIGNMENTS: 9) in
@@ -3499,7 +3499,7 @@ from the EEPROM. They go into the EEPROM before every power on. Changed
 in the main menu before PLAY, the board starts again behind the menu
 when the screen is left; from the pause menu they apply at MAIN MENU.
 
-## 11. Widescreen (stage 8; `src/video/vk_renderer.cpp`, `hud_spread.*`)
+## 11. Widescreen (stage 8; `src/core/video/vk_renderer.cpp`, `hud_spread.*`)
 
 What was there before stage 8: full-screen viewports fill the output's
 width with the same scale at the centre (the 3D sees more at the sides);
@@ -4017,7 +4017,7 @@ course, and what differs.
   - During the race BotE uploads a single VROM texture now and then
     (1-5 per 500 frames); its sheets after the load are what the dome needs.
 - **The dome in PE's race (first version, `cab603_headless --dome`)**:
-  - **The pack** (`src/video/dome.*`, `make_dome_pack`, `cab603_headless
+  - **The pack** (`src/games/daytona/dome.*`, `make_dome_pack`, `cab603_headless
     --make-dome`, ~50 s on this laptop, `cache/daytona2/dome.bin`, ~30 MB,
     made from the player's ROMs: never shared): BotE on our board from a
     new EEPROM (400 frames: it writes its defaults), LINK ID SINGLE poked
@@ -4162,9 +4162,9 @@ course, and what differs.
   matrices of the **birds** (nodes 0xBE7EA.. in the 0xBE6AA-0xBE8C6 run,
   12 "Moving things") and 293 words of polygon RAM (0x1FD1B-0x205A9: the
   rival cars).
-- **Cause**: `make_scenery_pack` and `record_special` (`src/video/dome.cpp`)
+- **Cause**: `make_scenery_pack` and `record_special` (`src/games/daytona/dome.cpp`)
   powered their board on with the RTC reading the host's clock
-  (`Rtc72421::fixed` = 0, `src/board/devices.h`); `cab603_headless` and
+  (`Rtc72421::fixed` = 0, `src/core/board/devices.h`); `cab603_headless` and
   the logo maker fix it at 2000-01-01 (946684800). BotE's birds and its
   rivals follow the clock (found by fixing it: the differences went).
 - **Fix**: both set `rtc.fixed = PACK_CLOCK` (946684800) before power-on.
@@ -4174,7 +4174,7 @@ course, and what differs.
   instances now). Packs made before stay valid (no version change): they
   are one of the runs the host's clock could give.
 
-## 13. Linked play (stage 10; `src/board/comm.*`, `src/net/link.*`)
+## 13. Linked play (stage 10; `src/core/board/comm.*`, `src/net/link.*`)
 
 - **The simulated board** (`CommBoard::end_frame`, once per video frame at
   the end of `Model3::run_frame`), from section 2d: it answers the mailbox
@@ -4364,7 +4364,7 @@ course, and what differs.
   and a race: 3D, textures, cars, HUD, map all as expected by eye. Speed
   headless with the recompiler ~430-800% of real time; the window,
   unthrottled, 222% on this laptop.
-- **The DSBZ80 music board** (`src/sound/dsbz80.*`, 2026-12-03; MAME
+- **The DSBZ80 music board** (`src/core/sound/dsbz80.*`, 2026-12-03; MAME
   `sega/dsbz80.cpp`): a Z80 (4 MHz, MAME's guess; core superzazu/z80, MIT,
   fetched at build time) running the first 32 KB of `dsb_prog.bin` at
   0x0000, RAM at 0x8000-0xFFFF. It hears the same serial bytes as the sound
@@ -4891,7 +4891,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 
 ### The pack is the dome's, made general
 
-  - **The pack is the dome's, made general** (`src/video/dome.*`:
+  - **The pack is the dome's, made general** (`src/games/daytona/dome.*`:
     `ScenerySource` = data dir, step, culling ranges, presses, record /
     snapshot frames; `make_scenery_pack`; `bote_dome_source()`,
     `scud_course_source(N)`). Scud's ranges: words 0x50000-0x100000, the
@@ -4942,7 +4942,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 
 ### The graft in the program
 
-  - **The graft in the program** (2026-12-04, `src/board/scud_graft.*`,
+  - **The graft in the program** (2026-12-04, `src/games/scud/scud_graft.*`,
     for the course select of our own, PROGRESS (B) 5): `make` ports the
     tool's graft (same placement, e10 scaling, KINDS, e5 / e7 with links)
     and gives the changed ROM ranges (16 a course); **byte-equal with
@@ -5005,7 +5005,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 
 ### Scenery packs in the window
 
-  - **Scenery packs in the window** (2026-12-04, `src/video/scenery_packs.*`):
+  - **Scenery packs in the window** (2026-12-04, `src/games/scud/scenery_packs.*`):
     one worker thread. `want(n)` (called the frame the hook's graft goes in,
     on the course select) loads course n's pack, making it first if
     `cache/scudplus/sceneryN.bin` is missing; `make_missing()` queues every
@@ -5056,7 +5056,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 ### Scud's course pictures
 
   - **Scud's course pictures** (2026-12-04, `ui::make_course_pictures`,
-    `src/ui/course_pictures.*`; `cab603_headless --course-pictures DIR`): Scud's
+    `src/games/scud/course_pictures.*`; `cab603_headless --course-pictures DIR`): Scud's
     course select (new EEPROM, LINK ID SINGLE, coin 1300, start 1400) is
     tile layers over a 3D picture: **layer 2 the full-screen photo of the
     highlighted course** (one photo per course, 496x384, no fade once up),
@@ -5636,7 +5636,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   - **Seen in the window** (2026-12-04, 960x540, unthrottled, Courses on,
     our select): MEDIUM and EXPERT show Scud's own HUD map (flag, arrow on
     the line) and Scud's lighting (MEDIUM's warm canyon, sun and clouds over
-    the town). `cab603 --drive F` (the autopilot now in `src/tools/drive.h`,
+    the town). `cab603 --drive F` (the autopilot now in `src/games/daytona/drive.h`,
     shared with `cab603_headless`) took MEDIUM from the rolling start through
     the town and canyon to RESULTS (time out in lap 1, as headless); the
     attract after it Daytona's own course again (graft undone).
@@ -5899,7 +5899,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 ### The bowling game in Daytona
 
   - **The bowling game in Daytona** (2026-12-04, plan steps 1-2;
-    `src/board/scud_bowling.*`, our own code, modelled on what Scud does):
+    `src/games/scud/scud_bowling.*`, our own code, modelled on what Scud does):
     - Drawing: the pack's pin matrices are plain world matrices (identity
       rotation, translation = Scud's pin position; `M3_PRINT_PINS=1` at
       load lists them), so our pins are `Scene::objects` (node 0x4A518 +
@@ -8063,7 +8063,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 - **Decision**: left as the game's; no gentler Hornet option (the
   maintainer, 2026-12-10).
 
-## 16. The import (stage 12; `src/board/romset_import.*`)
+## 16. The import (stage 12; `src/core/board/romset_import.*`)
 
 - **What**: the program makes `data/<set>/` from the player's zips itself
   (no Python): a port of `tools/romtool.py` (1b). Chips found by the CRC-32
@@ -8293,7 +8293,7 @@ test lists, local paths) moved out of git into `local/` and
 `CLAUDE.local.md`. PROGRESS.md keeps the features, the stages, the open
 items and the decisions.
 
-### One preparing step (2026-12-08; `src/ui/prepare.*`)
+### One preparing step (2026-12-08; `src/core/ui/prepare.*`)
 
 - **What**: what the window makes from the ROMs after the import is made in
   one go on the **PREPARE** screen ("Preparing your games"), not at
@@ -8343,7 +8343,7 @@ items and the decisions.
 ### The Windows build (stage 12, begun 2026-12-04)
 
 Cross-compiled on Linux with MinGW-w64, tried under Wine (plan: PROGRESS
-stage 12). What differs between the systems lives in `src/platform/`:
+stage 12). What differs between the systems lives in `src/core/platform/`:
 - `sock.h`: the link's sockets (`src/net/link.cpp`) through `plat::sock_*`:
   POSIX on Linux, Winsock on Windows (`WSAStartup` once on the first socket,
   `closesocket`, `ioctlsocket` for non-blocking connects, `WSAPoll`,
@@ -8390,10 +8390,10 @@ under Wine (a menu and a race picture).
 **First build and checks (2026-12-04, mingw-w64-gcc, Wine on Arch):**
 - Compile fixes: `localtime_r` -> `localtime_s` (the RTC, `devices.h`);
   `setenv` / `unsetenv` -> `plat::set_env` / `unset_env`
-  (`src/platform/env.h`, `_putenv_s`; headless `--variants`).
+  (`src/core/platform/env.h`, `_putenv_s`; headless `--variants`).
 - **The JIT cache was never saved on Windows**: `rename()` there fails
   when the target exists, leaving `blocks.bin.tmp`. Now
-  `plat::replace_file` (`src/platform/fs.cpp`: `MoveFileExA(...,
+  `plat::replace_file` (`src/core/platform/fs.cpp`: `MoveFileExA(...,
   MOVEFILE_REPLACE_EXISTING)`; POSIX `rename`) for the cache, the dome /
   scenery packs (`dome.cpp`) and the import's moves. `windows.h` is kept
   in that .cpp: its `near` / `far` macros break other files. Seen: the
@@ -8430,7 +8430,7 @@ under Wine (a menu and a race picture).
   SmartScreen's warning, the exe being unsigned). `check_sharing.py` now
   also looks inside `build-win/*.exe` when built: nothing found.
 - `cab603.exe` is a GUI program: started from a command prompt it attaches to
-  it (`plat::attach_parent_console`, `src/platform/console.*`) so `--help`
+  it (`plat::attach_parent_console`, `src/core/platform/console.*`) so `--help`
   and the logs show; under Wine output goes to a pipe anyway (not tried
   on real Windows).
 
@@ -8600,7 +8600,7 @@ Adreno 630, device API 1.1.128, no `VK_KHR_dynamic_rendering`, no
 required 1.3 at phase 1 (`vk_renderer.cpp` skipped older devices). The
 maintainer chose a Vulkan 1.1 path (below).
 
-### Phase 2: the Vulkan 1.1 path (2026-12-11; `src/video/vk_passes.cpp`)
+### Phase 2: the Vulkan 1.1 path (2026-12-11; `src/core/video/vk_passes.cpp`)
 
 - A GPU below 1.3 is taken (1.1 at least); among GPUs of one kind a 1.3 one
   is preferred. Below 1.3 (or with `M3_VK11=1`, for testing on the PC) the
@@ -8844,7 +8844,7 @@ For a test with a pad, from the laptop (branch `main`):
   then `base64 -w0 cab603-release.p12` into the secret.
 - **The NDK in CI** (2026-12-14): GitHub's runner sets `ANDROID_NDK_HOME`
   to its own NDK (27.3), whose `bits/page_size.h` defines a `PAGE_MASK`
-  macro that breaks `Bus::PAGE_MASK` in `src/cpu/ppc.h`. The script now
+  macro that breaks `Bus::PAGE_MASK` in `src/core/cpu/ppc.h`. The script now
   takes the pinned `NDK_VERSION` under the SDK whenever it is installed
   (the workflow installs it) and `ANDROID_NDK_HOME` only otherwise.
 - A run started by hand (not a tag) keeps version 0.1 / 1, like a local
@@ -8868,7 +8868,7 @@ For a test with a pad, from the laptop (branch `main`):
   0.1 / 1. The maintainer installed the local release build on the Pixel 3
   (the debug app uninstalled first).
 
-### Phase 4: the zips and the menus (2026-12-11; `src/main.cpp` `ZipCopy`, `src/ui/frontend.cpp`)
+### Phase 4: the zips and the menus (2026-12-11; `src/main.cpp` `ZipCopy`, `src/core/ui/frontend.cpp`)
 
 - **Zips from the phone's files**: the ROMs screen's "Choose zips…" calls
   `SDL_ShowOpenFileDialog` as on the PC; SDL 3.2 makes it Android's
@@ -9461,7 +9461,7 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
   the app's packs to `/data/local/tmp/cab603/cache/scudplus/` or
   `--make-scenery N` there (SUPER BEGINNER 90 s on the Pixel 3, 5 threads).
 
-### Scud's packs on the phone: the light bake's tree (2026-12-13; `src/video/light_bake.cpp`)
+### Scud's packs on the phone: the light bake's tree (2026-12-13; `src/games/daytona/light_bake.cpp`)
 
 - **Seen**: the packs the app made on the Pixel 3 (2026-12-12) were not the
   laptop's: BEGINNER DAY's 149 bytes apart, all in `vlight` (the baked
@@ -9507,7 +9507,7 @@ rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
 - **Checked**: started under the lock screen, the app stays up waiting (no
   tombstone); unlocked, it made its swapchain and ran (600 frames).
 
-### SUPER BEGINNER's pack on a 4 GB phone (2026-12-13; `src/video/dome.cpp`)
+### SUPER BEGINNER's pack on a 4 GB phone (2026-12-13; `src/games/daytona/dome.cpp`)
 
 - **Seen**: our course select in the app works on the Pixel 3 (the
   select, SB picked, "Preparing the course's scenery" with its bar), but
@@ -9652,7 +9652,7 @@ before each timed run), not charging:
   the same within the phone's spread. Turnip (step 3) gives a630 Vulkan
   1.3, so the renderer would take its 1.3 path there.
 
-### Custom GPU drivers: libadrenotools (2026-12-20; issue #3 steps 2-3; `src/platform/gpu_driver.*`, `main.cpp`, `frontend.cpp`)
+### Custom GPU drivers: libadrenotools (2026-12-20; issue #3 steps 2-3; `src/core/platform/gpu_driver.*`, `main.cpp`, `frontend.cpp`)
 
 - **What the player sees** (Android, Qualcomm and, since 2026-12-20 after v0.1.15, Arm GPUs: vendor 0x5143 or 0x13B5, `gpu_driver::supported`):
   Settings > Display, after Menu colour: **GPU driver** (System, then each
@@ -9767,7 +9767,7 @@ before each timed run), not charging:
   Settings > Display, chosen, a race driven by hand: all fine (no frame
   rates taken).
 
-### Custom GPU drivers on Mali (2026-12-20, after v0.1.15; issue #3's reporter asked; `src/platform/gpu_driver.*`, `main.cpp`)
+### Custom GPU drivers on Mali (2026-12-20, after v0.1.15; issue #3's reporter asked; `src/core/platform/gpu_driver.*`, `main.cpp`)
 
 - **The drivers**: Mesa's PanVK upstream needs the open kernel drivers
   (panfrost / panthor), which phones do not have. Community forks add a
@@ -9869,7 +9869,7 @@ on the laptop (and 4d's block check on the Pixel 3) before it was written;
 the numbers quoted are those runs'. The generated C shown in 4a is our
 emitter run on a block written by hand (four standard instructions, from no
 game): a scratch driver calling `rec::emit_block` (`g++ -std=c++20 -Isrc
-driver.cpp src/recomp/ppc_emit.cpp`), its address/word comments replaced
+driver.cpp src/core/recomp/ppc_emit.cpp`), its address/word comments replaced
 by the instructions. Commands for the reader start from a fresh save
 folder (no `ref/` file: the program makes the EEPROM single at frame 400).
 Mermaid draws only in the browser, so a syntax slip passes `--strict`:
@@ -9927,3 +9927,34 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   the CPU's part 1.5-2.2 ms.
 - Runs vary by ~10% on the laptop (its clocks); a step that moves a figure
   by more than that is looked at.
+
+### The core split, step 1: the folders (2026-12-20, branch `core-split`)
+
+- **What**: the sources moved, no code changed but `#include` paths:
+  `src/core/{cpu,recomp,board,video,sound,platform,ui,tools}` (the shared
+  core) and `src/games/daytona` (`d2_eeprom.h`, `d2_patches.h`, `dome.*`,
+  `light_bake.*`, `hud_spread.*`, `force.*`, `drive.h`), `src/games/scud`
+  (`scud_graft.*`, `scud_bowling.*`, `scenery_packs.*`, `course_pictures.*`).
+  Cab603's own shell stays at `src/`: `main.cpp` (split in step 6),
+  `net/` (linked play) and `version.h`.
+- **CMake**: `core603_board` (was `m3_core` without the graft, bowling, link
+  and version), `core603_video` (was `m3_video` without the dome, light
+  bake, packs, HUD spread), `core603_ui` (was `cab603_ui` without course
+  pictures), `cab603_game` (the game files, `src/net/`, `version.cpp`). The
+  core still calls into the games (scene, `Model3`, front end, headless)
+  until steps 2-5 put hooks between them, so `core603_board` and
+  `cab603_game` link each other: a cycle CMake allows between static
+  libraries (it repeats them on the link line). The binaries keep their
+  names (`cab603`, `cab603_headless`, `cab603_tests`).
+- **How it was done**: a script `git mv`ed each file and rewrote each
+  quoted include by resolving it against the old tree and pointing at the
+  file's new place (relative, as before); the docs' paths, the rules'
+  globs and the guide's likewise from the same list.
+- **Checked**: `regress.sh` all seven runs and both exactness checks
+  passed against the recordings made before; `ctest`; `win_check.sh all`
+  52 same, none different; the Android headless and app builds (their
+  warnings the same code as before); the guide `--strict` and
+  `check_sharing.py`; the drive probe built from the guide's command.
+  Speed (as in the baseline above): the window 24.0 and 25.2 s for 4200
+  frames (before 27.5 and 29.6), the game alone 12.9 s, 960x540 with
+  bloom 11.0 ms a picture: no slower.

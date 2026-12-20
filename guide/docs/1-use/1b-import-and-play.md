@@ -48,7 +48,7 @@ simply not there.
 
 ## Our code
 
-- `src/board/romset_import.*`: the import (zips read with miniz, CRCs
+- `src/core/board/romset_import.*`: the import (zips read with miniz, CRCs
   checked). It is a port of `tools/romtool.py`, the Python tool we started
   with, and writes the same files byte for byte.
 - `roms::common_folders`: the folders other programs keep arcade zips in
@@ -59,7 +59,7 @@ simply not there.
 - `src/main.cpp` and `FrontEnd::show_roms`: the window's ROMs screen. With
   no game made, the window opens before the board and shows only this
   screen; the import runs on a thread of its own.
-- `src/ui/prepare.*`: the PREPARE screen ("Preparing your games"), which
+- `src/core/ui/prepare.*`: the PREPARE screen ("Preparing your games"), which
   makes what the menus and the extras need by running the game: each
   game's logo, the arcade font and title picture, the dome pack, and Scud's
   course packs when asked for (chapter 8b).

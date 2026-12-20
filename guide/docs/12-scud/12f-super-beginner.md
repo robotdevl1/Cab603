@@ -74,7 +74,7 @@ parts. Scud places the bus by its front axle.
 
 ## Our design and code
 
-**The bowling** (`src/board/scud_bowling.*`, our own code modelled on
+**The bowling** (`src/games/scud/scud_bowling.*`, our own code modelled on
 Scud's behaviour; the AI cars pass through as in Scud):
 
 - Pins drawn from the pack's memories at our own world matrices
@@ -255,6 +255,6 @@ BEGINNER's music", "SUPER BEGINNER's pin map", "SUPER BEGINNER's cat and
 rat", "Packs ready are loaded at once", "Toys kept", "Do the toys
 collide?", "The toys turning and jumping", "Toy sizes", "SUPER BEGINNER's
 toy opponents", "SB's slow second race and the slow-play report";
-`src/board/scud_bowling.*`, `src/video/dome.cpp` (`ToyRecorder`,
-`find_track_loop`), `src/video/scene.cpp` (`draw_lost_toys`, the toys in
+`src/games/scud/scud_bowling.*`, `src/games/daytona/dome.cpp` (`ToyRecorder`,
+`find_track_loop`), `src/core/video/scene.cpp` (`draw_lost_toys`, the toys in
 `Walker`).

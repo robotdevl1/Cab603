@@ -74,7 +74,7 @@ foreach(f m68kcpu.c m68kcpu.h m68k.h m68kfpu.c m68kmmu.h m68kdasm.c m68k_in.c m6
   configure_file(${musashi_SOURCE_DIR}/${f} ${MUSASHI_GEN}/${f} COPYONLY)
 endforeach()
 file(COPY ${musashi_SOURCE_DIR}/softfloat DESTINATION ${MUSASHI_GEN})
-configure_file(${CMAKE_SOURCE_DIR}/src/sound/musashi/m68kconf.h ${MUSASHI_GEN}/m68kconf.h COPYONLY)
+configure_file(${CMAKE_SOURCE_DIR}/src/core/sound/musashi/m68kconf.h ${MUSASHI_GEN}/m68kconf.h COPYONLY)
 if(CMAKE_CROSSCOMPILING)
   # m68kmake runs while building: made with this machine's own C compiler
   find_program(HOST_CC NAMES cc gcc clang REQUIRED)
@@ -116,11 +116,11 @@ FetchContent_GetProperties(mir)
 if(NOT mir_POPULATED)
   FetchContent_Populate(mir)
 endif()
-# our patches to MIR (src/recomp/mir-patches, TECHNICAL 8 "Logical immediates in MIR's ARM64 back end"):
+# our patches to MIR (src/core/recomp/mir-patches, TECHNICAL 8 "Logical immediates in MIR's ARM64 back end"):
 # applied once to the fetched source (a source already patched is left alone); their names go into the kept code's key
 set(MIR_PATCHES aarch64-logical-imm bswap-insn aarch64-x18-android aarch64-leaf-lr)
 foreach(p ${MIR_PATCHES})
-  set(pf ${CMAKE_SOURCE_DIR}/src/recomp/mir-patches/${p}.patch)
+  set(pf ${CMAKE_SOURCE_DIR}/src/core/recomp/mir-patches/${p}.patch)
   execute_process(COMMAND git apply --reverse --check ${pf} WORKING_DIRECTORY ${mir_SOURCE_DIR}
                   RESULT_VARIABLE already OUTPUT_QUIET ERROR_QUIET)
   if(NOT already EQUAL 0)
@@ -149,7 +149,7 @@ if(NOT stb_POPULATED)
   FetchContent_Populate(stb)
 endif()
 
-# ---- miniz (MIT): reads the player's zips (the import, src/board/romset_import.cpp)
+# ---- miniz (MIT): reads the player's zips (the import, src/core/board/romset_import.cpp)
 FetchContent_Declare(miniz
   URL https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip
   URL_HASH SHA256=ada38db0b703a56d3dd6d57bf84a9c5d664921d870d8fea4db153979fb5332c5
@@ -192,43 +192,40 @@ add_custom_target(version_cpp
   COMMAND ${CMAKE_COMMAND} -DOUT=${VERSION_CPP} -DSRC=${CMAKE_SOURCE_DIR} -DVERSION=${CAB603_VERSION} -P ${CMAKE_SOURCE_DIR}/tools/version.cmake
   BYPRODUCTS ${VERSION_CPP} COMMENT "the program's version")
 
-# ---- the board: CPU, Model 3, 315-5881, tile generator, sound board
-add_library(m3_core STATIC
-  src/cpu/ppc.cpp
-  src/board/model3.cpp
-  src/board/real3d.cpp
-  src/board/sega5881.cpp
-  src/board/comm.cpp
-  src/board/scud_graft.cpp
-  src/board/scud_bowling.cpp
-  src/board/romset_import.cpp
-  src/platform/fs.cpp
-  src/platform/console.cpp
-  src/platform/threads.cpp
-  src/platform/rom_file.cpp
+# ---- the core (src/core/, shared by every game on it): CPU, recompiler, Model 3 board,
+# 315-5881, tile generator, sound board. Until the core split's hooks (local/plans/CORE_SPLIT.md
+# phase 1, steps 2-5) the core still calls into cab603_game, so the two name each other
+# (a cycle CMake allows between static libraries).
+add_library(core603_board STATIC
+  src/core/cpu/ppc.cpp
+  src/core/board/model3.cpp
+  src/core/board/real3d.cpp
+  src/core/board/sega5881.cpp
+  src/core/board/comm.cpp
+  src/core/board/romset_import.cpp
+  src/core/platform/fs.cpp
+  src/core/platform/console.cpp
+  src/core/platform/threads.cpp
+  src/core/platform/rom_file.cpp
   ${ROMSETS_C}
-  src/net/link.cpp
-  src/net/lobby.cpp
-  ${VERSION_CPP}
-  src/video/tilegen.cpp
-  src/sound/scsp.cpp
-  src/sound/sound_board.cpp
-  src/sound/dsb2.cpp
-  src/sound/dsbz80.cpp
-  src/board/drive_board.cpp
-  src/sound/mpeg_audio.cpp
-  src/recomp/ppc_emit.cpp
-  src/recomp/jit.cpp
+  src/core/video/tilegen.cpp
+  src/core/sound/scsp.cpp
+  src/core/sound/sound_board.cpp
+  src/core/sound/dsb2.cpp
+  src/core/sound/dsbz80.cpp
+  src/core/board/drive_board.cpp
+  src/core/sound/mpeg_audio.cpp
+  src/core/recomp/ppc_emit.cpp
+  src/core/recomp/jit.cpp
 )
-set_source_files_properties(src/sound/mpeg_audio.cpp PROPERTIES COMPILE_OPTIONS "-w")
-target_link_libraries(m3_core PUBLIC musashi z80core mir miniz)
-add_dependencies(m3_core version_cpp)
-target_include_directories(m3_core PRIVATE ${CMAKE_SOURCE_DIR}/src)
+set_source_files_properties(src/core/sound/mpeg_audio.cpp PROPERTIES COMPILE_OPTIONS "-w")
+target_link_libraries(core603_board PUBLIC musashi z80core mir miniz cab603_game)
+target_include_directories(core603_board PRIVATE ${CMAKE_SOURCE_DIR}/src)
 if(WIN32)
-  target_link_libraries(m3_core PUBLIC ws2_32)   # the link's sockets
+  target_link_libraries(core603_board PUBLIC ws2_32)   # the link's sockets
 endif()
-target_compile_options(m3_core PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
-target_compile_definitions(m3_core PRIVATE M3_MIR_TAG="${MIR_GIT_TAG}${MIR_KEY}")
+target_compile_options(core603_board PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+target_compile_definitions(core603_board PRIVATE M3_MIR_TAG="${MIR_GIT_TAG}${MIR_KEY}")
 
 
 # ---- shaders: GLSL -> SPIR-V as C arrays (glslc -mfmt=num)
@@ -237,7 +234,7 @@ set(SHADER_DIR ${CMAKE_BINARY_DIR}/shaders)
 file(MAKE_DIRECTORY ${SHADER_DIR})
 set(SHADER_INCS)
 foreach(s model.vert model.frag layer.vert layer.frag ui.vert ui.frag bloom.vert bloom.frag)
-  set(src ${CMAKE_SOURCE_DIR}/src/video/shaders/${s})
+  set(src ${CMAKE_SOURCE_DIR}/src/core/video/shaders/${s})
   set(out ${SHADER_DIR}/${s}.inc)
   add_custom_command(OUTPUT ${out}
     COMMAND ${GLSLC} -O --target-env=vulkan1.1 -mfmt=num -o ${out} ${src}
@@ -247,20 +244,20 @@ endforeach()
 add_custom_target(shaders DEPENDS ${SHADER_INCS})
 
 # ---- the picture: the Real3D scene and our Vulkan renderer
-add_library(m3_video STATIC src/video/scene.cpp src/video/dome.cpp src/video/light_bake.cpp src/video/scenery_packs.cpp src/video/vk_renderer.cpp src/video/vk_passes.cpp src/video/bloom.cpp src/video/hud_spread.cpp ${volk_SOURCE_DIR}/volk.c)
-add_dependencies(m3_video shaders)
-target_include_directories(m3_video PUBLIC ${VULKAN_HEADER_DIR} ${volk_SOURCE_DIR} ${SHADER_DIR})
-target_compile_definitions(m3_video PUBLIC VK_NO_PROTOTYPES)
-target_link_libraries(m3_video PUBLIC m3_core ${CMAKE_DL_LIBS})
-target_compile_options(m3_video PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+add_library(core603_video STATIC src/core/video/scene.cpp src/core/video/vk_renderer.cpp src/core/video/vk_passes.cpp src/core/video/bloom.cpp ${volk_SOURCE_DIR}/volk.c)
+add_dependencies(core603_video shaders)
+target_include_directories(core603_video PUBLIC ${VULKAN_HEADER_DIR} ${volk_SOURCE_DIR} ${SHADER_DIR})
+target_compile_definitions(core603_video PUBLIC VK_NO_PROTOTYPES)
+target_link_libraries(core603_video PUBLIC core603_board ${CMAKE_DL_LIBS})
+target_compile_options(core603_video PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
 # ---- the front end without SDL: menus, their drawing, settings, the logo
-add_library(cab603_ui STATIC src/ui/canvas.cpp src/ui/frontend.cpp src/ui/settings.cpp src/ui/bindings.cpp src/ui/logo.cpp src/ui/course_pictures.cpp src/ui/prepare.cpp src/ui/game_font.cpp src/ui/title_picture.cpp src/platform/gpu_driver.cpp ${FONT_SRCS})
-target_include_directories(cab603_ui PUBLIC ${stb_SOURCE_DIR})
-target_link_libraries(cab603_ui PUBLIC m3_video miniz)
+add_library(core603_ui STATIC src/core/ui/canvas.cpp src/core/ui/frontend.cpp src/core/ui/settings.cpp src/core/ui/bindings.cpp src/core/ui/logo.cpp src/core/ui/prepare.cpp src/core/ui/game_font.cpp src/core/ui/title_picture.cpp src/core/platform/gpu_driver.cpp ${FONT_SRCS})
+target_include_directories(core603_ui PUBLIC ${stb_SOURCE_DIR})
+target_link_libraries(core603_ui PUBLIC core603_video miniz)
 if(ANDROID)
   # libadrenotools (BSD-2-Clause, Billy Laws): a custom Vulkan driver on an Adreno
-  # phone (src/platform/gpu_driver.*, TECHNICAL 17 "Custom GPU drivers"); its hooks
+  # phone (src/core/platform/gpu_driver.*, TECHNICAL 17 "Custom GPU drivers"); its hooks
   # libhook_impl.so and libmain_hook.so go into the APK beside libmain.so
   # (tools/build_android.sh --app)
   FetchContent_Declare(adrenotools
@@ -270,19 +267,41 @@ if(ANDROID)
   foreach(t adrenotools linkernsbypass hook_impl main_hook file_redirect_hook gsl_alloc_hook)
     target_compile_options(${t} PRIVATE -w)   # its code's warnings are not ours
   endforeach()
-  target_link_libraries(cab603_ui PUBLIC adrenotools)
+  target_link_libraries(core603_ui PUBLIC adrenotools)
 endif()
-target_compile_options(cab603_ui PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wno-missing-field-initializers>)
+target_compile_options(core603_ui PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wno-missing-field-initializers>)
 # stb's single-file libraries: their unused parts are not our warnings
-set_source_files_properties(src/ui/canvas.cpp src/ui/logo.cpp PROPERTIES COMPILE_OPTIONS "-Wno-unused-function;-Wno-maybe-uninitialized")
+set_source_files_properties(src/core/ui/canvas.cpp src/core/ui/logo.cpp PROPERTIES COMPILE_OPTIONS "-Wno-unused-function;-Wno-maybe-uninitialized")
+
+# ---- Cab603's games on the core (src/games/): Daytona 2's parts (the dome, light bake,
+# HUD spread, its EEPROM and patches), Scud's (the graft, bowling, scenery packs, course
+# pictures), linked play (src/net/) and the program's version
+add_library(cab603_game STATIC
+  src/games/scud/scud_graft.cpp
+  src/games/scud/scud_bowling.cpp
+  src/games/scud/scenery_packs.cpp
+  src/games/scud/course_pictures.cpp
+  src/games/daytona/dome.cpp
+  src/games/daytona/light_bake.cpp
+  src/games/daytona/hud_spread.cpp
+  src/net/link.cpp
+  src/net/lobby.cpp
+  ${VERSION_CPP})
+add_dependencies(cab603_game version_cpp shaders)
+target_link_libraries(cab603_game PUBLIC core603_ui)
+target_include_directories(cab603_game PRIVATE ${CMAKE_SOURCE_DIR}/src)   # version.cpp: src/version.h
+if(WIN32)
+  target_link_libraries(cab603_game PUBLIC ws2_32)
+endif()
+target_compile_options(cab603_game PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
 if(WIN32)
   configure_file(${CMAKE_SOURCE_DIR}/tools/windows/app.manifest ${CMAKE_BINARY_DIR}/app.manifest COPYONLY)
   file(WRITE ${CMAKE_BINARY_DIR}/app.rc "1 24 \"${CMAKE_BINARY_DIR}/app.manifest\"\n")
   set(WIN_RC ${CMAKE_BINARY_DIR}/app.rc)
 endif()
-add_executable(cab603_headless src/tools/headless.cpp ${WIN_RC})
-target_link_libraries(cab603_headless cab603_ui)
+add_executable(cab603_headless src/core/tools/headless.cpp ${WIN_RC})
+target_link_libraries(cab603_headless cab603_game)
 
 # ---- the tests without any game (tests/; `ctest --test-dir build`, CI on every push; TECHNICAL 18)
 option(CAB603_TESTS "Build cab603_tests" ON)
@@ -290,7 +309,7 @@ if(CAB603_TESTS AND NOT ANDROID)
   enable_testing()
   add_executable(cab603_tests tests/cab603_tests.cpp ${WIN_RC})
   target_include_directories(cab603_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-  target_link_libraries(cab603_tests cab603_ui)
+  target_link_libraries(cab603_tests cab603_game)
   target_compile_options(cab603_tests PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
   add_test(NAME cab603_tests COMMAND cab603_tests)
 endif()
@@ -299,7 +318,7 @@ endif()
 if(D2_HEADLESS_ONLY)
   return()
 endif()
-set(CAB603_SRCS src/main.cpp src/ui/controls.cpp src/ui/force.cpp src/ui/state_dump.cpp src/ui/pop.cpp)
+set(CAB603_SRCS src/main.cpp src/core/ui/controls.cpp src/games/daytona/force.cpp src/core/ui/state_dump.cpp src/core/ui/pop.cpp)
 if(ANDROID)
   # the app (android/, tools/build_android.sh --app): SDL's Java activity loads libmain.so
   # and calls SDL_main (SDL_main.h renames our main); SDL is static inside it
@@ -312,7 +331,7 @@ endif()
 if(WIN32)
   set_target_properties(cab603 PROPERTIES WIN32_EXECUTABLE ON)   # no console window behind the game
 endif()
-target_link_libraries(cab603 cab603_ui ${SDL_TARGET})
+target_link_libraries(cab603 cab603_game ${SDL_TARGET})
 target_compile_options(cab603 PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 if(D2_FETCH_SDL AND NOT ANDROID)
   target_link_options(cab603 PRIVATE -static-libstdc++ -static-libgcc)

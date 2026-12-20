@@ -12,9 +12,9 @@
 // shared.
 #pragma once
 #include <memory>
-#include "../platform/rom_file.h"
-#include "../board/real3d.h"
-#include "../board/scud_bowling.h"
+#include "../../core/platform/rom_file.h"
+#include "../../core/board/real3d.h"
+#include "../scud/scud_bowling.h"
 #include <cstdint>
 #include <functional>
 #include <string>

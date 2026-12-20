@@ -8,7 +8,7 @@
 // menu is left.
 #pragma once
 #include <vector>
-#include "devices.h"
+#include "../../core/board/devices.h"
 #include <algorithm>
 #include <cstdint>
 

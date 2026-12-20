@@ -1,7 +1,8 @@
 ---
 paths:
-  - "src/video/**"
-  - "src/tools/headless.cpp"
+  - "src/core/video/**"
+  - "src/games/**"
+  - "src/core/tools/headless.cpp"
 ---
 # Renderer, scene walk, widescreen, the dome, Scud scenery (TECHNICAL 5, 5b, 5c, 11, 12, 15)
 

@@ -30,7 +30,7 @@ the earlier picture to the pixel.
 
 ## The arcade's look, improved
 
-All in the fragment shader (`src/video/shaders/model.frag`) unless named;
+All in the fragment shader (`src/core/video/shaders/model.frag`) unless named;
 settings in Settings, Display (kept in `save/settings.ini`).
 
 - **Lighting: Enhanced** (`lighting = 1`, the default). Arcade (0): the
@@ -98,7 +98,7 @@ our board and against Supermodel's picture (read and run, never copied).
   `--car-shadow`.
 - **Light along the track** (Scud's courses only, chapter 12c). When a
   course's scenery pack is made on the player's machine
-  (`src/video/light_bake.*`), its still triangles go into a box tree and
+  (`src/games/daytona/light_bake.*`), its still triangles go into a box tree and
   five probes across the road at each sample of the course count the
   sky they see (64 rays up) and the sun (8 rays round its direction).
   A car looks up the probes at its place and darkens in the hall, the
@@ -120,7 +120,7 @@ our board and against Supermodel's picture (read and run, never copied).
   light *beyond white* (the uncapped Step 1.5 sun, sparks, flames,
   glints), less in fog. Only full-width viewports glow (the small 3D
   speedometer once glowed as one white blob). The mask is shrunk to a
-  quarter, halved four times, and added back up (`src/video/bloom.cpp`).
+  quarter, halved four times, and added back up (`src/core/video/bloom.cpp`).
   Daylight courses barely change; Scud's night and its flames glow.
 
 **Off draws the picture of before.** Bloom off and the car shadow off

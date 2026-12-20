@@ -62,8 +62,8 @@ the frame and the crop.
 
 ## Our design and code
 
-**The pieces, made once** (`src/ui/game_font.*`, `src/ui/title_picture.*`,
-`src/ui/logo.*`). A board of its own (`ui::run_to_logo`, a background
+**The pieces, made once** (`src/core/ui/game_font.*`, `src/core/ui/title_picture.*`,
+`src/core/ui/logo.*`). A board of its own (`ui::run_to_logo`, a background
 thread) powers the game on from a new EEPROM made SINGLE, with no inputs
 and the clock fixed at 2000-01-01, and runs it to the title frame:
 
@@ -84,7 +84,7 @@ over black and once over white. A pixel the logo covers looks the same
 over both:
 
 ```cpp
-// src/ui/logo.cpp, make_logo: per channel, then averaged
+// src/core/ui/logo.cpp, make_logo: per channel, then averaged
 al += 1.0f - (wh - b);   // alpha: 1 where white and black agree
 c[i * 3 + k] = b;        // colour: what is over black (divided by alpha later)
 ```
@@ -99,7 +99,7 @@ across at the maintainer's centre (0.568 for Daytona), and drawn again
 only when the window's size changes. On the HD 620 that is about 70 ms at
 960x540.
 
-**The menus in the game's look** (`src/ui/frontend.cpp`
+**The menus in the game's look** (`src/core/ui/frontend.cpp`
 `draw_arcade_menu`, `draw_game_rows`; `Canvas::game_text`):
 
 - a chequered band across the top with a coloured line under it, the
@@ -122,7 +122,7 @@ only when the window's size changes. On the HD 620 that is about 70 ms at
   else), drawn in the font's style in a 7th row of its sheet;
   `game_plain` turns "…", dashes and accented letters into ASCII.
 
-**PREPARE** (`src/ui/prepare.*`) lists what is made once on this machine
+**PREPARE** (`src/core/ui/prepare.*`) lists what is made once on this machine
 (each game's logo, font and title; the dome; Scud's packs) and runs the
 jobs in the background; "Continue in the background" goes on to the game
 meanwhile. On the **first start** the ROMs screen stays while the zips are

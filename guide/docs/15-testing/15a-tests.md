@@ -168,14 +168,14 @@ place of `v < 0`), only the tests rebuilt; each failure's program words
 cut from the lines here:
 
 ```sh
-sed -i 's/"v < 0 \&\& ((u32)v << "/"v > 0 \&\& ((u32)v << "/' ../src/recomp/ppc_emit.cpp
+sed -i 's/"v < 0 \&\& ((u32)v << "/"v > 0 \&\& ((u32)v << "/' ../src/core/recomp/ppc_emit.cpp
 git -C .. diff --stat -- src
 ninja -C ../build cab603_tests | tail -1
 ../build/cab603_tests fuzz 2>&1 | grep -v 'words:' | cut -c1-90
 ```
 
 ```text
- src/recomp/ppc_emit.cpp | 2 +-
+ src/core/recomp/ppc_emit.cpp | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 [4/4] Linking CXX executable cab603_tests
 fuzz
@@ -194,7 +194,7 @@ registers differ too. The first alone, then the emitter put back:
 ```sh
 ../build/cab603_tests fuzz 1 3 > seed3.txt 2>&1; echo "exit $?"
 grep -v 'words:' seed3.txt
-git -C .. checkout src/recomp/ppc_emit.cpp && ninja -C ../build | tail -1
+git -C .. checkout src/core/recomp/ppc_emit.cpp && ninja -C ../build | tail -1
 ../build/cab603_tests fuzz 1 3 2>&1 | tail -1
 ```
 

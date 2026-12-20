@@ -8,7 +8,7 @@
   later chapter refers to.
 - How the player's ROM chips become the files in `data/<set>/`, and why
   most of them are mapped from disk rather than read in.
-- How our board (`src/board/model3.*`) is built, and how we checked it
+- How our board (`src/core/board/model3.*`) is built, and how we checked it
   answers everything the game asks.
 
 It needs only [0a](../0-start/0a-what-cab603-is.md)'s glossary; the Try it
@@ -149,7 +149,7 @@ samples and the music are opened as read-only views of the file
 (`mmap` on Linux and Android, `MapViewOfFile` on Windows), so only the
 pages the game touches come into memory, and the system can drop them
 again instead of swapping. `crom.bin` alone is read in: a few of the program's instructions are
-changed as it loads (`src/board/d2_patches.h`, each only where the word
+changed as it loads (`src/games/daytona/d2_patches.h`, each only where the word
 there is the one expected), and Scud's graft writes into it (part 12).
 
 ## How we found it out
@@ -172,7 +172,7 @@ there is the one expected), and Scud's graft writes into it (part 12).
 
 ## Our code
 
-`src/board/model3.h` declares the board: the CPU, the Real3D, the I/O
+`src/core/board/model3.h` declares the board: the CPU, the Real3D, the I/O
 board, EEPROM, clock, JTAG port, 315-5881, comm board, sound board, DSB2
 (or Scud's DSB1), drive board, and the RAM and ROM regions. Reads and
 writes the CPU makes outside RAM and ROM go to `Model3::read*` /
@@ -192,7 +192,7 @@ Step 2.1 changed from Bass's Step 1.0:
 - **Real3D DMA** at `0xC2000000` in place of Step 1.0's SCSI chip: a
   source, a destination, a length that starts the copy; busy for a
   while, then an interrupt.
-- **The 315-5881** (`src/board/sega5881.*`), adapted from MAME's
+- **The 315-5881** (`src/core/board/sega5881.*`), adapted from MAME's
   `315-5881_crypt.cpp` with its credit kept (`THIRD_PARTY.md`).
 - **The second banked window** at `0xC3000000`, which also moves the
   first.

@@ -151,7 +151,7 @@ by hand: the script is changed and run again.
   `roms/picked-*`, this run's and earlier ones'. Zips the player put in
   `roms/` themselves are never removed.
 
-**The menus on a phone** (`src/ui/frontend.cpp`, `#ifdef __ANDROID__`): no
+**The menus on a phone** (`src/core/ui/frontend.cpp`, `#ifdef __ANDROID__`): no
 Fullscreen row; Quit says "Close the app."; the help names the pad's Back
 and Start and "this phone"; the ROMs page names the app's folder. Touch
 arrives as mouse clicks. Link play's address row opens the on-screen
@@ -191,7 +191,7 @@ Nothing else in the link changed: the phone is one more cabinet.
 | `android/app/src/main/java/org/cab603/app/Cab603Activity.java` | SDL's activity: the library, the launch's options, the multicast lock |
 | `tools/dev/make_icon.py` | the icon -> `res/drawable/ic_tacho.xml`, `ic_background.xml` |
 | `src/main.cpp` | the folder and `log.txt`, the surface, `ZipCopy`, away and back |
-| `src/ui/frontend.cpp` | the phone's rows and help |
+| `src/core/ui/frontend.cpp` | the phone's rows and help |
 | `.github/workflows/release.yml` | the release's APK, version and signing |
 
 ## Try it

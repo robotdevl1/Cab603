@@ -57,7 +57,7 @@ it compares against.
 
 ## Our code
 
-`Cpu::skip_poll_loop` in `src/cpu/ppc.cpp`, on unless `M3_NO_POLL_SKIP`
+`Cpu::skip_poll_loop` in `src/core/cpu/ppc.cpp`, on unless `M3_NO_POLL_SKIP`
 is set. It is looked at after every **short backward conditional branch
 taken** (at most 9 instructions back, not counting on `CTR`):
 

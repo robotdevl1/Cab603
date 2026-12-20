@@ -94,7 +94,7 @@ game's other known addresses.
 
 ## Our code
 
-- **The clock** (`Rtc72421` in `src/board/devices.h`): each read works
+- **The clock** (`Rtc72421` in `src/core/board/devices.h`): each read works
   out the time from the CPU's cycles so far (`cpu.cycles / cpu_hz`), from
   a start date: the host's time in the window, a fixed one with
   `--rtc EPOCH` for tests. The boot now reads 66.399 MHz (MAME 66.400).

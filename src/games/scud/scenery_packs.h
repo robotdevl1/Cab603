@@ -7,7 +7,7 @@
 // given to a scene is kept alive by the scene's shared pointer until no
 // scene shows it.
 #pragma once
-#include "dome.h"
+#include "../daytona/dome.h"
 #include <atomic>
 #include <condition_variable>
 #include <deque>

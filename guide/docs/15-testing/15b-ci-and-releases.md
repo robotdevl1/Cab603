@@ -58,7 +58,7 @@ hold.
    the rule: one key, made once and kept, used only by CI and the
    maintainer's release builds; debug builds are for testing only.
 4. **The NDK on GitHub's runner.** A CI build of the APK failed
-   in `src/cpu/ppc.h` on a name we did not write (below, "What went
+   in `src/core/cpu/ppc.h` on a name we did not write (below, "What went
    wrong"): the runner had its own, older NDK.
 5. **The guide** was added last (2026-12-17): a `--strict` build that
    fails on a broken link, then a check that the pages hold no game bytes
@@ -311,7 +311,7 @@ history that is not published.
 ## What went wrong
 
 !!! example "A macro from the runner's NDK"
-    A CI build of the APK failed in `src/cpu/ppc.h`, on
+    A CI build of the APK failed in `src/core/cpu/ppc.h`, on
     `Bus::PAGE_MASK`. GitHub's runner sets `ANDROID_NDK_HOME` to its own
     NDK (27.3), whose `bits/page_size.h` defines a `PAGE_MASK` macro; the
     preprocessor replaced our constant's name with a number. The build

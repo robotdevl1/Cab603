@@ -71,7 +71,7 @@ little-endian 32-bit words, though the CPU is big-endian (chapter 3a).
 
 ## Our code
 
-`src/video/tilegen.cpp` and `.h` (about 730 lines; most of it for
+`src/core/video/tilegen.cpp` and `.h` (about 730 lines; most of it for
 widescreen, chapter 9).
 
 - **`TileSrc`** is what a picture is drawn from: the three memories and
@@ -154,4 +154,4 @@ line, layer 2 the four cards and the best time, layer 3 empty.
 
 TECHNICAL.md 5 "The tile generator's stencil", 2 (the memory map), 10c
 (the game's font in character RAM) and 11 (the layers made wide); the
-formats word by word in the comment at the top of `src/video/tilegen.cpp`.
+formats word by word in the comment at the top of `src/core/video/tilegen.cpp`.

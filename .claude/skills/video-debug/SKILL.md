@@ -1,6 +1,6 @@
 ---
 name: video-debug
-description: The headless renderer's commands and M3_* debug switches for the picture, the dome, Scud packs (make, dump, objects, toys, bowling), the autopilot, lighting, bloom, shadows and Supermodel captures. Use when testing or debugging anything in src/video/ or a Scud graft with cab603_headless.
+description: The headless renderer's commands and M3_* debug switches for the picture, the dome, Scud packs (make, dump, objects, toys, bowling), the autopilot, lighting, bloom, shadows and Supermodel captures. Use when testing or debugging anything in src/core/video/ or a Scud graft with cab603_headless.
 ---
 # Renderer and scenery: commands and debug switches (TECHNICAL 5, 11, 12, 15)
 
