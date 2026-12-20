@@ -94,6 +94,7 @@ MIT (holder "robotdevl1").
 | `tools/dev/` | `fn.py` (one routine + callers), `vpad.py` (uinput pad for Supermodel; TECHNICAL 5d), `vwheel.py` (uinput wheel for our window; TECHNICAL 9b4), `drive_probe.cpp` (the drive board alone; TECHNICAL 9c3), `kept_profile.py` (simpleperf samples to kept-code blocks, ARM64; TECHNICAL 17), `make_icon.py` (the app's icon -> `android/.../drawable`), `pic_tilemap.py` + `pic_font.py` (a `.pic`'s tile maps and the game's ASCII font; TECHNICAL 10c), `program_map.csv`, `scud_course.py`, `crom_touch.py`, `jit_exact.sh`, `regress.sh` + `regress_compare.py` (game-level runs against `ref/regress/`; TECHNICAL 18), `mem_matrix.sh`, `check_regions.py`, `check_sharing.py` (`docs/SHARING.md`; takes folders), `check_guide.py` (the guide's check for CI) |
 | `tools/mame/` | MAME Lua: `shots.lua`, `testmenu.lua`, `drive_replay.lua`, `link_single.lua`, `trace.lua`, sound probes |
 | `android/` | the app's Gradle project: manifest, `Cab603Activity`, icon; SDL's Java and Gradle wrapper come from the fetched SDL source (TECHNICAL 17 "Phase 3") |
+| `release-notes/` | `vX.Y.Z.md` per release, in players' words: a summary, then New / Fixed / Changed (the release's text; TECHNICAL 16 "Making a release") |
 | `tools/build_windows.sh`, `tools/windows/` | the Windows build (toolchain file, manifest; TECHNICAL 16) |
 | `tools/build_ubuntu24.sh`, `tools/package/` | portable Linux package -> `dist/` (no game data by default, checked; `--with-data` holds this machine's: never shared) |
 | `roms/`, `ref/`, `data/`, `cache/`, `build/`, `build-win/`, `build-android/`, `build-android-app/`, `out/`, `save/`, `dist/` | made or kept on this machine; not in git |
@@ -114,7 +115,7 @@ tools/dev/regress.sh [NAME...] [--accept]    # game-level runs against ref/regre
 tools/build_ubuntu24.sh [--with-data]        # the package: shareable (no game data); --with-data: the maintainer's own
 tools/build_windows.sh [--package]           # Windows, cross-compiled (MinGW-w64) -> build-win/, dist/Cab603-win64.zip
 tools/dev/win_check.sh [import|race|jit|kept|window]   # the Windows build under Wine against Linux's
-git tag -a vX.Y.Z -m "vX.Y.Z: ..." && git push origin main vX.Y.Z   # a release: CI builds and publishes (TECHNICAL 16 "Making a release")
+git tag -a vX.Y.Z -m "vX.Y.Z: ..." && git push origin main vX.Y.Z   # a release: needs release-notes/vX.Y.Z.md first (summary + New / Fixed / Changed; CI refuses without); CI builds and publishes (TECHNICAL 16 "Making a release")
 python3 -m venv build/guide-venv && build/guide-venv/bin/pip install -r guide/requirements.txt   # once
 build/guide-venv/bin/mkdocs build --strict -f guide/mkdocs.yml && tools/dev/check_sharing.py build/guide-site   # the guide -> build/guide-site
 tools/build_android.sh [--app [--release]]   # cab603_headless for ARM64 -> build-android/, run over adb; --app: the APK -> build-android-app/cab603.apk (TECHNICAL 17)

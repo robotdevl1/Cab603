@@ -8175,7 +8175,18 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   APK, checks them for game data and publishes the three as a GitHub release
   named for the tag. The version shown in the menus and checked by linked
   play is the tag without its `v` (`tools/version.cmake`).
-- The commands, from a clean `main` with the docs committed:
+- **Release notes, always** (the maintainer, 2026-12-20): every release
+  says in words what is new, not only GitHub's list of changes.
+  `release-notes/vX.Y.Z.md` (committed before the tag): a short summary
+  for players first, then `## New`, `## Fixed`, `## Changed` (and
+  `## Known issues` when there are any), the lists left out when empty;
+  plain words a player understands, no addresses or commit names. CI's
+  first job (`notes`) stops a tag without the file (or without a `##`
+  list) before anything is built; the release's text is the file, with
+  GitHub's generated list of changes after it (`gh release create
+  --notes-file ... --generate-notes`). Start the file with the first
+  change after a release and add to it as work lands.
+- The commands, from a clean `main` with the docs and the release notes committed:
   `git tag -a vX.Y.Z -m "vX.Y.Z: what is new"`, then
   `git push origin main` and `git push origin vX.Y.Z` (only `main` and the
   tag; never `--all`, never `private/*`). Follow it with

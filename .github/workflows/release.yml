@@ -18,7 +18,21 @@ env:
   CAB603_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
 jobs:
+  # a release says what is new in words (the maintainer, 2026-12-20): a v* tag needs
+  # release-notes/<tag>.md (a summary, then New / Fixed / Changed lists), checked before any build
+  notes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: The release notes are there
+        if: github.ref_type == 'tag'
+        run: |
+          f="release-notes/$GITHUB_REF_NAME.md"
+          [ -s "$f" ] || { echo "::error::$f is missing: write the release notes (TECHNICAL 16 \"Making a release\") and tag again"; exit 1; }
+          grep -q '^## ' "$f" || { echo "::error::$f has no lists (## New / ## Fixed / ## Changed)"; exit 1; }
+
   linux:
+    needs: notes
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -53,6 +67,7 @@ jobs:
           path: dist/Cab603-linux-x64.tar.gz
 
   windows:
+    needs: notes
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -74,6 +89,7 @@ jobs:
           path: dist/Cab603-windows-x64.zip
 
   android:
+    needs: notes
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -126,6 +142,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v6
         with:
           path: dist
@@ -135,4 +152,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/Cab603-linux-x64.tar.gz dist/Cab603-windows-x64.zip dist/Cab603-android-arm64.apk \
-            --repo "$GITHUB_REPOSITORY" --title "Cab603 $GITHUB_REF_NAME" --generate-notes
+            --repo "$GITHUB_REPOSITORY" --title "Cab603 $GITHUB_REF_NAME" \
+            --notes-file "release-notes/$GITHUB_REF_NAME.md" --generate-notes   # ours first, GitHub's list of changes after
