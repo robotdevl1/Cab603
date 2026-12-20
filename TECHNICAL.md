@@ -9623,9 +9623,11 @@ before each timed run), not charging:
   race`: same, `window`: the race drawn); the Linux window (`--size
   960x540 --unthrottled`) to a race picture; the Pixel 3 headless (a race
   frame drawn right; `ft.sh` of guide 14a: the same times as before, see
-  below). **Not checked**: the app on the phone (the installed app is the
-  release-signed one; a debug build cannot replace it without
-  uninstalling), and real Windows.
+  below); the app on the Pixel (a debug build, put on after uninstalling
+  the release one, the maintainer's OK: the phone is for testing only;
+  `dayto2pe.zip` pushed to its `files/roms/`): PREPARE, then the attract's
+  3D drawn. **Not checked**: real Windows. The Pixel now holds a
+  debug-signed app: a release APK needs `adb uninstall org.cab603.app` first.
 - **The Pixel 3's driver and the baseline** (2026-12-20, before volk):
   `cmd gpu vkjson`: Adreno 630, API 1.1.128, driver 512.490.0 (Qualcomm's).
   `ft.sh`, ms a picture (4x MSAA + bloom / bloom / plain): 2160x1080 124.8 /
