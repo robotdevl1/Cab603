@@ -153,7 +153,7 @@ flowchart TB
 - **Sound**: while ours asks, the DSB2 plays Daytona's select stream
   silent (`Dsb2::swap_select`) and Scud's select tune (its DSBZ80's tune 6)
   is mixed in at the stream's level; Daytona's announcer still speaks
-  (the SCSP). `Model3::course_call` turns the decision's `A0 14 3B` into
+  (the SCSP). `D2Board::course_call` turns the decision's `A0 14 3B` into
   `3C` for Scud's MEDIUM and `3D` for EXPERT ("Beginner" fits SB, BD, BN).
 
 ## Try it

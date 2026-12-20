@@ -2,6 +2,7 @@
 // a title screen and menus while the arcade board boots unseen behind them,
 // the game, a pause menu over it. The board runs on a game thread, the
 // picture on this one (TECHNICAL.md 5a, 10). Our code (MIT).
+#include "games/daytona/d2_board.h"
 #include "core/board/model3.h"
 #include "version.h"
 #include "core/platform/fs.h"
@@ -937,6 +938,7 @@ int main(int argc, char** argv) {
     }
 
     static m3::Model3 board;
+    m3::d2_attach(board);   // Cab603's hooks (d2_board.h)
     if (!board.load(data, err)) { fprintf(stderr, "%s\n", err.c_str()); return 1; }
     // each game's EEPROM and backup RAM in <save>/<set>/ (those of before, in <save>/, are Daytona 2's)
     auto game_save = [&](const std::string& set) { std::string d = save + "/" + set; plat::make_dir(d); return d; };
@@ -1305,7 +1307,7 @@ int main(int argc, char** argv) {
                 // left on, a linked session's selects played Scud's tune over a silenced stream
                 board.dsb.swap_start = board.dsb.swap_select = 0;
                 board.dsb.swap_recheck();
-                board.course_call = 0;
+                m3::d2_board(board).course_call = 0;
                 scud_ask = 0;
                 scud_timer = -1;
                 int lp = link_phase;
@@ -1489,9 +1491,10 @@ int main(int argc, char** argv) {
                             fclose(f);
                         }
                     }
-                    if (!board.race_music.present() && board.race_music.load(data_root + "/scudplus")) {   // its race tunes
-                        board.race_music.reset();
-                        board.race_music.volume = board.dsb.volume;
+                    auto& d2 = m3::d2_board(board);
+                    if (!d2.race_music.present() && d2.race_music.load(data_root + "/scudplus")) {   // its race tunes
+                        d2.race_music.reset();
+                        d2.race_music.volume = board.dsb.volume;
                     }
                     if (m3::scud_graft::make(board.crom, scud_crom, n, g, e)) return true;
                     fprintf(stderr, "Scud course %d: %s\n", n, e.c_str());
@@ -1499,7 +1502,7 @@ int main(int argc, char** argv) {
                 });
                 if (scud_hook.asking && scud_course_dev >= 0) scud_hook.choose(scud_course_dev, mirror_dev);   // else our select (above, the board stopped)
                 if (scud_ask == 0) scud_passing = scud_hook.unseen();
-                board.special_sounds(data_root + "/scudplus", scud_hook.special_now(board) >= 0, scud_hook.sounds);   // SB's special: Scud's sound board
+                m3::d2_board(board).special_sounds(board, data_root + "/scudplus", scud_hook.special_now(board) >= 0, scud_hook.sounds);   // SB's special: Scud's sound board
                 if (scud_hook.racing() >= 0 && scud_hook.racing() != was) scud_packs.want(scud_hook.racing());
                 // SUPER BEGINNER's bowling pins (scud_bowling.h): a new game each time it is raced
                 if (scud_hook.racing() == m3::bowling::COURSE) {
@@ -1591,7 +1594,7 @@ int main(int argc, char** argv) {
                                      w_board / w_frames * 1e3, w_board_max * 1e3, (board.snd_wait_s - w_snd_wait0) / w_frames * 1e3,
                                      (board.snd_work_s - w_snd_work0) / w_frames * 1e3, w_scene / w_frames * 1e3, (unsigned long long)board.frame,
                                      board.ram[0x105005], scud_hook.racing(), scud_hook.special_now(board),
-                                     board.special_sound && board.special_sound->alone() ? "on" : "off", making ? "yes" : "no",
+                                     m3::d2_board(board).special_on() ? "on" : "off", making ? "yes" : "no",
                                      prep_now.empty() ? "nothing" : prep_now.c_str());
                             slow_note(line);
                         }
@@ -1653,7 +1656,7 @@ int main(int argc, char** argv) {
                                 m3::Model3::FRAME_HZ, (plat::process_cpu_s() - cpu0) / span * 100);
                         fprintf(f, "ms a frame: board %.2f (main CPU %.2f, sound board %.2f, music boards %.2f, SB special's sound board %.2f), "
                                    "3D scene %.2f, hand-over %.2f; the arcade's frame %.2f\n",
-                                (t_board - board0) / nf * 1e3, p.cpu / pn * 1e3, p.sound / pn * 1e3, p.music / pn * 1e3, p.special / pn * 1e3,
+                                (t_board - board0) / nf * 1e3, p.cpu / pn * 1e3, p.sound / pn * 1e3, p.music / pn * 1e3, p.extra / pn * 1e3,
                                 (t_scene - scene0) / nf * 1e3, (t_publish - publish0) / nf * 1e3, frame_s * 1e3);
                         if (scene_inline) fprintf(f, "the 3D scene built on the game thread (M3_SCENE_INLINE)\n");
                         else {
@@ -1666,7 +1669,7 @@ int main(int argc, char** argv) {
                                    "(its sound board %s), Scud race music %s, link phase %d, audio queued %d bytes\n",
                                 board.cfg.set.c_str(), int(mode), int(g_game_mode) & 0xff, int(g_course),
                                 board.cfg.set == "dayto2pe" ? int(scud_hook.mirrored(board)) : 0, int(g_special),
-                                board.special_sound && board.special_sound->alone() ? "on" : "off", board.race_music.present() ? "loaded" : "no",
+                                m3::d2_board(board).special_on() ? "on" : "off", m3::d2_board(board).race_music.present() ? "loaded" : "no",
                                 int(link_phase), audio ? SDL_GetAudioStreamQueued(audio) : -1);
                         fprintf(f, "Scud packs (0..4):");
                         for (int n = 0; n < m3::SceneryPacks::COURSES; n++) fprintf(f, " %d", int(scud_packs.state(n)));

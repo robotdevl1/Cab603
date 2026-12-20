@@ -117,7 +117,7 @@ sound; AI cars drive on after it.
   frames later), counted by the toy the car is drawn as, with Scud's
   reach per kind (the bus 5 units); horn and meow every 57 frames. Each
   sends Scud's command to **Scud's own sound board**, run alone beside
-  Daytona's (`Model3::special_sounds`) and mixed at the effects' volume.
+  Daytona's (`D2Board::special_sounds`) and mixed at the effects' volume.
 - The tank's hit counters: Scud's row (icons, digits, "10 X", "5 X",
   "1 X") recorded from the tank's own run, drawn with our counts once
   the race view is up.

@@ -114,7 +114,7 @@ undone with the graft.
   table and points BEGINNER's record at them; each frame the hook writes
   Scud's amount for the difficulty into `0x106254`, so it is exact at any
   lap count.
-- **The tune**: a DSBZ80 of its own (`Model3::race_music`) loaded from
+- **The tune**: a DSBZ80 of its own (`D2Board::race_music`) loaded from
   Scud's sound ROMs; a DSB2 play of BEGINNER's stream is muted and the
   course's tune played at the DSB2 player's volume (so Daytona's fades
   follow).

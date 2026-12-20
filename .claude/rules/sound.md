@@ -15,7 +15,7 @@ M3_AUDIO_WAV=out/ui/a.wav M3_UI_SCRIPT=... timeout 20 build/cab603 ...          
   does not ask for: check MAME's odd behaviour before copying it.
 - MAME scripts: `tools/mame/scsp_keys.lua`, `dsb2_fifo.lua`, `dsb2_ram.lua`, `uart_main.lua`;
   `dsbz80_ports.lua` (Scud's DSBZ80 port writes; compare with `M3_LOG_DSB=1 --data data/scudplus`).
-- A Scud course in Daytona 2: `Model3::race_music` (Scud's DSBZ80) plays the course's tune
+- A Scud course in Daytona 2: `D2Board::race_music` (Scud's DSBZ80) plays the course's tune
   in place of the DSB2's BEGINNER stream (`Dsb2::swap_start`; TECHNICAL 15 "Scud's own race tune").
 - The mix (TECHNICAL 6 "The mix"): SCSP at its 18-bit level (both games' DAC mode), the
   sound board halves it, DSB2 / DSBZ80 `MIX = 0.5`: effects 4:1 against MAME's balance.

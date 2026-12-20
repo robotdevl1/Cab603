@@ -1,6 +1,7 @@
 // The dome pack (TECHNICAL.md 12): made by running Battle on the Edge on
 // our board to its BEGINNER race, the way cab603_headless's study runs did.
 #include "dome.h"
+#include "d2_board.h"
 #include "../../core/platform/threads.h"
 #include "light_bake.h"
 #include "../../core/platform/fs.h"
@@ -1152,6 +1153,7 @@ ScenerySource scud_special_source(int k) {
 bool record_special(const std::string& data, int k, ToyRecorder& toys, Real3D* mem, std::string& err) {
     const ScenerySource src = scud_special_source(k);
     auto board = std::make_unique<Model3>();
+    d2_attach(*board);   // Cab603's hooks (d2_board.h)
     if (!board->load(data, err)) return false;
     board->sound_enabled = false;
     board->rtc.fixed = PACK_CLOCK;
@@ -1219,6 +1221,7 @@ bool make_scenery_pack(const std::string& data, const ScenerySource& src, const 
         return false;
     }
     auto board = std::make_unique<Model3>();
+    d2_attach(*board);   // Cab603's hooks (d2_board.h)
     if (!board->load(data, err)) return false;
     board->sound_enabled = false;
     board->rtc.fixed = PACK_CLOCK;

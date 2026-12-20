@@ -5317,7 +5317,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     90-frame "course decided" wait (the first call, `A0 14 37` at the
     select's start, is "please select a race course"). The graft always
     passes Daytona's select on BEGINNER (its course slot), so every Scud
-    course was called "Beginner". Now `Model3::course_call`, set each frame
+    course was called "Beginner". Now `D2Board::course_call`, set each frame
     by `scud_graft::Hook::frame` while Daytona's select or its decided wait
     is up (0x0d with 0x0a, 0x0b, or 0x0c and the wait under 0x100) to 3C
     for Scud's MEDIUM, 3D for its EXPERT (0 for SB, BD, BN: "Beginner" fits
@@ -6014,7 +6014,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 
   - **Scud's own race tune** (2026-12-04; the maintainer's item 10). A grafted
     course played Daytona's BEGINNER music (its DSB2 stream 06,
-    `5177B0-6B2500`). Now `Model3::race_music`, a DSBZ80 of its own loaded
+    `5177B0-6B2500`). Now `D2Board::race_music`, a DSBZ80 of its own loaded
     from Scud's `dsb_prog.bin` / `dsb_mpeg.bin` when the graft is first
     made (window and headless), plays the course's tune in its place:
     `apply` sets `Dsb2::swap_start = 0x5177B0` and the tune (BD 3, MEDIUM 1,
@@ -6625,7 +6625,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   - bus, cat: the horn / meow at the press and every 57 frames while held.
   - each action queues its sound command (`Hook::sounds`): boost A0 12 23,
     fire A0 12 26, hit A0 12 27, meow A0 11 70, horn A0 12 18.
-- **The sound** (`Model3::special_sounds`, `special_sound`): Scud's own
+- **The sound** (`D2Board::special_sounds`, `special_sound`): Scud's own
   sound board (`data/scudplus`), loaded the first time an SB race with a
   special runs, started alone (`start_alone({A0 00 02})`), the commands sent
   (after its set-up if early), mixed after the race music at the effects'
@@ -9958,3 +9958,38 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   Speed (as in the baseline above): the window 24.0 and 25.2 s for 4200
   frames (before 27.5 and 29.6), the game alone 12.9 s, 960x540 with
   bloom 11.0 ms a picture: no slower.
+
+### The core split, step 2: board hooks (2026-12-20, branch `core-split`)
+
+- **What**: `Model3` (core) holds nothing of Daytona's or Scud's. What a
+  game adds to the board is a `BoardHooks` object
+  (`src/core/board/board_hooks.h`) in `Model3::hooks`, set before `load()`;
+  without one the board runs alone. Its calls: `patch_program` (after the
+  ROMs are read; not with `M3_NO_PATCH`), `settings_written` and
+  `make_single` (`single_if_new`'s EEPROM test and change), `sound_byte`
+  (each byte the main CPU sends the sound boards, with the two before it),
+  `add_music` and `add_effects` (on the sound thread, each line's samples,
+  after the music boards and after that). `Profile::special` is now
+  `extra` (the F10 dump's last part: the game's effects).
+- **Daytona's side**: `src/games/daytona/d2_board.*`, `D2Board`: the VOCAL
+  patch, `d2ee::valid` / `set_link_id(0)`, the announcer's course call
+  (`course_call`), Scud's race tunes (`race_music`, `race_tune`) and SB's
+  special cars' sound board (`special_sound`, `special_sounds`), moved
+  unchanged out of `Model3`. `d2_attach(board)` sets it on every board
+  Cab603 makes (the window, `cab603_headless`, the logo's and the course
+  pictures' runs, the dome's two); `d2_board(board)` gives it to the graft
+  and the shells.
+- **Not yet hooks**: the graft's and bowling's per-frame calls are made by
+  the shells (`main.cpp`, `headless.cpp`) after `run_frame`, not by
+  `Model3`; they need the menus' state and move with the shell (step 6). A
+  per-frame or after-DMA hook is added when something calls it. Left in
+  the core for later steps: the DSB2's stream swap (`dsb.swap_*`, the
+  graft's), `Config::load`'s 53C810 rule naming Scud's sets (step 7).
+- **Checked**: `regress.sh` (log in `out/regress_step2.log`); the sound,
+  which regress does not compare: `--wav` of a Scud MEDIUM race and an SB
+  race with a special (regress's `scud_medium` and `sb_cat` scripts),
+  4200 frames, byte-equal before and after; `ctest`; `win_check.sh all`
+  52 same, none different; the Android headless and app builds (clang's
+  `-Wmismatched-tags` caught the forward declaration `struct Model3`:
+  it is a class); the window 23.7 and 26.1 s for 4200 frames (baseline
+  27.5 and 29.6; step 1 24.0 and 25.2): no slower.

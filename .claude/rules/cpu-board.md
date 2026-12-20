@@ -7,7 +7,11 @@ paths:
 ---
 # CPU, recompiler, board (TECHNICAL 2, 4, 7, 8)
 
-Board files: EEPROM settings `d2_eeprom.h`, program patches `d2_patches.h`,
+Board files: `Model3` (core) knows no game: a game's `BoardHooks`
+(`board_hooks.h`; Cab603's `games/daytona/d2_board.*`, set by `d2_attach`
+before `load`) patches the program, tests the EEPROM, rewrites sound bytes
+and adds sound sources (TECHNICAL 18 "The core split, step 2"). EEPROM
+settings `d2_eeprom.h`, program patches `d2_patches.h`,
 `scud_graft.*` (a Scud course into PE's BEGINNER slot, in memory),
 `scud_bowling.*` (SUPER BEGINNER's pins: ours; `car_places` for its toy
 opponents), `drive_board.*` (the force feedback board's Z80, run once a

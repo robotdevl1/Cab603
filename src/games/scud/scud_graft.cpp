@@ -1,6 +1,7 @@
 // A Scud Race Plus course in Daytona USA 2's program: see scud_graft.h and
 // TECHNICAL.md 15. Our code (MIT); a port of tools/dev/scud_course.py graft.
 #include "scud_graft.h"
+#include "../daytona/d2_board.h"
 #include "../../core/board/model3.h"
 #include <algorithm>
 #include <array>
@@ -821,13 +822,14 @@ void apply(Model3& b, const Graft& g, Applied& a) {
     // the course's own race tune (Scud's music list, TECHNICAL 14) in place of
     // BEGINNER's (Daytona's music 06), the Z80 board started now (1.5 s) so it is up by the race
     static const int tune[5] = {3, 1, 2, 5, 4};   // BD, MEDIUM, BN, EXPERT, SB
-    if (b.race_music.present() && g.course >= 0 && g.course < 5) {
+    D2Board& d2 = d2_board(b);
+    if (d2.race_music.present() && g.course >= 0 && g.course < 5) {
         b.dsb.swap_start = 0x5177B0;
         b.dsb.swap_select = SELECT_STREAM;   // the selects' stream (0A), already playing: the front end's Scud tune carries on over it
         b.dsb.swap_recheck();
-        b.race_tune = tune[g.course];
-        b.race_music.play_track(0);
-        b.race_tune_on = 0;
+        d2.race_tune = tune[g.course];
+        d2.race_music.play_track(0);
+        d2.race_tune_on = 0;
     }
 }
 
@@ -868,7 +870,7 @@ void undo(Model3& b, Applied& a) {
     a.rules.clear();
     a.on = false;
     b.dsb.swap_start = b.dsb.swap_select = 0;   // a stream already swapped plays on there until it stops
-    b.race_tune = 0;
+    d2_board(b).race_tune = 0;
 }
 
 // the race rules in program RAM while a Scud course is in BEGINNER's slot
@@ -1277,7 +1279,7 @@ void Hook::frame(Model3& b, const std::function<bool(int, Graft&)>& make) {
     // the announcer calls the picked Scud course as Daytona's card of its
     // kind (MEDIUM, EXPERT; the BEGINNERs as BEGINNER) at the select's
     // decision (sent in step 0x0c's 90-frame wait, ~25 frames after the gas)
-    b.course_call = mode == 0x0d && (sub == 0x0a || sub == 0x0b || (sub == 0x0c && wait < 0x100)) ? (want == 1 ? 0x3C : want == 3 ? 0x3D : 0) : 0;
+    d2_board(b).course_call = mode == 0x0d && (sub == 0x0a || sub == 0x0b || (sub == 0x0c && wait < 0x100)) ? (want == 1 ? 0x3C : want == 3 ? 0x3D : 0) : 0;
     if (mode < 0x0c) special = -1;
     if (mode == 0x0d && sub == 0x0c && b.ram[PE_SELECT_PHASE] == 3) {   // Daytona's car select, until the pick: START held (in0 bit 0x10 low) on SB picks a special
         static const int8_t by_card[4] = {0, 2, 1, 3};   // EASY bus, NORMAL tank, HARD cat, SPECIAL rocket

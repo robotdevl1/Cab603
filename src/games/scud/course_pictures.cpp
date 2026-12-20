@@ -1,6 +1,7 @@
 // Scud Race's course pictures from its own course select (see the header).
 // Our code. TECHNICAL.md 15.
 #include "course_pictures.h"
+#include "../daytona/d2_board.h"
 #include "../../core/board/model3.h"
 #include "../daytona/d2_eeprom.h"
 #include "../../core/video/tilegen.h"
@@ -74,6 +75,7 @@ bool course_pictures_made(const std::string& data) {
 
 bool make_course_pictures(const std::string& data, CoursePicture out[5], std::string& err) {
     auto board = std::make_unique<m3::Model3>();
+    m3::d2_attach(*board);   // Cab603's hooks (d2_board.h)
     if (!board->load(data, err)) return false;
     board->sound_enabled = false;
     // a new EEPROM: the game writes its settings (LINK ID MASTER), then LINK
