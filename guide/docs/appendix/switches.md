@@ -197,7 +197,7 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_DRAW_REPEAT=N`, `M3_DRAW_NO_READ`, `M3_DRAW_GAP_MS=N` | (headless) one picture drawn N times, timed; without reading it back; idle between |
 | `M3_LOG_GPU_TIME` | the GPU's own time by timestamps (the window: a line every 5 s) |
 | `M3_VK11` | the Vulkan 1.1 path on a 1.3 GPU |
-| `M3_VK_DRIVER=lib.so` | (headless) that Vulkan driver opened directly, no loader: a custom driver such as Turnip timed from adb's shell |
+| `M3_VK_DRIVER=lib.so` | (headless) that Vulkan driver opened directly, no loader (a desktop ICD, or an Android HAL driver such as Turnip): a custom driver timed from adb's shell |
 | `M3_GPU_CPU` | a software (CPU) Vulkan device preferred |
 
 ## Smooth motion

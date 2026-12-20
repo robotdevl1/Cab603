@@ -9691,8 +9691,13 @@ before each timed run), not charging:
   folder; again over itself; a lone `.so`; refused: two `.so`s, a missing
   library, `..` in its name, not a zip; nothing half made listed; removed;
   `short_name`). `cab603_headless` takes **`M3_VK_DRIVER=lib.so`**: that
-  driver opened directly (`vk_icdGetInstanceProcAddr`, no loader, no
-  libadrenotools), for timing a driver from adb's shell; its GPU line now
+  driver opened directly, no loader, no libadrenotools, for timing a
+  driver from adb's shell: a desktop ICD by `vk_icdGetInstanceProcAddr`;
+  an **Android driver is a HAL module** (Turnip's `vulkan.ad07xx.so`
+  exports neither `vk*` entry point, only `HMI`): its `hw_module_t`'s
+  `open(.., "vk0", ..)` gives a `hwvulkan_device_t` whose
+  `GetInstanceProcAddr` is used (the layouts of Android's `hardware.h` /
+  `hwvulkan.h`, 64-bit, written out in `headless.cpp`). Its GPU line now
   names the driver (`driver_info`).
 - **Checked on the Pixel 3** (the app, debug build): the phone's own
   driver as before ("Adreno (TM) 630", 1.1 render passes); the rows shown;
@@ -9713,10 +9718,14 @@ before each timed run), not charging:
   e634db0f…5715): `meta.json` + `vulkan.ad07xx.so` (17 MB). Newer builds
   exist from smaller sources (whitebelyash's mainline V32, 2026-09;
   MrPurple666's T31, 2026-12). We never ship or link a driver.
-- **Not yet measured**: Turnip's frame time against the baseline above
-  (`ft.sh` with `M3_VK_DRIVER=./vulkan.ad07xx.so`; the first try printed
-  nothing, not looked into yet), and a race driven under Turnip compared
-  picture for picture.
+- **Headless under Turnip on the Pixel** (`M3_VK_DRIVER=./vulkan.ad07xx.so
+  M3_DRAW_REPEAT=2 ... --from-3d f04200.pic --gpu 1280x720 --wide
+  --bloom`): `GPU: Turnip Adreno (TM) 630 (turnip Mesa driver Mesa
+  26.0.0-devel (git-5ac41be677))`, the race frame drawn right (HUD, cars,
+  fence, sky), 58.3 ms a picture with the read-back (2 repeats: not
+  comparable with the baseline's 20 repeats without the read-back).
+- **Not yet measured**: `ft.sh` in full with `M3_VK_DRIVER` (the
+  baseline's sizes and settings), and a race driven under Turnip in the app.
 
 ## 18. The tests (2026-12-16; `tests/`, `tools/dev/regress.sh`)
 
