@@ -9735,8 +9735,31 @@ before each timed run), not charging:
   26.0.0-devel (git-5ac41be677))`, the race frame drawn right (HUD, cars,
   fence, sky), 58.3 ms a picture with the read-back (2 repeats: not
   comparable with the baseline's 20 repeats without the read-back).
-- **Not yet measured**: `ft.sh` in full with `M3_VK_DRIVER` (the
-  baseline's sizes and settings), and a race driven under Turnip in the app.
+- **Turnip's frame times** (2026-12-20; the guide 14a's `ft.sh` with each
+  line run twice back to back, the phone's driver then
+  `M3_VK_DRIVER=./vulkan.ad07xx.so`, 20 draws, no read-back; ms a picture,
+  system / Turnip):
+
+  | size | MSAA 4 + bloom | MSAA 1 + bloom | MSAA 1, no bloom |
+  |---|---|---|---|
+  | 2160x1080 | 124.9 / **66.4** | 70.6 / **41.0** | 61.9 / **35.4** |
+  | 1280x720 | 67.5 / **36.9** | **38.6** / 56.0 | **34.4** / 45.8 |
+  | 960x540 | 48.8 / **27.2** | **28.4** / 40.0 | 59.0 / **34.0** |
+
+  Where the GPU is loaded hard (MSAA 4, or 2160x1080) **Turnip is 1.7-1.9x
+  faster**, every run. The light lines are not a driver's speed but the
+  phone's clocks: they repeat run after run (3 runs each, within 3 ms), and
+  the slow one always has "the CPU's part" up at 10-13 ms (7-8 ms when
+  fast), so the governor picks a lower clock level for that load pattern
+  (the phone driver's 960x540 without bloom, slower than with bloom, is
+  the same thing: the baseline's "two levels" are per setting, not chance).
+  100 draws instead of 20 heat the phone and both drivers slow (720p MSAA 1
+  bloom 45 / 53 ms). The clocks cannot be pinned without root
+  (`/sys/class/kgsl/kgsl-3d0/devfreq/*` refused). So: Turnip wins on the
+  heavy settings and at the phone's full size; at 720p without MSAA the
+  phone's own driver is as good or better under this governor.
+- **Not yet measured**: a race driven under Turnip in the app (show_fps),
+  the real game's load rather than one frame drawn over.
 
 ## 18. The tests (2026-12-16; `tests/`, `tools/dev/regress.sh`)
 

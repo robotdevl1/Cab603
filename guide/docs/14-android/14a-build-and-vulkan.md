@@ -417,11 +417,51 @@ adb shell "cd /data/local/tmp/try && sh ft.sh"
 The phone is held back by its GPU, mostly by pixels: 2160 by 1080 costs
 about twice 720p. 4x MSAA nearly doubles every size; bloom adds 10-15%.
 The last line is not bloom making things faster. The phone's clocks sit
-at one of two levels from run to run, and this run landed on the slow one
-(see What went wrong). The laptop (HD 620), the same frame: 1920x1080
+at one of two levels, the same one each time for a given setting, and
+this one lands on the slow one (see What went wrong). The laptop (HD 620), the same frame: 1920x1080
 28 ms full, 17 ms plain; 960x540 11 ms and 7 ms. At 1080p plain,
 `M3_TEX_FILTER=0` (the arcade's own texture filter) took the phone from
 56 to 42 ms.
+
+**The same under Turnip** (a custom driver, `vulkan.ad07xx.so` from a
+driver zip, pushed beside the program): `M3_VK_DRIVER` opens it in place
+of the phone's driver. Each line runs with the phone's driver, then with
+Turnip at once, so both land on the same clocks:
+
+```sh
+cat > ft2.sh <<'E'
+for s in 2160x1080 1280x720 960x540; do
+  for m in "4 --bloom" "1 --bloom" "1 --no-bloom"; do set -- $m
+    for d in sys tu; do
+      if [ $d = tu ]; then export M3_VK_DRIVER=./vulkan.ad07xx.so; else unset M3_VK_DRIVER; fi
+      echo "$s msaa $1 $2 $d: $(M3_MSAA=$1 M3_DRAW_REPEAT=20 M3_DRAW_NO_READ=1 ./cab603_headless --from-3d f04200.pic --gpu $s --wide $2 --out o 2>&1 | grep 'a picture' | sed 's/.*draw: //; s/ (.*)//')"
+    done
+  done
+done
+E
+adb push ft2.sh /data/local/tmp/try/ > /dev/null
+adb shell "cd /data/local/tmp/try && sh ft2.sh"
+```
+
+```text
+2160x1080 msaa 4 --bloom sys: 124.90 ms a picture; the CPU's part 9.54 ms
+2160x1080 msaa 4 --bloom tu: 66.40 ms a picture; the CPU's part 8.93 ms
+2160x1080 msaa 1 --bloom sys: 70.58 ms a picture; the CPU's part 8.99 ms
+2160x1080 msaa 1 --bloom tu: 40.95 ms a picture; the CPU's part 7.93 ms
+...
+1280x720 msaa 1 --bloom sys: 38.60 ms a picture; the CPU's part 8.32 ms
+1280x720 msaa 1 --bloom tu: 56.00 ms a picture; the CPU's part 12.98 ms
+...
+960x540 msaa 1 --no-bloom sys: 58.98 ms a picture; the CPU's part 11.90 ms
+960x540 msaa 1 --no-bloom tu: 33.95 ms a picture; the CPU's part 10.05 ms
+```
+
+On the heavy lines (4x MSAA, or the phone's full size) Turnip draws the
+frame in little more than half the time, every run. The light lines go
+either way, and the same way each time they are run: the slow run is the
+one whose "CPU's part" rose to 10-13 ms, the sign of the phone choosing a
+lower clock level for that load. The clocks cannot be held without root,
+so on light settings the governor, not the driver, decides.
 
 ## What went wrong
 
