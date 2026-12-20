@@ -320,6 +320,7 @@ TECHNICAL.md 12 "The dome" (the study and the first version, with every
 number), and in TECHNICAL.md 15 "The pack is the dome's, made general",
 "Waterfalls look solid" and "The waterfall goes out";
 `src/games/daytona/dome.*` (`make_dome_pack`, `bote_dome_source`, `choose`,
-`find_moving`, `DomeChoice`, `at_node`, `substitute`),
+`find_moving`, `DomeChoice`, `at_node`, `substitute`), `src/games/daytona/race_extras.*`
+(`RaceExtras`, which hands the walk's questions to the pack),
 `src/core/video/scene_extras.h`, `src/core/video/scene.cpp` (`draw_substitute`, the
 recorder), `src/core/ui/prepare.cpp` (the window's job).

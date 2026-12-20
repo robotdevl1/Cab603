@@ -1,0 +1,105 @@
+// Daytona's additions to the core's scene walk (scene_extras.h; core split
+// phase 1 step 3b, TECHNICAL 18): the dome or a Scud pack in place of PE's
+// course (DomePack), SUPER BEGINNER's toys in place of the cars (TECHNICAL
+// 15), the special cars' camera, and the player's car shadow (TECHNICAL 5d).
+// One RaceExtras a scene (Scene::extras, reused with the scene): what the
+// board gave for that picture; one RaceState a window or headless run: what
+// is kept from picture to picture (the walk's thread only, but car_shadow).
+#pragma once
+#include "../../core/video/scene_extras.h"
+#include "../scud/scud_bowling.h"
+#include <atomic>
+#include <cstdint>
+#include <vector>
+
+namespace m3 {
+
+struct DomePack;
+
+struct RaceState {
+    // the player's car gets the shadow the game gives the AI cars (the
+    // setting "Car shadow", TECHNICAL 5d; set by the window's thread, read once a walk)
+    std::atomic<bool> car_shadow{false};
+
+    uint32_t picture = 0, last_picture = 0;   // SceneExtras::begin's count
+    // SUPER BEGINNER's toys a picture or a few ago (TECHNICAL 15 "Toys kept"):
+    // each car's world matrix when its toy was last drawn, less its place then
+    struct ToyMemo { float m[12]; uint32_t build = 0; bool ok = false; };
+    ToyMemo toy_memo[64];
+    // the player's toy (SB's specials) in view space at its last picture, less
+    // the camera shift (viewport_begin): where Daytona's own camera has it
+    float player_toy_at[3] = {0, 0, 0};
+    uint32_t player_toy_build = ~0u;
+    bool player_toy_pushed = false;   // this viewport's eye pushed out from the player's toy (the goal's orbit): it is never hidden
+    // viewports (their first nodes) found holding the player's car, this picture
+    // and the last: PE's fence range is not given to a pack there (the Hornet's
+    // parts are loaded into it: bug 23, TECHNICAL 15 "The Hornet's body on Scud's courses")
+    uint32_t car_tops[2][4] = {};
+    uint64_t toys_drawn = 0;          // this viewport's toys (by Daytona's car number)
+    bool toy_parent_ok = false;       // toy_parent: this viewport's world -> view (where its AI cars were)
+    float toy_parent[4][4] = {};
+    // SB's cat special: the player's distance travelled (its poses in turn)
+    float travelled = 0;
+    uint32_t counted = ~0u;
+    // the player's car shadow: the game's own shadow node, learnt from the AI
+    // cars' (a display-list node whose matrix is the car's with its y row
+    // flattened), and how flat; `shadow_vrom` the memories it was seen in
+    uint32_t shadow_child = 0;
+    float shadow_flat = 0.1f;
+    const uint32_t* shadow_vrom = nullptr;
+    bool shadow_on = false;           // car_shadow, this walk
+    bool player_shadow_done = false;  // the player's car has its shadow this walk (the game's or ours)
+    bool shadow_pending = false;      // this car node is the player's body: its shadow after it (shadow_own)
+    float shadow_own[12] = {};
+};
+
+struct RaceExtras final : SceneExtras {
+    const DomePack* pack = nullptr;   // the dome or a Scud pack (Scene::dome), or null
+    RaceState* st = nullptr;
+    // objects of our own drawn with the pack's memories at world matrices (the
+    // bowling pins, scud_bowling.h; SB's cat and rat; the tank's shell); the
+    // pack's recorded objects of node `objects_hide` are then left out
+    std::vector<bowling::Object> objects;
+    uint32_t objects_hide = 0;
+    // SUPER BEGINNER's toys (TECHNICAL 15): Daytona's cars' places (by car
+    // number, 0 the player's); with a pack holding toys, the AI cars found at
+    // these places are drawn as its recorded cars
+    std::vector<float> toy_cars;   // 6 floats a car: x, y, z now, x, y, z a picture ago (bowling::car_places)
+    std::vector<float> toy_lifts;  // 2 floats a car: Daytona's crash clip's lift now, a picture ago (bowling::car_lifts)
+    // the player's car (0) drawn as this toy kind too (SB's special cars:
+    // scud_graft::Hook::special_now; the pack's kinds 0 bus .. 3 rocket); -1 Daytona's own
+    int player_toy = -1;
+    // the race is over (PE's game mode 0x105005 at 0x12 on: GOAL!, the
+    // results): the goal's orbit round the player's toy pushed out (TECHNICAL 15)
+    bool player_toy_goal = false;
+    // the rocket special boosting (scud_graft::Hook::boosting): its flame
+    // drawn with it (DomePack::TOY_FLAME, a frame of it each picture)
+    bool player_boost = false;
+    // Scud's LED lap board on a grafted course (DomePack::board_now): the
+    // player's laps done, plus one past half the lap (-1: the board as
+    // recorded; scud_graft::Hook::lap_board), and the race's laps
+    int board_done = -1, board_laps = 0;
+    uint64_t board_frame = 0;
+    // the player's car (Daytona's car 0; TECHNICAL 5d "The player's car
+    // shadow"): x, y, z now and a picture ago (bowling::car_places, 1 car);
+    // empty: not known (Scud Race itself, .pic snapshots)
+    std::vector<float> player_car;
+
+    void begin(uint32_t picture) const override;
+    At at_node(NodeAsk&) const override;
+    void substitute(Scene&, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const override;
+    void viewport_begin(int pri, float eye[3]) const override;
+    void viewport_end(SceneDraw&) const override;
+    Car at_car_node(const CarNode&, SceneDraw&) const override;
+    void after_car_node(const CarNode&, uint32_t vertices, SceneDraw&) const override;
+
+private:
+    int toy_car_at(const float* t) const;   // Daytona's car (toy_cars) at this world place, or -1
+    void draw_toy(int car, SceneDraw&) const;
+    void toy_drawn_at(int n, const float own[4][4], const float parent[4][4]) const;
+};
+
+// the scene's RaceExtras (made the first time), set as its extras
+RaceExtras& race_extras(Scene&);
+
+} // namespace m3

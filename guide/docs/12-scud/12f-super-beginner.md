@@ -78,7 +78,7 @@ parts. Scud places the bus by its front axle.
 Scud's behaviour; the AI cars pass through as in Scud):
 
 - Pins drawn from the pack's memories at our own world matrices
-  (`Scene::objects`), the pack's recorded pins hidden.
+  (`RaceExtras::objects`), the pack's recorded pins hidden.
 - Physics: a pin is 3 spheres on its axis and a ring of 4 at its foot;
   gravity, 4 steps a board frame, impulses with friction against the
   deck, between pins and against Daytona's car (3 spheres along its
@@ -103,7 +103,7 @@ pack run records their nodes and world matrices every frame as a
 6170 stand at the same places); each board frame adds the track's frame
 to the scene, wherever the camera is.
 
-**The toys** (`ToyRecorder` in `dome.cpp`; `Walker` in `scene.cpp`):
+**The toys** (`ToyRecorder` in `dome.cpp`; `RaceExtras` in `race_extras.cpp`):
 
 - Recording: each frame each object goes to the nearest Scud car within
   5 units; for a car in view and alone, its parts' matrices relative to
@@ -256,5 +256,5 @@ rat", "Packs ready are loaded at once", "Toys kept", "Do the toys
 collide?", "The toys turning and jumping", "Toy sizes", "SUPER BEGINNER's
 toy opponents", "SB's slow second race and the slow-play report";
 `src/games/scud/scud_bowling.*`, `src/games/daytona/dome.cpp` (`ToyRecorder`,
-`find_track_loop`), `src/core/video/scene.cpp` (`draw_lost_toys`, the toys in
-`Walker`).
+`find_track_loop`), `src/games/daytona/race_extras.cpp` (`RaceExtras`: the toys drawn in the
+cars' place, `viewport_end` the toys kept).

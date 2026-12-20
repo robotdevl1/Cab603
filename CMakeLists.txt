@@ -283,6 +283,7 @@ add_library(cab603_game STATIC
   src/games/scud/course_pictures.cpp
   src/games/daytona/d2_board.cpp
   src/games/daytona/dome.cpp
+  src/games/daytona/race_extras.cpp
   src/games/daytona/light_bake.cpp
   src/games/daytona/hud_spread.cpp
   src/net/link.cpp

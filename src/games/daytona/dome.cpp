@@ -1,6 +1,7 @@
 // The dome pack (TECHNICAL.md 12): made by running Battle on the Edge on
 // our board to its BEGINNER race, the way cab603_headless's study runs did.
 #include "dome.h"
+#include "race_extras.h"
 #include "d2_board.h"
 #include "../../core/platform/threads.h"
 #include "light_bake.h"
@@ -63,7 +64,7 @@ template <class T> bool get(FILE* f, std::vector<T>& v, uint64_t max) {
 // step 3a"): PE's BEGINNER course sections (and then its fences) give way to
 // the pack's; not in the cars' viewports, where the Hornet's parts lie in the
 // fence range. state bit 0: the course was met this walk
-SceneExtras::At DomePack::at_node(NodeAsk& a) const {
+SceneExtras::At DomePack::at_node(NodeAsk& a, bool cars_viewport) const {
     if (a.addr == PE_MAP_NODE && map_node) {
         // a Scud course's HUD map in place of PE's BEGINNER map: Scud's node
         // walked in its memories under PE's map matrix (both in world
@@ -73,17 +74,17 @@ SceneExtras::At DomePack::at_node(NodeAsk& a) const {
         return At::Swap;
     }
     const bool course = a.addr >= PE_COURSE_LO && a.addr < PE_COURSE_HI;
-    const bool fences = a.addr >= PE_FENCES_LO && a.addr < PE_FENCES_HI && !a.cars_viewport;
+    const bool fences = a.addr >= PE_FENCES_LO && a.addr < PE_FENCES_HI && !cars_viewport;
     if (course) *a.state |= 1;
     return course || (fences && (*a.state & 1)) ? At::Replace : At::Walk;
 }
 
 // the pack's sections for this camera, in BotE's (or Scud's) memories, then
-// ours (s.objects, world matrices as the pack's)
-void DomePack::substitute(Scene& s, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const {
+// ours (x.objects, world matrices as the pack's)
+void DomePack::substitute(Scene& s, const RaceExtras& x, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const {
     static thread_local std::vector<uint32_t> list;
     choose(cam, list);
-    board_now(list, s.board_done, s.board_laps, s.board_frame);
+    board_now(list, x.board_done, x.board_laps, x.board_frame);
     static const bool print = getenv("M3_PRINT_DOME") != nullptr;
     if (!sky_art.empty() && s.sky_x < 0) {
         // SUPER BEGINNER's sky layer (TECHNICAL 15 "SB's sky through the
@@ -101,7 +102,7 @@ void DomePack::substitute(Scene& s, const float cam[3], const float view[4][4], 
     out.mem = &mem;
     const bool vl = baked_light && vlight_first.size() == sections.size() + 1;
     for (uint32_t i : list) {
-        if (s.objects_hide && i >= course_sections && sections[i] == s.objects_hide) continue;   // ours instead (s.objects)
+        if (x.objects_hide && i >= course_sections && sections[i] == x.objects_hide) continue;   // ours instead (x.objects)
         Item it{sections[i], &mats[size_t(i) * 12], nullptr, 0};
         if (vl) {
             it.light_polys = vlight_first[i + 1] - vlight_first[i];
@@ -112,7 +113,7 @@ void DomePack::substitute(Scene& s, const float cam[3], const float view[4][4], 
         if (sections[i] == SCUD_MEDIUM_HEAD) it.light = nullptr;
         out.items.push_back(it);
     }
-    for (const auto& o : s.objects) out.items.push_back({o.node, o.m, nullptr, 0});
+    for (const auto& o : x.objects) out.items.push_back({o.node, o.m, nullptr, 0});
 }
 
 void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {

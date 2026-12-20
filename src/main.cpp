@@ -10,6 +10,7 @@
 #include "core/recomp/jit.h"
 #include "core/video/scene.h"
 #include "games/daytona/dome.h"
+#include "games/daytona/race_extras.h"
 #include "games/scud/scenery_packs.h"
 #include "core/video/tilegen.h"
 #include "core/video/vk_renderer.h"
@@ -276,6 +277,7 @@ int main(int argc, char** argv) {
     plat::make_dir(save);
     // the player's settings; options on the command line are for this run only
     ui::Settings settings;
+    m3::RaceState race_state;   // Daytona's additions to the scene walk, kept from picture to picture (race_extras.h)
     const std::string settings_path = save + "/settings.ini";
     settings.load(settings_path);
     // the games whose ROMs are made (data/<set>/), the one played from the
@@ -464,7 +466,7 @@ int main(int argc, char** argv) {
         rs.widescreen = settings.widescreen;
         rs.max_aspect = ui::Settings::aspect_of(settings.max_aspect);
         rs.lighting = settings.lighting;
-        m3::scene_car_shadow = settings.car_shadow;   // read by the game thread's next walk
+        race_state.car_shadow = settings.car_shadow;   // read by the scene thread's next walk
         m3::scene_baked_light = settings.baked_light;
         m3::scene_flame_light = settings.flame_light;
         rs.texture_filter = settings.texture_filter;
@@ -1529,33 +1531,35 @@ int main(int argc, char** argv) {
                 sc->dome_hold = scud_hook.racing() >= 0 ? scud_packs.pack(scud_hook.racing()) : nullptr;
                 sc->dome = sc->dome_hold ? sc->dome_hold.get()
                          : dome_ready && scud_hook.racing() < 0 && dome_choice.dome(settings.beginner) ? &dome : nullptr;
-                sc->extras = sc->dome;   // the dome's sections in place of PE's (scene_extras.h)
+                m3::RaceExtras& rx = m3::race_extras(*sc);   // Daytona's additions to the walk: the pack, toys, the car shadow (race_extras.h)
+                rx.st = &race_state;
+                rx.pack = sc->dome;
                 sc->corners_blue = dome_ready && dome_choice.blue;
                 sc->car_corners_blue = scud_hook.special_asked(board);
                 sc->hide.clear();
                 if ((scud_hook.asking || scud_hook.unseen()) && scud_course_dev < 0)   // our select over Daytona's (and its "course decided" after the pick): its checker and turning car (0x30200-0x30310), its red bracket
                     sc->hide = {{0x30200, 0x30310}, {0x7A200, 0x7A210}};
-                sc->objects.clear();
-                sc->objects_hide = 0;
-                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { bowling.objects(sc->objects); sc->objects_hide = m3::bowling::PIN_NODE; }
-                if (sc->dome) sc->dome->track_at(board.frame, sc->objects);   // SB's cat and rat, on their own clock
-                sc->toy_cars.clear();
-                sc->toy_lifts.clear();
+                rx.objects.clear();
+                rx.objects_hide = 0;
+                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { bowling.objects(rx.objects); rx.objects_hide = m3::bowling::PIN_NODE; }
+                if (sc->dome) sc->dome->track_at(board.frame, rx.objects);   // SB's cat and rat, on their own clock
+                rx.toy_cars.clear();
+                rx.toy_lifts.clear();
                 static std::vector<float> toy_last, lift_last;   // the cars' places and lifts at the last picture
-                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { m3::bowling::car_places(board, sc->toy_cars, toy_last); m3::bowling::car_lifts(board, sc->toy_lifts, lift_last); }
+                if (sc->dome_hold && scud_hook.racing() == m3::bowling::COURSE) { m3::bowling::car_places(board, rx.toy_cars, toy_last); m3::bowling::car_lifts(board, rx.toy_lifts, lift_last); }
                 else { toy_last.clear(); lift_last.clear(); }   // SB's toys in place of the AI cars
                 static std::vector<float> player_last;   // the player's car's place at the last picture (its shadow)
-                if (board.cfg.step >= 0x20) m3::bowling::car_places(board, sc->player_car, player_last, 1);
-                else { sc->player_car.clear(); player_last.clear(); }
+                if (board.cfg.step >= 0x20) m3::bowling::car_places(board, rx.player_car, player_last, 1);
+                else { rx.player_car.clear(); player_last.clear(); }
                 sc->mirror = scud_hook.mirrored(board);
-                sc->player_toy = scud_hook.special_drawn(board);
-                sc->player_toy_goal = board.ram[0x105005] >= 0x12;   // GOAL! on: the orbit round the toy pushed out
-                scud_hook.lap_board(board, sc->board_done, sc->board_laps);   // Scud's LED lap board (bug 24)
-                sc->board_frame = board.frame;
-                sc->player_boost = sc->player_toy >= 0 && scud_hook.boosting();
-                if (sc->dome && sc->player_toy >= 0 && scud_hook.sp.shell.live) {   // the tank's shell (plan step 5c)
+                rx.player_toy = scud_hook.special_drawn(board);
+                rx.player_toy_goal = board.ram[0x105005] >= 0x12;   // GOAL! on: the orbit round the toy pushed out
+                scud_hook.lap_board(board, rx.board_done, rx.board_laps);   // Scud's LED lap board (bug 24)
+                rx.board_frame = board.frame;
+                rx.player_boost = rx.player_toy >= 0 && scud_hook.boosting();
+                if (sc->dome && rx.player_toy >= 0 && scud_hook.sp.shell.live) {   // the tank's shell (plan step 5c)
                     const auto& sh = scud_hook.sp.shell;
-                    sc->dome->shells_at({sh.p[0], sh.p[1], sh.p[2], sh.v[0], sh.v[1], sh.v[2]}, sc->objects);
+                    sc->dome->shells_at({sh.p[0], sh.p[1], sh.p[2], sh.v[0], sh.v[1], sh.v[2]}, rx.objects);
                 }
                 if (scene_inline) {
                     sc->build(board.real3d);
@@ -1677,11 +1681,12 @@ int main(int argc, char** argv) {
                         fprintf(f, " (states, MAKING = %d)\n", int(m3::SceneryPacks::MAKING));
                         {   const std::string prep_now = prep.making();   // PREPARE's jobs under way (beside the game: a dome maker takes a core)
                             fprintf(f, "preparing: %s\n", prep_now.empty() ? "nothing" : prep_now.c_str()); }
+                        const auto* rx = current ? dynamic_cast<const m3::RaceExtras*>(current->extras.get()) : nullptr;
                         if (current)
                             fprintf(f, "the last 3D scene: %zu opaque and %zu see-through vertices, %zu viewports, %zu instances, %zu objects, "
                                        "%zu toy cars, %zu point lights\n",
                                     current->opaque.size(), current->alpha.size(), current->viewports.size(), current->instances.size(),
-                                    current->objects.size(), current->toy_cars.size() / 6, current->point_lights.size());
+                                    rx ? rx->objects.size() : size_t(0), rx ? rx->toy_cars.size() / 6 : size_t(0), current->point_lights.size());
                         fprintf(f, "board: DMA runs %llu, SCSI runs %llu, unknown accesses %llu (in the span)\n",
                                 (unsigned long long)(board.dma_runs - dma0), (unsigned long long)(board.scsi_runs - scsi0),
                                 (unsigned long long)(board.unknown_reads + board.unknown_writes - unk0));

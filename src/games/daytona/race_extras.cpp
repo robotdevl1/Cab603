@@ -1,0 +1,373 @@
+// Daytona's additions to the scene walk (race_extras.h). Moved from the
+// core's walk (scene.cpp) as they were, core split phase 1 step 3b
+// (TECHNICAL 18): the walk now calls these through SceneExtras.
+#include "race_extras.h"
+#include "dome.h"
+#include "../../core/video/scene.h"
+#include "../../core/board/real3d.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+
+namespace m3 {
+
+namespace {
+constexpr uint32_t TOY_KEEP = 8;      // pictures a car the game left out keeps its toy
+constexpr float TOY_KEEP_NEAR = 40;   // ... within this of the eye
+constexpr float TOY_BODY_UP = 0.16f;  // Daytona's car body: this far above its place (+ a crash clip's lift)
+constexpr float TOY_BODY_ASIDE = 0.08f;   // ... within this in x, z: an AI car's (<= 0.06, in a flip; smoke at the body's height from 0.118)
+constexpr float TOY_BODY_ASIDE_0 = 0.13f; // the player's (its body shakes 0.1 aside; smoke from 0.165)
+constexpr float TOY_BODY_NEAR = 0.1f;     // ... and in height
+
+// within 0.5 (x, z) of the stretch a car went along since the last picture
+// (c: x, y, z now, then a picture ago; the display list may place it at
+// either end), from 2 below to 8 above
+bool near_stretch(const float* c, const float* t) {
+    const float* l = c + 3;
+    const float dx = c[0] - l[0], dz = c[2] - l[2], len2 = dx * dx + dz * dz;
+    float u = len2 > 1e-6f ? ((t[0] - l[0]) * dx + (t[2] - l[2]) * dz) / len2 : 1.0f;
+    u = std::clamp(u, 0.0f, 1.0f);
+    const float px = l[0] + u * dx - t[0], pz = l[2] + u * dz - t[2];
+    // up to 8 above: a flipped car's body rises ~3.6 over its place at
+    // 310 km/h (bug 15: the tank's hit lost the toy in the air)
+    const float dy = t[1] - c[1];
+    return px * px + pz * pz < 0.25f && dy > -2.0f && dy < 8.0f;
+}
+
+// the world position of the eye of a world -> view matrix (row vectors:
+// view = world * m): the point that lands on the origin, -t * inverse(R)
+void camera_pos(const float a[4][4], float out[3]) {
+    float c00 = a[1][1] * a[2][2] - a[1][2] * a[2][1], c01 = a[1][2] * a[2][0] - a[1][0] * a[2][2], c02 = a[1][0] * a[2][1] - a[1][1] * a[2][0];
+    float det = a[0][0] * c00 + a[0][1] * c01 + a[0][2] * c02;
+    if (!(std::fabs(det) > 1e-20f)) { out[0] = out[1] = out[2] = 0; return; }
+    float inv[3][3] = {
+        {c00 / det, (a[0][2] * a[2][1] - a[0][1] * a[2][2]) / det, (a[0][1] * a[1][2] - a[0][2] * a[1][1]) / det},
+        {c01 / det, (a[0][0] * a[2][2] - a[0][2] * a[2][0]) / det, (a[0][2] * a[1][0] - a[0][0] * a[1][2]) / det},
+        {c02 / det, (a[0][1] * a[2][0] - a[0][0] * a[2][1]) / det, (a[0][0] * a[1][1] - a[0][1] * a[1][0]) / det}};
+    for (int j = 0; j < 3; j++) out[j] = -(a[3][0] * inv[0][j] + a[3][1] * inv[1][j] + a[3][2] * inv[2][j]);
+}
+}
+
+RaceExtras& race_extras(Scene& s) {
+    if (auto* x = dynamic_cast<RaceExtras*>(s.extras.get())) return *x;
+    auto x = std::make_shared<RaceExtras>();
+    s.extras = x;
+    return *x;
+}
+
+void RaceExtras::begin(uint32_t picture) const {
+    RaceState& t = *st;
+    // the cars' viewports: this picture's become the last's (none after a
+    // picture without these extras, as when the core kept them)
+    if (picture == t.last_picture + 1) std::copy(std::begin(t.car_tops[0]), std::end(t.car_tops[0]), t.car_tops[1]);
+    else std::fill(std::begin(t.car_tops[1]), std::end(t.car_tops[1]), 0u);
+    std::fill(std::begin(t.car_tops[0]), std::end(t.car_tops[0]), 0u);
+    t.picture = t.last_picture = picture;
+    t.shadow_on = t.car_shadow;
+    t.player_shadow_done = false;
+    static const bool print_toys = getenv("M3_PRINT_TOYS") != nullptr;   // debug: pictures apart in the toys' printout
+    if (print_toys && !toy_cars.empty()) fprintf(stderr, "toys: picture %u\n", picture);
+}
+
+SceneExtras::At RaceExtras::at_node(NodeAsk& a) const {
+    if (!pack) return At::Walk;
+    bool cars_viewport = false;
+    for (int f = 0; f < 2 && !cars_viewport; f++)
+        for (uint32_t t : st->car_tops[f])
+            if (t && t == a.top) cars_viewport = true;
+    return pack->at_node(a, cars_viewport);
+}
+
+void RaceExtras::substitute(Scene& s, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const {
+    if (pack) pack->substitute(s, *this, cam, view, baked_light, out);
+}
+
+// SB's special cars (TECHNICAL 15): in the near chase view the world's
+// camera goes where Scud's chase camera sits for that toy (up and back
+// for the bus, nearer for the cat), from where the toy was the picture
+// before; the HUD's viewports (priority 3) stay
+void RaceExtras::viewport_begin(int pri, float eye[3]) const {
+    RaceState& t = *st;
+    t.toys_drawn = 0;
+    t.toy_parent_ok = false;
+    t.player_toy_pushed = false;
+    if (pri < 3 && player_toy >= 0 && pack && pack->toy_cam.size() == 256 * 3 && t.player_toy_build + 2 >= t.picture && t.player_toy_build != ~0u) {
+        const float* e = &pack->toy_cam[size_t(player_toy & 255) * 3];
+        const float* q = t.player_toy_at;
+        const float d = std::sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]);
+        if (player_toy_goal && q[2] < 0 && d > 0.05f && d < 12.0f && e[2] > 1.0f) {
+            // the goal's orbit (GOAL! on; Daytona's camera circles its car 1.6-5.1
+            // away): the eye pushed out along its line to the toy, the orbit as
+            // much wider as Scud's chase camera is for that toy, never nearer
+            // than 0.85 of that camera's distance nor 3 (the bus is 9.6 long,
+            // 3.4 tall, the tank 3.7 long: the eye was inside them)
+            const float scud = std::sqrt(e[1] * e[1] + e[2] * e[2]);
+            const float k = std::max(std::max(1.0f, scud / 4.25f), std::max(3.0f, 0.85f * scud) / d);
+            for (int j = 0; j < 3; j++) eye[j] = (k - 1) * q[j];
+            t.player_toy_pushed = true;
+        } else if (!player_toy_goal && q[2] < 0 && d > 3.0f && d < 12.0f && e[2] > 1.0f) {
+            // Daytona's far chase (VIEW4, ~6.6 away; the near one ~4.2) as much farther
+            const float k = std::max(1.0f, d / 4.25f);
+            eye[1] = k * e[1] - q[1];   // (y grows downward here)
+            eye[2] = -k * e[2] - q[2];
+        }
+    }
+}
+
+SceneExtras::Car RaceExtras::at_car_node(const CarNode& cn, SceneDraw& d) const {
+    RaceState& t = *st;
+    const auto& own = cn.own;
+    t.shadow_pending = false;
+    // a display-list node at the player's car: its viewport is the cars'
+    if (pack && player_car.size() == 6 && cn.placed && !cn.moved_only && near_stretch(player_car.data(), own[3]))
+        for (uint32_t& top : t.car_tops[0]) {
+            if (top == cn.top) break;
+            if (!top) { top = cn.top; break; }
+        }
+    // the player's car shadow (TECHNICAL 5d "The player's car shadow"): the
+    // AI cars' shadow nodes teach the game's shadow node and flatness; the
+    // player's car body (a rigid node at car 0's place) gets the same, drawn
+    // after it at its matrix with the y row flattened (after_car_node)
+    static const bool print_shadow = getenv("M3_PRINT_SHADOW") != nullptr;   // debug: the shadows and rigid car bodies met
+    if (t.shadow_on && cn.placed && !cn.moved_only) {
+        auto dot = [&](int a, int b) { return own[a][0] * own[b][0] + own[a][1] * own[b][1] + own[a][2] * own[b][2]; };
+        const float l0 = dot(0, 0), l1 = dot(1, 1), l2 = dot(2, 2);
+        const bool sides = l0 > 0.8f && l0 < 1.25f && std::fabs(l2 / l0 - 1.0f) < 0.05f && std::fabs(dot(0, 2)) / l0 < 0.05f;
+        const bool mine = player_car.size() == 6 && near_stretch(player_car.data(), own[3]);
+        const uint32_t child = cn.child;
+        if (sides && l1 > 0.0025f * l0 && l1 < 0.04f * l0 && child && !(child >> 24)) {   // an arcade shadow (flattened to about a tenth)
+            t.shadow_child = child;
+            t.shadow_flat = std::sqrt(l1 / l0);
+            t.shadow_vrom = cn.vrom;
+            if (mine) t.player_shadow_done = true;
+            if (print_shadow) fprintf(stderr, "shadow dl %06x mat %u child %06x flat %.3f at %.1f %.1f %.1f%s\n", cn.addr, cn.matrix, child, t.shadow_flat, own[3][0], own[3][1], own[3][2], mine ? " (the player's)" : "");
+        } else if (sides && std::fabs(l1 / l0 - 1.0f) < 0.05f && print_shadow) {
+            fprintf(stderr, "body dl %06x mat %u child %06x at %.1f %.1f %.1f%s\n", cn.addr, cn.matrix, child, own[3][0], own[3][1], own[3][2], mine ? " (the player's)" : "");
+        }
+        if (sides && mine && std::fabs(l1 / l0 - 1.0f) < 0.05f && !t.player_shadow_done && t.shadow_child && t.shadow_vrom == cn.vrom) {
+            t.shadow_pending = true;
+            for (int r = 0; r < 4; r++)
+                for (int c = 0; c < 3; c++) t.shadow_own[r * 3 + c] = own[r][c];
+        }
+    }
+    if (toy_cars.empty() || !pack || pack->toy_first.empty()) return Car::Walk;
+    // SUPER BEGINNER's toys (TECHNICAL 15): a node of one of Daytona's AI
+    // cars (its own matrix puts it at the car's place: body, shadow,
+    // wheels) is not drawn; the car's toy is drawn once at the first
+    const bool placed = cn.placed;
+    const int n = placed ? toy_car_at(own[3]) : -1;
+    static const bool print_near = getenv("M3_PRINT_TOY_NEAR") != nullptr;   // debug: car nodes within 4 units of the player's car
+    if (print_near && placed && toy_cars.size() >= 6) {
+        const float dx = own[3][0] - toy_cars[0], dy = own[3][1] - toy_cars[1], dz = own[3][2] - toy_cars[2];
+        if (dx * dx + dy * dy + dz * dz < 16) fprintf(stderr, "near player: dl %06x depth 2 at %+.2f %+.2f %+.2f car %d z %+.2f %+.2f %+.2f\n", cn.addr, dx, dy, dz, n, own[2][0], own[2][1], own[2][2]);   // z: the node's forward axis
+    }
+    // the player's wheels are nodes of their own ~1.56 from its place: left
+    // out with it when it is a toy (an AI car's nodes are at its own place)
+    bool player_wheel = false;
+    if (n < 0 && placed && player_toy >= 0 && toy_cars.size() >= 6) {
+        const float dx = own[3][0] - toy_cars[0], dy = own[3][1] - toy_cars[1], dz = own[3][2] - toy_cars[2];
+        player_wheel = dx * dx + dz * dz < 1.8f * 1.8f && std::fabs(dy) < 1.5f;
+    }
+    if (!(n > 0 || (n == 0 && player_toy >= 0) || player_wheel)) return Car::Walk;
+    // drawn at the body's matrix (rows of one length, square to each
+    // other), not the shadow's (flattened on the road)
+    auto dot = [&](int a, int b) { return own[a][0] * own[b][0] + own[a][1] * own[b][1] + own[a][2] * own[b][2]; };
+    const float l = dot(0, 0);
+    bool rigid = l > 1e-6f;
+    for (int a = 0; a < 3 && rigid; a++) {
+        rigid = std::fabs(dot(a, a) / l - 1.0f) < 0.05f;
+        for (int b = a + 1; b < 3 && rigid; b++) rigid = std::fabs(dot(a, b)) / l < 0.05f;
+    }
+    // the toy goes only on the body's own node: at the car's place (x,
+    // z) now or a picture ago, 0.16 above it plus the lift of a crash
+    // clip (bowling::car_lifts). Others there are hidden but carry no
+    // toy: smoke puffs (rigid, turned, up to ~3 above, 0.04-0.6 aside)
+    // listed before the body made it jump and turn for a picture (TECHNICAL
+    // 15 "The toys turning and jumping"); the player's 0x800dac / 0x800eba
+    // ("SB's special drawn twice"). A car with no body this picture keeps
+    // its toy from the last (viewport_end).
+    if (rigid && n >= 0 && n < 64 && !(t.toys_drawn >> n & 1)) {
+        bool body = false;
+        for (int e = 0; e < 2 && !body; e++) {
+            const float* p = &toy_cars[size_t(n) * 6 + size_t(e) * 3];
+            const float lift = toy_lifts.size() > size_t(n) * 2 + 1 ? toy_lifts[size_t(n) * 2 + size_t(e)] : 0.0f;
+            const float ex = own[3][0] - p[0], ez = own[3][2] - p[2], up = own[3][1] - p[1] - TOY_BODY_UP - lift;
+            const float aside = n == 0 ? TOY_BODY_ASIDE_0 : TOY_BODY_ASIDE;
+            body = ex * ex + ez * ez < aside * aside && std::fabs(up) < TOY_BODY_NEAR;
+        }
+        static const bool print_body = getenv("M3_PRINT_TOY_BODY") != nullptr;   // debug: each rigid node at a toy's car: taken as its body or not
+        if (print_body) {
+            const float* p = &toy_cars[size_t(n) * 6];
+            const float lift = toy_lifts.size() > size_t(n) * 2 ? toy_lifts[size_t(n) * 2] : 0.0f;
+            fprintf(stderr, "toy body f%llu: car %d dl %06x %s aside %.3f up %.2f lift %.2f node %.3f %.3f now %.3f %.3f last %.3f %.3f\n", (unsigned long long)board_frame, n, cn.addr, body ? "body" : "not ",
+                    std::sqrt((own[3][0] - p[0]) * (own[3][0] - p[0]) + (own[3][2] - p[2]) * (own[3][2] - p[2])), own[3][1] - p[1] - TOY_BODY_UP, lift, own[3][0], own[3][2], p[0], p[2], p[3], p[5]);
+        }
+        if (body && !cn.moved_only) {
+            t.toys_drawn |= 1ull << n;
+            draw_toy(n, d);
+            toy_drawn_at(n, own, cn.parent);
+        }
+    }
+    return Car::Hide;
+}
+
+void RaceExtras::after_car_node(const CarNode& cn, uint32_t vertices, SceneDraw& d) const {
+    RaceState& t = *st;
+    // a car body: hundreds of polygons (~2000 in PE's chase view); the tyre
+    // smoke's puffs are rigid nodes at the car's place too, 6 vertices each
+    // (bug 13: the shadow drawn at a puff's camera-facing matrix, a dark square)
+    if (!t.shadow_pending || vertices < 600) return;
+    t.shadow_pending = false;
+    // the player's: as the game draws an AI car's (its node at the car's
+    // matrix, the y row a tenth long), under this node's parent
+    t.player_shadow_done = true;
+    float m[12];
+    std::copy(std::begin(t.shadow_own), std::end(t.shadow_own), m);
+    for (int j = 0; j < 3; j++) m[3 + j] *= t.shadow_flat;
+    d.push(m, cn.parent);
+    d.draw(nullptr, t.shadow_child, nullptr, 0, false);
+    d.pop();
+}
+
+int RaceExtras::toy_car_at(const float* p) const {
+    const size_t n = toy_cars.size() / 6;
+    for (size_t i = 0; i < n; i++)
+        if (near_stretch(&toy_cars[i * 6], p)) return int(i);
+    return -1;
+}
+
+// The game leaves a car out of its picture for a frame or a few when the
+// car's middle is at the edge of the view or just behind the eye; its own
+// stock car would not be seen, but a longer toy (the bus) reaches into the
+// picture and blinked. Such a car keeps its toy, at its place now with the
+// rotation it last had (TECHNICAL 15 "Toys kept").
+void RaceExtras::viewport_end(SceneDraw& d) const {
+    RaceState& t = *st;
+    if (!t.toy_parent_ok || d.room() <= 2) return;
+    float eye[3];
+    camera_pos(t.toy_parent, eye);
+    const size_t n = std::min<size_t>(64, toy_cars.size() / 6);
+    for (size_t c = 1; c < n; c++) {
+        const RaceState::ToyMemo& tm = t.toy_memo[c];
+        if (!tm.ok || (t.toys_drawn >> c & 1) || tm.build == t.picture || t.picture - tm.build > TOY_KEEP) continue;
+        const float* p = &toy_cars[c * 6];
+        const float dx = p[0] - eye[0], dy = p[1] - eye[1], dz = p[2] - eye[2];
+        if (dx * dx + dy * dy + dz * dz > TOY_KEEP_NEAR * TOY_KEEP_NEAR) continue;
+        float w[12];
+        for (int r = 0; r < 4; r++)
+            for (int k = 0; k < 3; k++) w[r * 3 + k] = tm.m[r * 3 + k] + (r == 3 ? p[k] : 0.0f);
+        static const bool print = getenv("M3_PRINT_TOYS") != nullptr;
+        if (print) fprintf(stderr, "toy kept: car %zu, %u pictures\n", c, t.picture - tm.build);
+        t.toys_drawn |= 1ull << c;
+        d.push(w, t.toy_parent);
+        draw_toy(int(c), d);
+        d.pop();
+    }
+}
+
+void RaceExtras::toy_drawn_at(int n, const float own[4][4], const float parent[4][4]) const {
+    RaceState& t = *st;
+    static const bool print = getenv("M3_PRINT_TOY_YAW") != nullptr;   // debug: each toy's yaw and place where drawn
+    if (print) fprintf(stderr, "toy yaw %u: car %d yaw %.1f at %.2f %.2f %.2f\n", t.picture, n, std::atan2(own[2][0], own[2][2]) * 57.3f, own[3][0], own[3][1], own[3][2]);
+    RaceState::ToyMemo& tm = t.toy_memo[n];
+    for (int r = 0; r < 4; r++)
+        for (int c = 0; c < 3; c++) tm.m[r * 3 + c] = own[r][c] - (r == 3 ? toy_cars[size_t(n) * 6 + c] : 0.0f);
+    tm.build = t.picture; tm.ok = true;
+    for (int r = 0; r < 4; r++)
+        for (int c = 0; c < 4; c++) t.toy_parent[r][c] = parent[r][c];
+    t.toy_parent_ok = true;
+}
+
+// a toy at the car's matrix (the top): the recorded car's parts (TECHNICAL 15)
+void RaceExtras::draw_toy(int car, SceneDraw& dr) const {
+    RaceState& t = *st;
+    const DomePack& d = *pack;
+    const uint32_t* first = d.toy_first.data();
+    if (d.toy_first.size() != 257 || d.toy_kinds.empty()) return;
+    // the recorded game's car of the same number: its kind's parts; a kind
+    // never recorded: another in turn
+    size_t c = car == 0 && player_toy >= 0 ? size_t(player_toy) & 255 : d.toy_kinds[size_t(car) % d.toy_kinds.size()];
+    if (first[c] == first[c + 1]) {
+        size_t have = 0;
+        for (size_t i = 0; i < DomePack::TOY_FLAME; i++) have += first[i] != first[i + 1];   // (not the flame, the shell)
+        if (!have) return;
+        size_t want = size_t(car) % have;
+        for (c = 0; c < DomePack::TOY_FLAME; c++) if (first[c] != first[c + 1] && want-- == 0) break;
+    }
+    const float (*base)[4] = dr.top();
+    static const bool print = getenv("M3_PRINT_TOYS") != nullptr;   // debug: each toy drawn
+    if (print) fprintf(stderr, "toy: car %d as kind %zx (%u parts) at %.1f %.1f %.1f (view)\n", car, c, first[c + 1] - first[c],
+                       base[3][0], base[3][1], base[3][2]);
+    if (dr.room() <= 0) return;
+    const float (*coord)[4] = dr.coord();
+    if (car == 0) {   // where Daytona's camera has it (the shift taken off)
+        float v[3];
+        dr.top_view(v);
+        for (int j = 0; j < 3; j++) t.player_toy_at[j] = v[j] - coord[3][j];
+        static const bool print_at = getenv("M3_PRINT_PLAYER_TOY") != nullptr;   // debug: where the player's toy is, the camera's shift
+        const float* e = d.toy_cam.size() == 256 * 3 ? &d.toy_cam[size_t(player_toy & 255) * 3] : nullptr;
+        if (print_at) fprintf(stderr, "player toy %u (frame %llu): at %.2f %.2f %.2f, shift %.2f %.2f, Scud's camera %.2f %.2f %.2f\n", t.picture, (unsigned long long)board_frame, t.player_toy_at[0], t.player_toy_at[1], t.player_toy_at[2], coord[3][1], coord[3][2],
+                              e ? e[0] : 0.f, e ? e[1] : 0.f, e ? e[2] : 0.f);
+        t.player_toy_build = t.picture;
+    }
+    Scene& s = dr.scene();
+    const size_t o0 = s.opaque.size();
+    uint32_t from = first[c], to = first[c + 1];
+    if (c < d.toy_cycle.size() && d.toy_cycle[c] && to > from) {
+        // poses in turn (SB's cat special): by the player's distance travelled,
+        // as Scud's cat runs (24 poses, 2 a frame at ~260 km/h: one each 0.6 units)
+        if (t.counted != t.picture && player_car.size() >= 6) {
+            const float* p = player_car.data();
+            const float dx = p[0] - p[3], dz = p[2] - p[5], step = std::sqrt(dx * dx + dz * dz);
+            if (step < 10) t.travelled = std::fmod(t.travelled + step, 1e4f);
+            t.counted = t.picture;
+        }
+        from += uint32_t(t.travelled / 0.6f) % (to - from);
+        to = from + 1;
+    }
+    // the in-car views (the car's place within 3 of the eye): the player's toy
+    // not drawn (Daytona's car is left out all the same): the eye would be inside it
+    if (car == 0) {
+        const float* q = t.player_toy_at;
+        if (!t.player_toy_pushed && q[0] * q[0] + q[1] * q[1] + q[2] * q[2] < 9.0f) from = to;
+    }
+    // the rocket boosting: one of its flame's frames, a new one each picture
+    // (Scud's: frame & 7, in node order backwards), in the rocket's axes
+    uint32_t flame = ~0u;
+    const size_t fk = DomePack::TOY_FLAME;
+    if (car == 0 && player_boost && c == DomePack::TOY_ROCKET && from < to && first[fk + 1] > first[fk])
+        flame = first[fk] + (first[fk + 1] - first[fk] - 1 - t.picture % (first[fk + 1] - first[fk]));
+    const uint64_t salt = uint64_t(car + 1) * 0x2545F4914F6CDD1Dull;   // a toy: its car's own (smoothing matches each car to itself)
+    static const bool print_words = getenv("M3_PRINT_TOY_WORDS") != nullptr;   // debug: each part's node words
+    for (uint32_t i = from; i < to + (flame != ~0u); i++) {
+        const uint32_t k = i < to ? i : flame;
+        if (print_words) {
+            const uint32_t a = d.toy_nodes[k];
+            fprintf(stderr, "toy part %x:", a);
+            for (int w = 0; w < 10 && a + w < d.mem.culling_ram.size(); w++) fprintf(stderr, " %08x", d.mem.culling_ram[a + w]);
+            fprintf(stderr, "\n");
+        }
+        dr.draw(&d.mem, d.toy_nodes[k], &d.toy_mats[size_t(k) * 12], salt, true);
+    }
+    static const bool print_size = getenv("M3_PRINT_TOY_SIZE") != nullptr;   // debug: each kind's extents in the car's axes (once)
+    static uint32_t sized[8];
+    if (print_size && c < 256 && !(sized[c / 32] >> (c % 32) & 1) && s.opaque.size() > o0) {
+        sized[c / 32] |= 1u << (c % 32);
+        const float (*m)[4] = base;
+        float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
+        for (size_t i = o0; i < s.opaque.size(); i++) {
+            float q[3];
+            for (int j = 0; j < 3; j++) q[j] = s.opaque[i].pos[j] / (coord[j][j] != 0 ? coord[j][j] : 1.0f) - m[3][j];
+            for (int a = 0; a < 3; a++) {
+                const float l2 = m[a][0] * m[a][0] + m[a][1] * m[a][1] + m[a][2] * m[a][2];
+                const float v = (q[0] * m[a][0] + q[1] * m[a][1] + q[2] * m[a][2]) / l2;
+                lo[a] = std::min(lo[a], v); hi[a] = std::max(hi[a], v);
+            }
+        }
+        fprintf(stderr, "toy size: kind %zx x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f\n", c, lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]);
+    }
+}
+
+} // namespace m3

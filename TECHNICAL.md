@@ -1277,8 +1277,8 @@ found out what the games themselves do, on our board, against Supermodel.
 
 #### The player's car shadow
 
-- **The player's car shadow** (2026-12-07, the lighting plan 3a; `scene.cpp`
-  `Walker::block`, `scene_car_shadow`). Found first: **Daytona already
+- **The player's car shadow** (2026-12-07, the lighting plan 3a; `race_extras.cpp`
+  `RaceExtras::at_car_node` / `after_car_node`, `RaceState::car_shadow`; before the core split step 3b `scene.cpp`). Found first: **Daytona already
   draws a shadow under every AI car** (PE: per car a depth-2 display-list
   node, e.g. 0x800EF6, with child culling node **0x3216A** (model 0x305C00,
   60 translucent textured vertices) at the matrix-table entry 5 after the
@@ -1291,7 +1291,7 @@ found out what the games themselves do, on our board, against Supermodel.
   shadow node and flatness from the AI cars' shadow nodes (rows x and z
   unit, y row 0.05-0.2 long, child a culling node; kept across frames, per
   VROM), finds the player's body as the rigid depth-2 display-list node at
-  car 0's place (`Scene::player_car`: car block 0x501080 +0x1C..+0x24, now
+  car 0's place (`RaceExtras::player_car`: car block 0x501080 +0x1C..+0x24, now
   and a picture ago, filled when `cfg.step >= 0x20`; `.pic` snapshots lack
   it), and after that node walks the shadow node at the body's matrix with
   its y row flattened, under the same parent (so in the player car's own
@@ -5902,10 +5902,10 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     `src/games/scud/scud_bowling.*`, our own code, modelled on what Scud does):
     - Drawing: the pack's pin matrices are plain world matrices (identity
       rotation, translation = Scud's pin position; `M3_PRINT_PINS=1` at
-      load lists them), so our pins are `Scene::objects` (node 0x4A518 +
+      load lists them), so our pins are `RaceExtras::objects` (node 0x4A518 +
       a world matrix) drawn in `DomePack::substitute` (items) after the pack's
       sections the same way; the pack's own pin objects are left out
-      (`Scene::objects_hide`). Seen standing where Scud's stood; Daytona's
+      (`RaceExtras::objects_hide`). Seen standing where Scud's stood; Daytona's
       car drives through them each lap.
     - Physics (ours): a pin is 3 spheres on its axis (heights 1.8 / 3.7 /
       5.1, radius 1.0-1.3) and a foot ring of 4 small ones; centre of mass
@@ -6162,7 +6162,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     edge: car 2 at view x -14.8, z +1.3). Its stock car would not be seen
     there, but a toy reaches further (the bus) and blinked. Not a lag in
     the car places (matching against the stretch since the last picture,
-    now done, changed no hit count). Now (`scene.cpp` `draw_lost_toys`)
+    now done, changed no hit count). Now (`race_extras.cpp` `RaceExtras::viewport_end`; before step 3b `scene.cpp` `draw_lost_toys`)
     each toy's world matrix (less its place) is kept per car; a car left
     out for up to 8 pictures and within 40 units of the eye keeps its toy,
     at its place now. Near blinks 6 -> 2 in the same race; 376 pictures
@@ -6440,7 +6440,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
       last frame of phase 3 on SB grafted gives EASY the bus, NORMAL the
       tank, HARD the cat, SPECIAL the rocket (Scud's left-to-right order),
       reset at each course choice and in the attract; `special_now()` in
-      the race -> `Scene::player_toy`. The walker draws car 0 as that toy,
+      the race -> `RaceExtras::player_toy`. The walker draws car 0 as that toy,
       hides its body nodes and its four wheels (depth-2 display-list nodes
       ~1.56 from its place); in views with the car's place within 3 of the
       eye nothing is drawn; in chase views (3-12 away) the world viewports'
@@ -6722,7 +6722,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   other nodes at the car stay hidden. An AI car with no body in a picture
   keeps its toy from the last (`draw_lost_toys`, as before).
   `bowling::car_lifts` gives each car's lift now and a picture ago
-  (`Scene::toy_lifts`; window and headless).
+  (`RaceExtras::toy_lifts`; window and headless).
 - **Checked** headless (`--scud-course 4 --drive 3000`): Daytona's car,
   9000 frames: yaw jumps over 15 degrees 531 -> 0, height jumps over 0.8
   -> 0; toys drawn 68067 -> 67885, kept 291 -> 170 (puffs no longer stand
@@ -6753,7 +6753,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   jumped to Scud's chase place for the toy, so the orbit jumped as it crossed 3.
   The in-car views (VIEW1 / VIEW2) do not list the player's car at all, apart
   from a few pictures (d ~ 1.3) while the view changes.
-- **Fix** (`scene.cpp`, viewport start; `Scene::player_toy_goal`, set from
+- **Fix** (`race_extras.cpp` `viewport_begin`; `RaceExtras::player_toy_goal`, set from
   0x105005 >= 0x12 in both binaries): after the race the world viewports'
   eye is pushed out along its own line to the toy (the toy stays where
   Daytona's camera puts it in the picture). The orbit is scaled by
@@ -6786,10 +6786,10 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   **0xF1 shell** (`DomePack::TOY_FLAME`, `TOY_SHELL`; 4 is Scud's own kind
   for the player's plain car); kept out of the walker's fallback for a kind
   never recorded.
-- **Drawn**: `Scene::player_boost` (the hook boosting, the player a toy):
-  `draw_toy` adds one flame frame each picture after the rocket's parts
+- **Drawn**: `RaceExtras::player_boost` (the hook boosting, the player a toy):
+  `RaceExtras::draw_toy` adds one flame frame each picture after the rocket's parts
   (backwards in node order, as Scud's). The shell: `DomePack::shells_at`
-  makes an object (`Scene::objects`, world matrices) at the hook's shell
+  makes an object (`RaceExtras::objects`, world matrices) at the hook's shell
   place, axes along its velocity (forward -z, y up), the recorded turn
   applied; the window and `cab603_headless` add it when the player is a toy and
   a shell flies.
@@ -6913,7 +6913,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
         room whole all race. Not checked: the window, the 780M PC.
       Toy parts among the recorded objects (a car's far end past the 8-unit
       test) would be left out: none here (`M3_PRINT_TOYS=1`).
-    - **Drawn** (`Walker` in `scene.cpp`; `Scene::toy_cars` from
+    - **Drawn** (`RaceExtras` in `race_extras.cpp`, once `Walker` in `scene.cpp`; `RaceExtras::toy_cars` from
       `bowling::car_places`: PE's 40 car blocks 0x501080 + n x 0x1000, only
       on SB): a depth-2 display-list node whose own matrix puts it at one of
       Daytona's AI cars (x, z within 0.5, y within 2) is not walked (body,
@@ -8030,8 +8030,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   (the dome or a Scud course) drops once PE's course was met in the frame.
   The Hornet's parts hang under the cars' viewports (first nodes 0x80018c,
   0x8001c6); the fences (SB frame) under 0x80035c, PE's course under 0x800396.
-- **Fix** (`scene.cpp`, `car_tops`): a depth-2 display-list node whose
-  matrix puts it at the player's car (`near_stretch`, `Scene::player_car`)
+- **Fix** (`race_extras.cpp`, `RaceState::car_tops`; once `scene.cpp`): a depth-2 display-list node whose
+  matrix puts it at the player's car (`near_stretch`, `RaceExtras::player_car`)
   marks its viewport's first node as the cars'; the fence drop is skipped
   in such viewports (this picture's and the last's, so the walk's order
   does not matter). Needs `player_car` (the window and live headless runs;
@@ -10016,14 +10016,80 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   (`PE_MAP_NODE` for a Scud pack's `map_node`); `substitute` holds
   `choose`, `board_now`, the sky's x scroll, `light_here`, the sections
   (left out: `objects_hide`'s; no baked light for `SCUD_MEDIUM_HEAD`) and
-  then `Scene::objects`. The shells set `extras` with `dome` (`main.cpp`,
+  then `RaceExtras::objects`. The shells set `extras` with `dome` (`main.cpp`,
   `headless.cpp`).
 - **Not yet behind it** (steps 3b, 3c): SB's toys, the player's toy and
   shadow, `car_tops` (the cars' viewports), the probes' light
-  (`pack_lit`), flame lights and `Scene::objects` themselves still read
+  (`pack_lit`), flame lights and `RaceExtras::objects` themselves still read
   `Scene::dome`; `PE_MAP_NODE`'s `course_map` flag and the select
   screens' blue corners stay for the layout step (4).
 - **Checked**: `regress.sh` all passed (pe, dome, scud_medium, sb, sb_cat,
   bote, scudplus; exactness); `ctest`; `win_check.sh all` 52 same, none
   different; the Android headless and app builds; the window 23.8 and
   28.0 s for 4200 frames (baseline 27.5 and 29.6): no slower.
+
+### The core split, step 3b: the cars' nodes (toys, the special cars' camera, the car shadow) (2026-12-20, branch `core-split`)
+
+- **What**: the core's walk no longer holds SUPER BEGINNER's toys, the
+  special cars' camera, the cars' viewports (`car_tops`) or the player's
+  car shadow, and `Scene` no longer holds the board's per-picture inputs
+  for them (`objects`, `objects_hide`, `toy_cars`, `toy_lifts`,
+  `player_toy`, `player_toy_goal`, `player_boost`, `board_*`,
+  `player_car`; `scene.h` no longer includes `scud_bowling.h`);
+  `scene_car_shadow` is gone from the core. New in `scene_extras.h`:
+  - `begin(picture)`: once a build, first; `picture` is the core's count of
+    builds (every build, with or without extras; also the flames'
+    flicker clock).
+  - `viewport_begin(pri, eye)`: after the viewport's coordinate system is
+    made; the game may move the eye (its row 3).
+  - `at_car_node(CarNode, SceneDraw&)` -> `Walk` / `Hide`: each display-list
+    node at depth 2 of the frame's own memories (not recording), with its
+    matrix on the stack and the probe light set, before its children.
+    `CarNode`: address, word 0, child, matrix index, the viewport's first
+    node, its own matrix (from the table or a translation alone,
+    `placed` / `moved_only`), its parent (the stack below), the memories'
+    VROM. `after_car_node(CarNode, vertices, SceneDraw&)`: after the node
+    was walked (texture offset and static flag put back, probe light not
+    yet).
+  - `viewport_end(SceneDraw&)`: after the viewport's nodes, at node depth 2.
+  - `NodeAsk::cars_viewport` is gone; `NodeAsk::top` (the viewport's first
+    node) lets the game work it out.
+  - `SceneDraw` (the walk as a hook sees it; `WalkDraw` in `scene.cpp`):
+    `top()`, `top_view()` (its translation through the coordinate system),
+    `coord()`, `scene()`, `room()`, `push(rel, base)` / `pop()`, and
+    `draw(mem, node, rel, key_salt, alone)`: a node walked in other
+    memories (or the frame's) at `rel` times the top, `key_salt` XORed
+    into its models' keys (smoothing), `alone`: its siblings not followed.
+    Matrices given as 12 floats are rebuilt as `load_matrix` builds them,
+    and every product is the core's own `mul`, so the pictures are the
+    same bit for bit.
+- `Scene::extras` is now `std::shared_ptr<SceneExtras>`: the game's object
+  for that picture, kept with the scene (the window's pool reuses it).
+- **Daytona's side**: `src/games/daytona/race_extras.{h,cpp}`. `RaceExtras`
+  (a scene's): the pack (`Scene::dome`), the board's inputs above, and
+  the hooks, holding the moved code unchanged in order: the cars'
+  viewport record, the shadow learnt from the AI cars and drawn after the
+  player's body (`push` the flattened matrix on the parent, `draw` the
+  shadow node with its siblings), the toys' body test, `draw_toy` (parts
+  `alone`, salt `(car + 1) x 0x2545F4914F6CDD1D` as before), the toys kept
+  (`viewport_end`), the special cars' camera (`viewport_begin`).
+  `RaceState` (one per window / headless run): the toys' memos, the
+  player's toy place, `car_tops` (after a picture without extras both rows
+  are cleared, as the core's shift did), the cat's distance, the learnt
+  shadow, `car_shadow` (the setting, atomic: set from the window's
+  thread). `race_extras(Scene&)` makes or finds a scene's object.
+  `DomePack` is no longer a `SceneExtras`: `at_node(ask, cars_viewport)`
+  and `substitute(scene, race_extras, ...)` (objects and the lap board
+  from it). The shells (`main.cpp`, `headless.cpp`, with `--from-3d` and
+  `M3_PLAYER_CAR`) set the extras on every Daytona picture, with or
+  without a pack (the car shadow needs no pack).
+- `M3_PRINT_TOY_NEAR` now lists depth-2 nodes only (it went deeper
+  before); `M3_PRINT_TOY_WORDS` reads the pack's culling RAM itself.
+  `--variants` shots have no extras (no car shadow), as they had no dome.
+- **Checked**: `regress.sh` all passed (pe, dome, scud_medium, sb, sb_cat,
+  bote, scudplus; exactness); the car shadow (`--car-shadow`, pe, sb and
+  dome to frame 4200, five shots each) identical to the build before; the
+  shadow drawn (pe frame 4200 differs from the run without it); `ctest`;
+  `win_check.sh all` 52 same, none different; the Android headless and app
+  builds; the window 22.5 and 27.0 s for 4200 frames (3a: 23.8 and 28.0): no
+  slower.

@@ -6,13 +6,17 @@ paths:
 ---
 # Renderer, scene walk, widescreen, the dome, Scud scenery (TECHNICAL 5, 5b, 5c, 11, 12, 15)
 
-The core's walk (`scene.cpp`) knows no game: what a game replaces or
-swaps comes through `SceneExtras` (`scene_extras.h`, `Scene::extras`; the
-dome's is `DomePack::at_node` / `substitute`; TECHNICAL 18 "step 3a");
-toys and the pack's light still read `Scene::dome` (steps 3b, 3c).
+The core's walk (`scene.cpp`) knows no game: what a game replaces, swaps,
+leaves out of a car's nodes or draws there comes through `SceneExtras`
+(`scene_extras.h`, `Scene::extras`, the game's object a scene; hooks that
+draw get a `SceneDraw`). Daytona's is `RaceExtras` (`race_extras.*`: the
+pack's questions to `DomePack::at_node` / `substitute`, SB's toys, the
+special cars' camera, the player's car shadow; `RaceState` kept from
+picture to picture; TECHNICAL 18 "step 3a", "step 3b"). Only the pack's
+light still reads `Scene::dome` (step 3c).
 Files: `hud_spread.*` (wide HUD; car / AT-MT select spread), `dome.*` (the
 dome; a Scud course's scenery: one pack kind; SB's toys and the player's special cars recorded there,
-drawn by `scene.cpp`), `light_bake.*` (light along the track, baked into
+drawn by `race_extras.cpp`), `light_bake.*` (light along the track, baked into
 Scud packs), `bloom.cpp` (Settings > Bloom: the glow chain), `vk_passes.cpp` (the
 Vulkan 1.1 path: render passes in place of dynamic rendering; TECHNICAL 17),
 `scenery_packs.*` (Scud packs in the window: load / make in the background).
