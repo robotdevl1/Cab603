@@ -6,6 +6,10 @@ paths:
 ---
 # Renderer, scene walk, widescreen, the dome, Scud scenery (TECHNICAL 5, 5b, 5c, 11, 12, 15)
 
+The core's walk (`scene.cpp`) knows no game: what a game replaces or
+swaps comes through `SceneExtras` (`scene_extras.h`, `Scene::extras`; the
+dome's is `DomePack::at_node` / `substitute`; TECHNICAL 18 "step 3a");
+toys and the pack's light still read `Scene::dome` (steps 3b, 3c).
 Files: `hud_spread.*` (wide HUD; car / AT-MT select spread), `dome.*` (the
 dome; a Scud course's scenery: one pack kind; SB's toys and the player's special cars recorded there,
 drawn by `scene.cpp`), `light_bake.*` (light along the track, baked into

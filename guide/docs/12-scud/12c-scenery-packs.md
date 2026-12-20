@@ -90,7 +90,7 @@ flowchart LR
     R --> P["cache/scudplus/sceneryN.bin:<br/>memories at 3000,<br/>instances, samples, light, sky"]
   end
   subgraph race["Daytona's race on the grafted course"]
-    W["Daytona's walk"] --> D["draw_dome:<br/>12 nearest samples<br/>+ the playhead"]
+    W["Daytona's walk"] --> D["the pack's substitute:<br/>12 nearest samples<br/>+ the playhead"]
   end
   P --> D
 ```

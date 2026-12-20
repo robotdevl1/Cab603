@@ -1529,6 +1529,7 @@ int main(int argc, char** argv) {
                 sc->dome_hold = scud_hook.racing() >= 0 ? scud_packs.pack(scud_hook.racing()) : nullptr;
                 sc->dome = sc->dome_hold ? sc->dome_hold.get()
                          : dome_ready && scud_hook.racing() < 0 && dome_choice.dome(settings.beginner) ? &dome : nullptr;
+                sc->extras = sc->dome;   // the dome's sections in place of PE's (scene_extras.h)
                 sc->corners_blue = dome_ready && dome_choice.blue;
                 sc->car_corners_blue = scud_hook.special_asked(board);
                 sc->hide.clear();

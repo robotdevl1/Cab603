@@ -1391,7 +1391,7 @@ found out what the games themselves do, on our board, against Supermodel.
   their places match the drawn flames' (`M3_PICK`). **Drawing**: per
   viewport below the HUD with a Scud pack, the nearest (to the eye, within
   150) flames go into `Scene::point_lights` in view space (the course's
-  camera in `draw_dome`, a car's parent at its node; viewports with the
+  camera in `draw_substitute`, a car's parent at its node; viewports with the
   same camera share one list: 7 viewports x 16 overflowed a 64-light
   buffer and the course got none); a uniform buffer (binding 2, 256 lights)
   and push constant `lights` (first, count; the block now 128 bytes);
@@ -1423,7 +1423,7 @@ found out what the games themselves do, on our board, against Supermodel.
   sea get none). The walk counts polygons (`Walker::poly_n`, at the same
   place in `model_polys` whether baking or drawing, before any polygon is
   skipped) so draw and bake agree; `pack_polys` gives world places + face
-  normal per polygon; `draw_dome` points each instance at its values.
+  normal per polygon; `DomePack::substitute` points each instance at its values.
   **The bake** (`bake_scenery` in `light_bake.cpp`, after the probes, same
   tree): from each vertex 0.05 off the front face, 16 cosine-weighted rays
   about the face normal (a fixed fan per normal, so vertices shared by
@@ -1464,7 +1464,7 @@ found out what the games themselves do, on our board, against Supermodel.
   1.11-1.29; the graft (frame 3480, `--scenery 1`) 0.44 / 0.34 / 0.42, and
   1.37 with `--no-baked-light`: the bake sees the head deep under the
   hall's roof (no sky, no sun) and scales its light to a third. **Fix**:
-  `draw_dome` gives the head's instance (node 0x36AF6, `SCUD_MEDIUM_HEAD`
+  `DomePack::substitute` gives the head's instance (node 0x36AF6, `SCUD_MEDIUM_HEAD`
   in dome.h: an object loaded at boot, its LOD table under it, 412
   polygons) no baked values; the rest of the hall keeps them. No pack
   remade (the draw, not the bake). Checked: headless frame 3480 (head as
@@ -4037,7 +4037,7 @@ course, and what differs.
     Drawn without these matrices, the waterfalls and part of the roof were
     missing. Moving things (birds) make many instances: 24097 over three
     laps.
-  - **The swap** (`Scene::dome`, Walker `draw_dome`): PE's first section
+  - **The swap** (`Scene::extras`: `DomePack::at_node` and `substitute`, walked by the Walker's `draw_substitute`; step 3a of the core split): PE's first section
     in its BEGINNER course range (words 0x90000-0x96000) and every later
     one, and its fences (0x60000-0x80000) once the course was seen in the
     frame, are not drawn; at the first, BotE's chosen instances are walked
@@ -5534,7 +5534,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
       differs by place too. Its cars' viewports: ambient 0.525..0.6.
     - **Done**: the pack (version 5) records per sample the lighting of the
       viewport its first section is in (world sun, intensity, ambient, fog
-      colour, density, start, ambient); `draw_dome` puts the nearest
+      colour, density, start, ambient); `DomePack::substitute` gives the nearest
       sample's into that viewport (vertex light and the shader's) when the
       pack is Scud's (`own_light`; `M3_PE_LIGHT` debug keeps PE's). Cars
       keep PE's car lighting (close to Scud's). Measured on 15 frames of
@@ -5848,7 +5848,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     together and stay still). Still ones: those of the 12 nearest samples,
     each once; moving ones: the playhead's sample (as the dome's birds).
     On load they join `sections` / `mats` after the course's
-    (`course_sections`), so `draw_dome` is unchanged.
+    (`course_sections`), so `draw_dome` (now `DomePack::substitute`) is unchanged.
     - Per course (instances; moving by samples / by poses / still): BD
       55.6k (51.5k / 3.8k / 254), MEDIUM 68.6k (67.3k / 658 / 631), BN 45.0k
       (41.6k / 2.4k / 982), EXPERT 29.3k (28.0k / 535 / 793), SB 36.6k
@@ -5903,7 +5903,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     - Drawing: the pack's pin matrices are plain world matrices (identity
       rotation, translation = Scud's pin position; `M3_PRINT_PINS=1` at
       load lists them), so our pins are `Scene::objects` (node 0x4A518 +
-      a world matrix) drawn in `Walker::draw_dome` after the pack's
+      a world matrix) drawn in `DomePack::substitute` (items) after the pack's
       sections the same way; the pack's own pin objects are left out
       (`Scene::objects_hide`). Seen standing where Scud's stood; Daytona's
       car drives through them each lap.
@@ -7424,7 +7424,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   guess). It holds the temple's sections (up to 293 of a frame) and some
   outside it (23-173 down to the canyon). The recorder kept the light of
   the viewport of the **first** section met, which was 0x8003A0 wherever
-  it had any, and `draw_dome` puts one sample's light on all the pack's
+  it had any, and `draw_dome` (now `DomePack::substitute`) puts one sample's light on all the pack's
   sections, so the mountains (0x80032C's) took the turning sun.
   (`M3_PRINT_REC_LIGHT=1 build/cab603_headless --make-scenery 1`: per frame,
   each viewport's sections and world sun, "animated" marked.)
@@ -7922,7 +7922,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 - **Fix** (pack version 16): `ScenerySource::sky_layer` (SB: 2); at
   `snapshot_at` the pack run keeps the layer whole (`TileGen::draw_plane`:
   x scroll 0, its y scroll, no stencil) as `DomePack::sky_art` (512 x 384
-  RGBA). `draw_dome` works out `Scene::sky_x` from our camera's heading by
+  RGBA). `DomePack::substitute` works out `Scene::sky_x` from our camera's heading by
   Scud's rule (`M3_PRINT_DOME` prints it); the window and headless draw
   the strip into the below-3D layers in place of Daytona's
   (`m3::draw_sky`, wrapping round for widescreen). Only SB has one; every
@@ -9993,3 +9993,37 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   `-Wmismatched-tags` caught the forward declaration `struct Model3`:
   it is a class); the window 23.7 and 26.1 s for 4200 frames (baseline
   27.5 and 29.6; step 1 24.0 and 25.2): no slower.
+
+### The core split, step 3a: scene extras (the dome) (2026-12-20, branch `core-split`)
+
+- **What**: the core's scene walk (`src/core/video/scene.cpp`) no longer
+  tests PE's culling-RAM ranges nor chooses the dome's sections. A game
+  adds to the walk through a `SceneExtras` object
+  (`src/core/video/scene_extras.h`) in `Scene::extras`; without one the
+  game's scene is drawn as it is. Its calls: `at_node` (each culling node
+  of the frame's own memories outside culling-RAM statics: walk it,
+  `Replace` it with the walk's substitute, or `Swap` it for a node in other
+  memories; a per-walk `state` word is the game's) and `substitute` (once a
+  walk, at the first replaced node: the camera's world place and world ->
+  view matrix in; out the memories, the items, each a node, a matrix
+  relative to the camera and its baked light or none, and the viewport's
+  lighting from there on or none). The Walker's `draw_substitute` keeps the
+  matrix stack, the memories switch, the siblings rule (`inject_depth`),
+  the lighting put into the viewport and the flame lights before the items.
+- **Daytona's side**: `DomePack` is a `SceneExtras` (`dome.h/.cpp`):
+  `at_node` holds the BEGINNER course and fences rule (bit 0 of the state:
+  the course met; fences not in the cars' viewport) and the HUD map swap
+  (`PE_MAP_NODE` for a Scud pack's `map_node`); `substitute` holds
+  `choose`, `board_now`, the sky's x scroll, `light_here`, the sections
+  (left out: `objects_hide`'s; no baked light for `SCUD_MEDIUM_HEAD`) and
+  then `Scene::objects`. The shells set `extras` with `dome` (`main.cpp`,
+  `headless.cpp`).
+- **Not yet behind it** (steps 3b, 3c): SB's toys, the player's toy and
+  shadow, `car_tops` (the cars' viewports), the probes' light
+  (`pack_lit`), flame lights and `Scene::objects` themselves still read
+  `Scene::dome`; `PE_MAP_NODE`'s `course_map` flag and the select
+  screens' blue corners stay for the layout step (4).
+- **Checked**: `regress.sh` all passed (pe, dome, scud_medium, sb, sb_cat,
+  bote, scudplus; exactness); `ctest`; `win_check.sh all` 52 same, none
+  different; the Android headless and app builds; the window 23.8 and
+  28.0 s for 4200 frames (baseline 27.5 and 29.6): no slower.

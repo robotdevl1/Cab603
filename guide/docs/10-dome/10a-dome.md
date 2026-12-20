@@ -88,7 +88,7 @@ flowchart LR
     R --> P["cache/daytona2/dome.bin:<br/>memories at 3400,<br/>instances, samples"]
   end
   subgraph race["each frame of PE's BEGINNER"]
-    W["PE's walk"] -->|"its course or fences"| D["draw_dome:<br/>12 nearest samples<br/>+ the playhead"]
+    W["PE's walk"] -->|"its course or fences"| D["the pack's substitute:<br/>12 nearest samples<br/>+ the playhead"]
     D --> V["BotE's sections in BotE's<br/>memories under PE's camera"]
   end
   P --> D
@@ -113,7 +113,7 @@ flowchart LR
 - The pack is about 31 MB, made from the player's ROMs: never shared. Its
   version is in the file; an older pack is made again.
 
-**The swap** (`Scene::dome`, the walker's `draw_dome`): in PE's race, the
+**The swap** (`Scene::extras`: the pack's `at_node` and `substitute`, walked by the core's `draw_substitute`): in PE's race, the
 first section of PE's BEGINNER course range and every later one, and its
 fences once the course was seen in the frame, are not drawn. At the first,
 the pack's chosen instances are walked in BotE's memories, under PE's
@@ -320,5 +320,6 @@ TECHNICAL.md 12 "The dome" (the study and the first version, with every
 number), and in TECHNICAL.md 15 "The pack is the dome's, made general",
 "Waterfalls look solid" and "The waterfall goes out";
 `src/games/daytona/dome.*` (`make_dome_pack`, `bote_dome_source`, `choose`,
-`find_moving`, `DomeChoice`), `src/core/video/scene.cpp` (`draw_dome`, the
+`find_moving`, `DomeChoice`, `at_node`, `substitute`),
+`src/core/video/scene_extras.h`, `src/core/video/scene.cpp` (`draw_substitute`, the
 recorder), `src/core/ui/prepare.cpp` (the window's job).

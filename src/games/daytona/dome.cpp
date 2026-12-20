@@ -59,6 +59,62 @@ template <class T> bool get(FILE* f, std::vector<T>& v, uint64_t max) {
 }
 } // namespace
 
+// the scene walk's extras (scene_extras.h; TECHNICAL 18 "The core split,
+// step 3a"): PE's BEGINNER course sections (and then its fences) give way to
+// the pack's; not in the cars' viewports, where the Hornet's parts lie in the
+// fence range. state bit 0: the course was met this walk
+SceneExtras::At DomePack::at_node(NodeAsk& a) const {
+    if (a.addr == PE_MAP_NODE && map_node) {
+        // a Scud course's HUD map in place of PE's BEGINNER map: Scud's node
+        // walked in its memories under PE's map matrix (both in world
+        // coordinates; the graft fits PE's scale and centre to Scud's road)
+        a.mem = &mem;
+        a.node = map_node;
+        return At::Swap;
+    }
+    const bool course = a.addr >= PE_COURSE_LO && a.addr < PE_COURSE_HI;
+    const bool fences = a.addr >= PE_FENCES_LO && a.addr < PE_FENCES_HI && !a.cars_viewport;
+    if (course) *a.state |= 1;
+    return course || (fences && (*a.state & 1)) ? At::Replace : At::Walk;
+}
+
+// the pack's sections for this camera, in BotE's (or Scud's) memories, then
+// ours (s.objects, world matrices as the pack's)
+void DomePack::substitute(Scene& s, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const {
+    static thread_local std::vector<uint32_t> list;
+    choose(cam, list);
+    board_now(list, s.board_done, s.board_laps, s.board_frame);
+    static const bool print = getenv("M3_PRINT_DOME") != nullptr;
+    if (!sky_art.empty() && s.sky_x < 0) {
+        // SUPER BEGINNER's sky layer (TECHNICAL 15 "SB's sky through the
+        // windows"): Scud scrolls it 1536 pixels a turn of the camera's
+        // heading (the 512-pixel strip three times round), x = -heading
+        const float yaw = std::atan2(view[0][2], view[0][0]);
+        s.sky_x = int(std::lround(-yaw * (1536.0f / 6.2831853f))) & 511;
+        if (print) fprintf(stderr, "dome sky: heading %.1f, x %d\n", yaw * 57.29578f, s.sky_x);
+    }
+    if (const float* l = light_here()) {
+        if (print) fprintf(stderr, "dome light: sample %lld sun %.3f %.3f %.3f int %.3f amb %.3f fog %.3f %.3f %.3f d %.5f s %.3f a %.3f\n",
+                           (long long)nearest, l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8], l[9], l[10]);
+        out.light = l;
+    }
+    out.mem = &mem;
+    const bool vl = baked_light && vlight_first.size() == sections.size() + 1;
+    for (uint32_t i : list) {
+        if (s.objects_hide && i >= course_sections && sections[i] == s.objects_hide) continue;   // ours instead (s.objects)
+        Item it{sections[i], &mats[size_t(i) * 12], nullptr, 0};
+        if (vl) {
+            it.light_polys = vlight_first[i + 1] - vlight_first[i];
+            if (it.light_polys) it.light = &vlight[size_t(vlight_first[i]) * 8];
+        }
+        // MEDIUM's stone head stands under the hall's roof: the bake took its light to a third,
+        // where Scud lights it fully (TECHNICAL 5d "The head left out of the baked light")
+        if (sections[i] == SCUD_MEDIUM_HEAD) it.light = nullptr;
+        out.items.push_back(it);
+    }
+    for (const auto& o : s.objects) out.items.push_back({o.node, o.m, nullptr, 0});
+}
+
 void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
     out.clear();
     static const bool all = getenv("M3_DOME_ALL") != nullptr;   // debug: every section, no choice

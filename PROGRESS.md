@@ -129,9 +129,10 @@ Open:
   drawn apart from the games on it, to become its own project (core603)
   shared with the fishing game's port (Reel603); players see no change at
   any step. Step 1 (folders `src/core/` and `src/games/{daytona,scud}`,
-  moves only): done 2026-12-20, every check the same as before. Next: the
-  board's hooks, then the scene's, the HUD layout, the front end, the
-  app shell, the import, the tests.
+  moves only), step 2 (the board's hooks) and step 3a (the scene's hooks:
+  the dome) done 2026-12-20, every check the same as before. Next: the
+  scene's toys and objects, then its light, the HUD layout, the front end,
+  the app shell, the import, the tests.
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
   newer Qualcomm one) loaded through libadrenotools in place of the

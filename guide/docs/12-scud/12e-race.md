@@ -102,7 +102,7 @@ undone with the graft.
   Daytona's flag and arrow land on Scud's line, and the wide HUD moves it
   with the rest.
 - **The light**: the pack records each sample's viewport light;
-  `draw_dome` puts the nearest sample's into the scenery's viewport. Cars
+  the pack's `substitute` gives the nearest sample's into the scenery's viewport. Cars
   keep Daytona's car light (close to Scud's).
 - **Laps and the start** (`rules()`, each frame): `0x105FCD` = the
   course's laps (Scud's by default; the window's Scud laps settings); on

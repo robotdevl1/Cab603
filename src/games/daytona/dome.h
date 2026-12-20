@@ -14,6 +14,7 @@
 #include <memory>
 #include "../../core/platform/rom_file.h"
 #include "../../core/board/real3d.h"
+#include "../../core/video/scene_extras.h"
 #include "../scud/scud_bowling.h"
 #include <cstdint>
 #include <functional>
@@ -50,7 +51,12 @@ inline uint32_t scud_map_node(int course) {
     return course >= 0 && course < 5 ? nodes[course] : 0;
 }
 
-struct DomePack {
+// a pack is the scene walk's extras (scene_extras.h) for the frames it is
+// drawn in: PE's BEGINNER sections (and then its fences) replaced by the
+// pack's, PE's HUD map swapped for a Scud course's
+struct DomePack : SceneExtras {
+    At at_node(NodeAsk&) const override;
+    void substitute(Scene&, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const override;
     Real3D mem;                        // BotE's culling RAM, polygon RAM, sheets; vrom points at `vrom`
     std::shared_ptr<plat::RomFile> vrom;   // the set's vrom.bin, mapped (read only; copies of the pack share it)
     std::vector<uint32_t> sections;    // section instances: the node (culling RAM word)
