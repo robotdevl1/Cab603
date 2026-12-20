@@ -128,8 +128,12 @@ program ROM inside the program.
 - On a tag: `versionName` = the tag without its `v`, `versionCode` = the
   workflow's run number, which only rises. Otherwise 0.1 / 1.
 - `--release` builds Gradle's release APK (not debuggable, unsigned) and
-  signs it with `apksigner` from `CAB603_KEYSTORE` (a PKCS12 file),
-  `CAB603_KEYSTORE_PASS` and `CAB603_KEY_ALIAS` (default `cab603`).
+  signs it with `apksigner` from `CAB603_KEYSTORE` (a PKCS12 file;
+  by default `cab603/cab603-release.p12` in the user's config folder,
+  `~/.config`), `CAB603_KEYSTORE_PASS` (or else `cab603-release.pass`
+  beside that key, a one-line file apksigner reads itself, so the
+  password is never on a command line) and `CAB603_KEY_ALIAS` (default
+  `cab603`).
 - CI writes the key from the repository secret `ANDROID_KEYSTORE_BASE64`
   into the runner's temporary folder, signs, and deletes it; the password
   and alias are secrets too. Without the secret it builds a debug-signed
@@ -280,14 +284,15 @@ versionCode='5' versionName='0.0.1-try'
 A minute with the native build already made. This APK will not install
 over the release's app (another key), nor the release's over it: that is
 the rule above, seen from the other side. Without a key, `--release`
-stops at once:
+stops at once (a config folder with no key in it):
 
 ```sh
-(cd .. && env -u CAB603_KEYSTORE tools/build_android.sh --app --release | tail -1)
+(cd .. && env -u CAB603_KEYSTORE -u CAB603_KEYSTORE_PASS XDG_CONFIG_HOME=/tmp/no-key \
+  tools/build_android.sh --app --release | tail -1)
 ```
 
 ```text
---release needs CAB603_KEYSTORE (a file) and CAB603_KEYSTORE_PASS (TECHNICAL 17).
+--release needs the key (/tmp/no-key/cab603/cab603-release.p12) and its password: CAB603_KEYSTORE_PASS or /tmp/no-key/cab603/cab603-release.pass (TECHNICAL 17).
 ```
 
 **Making a release** (the maintainer's, for reference): from a clean

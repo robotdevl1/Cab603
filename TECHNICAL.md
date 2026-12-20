@@ -8825,8 +8825,12 @@ For a test with a pad, from the laptop (branch `main`):
   (`android/app/build.gradle`; 0.1 / 1 when not given).
 - **Signing**: `--release` makes Gradle's release build (not debuggable,
   unsigned) and signs it with `apksigner` (the newest build-tools) from
-  `CAB603_KEYSTORE` (a PKCS12 file), `CAB603_KEYSTORE_PASS` (store and key
-  the same), `CAB603_KEY_ALIAS` (default `cab603`). CI takes them from the
+  `CAB603_KEYSTORE` (a PKCS12 file; default
+  `~/.config/cab603/cab603-release.p12`), `CAB603_KEYSTORE_PASS` (store and
+  key the same; else read by apksigner from `cab603-release.pass` beside
+  the default key, one line, chmod 600: on the maintainer's machine, so
+  local release builds sign without the password on a command line),
+  `CAB603_KEY_ALIAS` (default `cab603`). CI takes them from the
   repository secrets `ANDROID_KEYSTORE_BASE64` (the file, base64),
   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (optional). Without the
   secrets CI makes a debug-signed APK and warns. Android installs an update
