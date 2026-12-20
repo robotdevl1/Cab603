@@ -124,6 +124,13 @@ seven scripted races with the ROMs against recordings on the maintainer's
 machine, plus the exactness checks (TECHNICAL 18).
 
 Open:
+- **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
+  (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
+  newer Qualcomm one) loaded through libadrenotools in place of the
+  phone's own, picked in Settings, the system driver the default and the
+  fallback. Adreno only: no such drivers exist for other GPUs. First the
+  renderer's Vulkan calls move to loaded function pointers (every
+  platform). Planned, not started.
 - **The guide** (2026-12-17): a website teaching how Cab603 works and was
   built, for a reader who knows C++ but not emulation: MkDocs Material from
   `guide/` on `main`, published to GitHub Pages
