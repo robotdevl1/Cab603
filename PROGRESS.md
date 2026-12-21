@@ -150,7 +150,8 @@ Open:
   the last places the core named Cab603 (its name, version and credits in
   the menus, the settings file's first line, the Vulkan app name) came
   from the game, and the core links no game (2026-12-21). Next: phase 2
-  (core603's own repository).
+  (core603's own repository: a new public GitHub repository under
+  robotdevl1, the maintainer's decision 2026-12-21).
 - **Two bugs reported by a player** (a YouTube comment, 2026-12-21; to
   look into after the core split, not yet reproduced): (1) the Hornet's own
   engine is not heard, only the cars passing by; the same with the
