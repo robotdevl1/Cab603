@@ -12,6 +12,7 @@
 #include "core/platform/gpu_driver.h"
 #include "miniz.h"
 #include "core/ui/settings.h"
+#include "games/cab_settings.h"
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -333,22 +334,34 @@ static void test_settings() {
     const std::string path = (temp_dir() / "settings.ini").string();
     ui::Settings a;
     a.fullscreen = false; a.widescreen = false; a.show_fps = true; a.lighting = 0; a.texture_filter = 2;
-    a.msaa = 8; a.render_height = 720; a.smooth = false; a.bloom = false; a.car_shadow = true; a.beginner = 1;
-    a.scud_courses = true; a.scud_rolling = true; a.volume = 33; a.music_volume = 44; a.sfx_volume = 55;
-    a.max_aspect = 2; a.menu_colour = 1; a.menu_music = 5; a.dead_zone = 7; a.wheel_range = 60;
-    a.force_strength = 25; a.link_port = 9300; a.link_address = "192.168.1.20"; a.game_set = "scudplus";
+    a.msaa = 8; a.render_height = 720; a.smooth = false; a.bloom = false;
+    a.volume = 33; a.music_volume = 44; a.sfx_volume = 55;
+    a.max_aspect = 2; a.menu_colour = 1; a.dead_zone = 7; a.wheel_range = 60;
+    a.force_strength = 25; a.game_set = "scudplus";
     a.bind[ui::STEER_LEFT].key = "Right Shift"; a.bind[ui::ACCEL].pad = "righttrigger"; a.bind[ui::BRAKE].key = "";
-    CHECK(a.save(path));
+    // Cab603's own lines (games/cab_settings.h), through the core's file
+    cab::Options ao;
+    ao.car_shadow = true; ao.beginner = 1; ao.scud_courses = true; ao.scud_rolling = true; ao.menu_music = 5;
+    ao.link_port = 9300; ao.link_address = "192.168.1.20";
+    ao.game_known = true; ao.game.difficulty = 3; ao.game.laps[1] = 7; ao.game.coin_setting = 27;
+    ao.scud_known = true; ao.scud.country = 2; ao.scud.laps[m3::ScudSettings::SB] = 9;
+    CHECK(a.save(path, &ao));
     ui::Settings b;
-    CHECK(b.load(path));
+    cab::Options bo;
+    CHECK(b.load(path, &bo));
     CHECK(!b.fullscreen); CHECK(!b.widescreen); CHECK(b.show_fps);
     CHECK_EQ(b.lighting, 0); CHECK_EQ(b.texture_filter, 2); CHECK_EQ(b.msaa, 8); CHECK_EQ(b.render_height, 720);
-    CHECK(!b.smooth); CHECK(!b.bloom); CHECK(b.car_shadow); CHECK_EQ(b.beginner, 1);
-    CHECK(b.scud_courses); CHECK(b.scud_rolling);
+    CHECK(!b.smooth); CHECK(!b.bloom); CHECK(bo.car_shadow); CHECK_EQ(bo.beginner, 1);
+    CHECK(bo.scud_courses); CHECK(bo.scud_rolling);
     CHECK_EQ(b.volume, 33); CHECK_EQ(b.music_volume, 44); CHECK_EQ(b.sfx_volume, 55);
-    CHECK_EQ(b.max_aspect, 2); CHECK_EQ(b.menu_colour, 1); CHECK_EQ(b.menu_music, 5);
-    CHECK_EQ(b.dead_zone, 7); CHECK_EQ(b.wheel_range, 60); CHECK_EQ(b.force_strength, 25); CHECK_EQ(b.link_port, 9300);
-    CHECK(b.link_address == "192.168.1.20"); CHECK(b.game_set == "scudplus");
+    CHECK_EQ(b.max_aspect, 2); CHECK_EQ(b.menu_colour, 1); CHECK_EQ(bo.menu_music, 5);
+    CHECK_EQ(b.dead_zone, 7); CHECK_EQ(b.wheel_range, 60); CHECK_EQ(b.force_strength, 25); CHECK_EQ(bo.link_port, 9300);
+    CHECK(bo.link_address == "192.168.1.20"); CHECK(b.game_set == "scudplus");
+    CHECK(bo.game_known); CHECK_EQ(bo.game.difficulty, 3); CHECK_EQ(bo.game.laps[1], 7); CHECK(bo.game.free_play());
+    CHECK(bo.scud_known); CHECK_EQ(bo.scud.country, 2); CHECK_EQ(bo.scud.laps[m3::ScudSettings::SB], 9);
+    // without the game's lines the core skips them and keeps its own
+    ui::Settings e;
+    CHECK(e.load(path)); CHECK_EQ(e.volume, 33);
     CHECK(b.bind[ui::STEER_LEFT].key == "Right Shift"); CHECK(b.bind[ui::ACCEL].pad == "righttrigger");
     CHECK(b.bind[ui::BRAKE].key.empty());
     // a hand-edited file: comments, unknown keys, values out of range, Windows line ends

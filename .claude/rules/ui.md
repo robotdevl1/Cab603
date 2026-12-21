@@ -96,3 +96,7 @@ below layer (main.cpp `course_photo`), Scud's map in our texture-sheet copy and 
 The announcer's course call (PE's `A0 14 3B/3C/3D` at the decision) is swapped to the Scud course's kind by
 `D2Board::course_call` (set by the hook; TECHNICAL 15 "The announcer calls the Scud course"). A board restart
 clears the DSB2's swaps and `course_call`. `--drive` stays off while the hook asks or passes the select.
+
+Settings: a core line (display, sound, input) goes in `ui::Settings` (`settings.*`); a
+Cab603 line (the games' options, link play, the arcade's settings) in `cab::Options`
+(`src/games/cab_settings.*`, `FrontEnd::options`); keys, defaults and clamps in its `load_line` / `save_lines`.

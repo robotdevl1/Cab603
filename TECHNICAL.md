@@ -10207,3 +10207,40 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   `win_check.sh all` 52 same, none different; the Android headless and
   app builds; the window 24.7 and 26.4 s for 4200 frames (3c: 23.8 and
   25.5; 3a: 23.8 and 28.0): within run-to-run spread.
+
+### The core split, step 5a: the settings file's game lines (2026-12-21, branch `core-split`)
+
+Step 5 (the front end) is split in three: **5a** the settings (this),
+**5b** PREPARE's jobs and the logo's board (`prepare.cpp`, `logo.cpp` still
+name the dome, Scud's packs and pictures, `d2_attach` and `d2ee`), **5c**
+the pages (`frontend.cpp`'s Game-options rows, Scud's course select, the
+link pages, the arcade look's parameters).
+
+- **What**: `src/core/ui/settings.h` no longer includes `d2_eeprom.h`.
+  `ui::Settings` keeps the core's lines (display, volumes, `max_aspect`,
+  `menu_colours`, the input lines, `gpu_driver`, the bindings and `game`,
+  the game played). A game's own lines come through `struct ui::GameLines`
+  (`load_line(key, text, v)`: false when not one of its; `save_lines(FILE*)`),
+  passed to each call: `Settings::load(path, GameLines*)`, `save(path, const
+  GameLines*)` (no pointer kept, so `Settings` copies stay plain values).
+  `load` hands it every line the core does not know; `save` writes its lines
+  after the core's and before the controls.
+- **Cab603's lines**: `cab::Options` (`src/games/cab_settings.*`, in
+  `cab603_game`): `beginner`, `scud_courses`, `scud_start`, `car_shadow`,
+  `baked_light`, `flame_light`, `menu_music`, `scud_menu_music`, `link_port`,
+  `link_address`, Daytona's arcade settings (`difficulty`, `laps_*`, ...,
+  `game_known`) and Scud's (`scud_*`, `scud_known`); keys, defaults, clamps
+  and comments as before. `main.cpp` owns one beside `settings`;
+  `FrontEnd::init(Settings*, cab::Options*)` (`FrontEnd::options`).
+- **The one crossing left in the settings**: `frontend.cpp` includes
+  `games/cab_settings.h` for its rows until 5c registers them.
+- **The file**: the same keys and values; only their order changed (the
+  game's lines now together, after the core's, before the controls). An old file loads
+  the same: `save/settings.ini` loaded and saved by the old and the new window,
+  `grep -v '^#' | sort` equal (91 lines).
+- **Checked**: `ctest` (the settings round trip now through `cab::Options`
+  too, with the arcade's and Scud's settings, and a load without the game's
+  lines); `regress.sh` passed (with exactness); the window's main menu,
+  Settings (top and the light rows), Game options and Controls for Daytona
+  and Scud, old vs new: equal (two title-time shots 0 pixels apart at 2%
+  fuzz, the rest byte equal); `win_check.sh all` 52 same, none different; the Android headless and app builds.

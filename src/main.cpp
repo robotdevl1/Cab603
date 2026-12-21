@@ -28,6 +28,7 @@
 #include "core/ui/prepare.h"
 #include "games/scud/course_pictures.h"
 #include "games/daytona/d2_eeprom.h"
+#include "games/cab_settings.h"
 #include "games/scud/scud_graft.h"
 #include "core/board/romset_import.h"
 #include "core/ui/game_font.h"
@@ -280,7 +281,8 @@ int main(int argc, char** argv) {
     ui::Settings settings;
     m3::RaceState race_state;   // Daytona's additions to the scene walk, kept from picture to picture (race_extras.h)
     const std::string settings_path = save + "/settings.ini";
-    settings.load(settings_path);
+    cab::Options opts;          // Cab603's own lines in settings.ini (games/cab_settings.h)
+    settings.load(settings_path, &opts);
     // the games whose ROMs are made (data/<set>/), the one played from the
     // settings (the main menu's Game) unless --data names one
     const std::string data_root = [&] { size_t sl = data.rfind('/'); return sl == std::string::npos ? std::string(".") : data.substr(0, sl); }();
@@ -302,7 +304,7 @@ int main(int argc, char** argv) {
         ui::Settings out = settings;
         if (keep_fullscreen) out.fullscreen = stored.fullscreen;
         if (keep_widescreen) out.widescreen = stored.widescreen;
-        out.save(settings_path);
+        out.save(settings_path, &opts);
     };
     save_settings();   // so the file lists every setting and binding
 
@@ -468,9 +470,9 @@ int main(int argc, char** argv) {
         rs.widescreen = settings.widescreen;
         rs.max_aspect = ui::Settings::aspect_of(settings.max_aspect);
         rs.lighting = settings.lighting;
-        race_state.car_shadow = settings.car_shadow;   // read by the scene thread's next walk
-        race_state.baked_light = settings.baked_light;   // (as car_shadow)
-        race_state.flame_light = settings.flame_light;
+        race_state.car_shadow = opts.car_shadow;   // read by the scene thread's next walk
+        race_state.baked_light = opts.baked_light;   // (as car_shadow)
+        race_state.flame_light = opts.flame_light;
         rs.texture_filter = settings.texture_filter;
         rs.msaa = settings.msaa;
         rs.bloom = settings.bloom;
@@ -568,7 +570,7 @@ int main(int argc, char** argv) {
         layout();
     };
     ui::FrontEnd fe;
-    fe.init(&settings);
+    fe.init(&settings, &opts);
 #ifdef __ANDROID__
     // Settings > Display's GPU driver rows: Adreno and Mali (both through libadrenotools)
     std::mutex driver_mu;
@@ -637,7 +639,7 @@ int main(int argc, char** argv) {
         for (const char* set : {"dayto2pe", "scudplus", "daytona2"})
             if (have_set(set)) sets.push_back(set);
         prep.first = have_set(settings.game_set) ? settings.game_set : sets.empty() ? std::string() : sets[0];   // its logo run first
-        prep.add(sets, scud_course_dev < 0 && settings.scud_courses && have_set("scudplus"));
+        prep.add(sets, scud_course_dev < 0 && opts.scud_courses && have_set("scudplus"));
     };
     // the screen's rows (every frame); the menu's line while they go on behind it
     double prep_looked = -1;
@@ -968,10 +970,10 @@ int main(int argc, char** argv) {
     // the arcade's settings: the menu's into the EEPROM, or the EEPROM's into the menu
     // (the game thread works from its own copy, handed over under arcade_mu).
     // Daytona 2's and Scud Race Plus's, each at its own places (d2_eeprom.h).
-    m3::D2Settings arcade = settings.game;
-    bool arcade_known = settings.game_known;
-    m3::ScudSettings scud_arcade = settings.scud;
-    bool scud_known = settings.scud_known;
+    m3::D2Settings arcade = opts.game;
+    bool arcade_known = opts.game_known;
+    m3::ScudSettings scud_arcade = opts.scud;
+    bool scud_known = opts.scud_known;
     auto arcade_settings = [&]() {
         if (board.cfg.set == "scudplus") {
             if (scud_known) m3::scud_set_settings(board.eeprom, scud_arcade);
@@ -988,8 +990,8 @@ int main(int argc, char** argv) {
         }
     };
     auto arcade_to_menu = [&]() {   // what the EEPROM held, once, into the menu's settings
-        if (arcade_known && !settings.game_known) { settings.game = arcade; settings.game_known = true; }
-        if (scud_known && !settings.scud_known) { settings.scud = scud_arcade; settings.scud_known = true; }
+        if (arcade_known && !opts.game_known) { opts.game = arcade; opts.game_known = true; }
+        if (scud_known && !opts.scud_known) { opts.scud = scud_arcade; opts.scud_known = true; }
     };
     // a saved LINK ID other than SINGLE: SINGLE again (our linked play sets
     // its own and never saves it; a save that held MASTER waited for linked
@@ -1060,7 +1062,7 @@ int main(int argc, char** argv) {
     std::atomic<bool> restart{false};   // the game thread: save, then power the board on again
     std::string switch_to;              // with restart: load this set first (under arcade_mu)
     std::atomic<bool> switched{false};  // the game thread loaded another set: this thread follows (logo, title)
-    std::mutex arcade_mu;               // settings.game: the menu changes it, the game thread writes it into the EEPROM
+    std::mutex arcade_mu;               // opts.game: the menu changes it, the game thread writes it into the EEPROM
     bool arcade_restart = false;        // the arcade's settings changed in the main menu: restart on leaving that screen
     std::atomic<bool> played{false};    // the board has been shown since it was powered on
     bool booting = true;                // the board's boot screens since its power on (run as fast as they go)
@@ -1115,7 +1117,7 @@ int main(int argc, char** argv) {
     // Scud Race Plus's: its own music board (the DSBZ80), when its ROMs are made
     static m3::DsbZ80 menu_dsbz;
     const bool have_menu_dsbz = menu_dsbz.load(data_root + "/scudplus");
-    std::atomic<int> menu_tune{settings.menu_music}, menu_tune_scud{settings.scud_menu_music};
+    std::atomic<int> menu_tune{opts.menu_music}, menu_tune_scud{opts.scud_menu_music};
     // the music and effects volumes (the master one is the stream's gain)
     auto apply_mix = [&]() {
         board.sfx_volume = float(settings.sfx_volume) / 100.0f;
@@ -1149,8 +1151,8 @@ int main(int argc, char** argv) {
     m3::bowling::Game bowling;        // SUPER BEGINNER's pins (scud_bowling.h), on the game thread
     std::shared_ptr<const std::vector<uint32_t>> hit_art;   // the tank's hit counters' row (SB's pack)
     // the Courses option (read by the game thread at Daytona's select)
-    std::atomic<bool> scud_courses{scud_course_dev < 0 && settings.scud_courses && have_set("scudplus")};
-    std::atomic<bool> scud_rolling{settings.scud_rolling};
+    std::atomic<bool> scud_courses{scud_course_dev < 0 && opts.scud_courses && have_set("scudplus")};
+    std::atomic<bool> scud_rolling{opts.scud_rolling};
     // our select's hand-over: 0 nothing; 1 the game thread stopped the board
     // at Daytona's select (only it sets 1, from 0); 2 the main thread picked
     // scud_chosen (only it sets 2, from 1); the game thread takes it (to 0)
@@ -1534,7 +1536,7 @@ int main(int argc, char** argv) {
                 rx.st = &race_state;
                 rx.pack_hold = scud_hook.racing() >= 0 ? scud_packs.pack(scud_hook.racing()) : nullptr;
                 rx.pack = rx.pack_hold ? rx.pack_hold.get()
-                        : dome_ready && scud_hook.racing() < 0 && dome_choice.dome(settings.beginner) ? &dome : nullptr;
+                        : dome_ready && scud_hook.racing() < 0 && dome_choice.dome(opts.beginner) ? &dome : nullptr;
                 sc->recolour.clear();   // PE's select corners blue: the dome chosen, a special car asked
                 if (dome_ready && dome_choice.blue) sc->recolour.push_back({m3::PE_SELECT_CORNERS, 0x0000ff});
                 if (scud_hook.special_asked(board)) sc->recolour.push_back({m3::PE_CAR_CORNERS, 0x0000ff});
@@ -2238,7 +2240,7 @@ int main(int argc, char** argv) {
 
         // linked play: the lobby's news; the link lost or not started
         if (link_phase == 0 && (fe.on_link_screens() || lobby.state != net::Lobby::IDLE)) {
-            if (fe.on_link_screens()) lobby.search(settings.link_port, cur_set);
+            if (fe.on_link_screens()) lobby.search(opts.link_port, cur_set);
             lobby.step();
             ui::LinkView& v = fe.link;
             v.hosts.clear();
@@ -2441,21 +2443,21 @@ int main(int argc, char** argv) {
                 set_output(pw, ph);
                 layout();   // the resolution may have changed the menus' size
                 apply_volume();
-                menu_tune = settings.menu_music;
-                menu_tune_scud = settings.scud_menu_music;
+                menu_tune = opts.menu_music;
+                menu_tune_scud = opts.scud_menu_music;
                 apply_mix();
-                scud_courses = scud_course_dev < 0 && settings.scud_courses && have_set("scudplus");
-                scud_rolling = settings.scud_rolling;
+                scud_courses = scud_course_dev < 0 && opts.scud_courses && have_set("scudplus");
+                scud_rolling = opts.scud_rolling;
                 if (scud_courses) want_scud_courses();
                 save_settings();
                 break;
             case ui::Request::ArcadeChanged:
                 {
                     std::lock_guard<std::mutex> l(arcade_mu);
-                    arcade = settings.game;
-                    arcade_known = settings.game_known;
-                    scud_arcade = settings.scud;
-                    scud_known = settings.scud_known;
+                    arcade = opts.game;
+                    arcade_known = opts.game_known;
+                    scud_arcade = opts.scud;
+                    scud_known = opts.scud_known;
                 }
                 save_settings();
                 // not yet played since it started: the board starts again with them behind the menu
@@ -2466,9 +2468,9 @@ int main(int argc, char** argv) {
                 force.set(settings.force_strength, settings.pad_rumble, settings.force_reverse);
                 save_settings();
                 break;
-            case ui::Request::LinkHost: lobby.host(settings.link_port, cur_set); break;   // a failure shows on the next frame
+            case ui::Request::LinkHost: lobby.host(opts.link_port, cur_set); break;   // a failure shows on the next frame
             case ui::Request::LinkJoin:
-                lobby.join(fe.join_address, fe.join_port > 0 ? fe.join_port : settings.link_port, cur_set);
+                lobby.join(fe.join_address, fe.join_port > 0 ? fe.join_port : opts.link_port, cur_set);
                 save_settings();   // the address typed
                 break;
             case ui::Request::LinkLeave: lobby.leave(); break;
@@ -2486,7 +2488,7 @@ int main(int argc, char** argv) {
                 break;
             case ui::Request::GameChanged:
                 save_settings();
-                scud_courses = scud_course_dev < 0 && settings.scud_courses && have_set("scudplus");   // Daytona USA 2 + Scud
+                scud_courses = scud_course_dev < 0 && opts.scud_courses && have_set("scudplus");   // Daytona USA 2 + Scud
                 if (scud_courses) want_scud_courses();
                 change_game();
                 break;
