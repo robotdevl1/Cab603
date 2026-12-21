@@ -8,7 +8,13 @@ time, each part building on the ones before.
 It is written for someone who knows C++ but has not written an emulator.
 The project's lab notebook, `TECHNICAL.md` in the repository, stays the
 record of every finding; the guide teaches from it and names its sections
-for the detail.
+for the detail. The core's findings (the board, the picture, the sound,
+the poll-loop skip, the recompiler, the import, the Windows build and
+Android: sections 2, 5, 6, 7, 8, 16 and 17) live in the core's own
+repository since the core became
+[core603](https://github.com/robotdevl1/core603), in its
+`docs/TECHNICAL.md`, under the same numbers and headings: a "TECHNICAL 8"
+in a chapter is read there.
 
 ## How each chapter goes
 

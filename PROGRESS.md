@@ -154,9 +154,10 @@ Open:
   (https://github.com/robotdevl1/core603, history kept), and Cab603 takes
   it as the submodule `core/`; the recorded races byte-equal. The core's
   build scripts and hardware tools take a game's names from its
-  `core603.conf` (Cab603 runs them as `core/tools/...`). Still to do in
-  phase 2: the rest of the tools and the findings move there, its CI for
-  Windows and Android, then v0.1.17 (no change seen).
+  `core603.conf` (Cab603 runs them as `core/tools/...`), and the core's
+  findings and rules live there (`docs/TECHNICAL.md`, Cab603's section
+  numbers kept). Still to do in phase 2: its CI for Windows and Android,
+  then v0.1.17 (no change seen).
 - **Two bugs reported by a player** (a YouTube comment, 2026-12-21; to
   look into after the core split, not yet reproduced): (1) the Hornet's own
   engine is not heard, only the cars passing by; the same with the

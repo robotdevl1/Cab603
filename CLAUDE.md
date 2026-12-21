@@ -7,7 +7,9 @@ Loaded on every request: keep it under ~150 lines. Area notes live in
 its **Hand-over** block first; `local/` is the maintainer's, not in git),
 `git status`, `git log --oneline -5`; read TECHNICAL.md by section or
 subsection as the task needs (`grep -n '^##' TECHNICAL.md`: big sections
-have `###` / `####` item headings), never whole. Nothing important
+have `###` / `####` item headings), never whole. The core's findings
+(sections 2, 5, 6, 7, 8, 16, 17, same numbers) are core603's
+`core/docs/TECHNICAL.md`, its rules `core/.claude/rules/`. Nothing important
 may live only in a conversation. **Update README.md, TECHNICAL.md,
 `local/HANDOVER.md` and this file (and the rules) on every step**
 (maintainer's instruction); PROGRESS.md (public: features, status, open
@@ -137,7 +139,8 @@ More: the rules for the area being edited; the skills.
    (counts, `head`, `tail`, `grep`), never raw dumps, long logs or listings;
    one contact sheet instead of many pictures; long searches and trace diffs
    in a subagent that returns only the answer. Long runs (MAME) in the background.
-4. **Log every finding** in TECHNICAL.md (what, where, how found; own words;
+4. **Log every finding** in TECHNICAL.md, or about the core in
+   `core/docs/TECHNICAL.md` (committed in `core/` first) (what, where, how found; own words;
    each under its own `###` heading so it can be read alone), program facts
    in `tools/dev/program_map.csv`; `local/HANDOVER.md` current after each
    step (Current stage under ~3 KB: one hand-over, open bugs, next; the old
