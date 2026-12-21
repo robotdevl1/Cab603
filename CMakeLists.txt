@@ -207,7 +207,6 @@ add_library(core603_board STATIC
   src/core/platform/console.cpp
   src/core/platform/threads.cpp
   src/core/platform/rom_file.cpp
-  ${ROMSETS_C}
   src/core/video/tilegen.cpp
   src/core/sound/scsp.cpp
   src/core/sound/sound_board.cpp
@@ -297,6 +296,7 @@ add_library(cab603_game STATIC
   src/games/scud/course_select.cpp
   src/net/link.cpp
   src/net/lobby.cpp
+  ${ROMSETS_C}
   ${VERSION_CPP})
 add_dependencies(cab603_game version_cpp shaders)
 target_link_libraries(cab603_game PUBLIC core603_ui)

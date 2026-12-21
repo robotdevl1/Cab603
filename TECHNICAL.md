@@ -4352,7 +4352,9 @@ course, and what differs.
      (device 2) on every step; now Step 1.x gets MPC105 values (MAME's
      `mpc105_init`), Step 2.x the MPC106 ones as before.
   2. `Config::scsi_base`: `0xC1000000` for Step 1.5 sets other than the
-     original Scud (by set name), else `0xF9000000`.
+     original Scud, else `0xF9000000`. Since core split step 7 (TECHNICAL 18)
+     it is data: `romsets.json`'s `"scsi"`, the address the set's MAME init
+     function (`init_scudplus` etc.) installs `scsi_r` at.
 - **The comm board must answer without a link**: a new EEPROM is LINK ID
   MASTER (as Daytona 2); the program then sends mailbox commands (reg 0x88,
   bit 15 set) and spins at `0xC0B4` until bit 15 clears. Our simulated board
@@ -10000,7 +10002,8 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   `Model3`; they need the menus' state and move with the shell (step 6). A
   per-frame or after-DMA hook is added when something calls it. Left in
   the core for later steps: the DSB2's stream swap (`dsb.swap_*`, the
-  graft's), `Config::load`'s 53C810 rule naming Scud's sets (step 7).
+  graft's), `Config::load`'s 53C810 rule naming Scud's sets (step 7: done,
+  now `romsets.json`'s `"scsi"`).
 - **Checked**: `regress.sh` (log in `out/regress_step2.log`); the sound,
   which regress does not compare: `--wav` of a Scud MEDIUM race and an SB
   race with a special (regress's `scud_medium` and `sb_cat` scripts),
@@ -10576,3 +10579,34 @@ course select and the link pages.
   `--course-pictures` (ten files), `--arcade-pieces` (font and title);
   `win_check.sh all`; the Android headless build (not run: no phone on
   adb).
+
+### The core split, step 7: the import reads the game's sets (2026-12-21, branch `core-split`)
+
+- **What** (plan `local/plans/CORE_SPLIT_STEP7.md`): the core names no
+  set. Three things did: the import read Cab603's table built into
+  `core603_board`; `Config::load` chose the 53C810's address by naming
+  Scud's sets; `ui::Settings::game_set` and `FrontEnd::game` started as
+  `"dayto2pe"` (and `cab603_headless`'s `--data` default).
+- **The table**: `GameModule::romsets()` gives the JSON text (Cab603:
+  `tools/romsets.json`, now embedded in `cab603_game`); `app::run` and
+  `app::headless` hand it to `roms::use_table` first. No table: no known
+  sets. `roms::board_value(set, key)` reads a set's board field.
+- **The 53C810 as data**: `tools/dev/mame_romsets.py` finds each set's
+  init function on its GAME line and the address that function installs
+  `scsi_r` at: `"scsi": "c1000000"` for `scudplus`, `null` for the Step 2.1
+  Daytonas (no 53C810). romtool.py and `write_set` copy every non-region
+  field, so new `romset.json`s carry it (the two still byte-equal).
+  `Config::load`: the folder's `"scsi"`; a folder made before the field
+  asks the game's table by its set; neither: `0xF9000000`.
+- **No default set**: `game_set` empty until settings.ini names one; the
+  shell then takes `sets()[0]`; `cab603_headless --data` defaults to
+  `data/<first set>`. settings.ini's comment on `game` names no sets.
+- **Checked** (old binary `out/old7/`): `ctest`; `regress.sh` (PASSED,
+  exact); a `scudplus` run to frame 3000 (`--gpu` shot, RAM) byte-equal old
+  and new, both from the old data folder (no `"scsi"`: the table's) and
+  from a fresh `--import` (the field's); `--import` = romtool.py
+  (`diff -r` identical); the menu gate (27 shots, 0 px; `settings.ini`
+  only its `game` comment); the window races old and new side by side,
+  timing apart (select, Scud course, SB, dome, pop-up, Scud Race Plus); a
+  first start with no settings.ini writes `game = dayto2pe`;
+  `win_check.sh all` (52 same, none different).

@@ -124,7 +124,10 @@ on the same shots. (In MAME Scud's accelerator is the input called *Pedal
 ## Our design and code
 
 **The board** (`src/core/board/model3.*`): `Config` per set says the step, the
-bridge, `scsi_base` and the music board. Loading a set clears the page
+bridge, `scsi_base` and the music board, all from the set's `romset.json`
+(`scsi_base` is its `"scsi"`, read from the set's init function in MAME by
+`tools/dev/mame_romsets.py`; a folder made before that field asks the
+game's table). Loading a set clears the page
 map and unloads the other music board's program, so one `Model3` runs
 either game.
 

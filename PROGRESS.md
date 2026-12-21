@@ -142,8 +142,9 @@ Open:
   the core's menus name no game. Step 6 (the programs: the window's
   shell is the core's `app::run`, the headless tool its `app::headless`,
   each around Cab603's `cab::Module`) done 2026-12-21, the recorded races
-  byte-equal. Next: step 7 (the set names in the import and the board's
-  config), then the tests.
+  byte-equal. Step 7 (the import reads the sets the game declares; the
+  53C810's place is data from MAME's tables, the core names no set) done
+  2026-12-21, the same. Next: step 8 (the tests and tools split).
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
   newer Qualcomm one) loaded through libadrenotools in place of the

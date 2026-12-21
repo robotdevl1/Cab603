@@ -10,6 +10,7 @@
    "description": "Daytona USA 2: Power Edition",
    "parent": null,
    "key_5881": "29222cc4",
+   "scsi": null,
    "regions": [
     {
      "tag": "user1",
@@ -556,6 +557,7 @@
    "description": "Daytona USA 2: Battle on the Edge (Revision A)",
    "parent": null,
    "key_5881": "29250e16",
+   "scsi": null,
    "regions": [
     {
      "tag": "user1",
@@ -1102,6 +1104,7 @@
    "description": "Scud Race Plus / Sega Super GT Plus - Twin/DX (Revision A)",
    "parent": "scud",
    "key_5881": null,
+   "scsi": "c1000000",
    "regions": [
     {
      "tag": "user1",

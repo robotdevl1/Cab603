@@ -35,6 +35,7 @@ public:
     std::string version() const override;
     std::vector<app::GameSet> sets() const override;
     std::vector<std::string> prepare_sets() const override;
+    std::string romsets() const override;
     std::string window_title(const std::string& set) const override;
     std::string roms_title(const std::string& set) const override;
     std::string roms_hint(const std::string& set) const override;

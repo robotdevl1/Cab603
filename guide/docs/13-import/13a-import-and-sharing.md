@@ -87,8 +87,11 @@ MIT):
   **`romset.json` last**. `roms::made` is "`romset.json` exists", so an
   import killed at any point is never taken as a game. Files of ours
   already in `<set>/` (the logo, Scud's course pictures) stay.
+- **The table is the game's.** The core knows no set by name: the game
+  hands it its table at the start (`GameModule::romsets()`, Cab603's
+  `tools/romsets.json` built into the program; `roms::use_table`).
 - `romset.json` holds the set, the board (step, CPU speed, music board,
-  the 315-5881's key) and each file's size and checksum, written the way
+  the 315-5881's key, where the 53C810 sits) and each file's size and checksum, written the way
   Python's `json.dump(indent=1)` writes it, so the two tools' files match.
 - `Job` runs the import on a thread for the window's ROMs screen.
 
@@ -208,7 +211,7 @@ python3 -c "import json; j=json.load(open('imp/scudplus/romset.json')); print({k
 ```
 
 ```text
-{'step': '1.5', 'cpu_mhz': 100, 'security': None, 'music': 'dsbz80', 'rombank2': False, 'description': 'Scud Race Plus / Sega Super GT Plus - Twin/DX (Revision A)', 'parent': 'scud', 'key_5881': None, 'set': 'scudplus'}
+{'step': '1.5', 'cpu_mhz': 100, 'security': None, 'music': 'dsbz80', 'rombank2': False, 'description': 'Scud Race Plus / Sega Super GT Plus - Twin/DX (Revision A)', 'parent': 'scud', 'key_5881': None, 'scsi': 'c1000000', 'set': 'scudplus'}
 ```
 
 **A clone without its parent, and zips by any name:**
