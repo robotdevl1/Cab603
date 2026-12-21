@@ -157,7 +157,9 @@ Open:
   `core603.conf` (Cab603 runs them as `core/tools/...`), and the core's
   findings and rules live there (`docs/TECHNICAL.md`, Cab603's section
   numbers kept), and its CI builds a small test app for Windows and
-  Android. Still to do in phase 2: v0.1.17 (no change seen).
+  Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
+  sees; regress and the tests the same, the release's CI green). Next for
+  the core: phase 3 (the fishing game on it) in SegaBassNative.
 - **Two bugs reported by a player** (a YouTube comment, 2026-12-21; to
   look into after the core split, not yet reproduced): (1) the Hornet's own
   engine is not heard, only the cars passing by; the same with the

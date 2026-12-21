@@ -7899,3 +7899,15 @@ first start's ROMs screen (same text), `--help`, the headless usage,
 `ctest`; the demo's Linux window (its ROMs screen), its Windows package
 and APK built here.
 
+
+### The core split, phase 2 (d): v0.1.17, the first release on core603 (2026-12-21)
+
+The release that proves the split: nothing a player sees changes.
+Before the tag: `ctest` (both programs pass), `tools/dev/regress.sh`
+(every recorded race the same, recompiler = interpreter, poll-loop skip
+= none; 228 s on the laptop), `check_sharing.py` clean.
+`release-notes/v0.1.17.md` (Changed: the engine its own project; Known
+issues: the two reported bugs). `core-split` fast-forwarded into `main`;
+release.yml built from the submodule without change (notes, linux,
+windows, android, release all green; the three packages published).
+Phase 2 is done; phase 3 (the fishing game on core603) is SegaBassNative's.
