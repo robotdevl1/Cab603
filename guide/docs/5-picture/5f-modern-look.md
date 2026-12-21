@@ -30,7 +30,7 @@ the earlier picture to the pixel.
 
 ## The arcade's look, improved
 
-All in the fragment shader (`src/core/video/shaders/model.frag`) unless named;
+All in the fragment shader (`core/src/core/video/shaders/model.frag`) unless named;
 settings in Settings, Display (kept in `save/settings.ini`).
 
 - **Lighting: Enhanced** (`lighting = 1`, the default). Arcade (0): the
@@ -121,7 +121,7 @@ our board and against Supermodel's picture (read and run, never copied).
   light *beyond white* (the uncapped Step 1.5 sun, sparks, flames,
   glints), less in fog. Only full-width viewports glow (the small 3D
   speedometer once glowed as one white blob). The mask is shrunk to a
-  quarter, halved four times, and added back up (`src/core/video/bloom.cpp`).
+  quarter, halved four times, and added back up (`core/src/core/video/bloom.cpp`).
   Daylight courses barely change; Scud's night and its flames glow.
 
 **Off draws the picture of before.** Bloom off and the car shadow off

@@ -1,7 +1,7 @@
 // SUPER BEGINNER's bowling pins (scud_bowling.h): our own rigid-body pins,
 // a pinsetter, a ball a lap.
 #include "scud_bowling.h"
-#include "../../core/board/model3.h"
+#include "core/board/model3.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

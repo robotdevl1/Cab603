@@ -251,7 +251,9 @@ only.)
 <summary><b>Building from source</b></summary>
 
 **Linux.** Needs CMake, Ninja, a C++20 compiler, Python 3, git, SDL3, the
-Vulkan loader and headers, and `glslc` (shaderc):
+Vulkan loader and headers, and `glslc` (shaderc). The game-independent half,
+[core603](https://github.com/robotdevl1/core603), is a git submodule at
+`core/` (`git clone --recursive`, or `build.sh` fetches it):
 
 ```sh
 ./build.sh                       # builds into build/

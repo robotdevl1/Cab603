@@ -42,10 +42,10 @@ flowchart LR
 
 ## Our code
 
-`src/core/tools/headless.cpp` is the program (the core's `app::headless`,
+`core/src/core/tools/headless.cpp` is the program (the core's `app::headless`,
 started by `src/headless_main.cpp`): it parses the options, makes the
-board (`src/core/board/model3.*`), runs it for `--frames` frames and writes what
-was asked for. The inputs come from `src/core/tools/press.h`: a script of
+board (`core/src/core/board/model3.*`), runs it for `--frames` frames and writes what
+was asked for. The inputs come from `core/src/core/tools/press.h`: a script of
 `FROM-UNTIL:NAME` items, where a name is `coin`, `start`, `gas`, `brake`,
 `left`, `right`, `view1`..`view4`, `gear1`..`gear4`, `test`, `service`.
 The games' own options (the dome, Scud's courses, the pack makers, `--link`,

@@ -44,7 +44,8 @@ for a in "$@"; do
     *) want+=("$a"); exact=0 ;;
   esac
 done
-[ -x build/cab603_headless ] || { echo "build/cab603_headless missing: ninja -C build"; exit 2; }
+B=${REGRESS_BUILD:-build}   # the build to check (default build/)
+[ -x $B/cab603_headless ] || { echo "$B/cab603_headless missing: ninja -C $B"; exit 2; }
 
 OUT=out/regress
 mkdir -p "$OUT"
@@ -57,7 +58,7 @@ run_one() {   # name eeprom args...
   [ -f "$nv" ] || { echo "$name: no EEPROM $nv" > "$d/error"; return; }
   cp "$nv" "$d/save/eeprom.bin"
   # shellcheck disable=SC2086
-  build/cab603_headless --frames 4200 --shot $SHOTS --gpu 496x384 --dump-ram "$d/ram.bin" \
+  $B/cab603_headless --frames 4200 --shot $SHOTS --gpu 496x384 --dump-ram "$d/ram.bin" \
     --out "$d" --save "$d/save" --no-sound --drive 2900 "$@" > "$d/log.txt" 2>&1 \
     || echo "$name: cab603_headless failed (exit $?), see $d/log.txt" > "$d/error"
 }
@@ -83,7 +84,7 @@ if [ $exact = 1 ] && [ $accept = 0 ]; then
   else echo "  recompiler = interpreter: FAILED (tools/dev/jit_exact.sh 3000)"; status=1; fi
   for v in "" 1; do
     rm -rf "$OUT/poll$v"; mkdir -p "$OUT/poll$v"; cp "$PE_NV" "$OUT/poll$v/eeprom.bin"
-    env ${v:+M3_NO_POLL_SKIP=1} M3_NO_JIT=1 M3_PC_FILE="$OUT/poll$v/pc.bin" build/cab603_headless --frames 3000 \
+    env ${v:+M3_NO_POLL_SKIP=1} M3_NO_JIT=1 M3_PC_FILE="$OUT/poll$v/pc.bin" $B/cab603_headless --frames 3000 \
       --pc-hist 0 --dump-ram "$OUT/poll$v/ram.bin" --out "$OUT/poll$v" --save "$OUT/poll$v" --no-sound \
       --press 1300:coin,1400:start,2900-3000:gas > "$OUT/poll$v/log.txt" 2>&1 &
   done

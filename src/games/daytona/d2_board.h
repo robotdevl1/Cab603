@@ -2,9 +2,9 @@
 // split, step 2: board hooks"): what Daytona 2 and the Scud graft add to the
 // core's Model3. Set on every board Cab603 makes (attach, before load).
 #pragma once
-#include "../../core/board/board_hooks.h"
-#include "../../core/sound/dsbz80.h"
-#include "../../core/sound/sound_board.h"
+#include "core/board/board_hooks.h"
+#include "core/sound/dsbz80.h"
+#include "core/sound/sound_board.h"
 #include <memory>
 #include <string>
 #include <vector>

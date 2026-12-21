@@ -1,7 +1,7 @@
 ---
 paths:
-  - "src/core/ui/**"
-  - "src/core/app/**"
+  - "core/src/core/ui/**"
+  - "core/src/core/app/**"
   - "src/games/cab_module.*"
   - "src/games/cab_link.cpp"
   - "src/games/scud/course_pictures.*"
@@ -49,8 +49,8 @@ Game is the row under Play when both games are made). `--frames` turns the menus
 leave it out and shoot with `M3_UI_SHOTS`. Scud SINGLE: put `ref/nv-ours/scudplus-single.bin` in `<save>/scudplus/eeprom.bin`.
 
 After `Canvas::set_logo` / `set_pictures`, call `layout()` (the atlas is packed again; the scale is kept).
-The window is the core's `app::run` (`src/core/app/run.cpp`) around Cab603's `cab::Module`
-(`src/games/cab_module.*`, `cab_race.cpp`, `cab_link.cpp`; the hooks in `src/core/app/game_module.h`, by the
+The window is the core's `app::run` (`core/src/core/app/run.cpp`) around Cab603's `cab::Module`
+(`src/games/cab_module.*`, `cab_race.cpp`, `cab_link.cpp`; the hooks in `core/src/core/app/game_module.h`, by the
 thread that calls them; `app::Shell` is what the shell lends them). Something new for Daytona or Scud goes in the
 module, not run.cpp; a hook the shell lacks: add it to `GameModule` (per frame, never per polygon).
 Main menu: logo top right, list from y 180 (9 rows fit at 16:9, ~2 more would). Pages
@@ -58,7 +58,7 @@ opened from it show tabs (L1 / R1, Q / E): a new page goes in `FrontEnd::pages`.
 
 The arcade look's pieces (`data/<set>/font.png`, `title.scene`; their frames, font place and crop: the game's `ui::ArcadeLook`, `arcade_look.h`, Cab603's `cab::register_arcade_looks`) are made by the logo's job;
 `Canvas::game_text(GAME_ROW, ...)` draws the game's font (Outfit until it is made); the title
-picture is drawn by `title_refresh` (`src/core/app/run.cpp`) on a menu when the size changes. The pause and
+picture is drawn by `title_refresh` (`core/src/core/app/run.cpp`) on a menu when the size changes. The pause and
 main menus and their pages are drawn in that look (`draw_arcade_menu`, `draw_game_rows`,
 `FrontEnd::arcade_menu`; TECHNICAL 10c) when the font is there; PREPARE and the first start's ROMs (`alone_page`) always, Outfit
 standing in until the font is made; `draw_ask` as `draw_game_ask` (`M3_UI_ASK=1`: the Courses
@@ -73,7 +73,7 @@ A logo made a new way: raise `ui::logo_version(set)` (`logo.h`); the window rema
 older ones (`data/<set>/logo.version`). Menu colours: `ACCENTS` (frontend.cpp) and the banners in `ui.frag`.
 
 The first start: the ROMs screen stays (Outfit) while the zips are unpacked and until the starting game's font is made (a "making the menus" row with its %, `RomsView::making`; `Preparer::take_pieces`, ~frame 2000 of its logo run; `Preparer::first` runs first, the other jobs `wait_first`), then PREPARE in the game's font. Shots in that loop: `M3_UI_SHOTS_PREPARE`, not `M3_UI_SHOTS`.
-PREPARE ("Preparing your games", `src/core/ui/prepare.*`; the logos are the core's, the rest Cab603's registered `ui::PrepareJob` / `PrepareGroup` in `src/games/cab_prepare.*`) opens at start-up when a logo, the
+PREPARE ("Preparing your games", `core/src/core/ui/prepare.*`; the logos are the core's, the rest Cab603's registered `ui::PrepareJob` / `PrepareGroup` in `src/games/cab_prepare.*`) opens at start-up when a logo, the
 dome or (Courses on) a Scud pack is missing, and takes the first key of a script
 (Return = Continue in the background): with a fresh scratch folder add a key first.
 
@@ -88,7 +88,7 @@ The quick way to a select (the maintainer's tip, 2026-12-15): coin at frame 300 
 at 265) and START: the course select is up at 325 instead of 1325; the older commands' frames above
 (coin 1300) can all be 1000 sooner.
 
-Scripted inputs (`--press`, `src/core/tools/press.h`): `F-U:NAME`, names coin start
+Scripted inputs (`--press`, `core/src/core/tools/press.h`): `F-U:NAME`, names coin start
 test service view1..4 gear1..4 left right gas brake aN=HEX iN=HEX.
 
 `--env NAME=VALUE` sets a debug switch from the command line (the Android app's

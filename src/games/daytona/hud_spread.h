@@ -9,7 +9,7 @@
 #pragma once
 #include <cstdint>
 #include <vector>
-#include "../../core/video/wide_layout.h"
+#include "core/video/wide_layout.h"
 
 namespace m3 {
 struct Scene;

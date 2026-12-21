@@ -103,7 +103,7 @@ Here "the hardware" is Android:
 - It holds a multicast lock, named `cab603-link`, from `onResume` to
   `onPause`: only while the app is in front.
 
-**Start-up** (`src/core/app/run.cpp`, `__ANDROID__`; the window and surface `src/core/app/window.cpp`):
+**Start-up** (`core/src/core/app/run.cpp`, `__ANDROID__`; the window and surface `core/src/core/app/window.cpp`):
 
 - `chdir` to the app's folder (`/sdcard/Android/data/org.cab603.app/files`),
   `roms/ data/ save/ cache/` made, standard output and error to `log.txt`
@@ -136,7 +136,7 @@ so it is sharp at every density. The dial sits inside the adaptive icon's
 66 dp safe circle, so no launcher's mask clips it. The XML is never edited
 by hand: the script is changed and run again.
 
-**The zips from the phone's files** (`app::ZipCopy`, `src/core/app/zip_copy.h`):
+**The zips from the phone's files** (`app::ZipCopy`, `core/src/core/app/zip_copy.h`):
 
 - The ROMs page's "Choose zips…" calls SDL's file dialog, as on the PC;
   on Android it is the document picker, the zip filter becoming the type
@@ -153,7 +153,7 @@ by hand: the script is changed and run again.
   `roms/picked-*`, this run's and earlier ones'. Zips the player put in
   `roms/` themselves are never removed.
 
-**The menus on a phone** (`src/core/ui/frontend.cpp`, `#ifdef __ANDROID__`): no
+**The menus on a phone** (`core/src/core/ui/frontend.cpp`, `#ifdef __ANDROID__`): no
 Fullscreen row; Quit says "Close the app."; the help names the pad's Back
 and Start and "this phone"; the ROMs page names the app's folder. Touch
 arrives as mouse clicks. Link play's address row opens the on-screen
@@ -161,7 +161,7 @@ keyboard. On a pad: the D-pad or left stick moves, A chooses, B or Back
 returns, Start held opens the pause menu, and both sticks pressed in for a
 second make a state dump.
 
-**Away and back** (`app::Window::away_hold`, `came_back` in `src/core/app/window.h`; the game thread in `src/core/app/run.cpp`):
+**Away and back** (`app::Window::away_hold`, `came_back` in `core/src/core/app/window.h`; the game thread in `core/src/core/app/run.cpp`):
 
 - The event watch, called the moment Android tells SDL, sets
   `in_background` and `away_hold` when the app is leaving, and clears
@@ -193,9 +193,9 @@ Nothing else in the link changed: the phone is one more cabinet.
 | `android/app/src/main/java/org/core603/GameActivity.java` | SDL's activity: the library, the launch's options, the multicast lock |
 | `src/games/android/` | Cab603's part: `game.properties` (id, activity), `res/` (name, icon), `Cab603Activity` |
 | `tools/dev/make_icon.py` | the icon -> `src/games/android/res/drawable/ic_tacho.xml`, `ic_background.xml` |
-| `src/core/app/run.cpp` | the folder and `log.txt`, the game thread away and back |
-| `src/core/app/window.*`, `zip_copy.h` | the surface, the GPU driver's trial, the away watch; `ZipCopy` |
-| `src/core/ui/frontend.cpp` | the phone's rows and help |
+| `core/src/core/app/run.cpp` | the folder and `log.txt`, the game thread away and back |
+| `core/src/core/app/window.*`, `zip_copy.h` | the surface, the GPU driver's trial, the away watch; `ZipCopy` |
+| `core/src/core/ui/frontend.cpp` | the phone's rows and help |
 | `.github/workflows/release.yml` | the release's APK, version and signing |
 
 ## Try it
@@ -476,4 +476,4 @@ TECHNICAL.md 17 "Android": "Phase 3: the app", "The app's icon",
 and its signing key", "Phase 4: the zips and the menus", "Phase 5: the app
 away", "Phase 5: Wi-Fi link play";
 `docs/ANDROID.md` (the plan); `android/`, `tools/build_android.sh`,
-`tools/dev/make_icon.py`, `src/core/app/run.cpp`.
+`tools/dev/make_icon.py`, `core/src/core/app/run.cpp`.

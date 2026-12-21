@@ -3,12 +3,12 @@
 #include "dome.h"
 #include "race_extras.h"
 #include "d2_board.h"
-#include "../../core/platform/threads.h"
+#include "core/platform/threads.h"
 #include "light_bake.h"
-#include "../../core/platform/fs.h"
-#include "../../core/video/scene.h"
-#include "../../core/video/tilegen.h"
-#include "../../core/board/model3.h"
+#include "core/platform/fs.h"
+#include "core/video/scene.h"
+#include "core/video/tilegen.h"
+#include "core/board/model3.h"
 #include "d2_eeprom.h"
 #include <algorithm>
 #include <functional>

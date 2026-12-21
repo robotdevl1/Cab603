@@ -6,9 +6,9 @@
 // and the picture's), cab_link.cpp (the lobby, the link at a restart).
 // Our code (MIT).
 #pragma once
-#include "../core/app/game_module.h"
-#include "../core/sound/dsb2.h"
-#include "../core/sound/dsbz80.h"
+#include "core/app/game_module.h"
+#include "core/sound/dsb2.h"
+#include "core/sound/dsbz80.h"
 #include "cab_asks.h"
 #include "cab_headless.h"
 #include "cab_rows.h"

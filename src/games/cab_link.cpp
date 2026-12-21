@@ -3,8 +3,8 @@
 // the game thread. Moved out of main.cpp (core split step 6b; TECHNICAL 18).
 // Our code (MIT).
 #include "cab_module.h"
-#include "../core/board/model3.h"
-#include "../core/ui/frontend.h"
+#include "core/board/model3.h"
+#include "core/ui/frontend.h"
 #include <cctype>
 
 namespace cab {

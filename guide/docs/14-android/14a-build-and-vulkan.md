@@ -106,7 +106,7 @@ Here "the hardware" is the phone, not the arcade board:
   Settings > Display > GPU driver installs a driver zip into the app's
   internal files and, from the next start, opens it with libadrenotools
   and hands its `vkGetInstanceProcAddr` to volk
-  (`src/core/platform/gpu_driver.cpp`). Opened directly instead (`dlopen`),
+  (`core/src/core/platform/gpu_driver.cpp`). Opened directly instead (`dlopen`),
   Turnip stops at `library "libcutils.so" not found`: an app's linker
   namespace reaches only the NDK's public libraries, and drivers built
   for Android need more. libadrenotools gets around that: it loads the
@@ -121,7 +121,7 @@ player's) and a SINGLE EEPROM are pushed to `/data/local/tmp/<folder>/`,
 and the program is run there from `adb shell` with the same arguments as on
 the PC. Results come back with `adb pull` and are compared with `cmp`.
 
-**Two ways to draw** (`src/core/video/vk_renderer.cpp`, `src/core/video/vk_passes.cpp`):
+**Two ways to draw** (`core/src/core/video/vk_renderer.cpp`, `core/src/core/video/vk_passes.cpp`):
 
 - **Choosing a GPU**: one of Vulkan 1.1 at least is taken; among GPUs of
   one kind a 1.3 one is preferred. Below 1.3, or with `M3_VK11=1` (for
@@ -169,8 +169,8 @@ the PC. Results come back with `adb pull` and are compared with `cmp`.
 |---|---|
 | `tools/build_android.sh` | the NDK build: `cab603_headless`, or `--app` the APK |
 | `CMakeLists.txt` | `D2_HEADLESS_ONLY`, `-ffp-contract=off` |
-| `src/core/video/vk_renderer.cpp` | the GPU's choice, `rp_path`, the 1.3 calls looked up |
-| `src/core/video/vk_passes.cpp` | the 1.1 path: render passes and framebuffers from the 1.3 descriptions |
+| `core/src/core/video/vk_renderer.cpp` | the GPU's choice, `rp_path`, the 1.3 calls looked up |
+| `core/src/core/video/vk_passes.cpp` | the 1.1 path: render passes and framebuffers from the 1.3 descriptions |
 
 ## Try it
 
@@ -526,4 +526,4 @@ board is exact on ARM64", "Phase 1: speed on the Pixel 3", "Phase 1: the
 Pixel 3's Vulkan is 1.1", "Phase 2: the Vulkan 1.1 path", "Phase 2: the
 Pixel 3's frame time", "The Vulkan validation layer's findings";
 `docs/ANDROID.md` (the plan); `tools/build_android.sh`,
-`src/core/video/vk_passes.cpp`, `src/core/video/vk_renderer.cpp`.
+`core/src/core/video/vk_passes.cpp`, `core/src/core/video/vk_renderer.cpp`.

@@ -58,7 +58,7 @@ hold.
    the rule: one key, made once and kept, used only by CI and the
    maintainer's release builds; debug builds are for testing only.
 4. **The NDK on GitHub's runner.** A CI build of the APK failed
-   in `src/core/cpu/ppc.h` on a name we did not write (below, "What went
+   in `core/src/core/cpu/ppc.h` on a name we did not write (below, "What went
    wrong"): the runner had its own, older NDK.
 5. **The guide** was added last (2026-12-17): a `--strict` build that
    fails on a broken link, then a check that the pages hold no game bytes
@@ -111,7 +111,7 @@ checks its own the same way), and also `roms/` or a `.zip` inside the
 APK. Where the ROMs are, the package scripts also look for pieces of a
 program ROM inside the program.
 
-**The version** (`tools/version.cmake`, run on every build):
+**The version** (`core/tools/version.cmake`, run on every build):
 
 - The release workflow sets `CAB603_VERSION` to the tag; the script drops
   its `v`. With no tag (a local build, a run by hand) it takes
@@ -149,7 +149,7 @@ program ROM inside the program.
 | `.github/workflows/test.yml` | the tests on every push and pull request |
 | `.github/workflows/guide.yml` | the guide's check, build and publishing |
 | `.github/workflows/release.yml` | the three packages and the release |
-| `tools/version.cmake` | the program's version, from the tag or `git describe` |
+| `core/tools/version.cmake` | the program's version, from the tag or `git describe` |
 | `tools/build_android.sh` | the APK; `--release` signs it |
 | `android/app/build.gradle` | `core603.versionName` / `versionCode` from the command line |
 | `tools/build_windows.sh` | the Windows build and its package |
@@ -310,7 +310,7 @@ history that is not published.
 ## What went wrong
 
 !!! example "A macro from the runner's NDK"
-    A CI build of the APK failed in `src/core/cpu/ppc.h`, on
+    A CI build of the APK failed in `core/src/core/cpu/ppc.h`, on
     `Bus::PAGE_MASK`. GitHub's runner sets `ANDROID_NDK_HOME` to its own
     NDK (27.3), whose `bits/page_size.h` defines a `PAGE_MASK` macro; the
     preprocessor replaced our constant's name with a number. The build
@@ -335,4 +335,4 @@ history that is not published.
 
 TECHNICAL.md 16 "Making a release", 17 "The APK in CI and its signing
 key", 18 "The tests without a game" and "The guide's build and check";
-`.github/workflows/`; `tools/version.cmake`; `tools/build_android.sh`.
+`.github/workflows/`; `core/tools/version.cmake`; `tools/build_android.sh`.

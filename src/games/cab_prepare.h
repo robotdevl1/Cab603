@@ -4,7 +4,7 @@
 // on the rows) and the logo run's board (the hooks, LINK ID SINGLE after a
 // new EEPROM's first boot). Our code (MIT).
 #pragma once
-#include "../core/ui/prepare.h"
+#include "core/ui/prepare.h"
 #include <functional>
 #include <string>
 

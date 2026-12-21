@@ -7,7 +7,7 @@
 // through ui::GameRows; the values live in cab::Options (cab_settings.h).
 // Our code (MIT).
 #pragma once
-#include "../core/ui/frontend.h"
+#include "core/ui/frontend.h"
 #include "cab_settings.h"
 #include "cab_asks.h"
 

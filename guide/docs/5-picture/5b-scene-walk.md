@@ -68,7 +68,7 @@ always over priority 0 (the world), whatever the depths.
 
 ## Our code
 
-`src/core/video/scene.cpp` and `.h`: the `Walker` reads the board's memories
+`core/src/core/video/scene.cpp` and `.h`: the `Walker` reads the board's memories
 (or a snapshot's) into a `Scene`.
 
 - **`Walker::viewport`** follows the linked list, keeps the viewports of
@@ -86,7 +86,7 @@ always over priority 0 (the world), whatever the depths.
   translucent list. A `SceneInstance` remembers each model drawn, for
   motion smoothing (chapter 5e).
 - **The walk knows no game.** What a game adds comes through hooks
-  (`src/core/video/scene_extras.h`, a `SceneExtras` object set on the
+  (`core/src/core/video/scene_extras.h`, a `SceneExtras` object set on the
   scene): a node replaced by other scenery, a car's node left out or drawn
   over, the eye moved, a viewport's light, its cars' light and its point
   lights. Daytona's are in `src/games/daytona/race_extras.*` (the dome,

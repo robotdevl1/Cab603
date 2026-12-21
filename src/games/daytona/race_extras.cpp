@@ -3,8 +3,8 @@
 // (TECHNICAL 18): the walk now calls these through SceneExtras.
 #include "race_extras.h"
 #include "dome.h"
-#include "../../core/video/scene.h"
-#include "../../core/board/real3d.h"
+#include "core/video/scene.h"
+#include "core/board/real3d.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

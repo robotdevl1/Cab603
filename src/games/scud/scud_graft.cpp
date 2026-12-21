@@ -2,7 +2,7 @@
 // TECHNICAL.md 15. Our code (MIT); a port of tools/dev/scud_course.py graft.
 #include "scud_graft.h"
 #include "../daytona/d2_board.h"
-#include "../../core/board/model3.h"
+#include "core/board/model3.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

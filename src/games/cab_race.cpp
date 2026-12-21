@@ -5,9 +5,9 @@
 // badge, the bowling overlay, the packs' sheets). Moved out of main.cpp
 // (core split step 6b; TECHNICAL 18). Our code (MIT).
 #include "cab_module.h"
-#include "../core/board/model3.h"
-#include "../core/video/scene.h"
-#include "../core/video/tilegen.h"
+#include "core/board/model3.h"
+#include "core/video/scene.h"
+#include "core/video/tilegen.h"
 #include "daytona/d2_board.h"
 #include "daytona/drive.h"
 #include <algorithm>

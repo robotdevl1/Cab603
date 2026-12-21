@@ -66,11 +66,11 @@ music, the colours, free play by default.
 
 ## Our design and code
 
-The front end began in SegaBassNative (ours): `src/core/ui/canvas.*` (text,
+The front end began in SegaBassNative (ours): `core/src/core/ui/canvas.*` (text,
 panels, images in one atlas; a `UiFrame` the renderer draws over the
 game), `frontend.*` (screens, rows, keyboard, pad and mouse),
 `settings.*`, `bindings.*`. The modes and the board's threads are in
-`src/core/app/run.cpp`. The settings file's lines are split: the core's
+`core/src/core/app/run.cpp`. The settings file's lines are split: the core's
 `ui::Settings` holds display, sound and input; a game adds its own through
 `ui::GameLines`, and Cab603's (the dome, Scud's courses, the light toggles,
 link play, the arcade's own settings) are `cab::Options` in

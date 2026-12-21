@@ -6,6 +6,8 @@
 # $D2_CMAKE_ARGS goes to CMake.
 set -euo pipefail
 cd "$(dirname "$0")"
+# the core (core603) is a git submodule at core/
+[ -f core/CMakeLists.txt ] || git submodule update --init core
 
 ZIPS=("$@")
 if [ ${#ZIPS[@]} -eq 0 ]; then

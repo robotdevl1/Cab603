@@ -1,7 +1,8 @@
-# The tests without any game: tests/core603_tests.cpp (the core: the recompiler
-# against the interpreter on random programs, the interpreter's known answers,
-# the settings file, the file helpers) and tests/cab603_tests.cpp (Cab603's own:
-# its settings lines, its arcade looks, linked play over loopback). On every push
+# The tests without any game: core/tests/core603_tests.cpp (the core's, at the
+# commit the submodule core/ pins: the recompiler against the interpreter on
+# random programs, the interpreter's known answers, the settings file, the file
+# helpers) and tests/cab603_tests.cpp (Cab603's own: its settings lines, its
+# arcade looks, linked play over loopback). On every push
 # and pull request; the game-level checks need the player's ROMs and run on
 # the maintainer's machine (tools/dev/regress.sh; TECHNICAL 18).
 name: Tests
@@ -20,6 +21,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
       - name: Install build dependencies
         run: |
           sudo apt-get update

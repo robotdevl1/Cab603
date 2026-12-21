@@ -23,7 +23,7 @@ mkdir -p "$OUT/roms"
 cp $BUILD/cab603.exe "$OUT/Cab603.exe"
 x86_64-w64-mingw32-strip "$OUT/Cab603.exe"
 cp tools/package/PLAY-windows.txt "$OUT/PLAY.txt"
-cp assets/fonts/OFL-Outfit.txt "$OUT/"
+cp core/assets/fonts/OFL-Outfit.txt "$OUT/"
 # shareable: nothing made from a game inside (TECHNICAL 16)
 for set in dayto2pe daytona2 scudplus; do
     [ -f data/$set/crom.bin ] || continue

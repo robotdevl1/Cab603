@@ -27,7 +27,7 @@ model part way. Nothing changes in the game: only what the window shows.
 
 ## Our design and code
 
-`scene_between` in `src/core/video/scene.cpp`; the timing in `src/core/app/run.cpp`.
+`scene_between` in `core/src/core/video/scene.cpp`; the timing in `core/src/core/app/run.cpp`.
 
 **Each model drawn is an instance** (`Scene::instances`): a key (the
 viewport's address and priority, the culling node that holds the model,

@@ -149,4 +149,4 @@ TECHNICAL.md 11: "The course map jumped during ROLLING START",
 are drawn whole: BACK and car select's plates", and "The marquee's skip"
 and "The marquee's end" for the tracker itself. Code:
 `src/games/daytona/hud_spread.cpp` (`hud_viewport_shifts`),
-`src/core/video/tilegen.cpp` (`picture_sides`, `drop_strays`, `MarqueeTrack`).
+`core/src/core/video/tilegen.cpp` (`picture_sides`, `drop_strays`, `MarqueeTrack`).

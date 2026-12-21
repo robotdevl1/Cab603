@@ -1,8 +1,8 @@
 ---
 paths:
-  - "src/core/video/**"
+  - "core/src/core/video/**"
   - "src/games/**"
-  - "src/core/tools/headless.cpp"
+  - "core/src/core/tools/headless.cpp"
 ---
 # Renderer, scene walk, widescreen, the dome, Scud scenery (TECHNICAL 5, 5b, 5c, 11, 12, 15)
 
@@ -27,10 +27,10 @@ Vulkan 1.1 path: render passes in place of dynamic rendering; TECHNICAL 17),
 `scenery_packs.*` (Scud packs in the window: load / make in the background).
 
 Work from `.pic` snapshots (`--from-3d`), not by running the game to the frame.
-The headless tool is the core's `app::headless` (`src/core/tools/headless.cpp`); a
+The headless tool is the core's `app::headless` (`core/src/core/tools/headless.cpp`); a
 Daytona or Scud option or per-frame step goes in Cab603's `cab::Headless`
 (`src/games/cab_headless.cpp`), a hook it lacks into `app::HeadlessGame`
-(`src/core/app/headless.h`), called in the tool's order (recorded runs stay byte-equal).
+(`core/src/core/app/headless.h`), called in the tool's order (recorded runs stay byte-equal).
 
 ```
 build/cab603_headless --frames 3600 --shot 3600 --gpu 496x384 --dump-3d --out out/x --save out/s --no-sound

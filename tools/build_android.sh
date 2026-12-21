@@ -24,7 +24,7 @@ NDK=$SDK/ndk/$NDK_VERSION
 [ -d "$NDK" ] || NDK=${ANDROID_NDK_HOME:-$NDK}
 [ -f "$NDK/build/cmake/android.toolchain.cmake" ] || { echo "NDK $NDK_VERSION not found at $NDK (TECHNICAL 17)."; exit 1; }
 if [ "$1" = "--app" ]; then
-    # libmain.so (cab603 with SDL static inside) by our CMake, then the APK by Gradle (android/, the core's template, filled by src/games/android/):
+    # libmain.so (cab603 with SDL static inside) by our CMake, then the APK by Gradle (core/android/, the core's template, filled by src/games/android/):
     # SDL's own Java and Gradle wrapper, taken from the fetched SDL source so they match it
     BUILD=build-android-app
     # what Gradle and the signing need, checked before the long native build
@@ -61,7 +61,7 @@ if [ "$1" = "--app" ]; then
     VERSION=()
     [ -n "${CAB603_VERSION_NAME:-}" ] && VERSION+=(-Pcore603.versionName="$CAB603_VERSION_NAME")
     [ -n "${CAB603_VERSION_CODE:-}" ] && VERSION+=(-Pcore603.versionCode="$CAB603_VERSION_CODE")
-    JAVA_HOME=$JDK ANDROID_HOME=$SDK "$SDL_SRC/android-project/gradlew" -q -p android \
+    JAVA_HOME=$JDK ANDROID_HOME=$SDK "$SDL_SRC/android-project/gradlew" -q -p core/android \
         -Pcore603.jniLibs="$PWD/$BUILD/jniLibs" -Pcore603.sdlJava="$SDL_SRC/android-project/app/src/main/java" \
         -Pcore603.buildDir="$PWD/$BUILD/gradle" -Pgame.dir="$PWD/src/games/android" "${VERSION[@]}" $TASK
     if [ $KIND = release ]; then

@@ -4,7 +4,7 @@
 // Scud Race Plus (written into their EEPROMs, d2_eeprom.h). The core's
 // ui::Settings reads and writes them through ui::GameLines. Our code (MIT).
 #pragma once
-#include "../core/ui/settings.h"
+#include "core/ui/settings.h"
 #include "daytona/d2_eeprom.h"
 #include <string>
 

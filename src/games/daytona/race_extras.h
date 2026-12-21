@@ -6,7 +6,7 @@
 // board gave for that picture; one RaceState a window or headless run: what
 // is kept from picture to picture (the walk's thread only, but car_shadow).
 #pragma once
-#include "../../core/video/scene_extras.h"
+#include "core/video/scene_extras.h"
 #include "../scud/scud_bowling.h"
 #include <atomic>
 #include <cstdint>

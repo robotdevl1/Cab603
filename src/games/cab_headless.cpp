@@ -6,11 +6,11 @@
 #include "daytona/d2_eeprom.h"
 #include "daytona/drive.h"
 #include "scud/course_pictures.h"
-#include "../core/board/model3.h"
-#include "../core/tools/picture_file.h"
-#include "../core/ui/logo.h"
-#include "../core/video/scene.h"
-#include "../core/video/vk_renderer.h"
+#include "core/board/model3.h"
+#include "core/tools/picture_file.h"
+#include "core/ui/logo.h"
+#include "core/video/scene.h"
+#include "core/video/vk_renderer.h"
 #include <unistd.h>
 #include <algorithm>
 #include <chrono>

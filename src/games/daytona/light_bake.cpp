@@ -3,7 +3,7 @@
 // recorded camera place: a fixed fan over the sky, a few toward the sun.
 #include "light_bake.h"
 #include "dome.h"
-#include "../../core/video/scene.h"
+#include "core/video/scene.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>

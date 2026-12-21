@@ -128,7 +128,7 @@ Open:
   core (CPU, recompiler, board, renderer, sound, menus' framework) is
   drawn apart from the games on it, to become its own project (core603)
   shared with the fishing game's port (Reel603); players see no change at
-  any step. Step 1 (folders `src/core/` and `src/games/{daytona,scud}`,
+  any step. Step 1 (folders `core/src/core/` and `src/games/{daytona,scud}`,
   moves only), step 2 (the board's hooks), step 3a (the scene's hooks:
   the dome), step 3b (the cars' nodes: SUPER BEGINNER's toys, the
   special cars' camera, the car shadow) and step 3c (the scene's light:
@@ -149,9 +149,12 @@ Open:
   what the core takes) done 2026-12-21: phase 1's steps all done. Then
   the last places the core named Cab603 (its name, version and credits in
   the menus, the settings file's first line, the Vulkan app name) came
-  from the game, and the core links no game (2026-12-21). Next: phase 2
-  (core603's own repository: a new public GitHub repository under
-  robotdevl1, the maintainer's decision 2026-12-21).
+  from the game, and the core links no game (2026-12-21). Phase 2 began
+  the same day: the core is **core603**, its own public repository
+  (https://github.com/robotdevl1/core603, history kept), and Cab603 takes
+  it as the submodule `core/`; the recorded races byte-equal. Still to do
+  in phase 2: the core's findings and tools move there, its CI for
+  Windows and Android, then v0.1.17 (no change seen).
 - **Two bugs reported by a player** (a YouTube comment, 2026-12-21; to
   look into after the core split, not yet reproduced): (1) the Hornet's own
   engine is not heard, only the cars passing by; the same with the

@@ -2,10 +2,10 @@
 // Our code. TECHNICAL.md 15.
 #include "course_pictures.h"
 #include "../daytona/d2_board.h"
-#include "../../core/board/model3.h"
+#include "core/board/model3.h"
 #include "../daytona/d2_eeprom.h"
-#include "../../core/video/tilegen.h"
-#include "../../core/tools/image.h"
+#include "core/video/tilegen.h"
+#include "core/tools/image.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>

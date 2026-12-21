@@ -75,7 +75,7 @@ if [ $WITH_DATA = 1 ]; then
         if [ -f cache/$set/blocks.bin ]; then mkdir -p "$OUT/cache/$set"; cp cache/$set/blocks.bin "$OUT/cache/$set/"; fi
     done
 fi
-cp tools/package/PLAY.txt tools/package/cab603.sh assets/fonts/OFL-Outfit.txt "$OUT/"
+cp tools/package/PLAY.txt tools/package/cab603.sh core/assets/fonts/OFL-Outfit.txt "$OUT/"
 chmod +x "$OUT/cab603.sh" "$OUT/cab603"
 tar -C dist -czf dist/Cab603.tar.gz Cab603
 # shareable: nothing made from a game inside (TECHNICAL 16)

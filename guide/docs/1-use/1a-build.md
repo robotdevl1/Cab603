@@ -22,6 +22,7 @@ the player's machine:
 ```mermaid
 flowchart LR
   src["our source<br/>(src/, tools/)"] --> cmake[CMake + Ninja]
+  core["the core, core603<br/>(the submodule core/)"] --> cmake
   libs["fetched libraries<br/>SDL3, MIR, Musashi,<br/>a Z80 core, stb"] --> cmake
   cmake --> win["build/cab603<br/>(the window)"]
   cmake --> hl["build/cab603_headless<br/>(no window: tests, tools)"]
@@ -59,8 +60,9 @@ shaderc, to compile the shaders).
 
 ## How our code does it
 
-`build.sh` is short. It unpacks the ROMs if they are missing or a zip
-changed, then configures and builds:
+`build.sh` is short. It fetches the core (the git submodule `core/`,
+core603's own repository) if it is missing, unpacks the ROMs if they are
+missing or a zip changed, then configures and builds:
 
 ```sh
 BUILD="${D2_BUILD_DIR:-build}"
@@ -92,7 +94,7 @@ into `build-win/` (toolchain file `tools/windows/mingw64.cmake`):
 - A manifest (`tools/windows/app.manifest`) sets the UTF-8 code page (so
   folder names with accents work through ordinary file calls), DPI
   awareness and Windows 10+.
-- What differs between the systems lives in `src/core/platform/`: sockets
+- What differs between the systems lives in `core/src/core/platform/`: sockets
   (`sock.h`), files (`fs.h`), environment (`env.h`), thread names and
   priorities (`threads.*`). Code elsewhere calls `plat::...` and does not
   include `windows.h`.

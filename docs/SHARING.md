@@ -9,8 +9,8 @@ is made on the player's machine.
 
 | What | Where | Made by |
 |---|---|---|
-| The unpacked ROMs (program, 3D models, textures, sound, music) | `data/<set>/` | the program's import (`src/core/board/romset_import.*`) from the player's zips |
-| The game's code translated to native code | `cache/<set>/` | our recompiler (`src/core/recomp/`), as the game runs |
+| The unpacked ROMs (program, 3D models, textures, sound, music) | `data/<set>/` | the program's import (`core/src/core/board/romset_import.*`) from the player's zips |
+| The game's code translated to native code | `cache/<set>/` | our recompiler (`core/src/core/recomp/`), as the game runs |
 | The menu's logo, Scud's course pictures | `data/<set>/*.png` | from the game's own title and select screens |
 | The dome and Scud's scenery packs | `cache/` | from a run of the player's game |
 | Saves (EEPROM, backup RAM), settings | `save/` | the game and our menus |

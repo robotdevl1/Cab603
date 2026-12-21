@@ -281,5 +281,5 @@ and drawn", "MEDIUM's face: a LOD table of nodes", and the reports
 MEDIUM's flames come on late", "MEDIUM's flames jump coming to the line",
 "Flames sliding in the smoothing", "The bridge lamps flicker", "SB's sky
 through the windows"; `src/games/daytona/dome.*` (`ScenerySource`,
-`scud_course_source`, `make_scenery_pack`, `choose`), `src/core/video/scene.cpp`
+`scud_course_source`, `make_scenery_pack`, `choose`), `core/src/core/video/scene.cpp`
 (`Scene::record`), `src/games/scud/scenery_packs.*`.

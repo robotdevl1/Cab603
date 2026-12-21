@@ -30,7 +30,7 @@ frame.
 
 ## Our design and code
 
-All in `src/core/app/run.cpp` (`app::run`), unless named; the scene thread is `app::SceneWorker` (`src/core/app/scene_worker.h`).
+All in `core/src/core/app/run.cpp` (`app::run`), unless named; the scene thread is `app::SceneWorker` (`core/src/core/app/scene_worker.h`).
 
 ```mermaid
 flowchart LR
@@ -69,7 +69,7 @@ flowchart LR
   for the game thread to publish with the next frame's tiles. So the 3D
   trails the 2D layers by one board frame (17 ms); we have not seen it in
   a picture.
-- **Only the changed pages are copied.** `Real3D` (`src/core/board/real3d.*`)
+- **Only the changed pages are copied.** `Real3D` (`core/src/core/board/real3d.*`)
   keeps a stamp per 4 KB page of its culling, display list and polygon
   memories, raised at the board's four places that write them (the CPU's
   writes and the DMA). `refresh_from(live)` copies only the pages whose
@@ -79,7 +79,7 @@ flowchart LR
   [4a](../4-recompiler/4a-blocks-to-mir.md)).
   Copies come from a pool and go back to it when nobody holds them.
 - **The sound thread** (`sound`, `Model3::SoundWorker` in
-  `src/core/board/model3.cpp`): the sound boards run the frame before, line by
+  `core/src/core/board/model3.cpp`): the sound boards run the frame before, line by
   line, while the main CPU runs the next one (chapter [6a](../6-sound/6a-sound.md)).
 - **The main thread** (named after the program) polls the window's events
   and keys, takes the newest published frame (none new: it waits 1 ms, or
@@ -89,7 +89,7 @@ flowchart LR
   scene thread to be idle and drops its job and its newest scene, so no
   scene of the old board is drawn over the new one.
 
-Every thread is named with `plat::name_thread` (`src/core/platform/threads.*`),
+Every thread is named with `plat::name_thread` (`core/src/core/platform/threads.*`),
 so `top -H` and the state dump show `game`, `scene`, `sound`,
 `jit 0`, `pack maker` and the rest by name. Each of the main ones can be
 kept on chosen cores for a test: `M3_GAME_CPU`, `M3_SCENE_CPU`,

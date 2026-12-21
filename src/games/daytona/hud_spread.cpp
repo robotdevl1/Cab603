@@ -1,6 +1,6 @@
 // Widescreen HUD spread (our code). TECHNICAL.md 11.
 #include "hud_spread.h"
-#include "../../core/video/scene.h"
+#include "core/video/scene.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

@@ -212,14 +212,14 @@ Three limits, each found by the app being killed (the cases below):
 
 | File | What |
 |---|---|
-| `src/core/platform/threads.*` | `plat::pin_thread`, `plat::parse_cpus`: the `M3_*_CPU` switches; `plat::physical_memory` |
-| `src/core/video/vk_renderer.cpp`, `src/core/video/shaders/model.frag` | `M3_LOG_GPU_TIME`; the filter as a specialization constant, the pipelines per filter |
-| `src/core/cpu/` (`Cpu::run`) | block linking, the clock once a chain |
-| `src/core/recomp/mir-patches/` | our patches to MIR's ARM64 back end |
+| `core/src/core/platform/threads.*` | `plat::pin_thread`, `plat::parse_cpus`: the `M3_*_CPU` switches; `plat::physical_memory` |
+| `core/src/core/video/vk_renderer.cpp`, `core/src/core/video/shaders/model.frag` | `M3_LOG_GPU_TIME`; the filter as a specialization constant, the pipelines per filter |
+| `core/src/core/cpu/` (`Cpu::run`) | block linking, the clock once a chain |
+| `core/src/core/recomp/mir-patches/` | our patches to MIR's ARM64 back end |
 | `src/games/daytona/light_bake.cpp` | the ray tree the same on every system, `det_sincos` |
 | `src/games/daytona/dome.cpp`, `src/games/scud/scenery_packs.*` | special-car boards and pack makers by memory |
-| `src/core/app/run.cpp` (the game's words: `cab::Module::slow_status`), `src/core/app/slow_log.h` | the "slow game" and "slow pictures" lines (`slow.log`) |
-| `src/core/app/window.cpp` | the surface made from the activity's own (the locked start) |
+| `core/src/core/app/run.cpp` (the game's words: `cab::Module::slow_status`), `core/src/core/app/slow_log.h` | the "slow game" and "slow pictures" lines (`slow.log`) |
+| `core/src/core/app/window.cpp` | the surface made from the activity's own (the locked start) |
 
 ## Try it
 

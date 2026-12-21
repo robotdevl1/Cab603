@@ -35,7 +35,7 @@ do.
 ## The patches
 
 MIR is fetched by CMake at a pinned version. Our patches are in
-`src/core/recomp/mir-patches/`, listed in order in `MIR_PATCHES`, and applied
+`core/src/core/recomp/mir-patches/`, listed in order in `MIR_PATCHES`, and applied
 with `git apply` (skipped when already applied). Each patch's name goes
 into the kept code's key, so code made by an older MIR is never loaded.
 

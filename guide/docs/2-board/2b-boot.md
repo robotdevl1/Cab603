@@ -94,11 +94,11 @@ game's other known addresses.
 
 ## Our code
 
-- **The clock** (`Rtc72421` in `src/core/board/devices.h`): each read works
+- **The clock** (`Rtc72421` in `core/src/core/board/devices.h`): each read works
   out the time from the CPU's cycles so far (`cpu.cycles / cpu_hz`), from
   a start date: the host's time in the window, a fixed one with
   `--rtc EPOCH` for tests. The boot now reads 66.399 MHz (MAME 66.400).
-- **The boot run fast** (`src/core/app/run.cpp`; when the boot is over: `cab::Module::booted`). The window runs the board
+- **The boot run fast** (`core/src/core/app/run.cpp`; when the boot is over: `cab::Module::booted`). The window runs the board
   unthrottled, as fast as the machine allows, from each power on until the
   game mode byte first reaches 2, whether the boot screens are on view or
   behind the menu. The board's frames are the same; only the wall clock

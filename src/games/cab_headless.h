@@ -5,7 +5,7 @@
 // --make-scenery, --course-pictures, --scud-graft), linked play (--link),
 // the autopilot (--drive) and the game's debug switches. Our code (MIT).
 #pragma once
-#include "../core/app/headless.h"
+#include "core/app/headless.h"
 #include "../net/link.h"
 #include "daytona/dome.h"
 #include "daytona/race_extras.h"

@@ -2,7 +2,7 @@
 #include "d2_board.h"
 #include "d2_eeprom.h"
 #include "d2_patches.h"
-#include "../../core/board/model3.h"
+#include "core/board/model3.h"
 #include <algorithm>
 #include <cstdio>
 

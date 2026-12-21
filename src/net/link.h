@@ -4,7 +4,7 @@
 // video frame gathers each cabinet's state and block and sends everyone the
 // whole set (TECHNICAL 13). Sockets through src/platform/sock.h (POSIX, Winsock).
 #pragma once
-#include "../core/board/comm.h"
+#include "core/board/comm.h"
 #include <cstdint>
 #include <string>
 #include <vector>

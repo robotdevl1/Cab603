@@ -5,7 +5,7 @@
 // index) when one is picked or the time runs out. A ui::GameScreen the
 // menus show (FrontEnd::show_screen; core split step 5c3). Our code (MIT).
 #pragma once
-#include "../../core/ui/frontend.h"
+#include "core/ui/frontend.h"
 #include "../cab_asks.h"
 #include "../cab_settings.h"
 

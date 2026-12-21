@@ -54,8 +54,8 @@ reported by the maintainer while playing:
 
 ## Our code
 
-`src/core/video/vk_renderer.cpp` (about 1,300 lines), `vk_passes.cpp` (the
-Vulkan 1.1 path) and the shaders in `src/core/video/shaders/`.
+`core/src/core/video/vk_renderer.cpp` (about 1,300 lines), `vk_passes.cpp` (the
+Vulkan 1.1 path) and the shaders in `core/src/core/video/shaders/`.
 
 - **The projection** (`model.vert`): the walker gives view-space
   positions; the vertex shader scales x and y by the viewport's frustum

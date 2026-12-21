@@ -102,7 +102,7 @@ flowchart TD
 
 ## Our code
 
-All of it is in `src/core/cpu/ppc.h` and `src/core/cpu/ppc.cpp`, about 1,300 lines.
+All of it is in `core/src/core/cpu/ppc.h` and `core/src/core/cpu/ppc.cpp`, about 1,300 lines.
 
 - **`State`** holds the registers as plain fields: `r[32]`, `f[32]`, `pc`,
   `lr`, `ctr`, `cr`, `msr`, the SPRs. `XER` is kept split into its carry,
@@ -113,7 +113,7 @@ All of it is in `src/core/cpu/ppc.h` and `src/core/cpu/ppc.cpp`, about 1,300 lin
   page of RAM or ROM points straight at the host memory holding its
   big-endian bytes; a load is an index, a `memcpy` and a byte swap. A page
   with no pointer goes to the board's handlers (`io_r32`, `io_w32`, ...;
-  `src/core/board/model3.cpp`), which decode the device's address (chapter 2a).
+  `core/src/core/board/model3.cpp`), which decode the device's address (chapter 2a).
   There is no address translation: the BATs and segment registers are
   stored when written and never consulted.
 - **`Cpu::run(target)`** runs until the cycle count reaches `target`. The
@@ -229,4 +229,4 @@ Chapter 3b starts there.
 
 TECHNICAL.md section 2 "The PowerPC interpreter" (this chapter's notes),
 2a (CPU speed, the version, the SPR 268 writes) and 7 (the delay and poll
-loops); `src/core/cpu/ppc.h` is commented field by field.
+loops); `core/src/core/cpu/ppc.h` is commented field by field.

@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
       - name: The release notes are there
         if: github.ref_type == 'tag'
         run: |
@@ -36,6 +38,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -56,7 +60,7 @@ jobs:
           mkdir -p "$OUT/roms"
           cp build/cab603 "$OUT/"
           strip "$OUT/cab603"
-          cp tools/package/PLAY.txt tools/package/cab603.sh assets/fonts/OFL-Outfit.txt "$OUT/"
+          cp tools/package/PLAY.txt tools/package/cab603.sh core/assets/fonts/OFL-Outfit.txt "$OUT/"
           chmod +x "$OUT/cab603.sh" "$OUT/cab603"
           tar -C dist -czf dist/Cab603-linux-x64.tar.gz Cab603
           if tar tzf dist/Cab603-linux-x64.tar.gz | grep -E '/(data|cache)/|\.bin$'; then echo "error: game data in the package"; exit 1; fi
@@ -71,6 +75,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -93,6 +99,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -143,6 +151,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
       - uses: actions/download-artifact@v6
         with:
           path: dist

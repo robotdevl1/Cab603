@@ -4,8 +4,8 @@
 #include "daytona/dome.h"
 #include "scud/course_pictures.h"
 #include "scud/scenery_packs.h"
-#include "../core/board/model3.h"
-#include "../core/ui/arcade_look.h"
+#include "core/board/model3.h"
+#include "core/ui/arcade_look.h"
 #include <cstdio>
 
 namespace cab {

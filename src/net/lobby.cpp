@@ -1,7 +1,7 @@
 // The link's lobby (see lobby.h).
 #include "lobby.h"
-#include "../core/platform/threads.h"
-#include "../core/platform/sock.h"
+#include "core/platform/threads.h"
+#include "core/platform/sock.h"
 #include <cstdio>
 #include <random>
 

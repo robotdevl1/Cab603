@@ -83,7 +83,7 @@ MHz). The rest came from our own runs:
 
 ## Our design and code
 
-All under `src/core/sound/`; the glue is in `src/core/board/model3.cpp`.
+All under `core/src/core/sound/`; the glue is in `core/src/core/board/model3.cpp`.
 
 - **One 68000 core for two boards** (`m68k_bus.h`). Musashi, the 68000
   emulator we use, is one global CPU. Each board keeps its own Musashi

@@ -65,9 +65,9 @@ Here "the hardware" is the test's own world:
 ## Our design and code
 
 **The tests without a game**: two programs, both registered with CTest
-(`ctest --test-dir build`): `build/core603_tests` (`tests/core603_tests.cpp`),
+(`ctest --test-dir build`): `build/core603_tests` (`core/tests/core603_tests.cpp`),
 the core's, which includes no part of a game, and `build/cab603_tests`
-(`tests/cab603_tests.cpp`), Cab603's own. They share `tests/test_main.h`
+(`tests/cab603_tests.cpp`), Cab603's own. They share `core/tests/test_main.h`
 (the checks and the runner). `core603_tests NAME` or `cab603_tests NAME`
 runs one test:
 
@@ -135,9 +135,9 @@ runs one test:
 
 | File | What |
 |---|---|
-| `tests/core603_tests.cpp` | the core's tests without a game |
+| `core/tests/core603_tests.cpp` | the core's tests without a game |
 | `tests/cab603_tests.cpp` | Cab603's own tests without a game |
-| `tests/test_main.h` | the checks, the temporary folder, the runner |
+| `core/tests/test_main.h` | the checks, the temporary folder, the runner |
 | `CMakeLists.txt` | the two programs and their CTest entries (`CAB603_TESTS=OFF` leaves them out; never on Android) |
 | `tools/dev/regress.sh` | the seven races, then the exactness checks |
 | `tools/dev/regress_compare.py` | the RAM and pictures against the recording; `changes.png` |
@@ -185,7 +185,7 @@ ninja -C ../build core603_tests | tail -1
 ```
 
 ```text
- src/core/recomp/ppc_emit.cpp | 2 +-
+ core/src/core/recomp/ppc_emit.cpp | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 [5/5] Linking CXX executable core603_tests
 fuzz
@@ -204,7 +204,7 @@ registers differ too. The first alone, then the emitter put back:
 ```sh
 ../build/core603_tests fuzz 1 3 > seed3.txt 2>&1; echo "exit $?"
 grep -v 'words:' seed3.txt
-git -C .. checkout src/core/recomp/ppc_emit.cpp && ninja -C ../build | tail -1
+git -C .. checkout core/src/core/recomp/ppc_emit.cpp && ninja -C ../build | tail -1
 ../build/core603_tests fuzz 1 3 2>&1 | tail -1
 ```
 
