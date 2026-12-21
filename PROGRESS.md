@@ -136,8 +136,11 @@ Open:
   Daytona's) and step 4 (widescreen: the HUD spread a hook the game
   supplies) done 2026-12-20, every check the same as before; step 5a
   (settings.ini: the games' own lines registered by Cab603) and step 5b
-  (PREPARE's jobs and the logo run's board registered by Cab603) 2026-12-21.
-  Next: the rest of the front end (the pages), the app shell, the import,
+  (PREPARE's jobs and the logo run's board registered by Cab603) 2026-12-21,
+  then step 5c (the menus' pages: the arcade look's frames, the games'
+  rows, the course select and Link play as the game's own) the same day:
+  the core's menus name no game.
+  Next: the app shell, the import,
   the tests.
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
