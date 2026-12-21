@@ -152,7 +152,7 @@ sets a value to try. About 250 of them; by kind:
 | File | What |
 |---|---|
 | `src/core/ui/state_dump.h`, `.cpp` | the history, the folder, `threads.txt` (threads and the machine) |
-| `src/main.cpp` (`dump_now`, the game thread's dump part, the slow-play report) | `info.txt`, `game.txt`, `ram.bin`, the picture; the slow lines |
+| `src/main.cpp` (`dump_now`, the game thread's dump part, the slow-play report), `src/core/app/slow_log.h` | `info.txt`, `game.txt`, `ram.bin`, the picture; the slow lines |
 | `src/core/platform/threads.*` | thread names, the process's CPU time, a thread's core |
 | `src/core/ui/prepare.*` (`Preparer::making`) | PREPARE's jobs under way, for the report and the dump |
 | `src/core/board/model3.h` (`pc_samples`) | the PC at each run slice's end |

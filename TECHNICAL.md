@@ -10418,3 +10418,35 @@ course select and the link pages.
   the pause note; `regress.sh` (with exactness); `win_check.sh all`; the
   Android headless and app builds. Not checked: the Outfit look of the
   link pages (used only before the game's font is made).
+
+### The core split, step 6a: the shell's pieces leave `main.cpp` (2026-12-21, branch `core-split`)
+
+- **What**: the first of three parts of step 6 (plan: `local/plans/CORE_SPLIT_STEP6.md`;
+  6b the `app::GameModule` interface and `app::run`, 6c the headless runner).
+  Pieces of the window's shell moved out of `src/main.cpp` (2797 -> 2321
+  lines) into `src/core/app/`, as they were, Cab603's words passed in:
+  - `window.*` (`app::Window`): `SDL_Init`, the window, the renderer and
+    its surface (`make_surface`, Android's own window), Android's GPU
+    driver trial (`drivers/trying`, `driver_drew`), the app's away watch
+    (`in_background`, `away_hold`, `came_back`: static members, set by
+    the event watch); `native_lib_dir`. The title comes from `main.cpp`;
+    `set_layout(HudSpread)` is called after `open` (before: between the
+    renderer's start and the surface; it only keeps the object).
+  - `roms_screen.*` (`app::RomsImport`): the import job, roms/ and the
+    chosen or dropped zips (`drop`), the file dialog, the screen's rows;
+    a set's row title and its "(scud.zip?)" are the game's (`Names`).
+  - `zip_copy.h` (`app::ZipCopy`), `ui_script.h` (`app::UiScript`:
+    `M3_UI_SCRIPT`, `M3_UI_SHOTS`), `slow_log.h` (`app::SlowLog`),
+    `scene_worker.h` (`app::SceneWorker`: the scene thread, its mailbox
+    and the Real3D copies; `M3_SCENE_INLINE` read in its constructor; its
+    build time now by `steady_clock`, only a statistic).
+  - CMake: `window.cpp`, `roms_screen.cpp` in `CAB603_SRCS`; `cab603`
+    gets `src/` as an include folder. A `core603_app` target comes with 6b.
+- **Checked**: `ctest`; the menu gate (27 shots, three configs): 0 pixels,
+  `settings.ini` equal; the first start's ROMs screen (`M3_UI_SHOTS_ROMS`,
+  an empty HOME): 0 pixels, the logo made; three window races by `--press`
+  (BEGINNER, Scud course 3, SB with its pack) looked at beside the old
+  build's (unthrottled shots land on neighbouring frames: not compared by
+  pixel); `regress.sh` with exactness; `win_check.sh all`; the Android
+  headless and app builds (the Android path of `window.cpp` compiled).
+  Not checked: the Android app run on a phone (away and back, a driver).

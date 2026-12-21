@@ -39,17 +39,18 @@
 #include "core/ui/title_picture.h"
 #include "net/lobby.h"
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_vulkan.h>
 #include "core/platform/console.h"
 #include "core/platform/threads.h"
 #include "core/platform/gpu_driver.h"
 #include "core/ui/state_dump.h"
+#include "core/app/roms_screen.h"
+#include "core/app/scene_worker.h"
+#include "core/app/slow_log.h"
+#include "core/app/ui_script.h"
+#include "core/app/window.h"
 #include <SDL3/SDL_main.h>   // Windows: WinMain calls our main; Android: SDL's activity calls it
 #ifdef __ANDROID__
 #include <unistd.h>
-#include <jni.h>
-#include <android/native_window_jni.h>
-#include <vulkan/vulkan_android.h>
 #endif
 #include <algorithm>
 #include <chrono>
@@ -98,127 +99,6 @@ enum Mode { MENU, GAME, PAUSED, COURSES };
 constexpr double START_HOLD_S = 0.5;
 // both of a pad's sticks pressed in (L3 and R3) held this long: the state dump (F10's)
 constexpr double DUMP_HOLD_S = 1.0;
-
-// Zips chosen in Android's file picker come as content:// addresses, which
-// only SDL can read: copied on a thread of their own into roms/picked-NAME.zip
-// before the import (docs/ANDROID.md phase 4; TECHNICAL 17). The copies are
-// removed once no game waits for another zip (ZipCopy::remove_copies).
-class ZipCopy {
-public:
-    ~ZipCopy() { if (th.joinable()) th.join(); }
-    static bool needs(const std::string& path) { return path.rfind("content://", 0) == 0; }
-    bool busy() const { return running; }
-    // false if one is running
-    bool start(std::vector<std::string> uris, const std::string& dir) {
-        if (running) return false;
-        if (th.joinable()) th.join();
-        running = true; done = false; mb = 0;
-        th = std::thread([this, uris, dir] {
-            std::vector<std::string> out;
-            std::string e;
-            for (size_t i = 0; i < uris.size(); i++) {
-                std::string path = dir + "/picked-" + name_of(uris[i], int(i)), part = path + ".part";
-                if (!copy_one(uris[i], part)) { e = "could not read " + name_of(uris[i], int(i)) + " (" + SDL_GetError() + ")"; remove(part.c_str()); continue; }
-                if (!plat::replace_file(part, path)) { e = "could not write " + path; remove(part.c_str()); continue; }
-                printf("zips: copied %s to %s\n", uris[i].c_str(), path.c_str());
-                out.push_back(path);
-            }
-            std::lock_guard<std::mutex> l(mu);
-            copied = out; error = e;
-            done = true; running = false;
-        });
-        return true;
-    }
-    // a finished copy's news (once): the files made, what went wrong
-    bool finished(std::vector<std::string>& files, std::string& err) {
-        if (!done.exchange(false)) return false;
-        std::lock_guard<std::mutex> l(mu);
-        files = copied; err = error;
-        return true;
-    }
-    int megabytes() const { return mb; }
-    // the copies in dir (picked-*.zip, this run's and earlier runs') removed; none while copying
-    void remove_copies(const std::string& dir) {
-        if (running) return;
-        std::vector<std::string> gone;
-        if (DIR* d = opendir(dir.c_str())) {
-            while (dirent* e = readdir(d)) if (strncmp(e->d_name, "picked-", 7) == 0) gone.push_back(dir + "/" + e->d_name);
-            closedir(d);
-        }
-        for (auto& p : gone) if (remove(p.c_str()) == 0) printf("zips: removed the copy %s\n", p.c_str());
-    }
-private:
-    // the zip's own name from the address's last part (Android's documents:
-    // "primary%3ADownload%2Fdayto2pe.zip"), else a number
-    static std::string name_of(const std::string& uri, int n) {
-        std::string s;
-        for (size_t i = uri.rfind('/') + 1; i < uri.size(); i++) {
-            if (uri[i] == '%' && i + 2 < uri.size()) { s += char(strtol(uri.substr(i + 1, 2).c_str(), nullptr, 16)); i += 2; }
-            else s += uri[i];
-        }
-        size_t cut = s.find_last_of("/:");
-        if (cut != std::string::npos) s = s.substr(cut + 1);
-        std::string low = s;
-        for (char& c : low) c = char(std::tolower((unsigned char)c));
-        bool ok = low.size() > 4 && low.compare(low.size() - 4, 4, ".zip") == 0;
-        for (char c : s) ok &= c != '\\' && c >= ' ';
-        return ok ? s : std::to_string(n + 1) + ".zip";
-    }
-    bool copy_one(const std::string& uri, const std::string& to) {
-        SDL_IOStream* in = SDL_IOFromFile(uri.c_str(), "rb");
-        if (!in) return false;
-        FILE* f = fopen(to.c_str(), "wb");
-        bool ok = f != nullptr;
-        std::vector<char> buf(1 << 20);
-        long long total = 0;
-        while (ok) {
-            size_t n = SDL_ReadIO(in, buf.data(), buf.size());
-            if (n == 0) { ok = SDL_GetIOStatus(in) == SDL_IO_STATUS_EOF; break; }
-            ok = fwrite(buf.data(), 1, n, f) == n;
-            total += (long long)n;
-            mb = int(total >> 20);
-        }
-        if (f && fclose(f) != 0) ok = false;
-        SDL_CloseIO(in);
-        return ok && total > 0;
-    }
-    std::thread th;
-    std::atomic<bool> running{false}, done{false};
-    std::atomic<int> mb{0};
-    std::mutex mu;
-    std::vector<std::string> copied;
-    std::string error;
-};
-
-#ifdef __ANDROID__
-// the app's native library folder (ApplicationInfo.nativeLibraryDir): libadrenotools'
-// hooks are there (the APK's libraries unpacked: useLegacyPackaging)
-std::string native_lib_dir() {
-    JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
-    jobject act = static_cast<jobject>(SDL_GetAndroidActivity());
-    if (!env || !act) return "";
-    std::string out;
-    jclass cls = env->GetObjectClass(act);
-    jmethodID m = env->GetMethodID(cls, "getApplicationInfo", "()Landroid/content/pm/ApplicationInfo;");
-    jobject ai = m ? env->CallObjectMethod(act, m) : nullptr;
-    if (ai && !env->ExceptionCheck()) {
-        jclass aic = env->GetObjectClass(ai);
-        jfieldID f = env->GetFieldID(aic, "nativeLibraryDir", "Ljava/lang/String;");
-        jstring js = f ? static_cast<jstring>(env->GetObjectField(ai, f)) : nullptr;
-        if (js) {
-            const char* c = env->GetStringUTFChars(js, nullptr);
-            if (c) { out = c; env->ReleaseStringUTFChars(js, c); }
-            env->DeleteLocalRef(js);
-        }
-        env->DeleteLocalRef(aic);
-    }
-    if (env->ExceptionCheck()) env->ExceptionClear();
-    if (ai) env->DeleteLocalRef(ai);
-    env->DeleteLocalRef(cls);
-    env->DeleteLocalRef(act);
-    return out;
-}
-#endif
 
 } // namespace
 
@@ -313,150 +193,23 @@ int main(int argc, char** argv) {
     };
     save_settings();   // so the file lists every setting and binding
 
-#ifdef __ANDROID__
-    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");   // else SDL lets a resizable window turn upright
-#endif
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC)) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
-    SDL_WindowFlags flags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    if (settings.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
+    app::Window window;   // SDL, the window, the renderer and its surface (core/app/window.h)
     auto window_title = [&](const std::string& set) {
         return std::string("Cab603  \xc2\xb7  ") + (set == "scudplus" ? "Scud Race Plus" : "Daytona USA 2");
     };
-    const std::string data_leaf = data.substr(data.rfind('/') + 1);
-    SDL_Window* win = SDL_CreateWindow(window_title(data_leaf).c_str(), win_w, win_h, flags);
-    if (!win) { fprintf(stderr, "SDL window: %s\n", SDL_GetError()); return 1; }
-    Uint32 n_ext = 0;
-    const char* const* sdl_exts = SDL_Vulkan_GetInstanceExtensions(&n_ext);
-    std::vector<const char*> exts(sdl_exts, sdl_exts + n_ext);
-    m3::VkRenderer gpu;
-    // Android, Adreno: the player's own Vulkan driver (Settings > Display > GPU driver;
-    // TECHNICAL 17 "Custom GPU drivers"), tried before the renderer takes it; one that
-    // fails is dropped (settings back to System). drivers/trying names the driver while
-    // it is new: still there at the next start, the driver stopped the app: dropped too
-    std::string driver_note, driver_used;     // why the chosen one was not used; its name when used
-#ifdef __ANDROID__
-    const char* internal = SDL_GetAndroidInternalStoragePath();
-    const std::string drivers_root = std::string(internal ? internal : ".") + "/drivers";
-    const std::string driver_trying = drivers_root + "/trying";
-    bool driver_trial = false;                 // drivers/trying written this run
-    {
-        auto drop = [&](const std::string& why) {
-            driver_note = why;
-            printf("GPU driver: %s\n", why.c_str());
-            settings.gpu_driver.clear();
-            save_settings();
-        };
-        if (FILE* f = fopen(driver_trying.c_str(), "r")) {
-            char name[256] = {};
-            if (!fgets(name, sizeof name, f)) name[0] = 0;
-            fclose(f);
-            remove(driver_trying.c_str());
-            name[strcspn(name, "\r\n")] = 0;
-            drop(std::string("The driver ") + name + " stopped the app: back to System.");
-        }
-        plat::gpu_driver::Driver d;
-        if (!settings.gpu_driver.empty() && !plat::gpu_driver::find(drivers_root, settings.gpu_driver, d))
-            drop("The chosen driver is no longer installed: back to System.");
-        else if (!settings.gpu_driver.empty()) {
-            std::string e, gpu_name;
-            // M3_GPU_DRIVER_DIRECT=1 (--env): opened directly, not through libadrenotools (a test)
-            const char* force = getenv("M3_GPU_DRIVER_DIRECT");
-            const bool direct = force && *force == '1';
-            void* gipa = plat::gpu_driver::open(drivers_root, d, direct, native_lib_dir(), std::string(internal ? internal : "."), e);
-            if (gipa && plat::gpu_driver::probe(gipa, gpu_name, e)) {
-                if (FILE* f = fopen(driver_trying.c_str(), "w")) { fprintf(f, "%s\n", d.label().c_str()); fclose(f); driver_trial = true; }
-                gpu.use_loader(reinterpret_cast<PFN_vkGetInstanceProcAddr>(gipa));
-                driver_used = d.label();
-                printf("GPU driver: %s (%s), %s\n", d.label().c_str(), d.dir.c_str(), gpu_name.c_str());
-            } else drop("The driver " + d.label() + " did not start (" + e + "): back to System.");
-        }
-    }
-#endif
-    if (!gpu.init(exts, err)) {
-        fprintf(stderr, "%s\n", err.c_str());
-#ifdef __ANDROID__
-        if (!driver_used.empty()) {   // the next start on the phone's own driver
-            remove(driver_trying.c_str());
-            printf("GPU driver: %s failed (%s): System from the next start\n", driver_used.c_str(), err.c_str());
-            settings.gpu_driver.clear();
-            save_settings();
-        }
-#endif
-        return 1;
-    }
+    if (!window.open(window_title(data.substr(data.rfind('/') + 1)), win_w, win_h, settings.fullscreen, settings.gpu_driver, save_settings)) return 1;
+    SDL_Window* win = window.win;
+    m3::VkRenderer& gpu = window.gpu;
     gpu.set_layout(std::make_unique<m3::HudSpread>());   // Cab603's widescreen layout: the race HUD and the selects (hud_spread.h)
-    // Android: the app's window may not be there yet (the phone locked, the app
-    // left at once): making a surface without one crashes in the driver
-    // (SDL sets the window property when the surface comes, but does not clear it when
-    // it goes: in_background, set at once by an event watch, covers that)
-    static std::atomic<bool> in_background{false};
-    // the app left (Android: home, screen off, a call): the game thread holds from the
-    // moment it is known (the main thread is blocked by SDL until the app is back) and
-    // until the main loop has seen the return (the pause menu opened first): away_hold
-    // SDL 3.2 never queues the app's life events (SDL_SendAppEvent: watches only), so
-    // the main loop learns of the return by came_back
-    static std::atomic<bool> away_hold{false}, came_back{false};
-    SDL_AddEventWatch([](void*, SDL_Event* ev) {
-        if (ev->type == SDL_EVENT_WILL_ENTER_BACKGROUND) { in_background = true; away_hold = true; }
-        else if (ev->type == SDL_EVENT_DID_ENTER_FOREGROUND) { in_background = false; came_back = true; }
-        return true;
-    }, nullptr);
-    auto have_native_window = [&]() {
+    auto& in_background = app::Window::in_background;   // the app away (Android; window.h)
+    auto& away_hold = app::Window::away_hold;
+    auto& came_back = app::Window::came_back;
 #ifdef __ANDROID__
-        return !in_background && SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr) != nullptr;
-#else
-        return true;
+    const std::string& drivers_root = window.drivers_root;
+    const std::string& driver_used = window.driver_used;
+    const std::string& driver_note = window.driver_note;
 #endif
-    };
-    // the surface: on Android made here from a window we hold ourselves (SDL_Vulkan_CreateSurface
-    // reads SDL's window, which the activity's thread sets to null when the surface goes, while the
-    // property above stays: started with the phone locked, the window went between the check and
-    // the call and the driver crashed on a null window; TECHNICAL 17 "Started with the phone locked")
-    auto make_surface = [&]() -> VkSurfaceKHR {
-        VkSurfaceKHR s = VK_NULL_HANDLE;
-        if (!have_native_window()) return VK_NULL_HANDLE;
-#ifdef __ANDROID__
-        JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
-        jobject act = static_cast<jobject>(SDL_GetAndroidActivity());
-        if (!env || !act) return VK_NULL_HANDLE;
-        jclass cls = env->GetObjectClass(act);   // Cab603Activity: SDLActivity's static getNativeSurface
-        jmethodID m = env->GetStaticMethodID(cls, "getNativeSurface", "()Landroid/view/Surface;");
-        jobject js = m ? env->CallStaticObjectMethod(cls, m) : nullptr;
-        if (env->ExceptionCheck()) { env->ExceptionClear(); js = nullptr; }
-        ANativeWindow* w = js ? ANativeWindow_fromSurface(env, js) : nullptr;   // our own reference (null: no surface)
-        if (js) env->DeleteLocalRef(js);
-        env->DeleteLocalRef(cls);
-        env->DeleteLocalRef(act);
-        if (!w) return VK_NULL_HANDLE;
-        // from the loader the renderer uses (volk), not SDL's: a custom driver's instance
-        auto create = reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(vkGetInstanceProcAddr(gpu.instance(), "vkCreateAndroidSurfaceKHR"));
-        VkAndroidSurfaceCreateInfoKHR ci{};
-        ci.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
-        ci.window = w;
-        if (!create || create(gpu.instance(), &ci, nullptr, &s) != VK_SUCCESS) s = VK_NULL_HANDLE;
-        ANativeWindow_release(w);   // the Vulkan surface holds its own
-        return s;
-#else
-        return SDL_Vulkan_CreateSurface(win, gpu.instance(), nullptr, &s) ? s : VK_NULL_HANDLE;
-#endif
-    };
-    VkSurfaceKHR surface = VK_NULL_HANDLE;
-#ifdef __ANDROID__
-    while (!(surface = make_surface())) { SDL_PumpEvents(); SDL_Delay(50); }
-#else
-    if (!(surface = make_surface())) { fprintf(stderr, "surface: %s\n", SDL_GetError()); return 1; }
-#endif
-    int pw = 0, ph = 0;
-    SDL_GetWindowSizeInPixels(win, &pw, &ph);
-    if (!gpu.attach_surface(surface, pw, ph, err)) {
-#ifdef __ANDROID__
-        if (err.empty()) printf("surface: lost while the swapchain was made; made again when the window is back\n");
-        else
-#endif
-        { fprintf(stderr, "%s\n", err.c_str()); return 1; }
-    }
-    gpu.remake_surface = make_surface;   // Android: the window comes back after the app was left
-    printf("GPU: %s%s\n", gpu.device_name.c_str(), gpu.vulkan11() ? " (Vulkan 1.1: render passes)" : "");
+    int pw = window.pw, ph = window.ph;
     // the picture's size: the window's, or fewer lines scaled up (render_height)
     // in a race; a menu (or the pause) the window's own, so the menus are drawn
     // sharp at the screen's pixels (Android's 720 lines: the game font stretched
@@ -698,99 +451,16 @@ int main(int argc, char** argv) {
     };
 
     // ---- the ROMs screen (TECHNICAL 16): an import on its own thread from
-    // roms/ and the zips chosen in a file dialog or dropped on the window
-    m3::roms::Job roms_job;
-    std::vector<std::string> roms_paths = {"roms"};
-    std::mutex roms_mu;                        // the file dialog's answer comes on another thread
-    std::vector<std::string> roms_chosen;
-    std::string roms_news;                     // the last import's outcome, shown on the screen
-    bool roms_again = false;                   // files added while an import ran: look again after it
-    ZipCopy zip_copy;                          // Android: the picker's content:// zips copied into roms/ first
-    // roms/ and the chosen zips first, then the folders other programs keep
-    // arcade zips in (EmuDeck's roms/model3, MAME's roms...), by name only
-    auto roms_start = [&]() {
-        std::vector<std::string> common = m3::roms::common_folders();
-        if (roms_job.start(roms_paths, data_root, common)) {
-            roms_news.clear();
-            const char* h = getenv("HOME");
-            if (!h) h = getenv("USERPROFILE");
-            const std::string home = h && *h ? h : "\x01";
-            fe.roms.elsewhere.clear();
-            for (auto& c : common) fe.roms.elsewhere.push_back(c.compare(0, home.size(), home) == 0 ? "~" + c.substr(home.size()) : c);
-        }
-    };
-    auto roms_add = [&](const std::string& path) {
-        if (std::find(roms_paths.begin(), roms_paths.end(), path) == roms_paths.end()) roms_paths.push_back(path);
-    };
-    auto roms_choose = [&]() {
-        static const SDL_DialogFileFilter zips[] = {{"Zip files", "zip"}};
-        struct Ctx { std::mutex* mu; std::vector<std::string>* out; };
-        static Ctx ctx;
-        ctx = {&roms_mu, &roms_chosen};
-        SDL_ShowOpenFileDialog([](void* u, const char* const* files, int) {
-            if (!files) return;
-            Ctx* c = static_cast<Ctx*>(u);
-            std::lock_guard<std::mutex> l(*c->mu);
-            for (; *files; files++) c->out->push_back(*files);
-        }, &ctx, win, zips, 1, nullptr, true);
-    };
-    // the screen's rows; true when sets were just made
-    auto roms_update = [&]() {
-        {
-            std::lock_guard<std::mutex> l(roms_mu);
-            if (!roms_chosen.empty()) {
-                std::vector<std::string> uris;
-                for (auto& p : roms_chosen) { if (ZipCopy::needs(p)) uris.push_back(p); else roms_add(p); }
-                roms_chosen.clear();
-                if (uris.empty()) roms_start();
-                else if (!zip_copy.start(uris, "roms")) roms_news = "Still copying: choose them again when it is done.";
-            }
-        }
-        {   // zips from Android's file picker copied: imported as files
-            std::vector<std::string> files;
-            std::string e;
-            if (zip_copy.finished(files, e)) {
-                roms_again = !files.empty();   // in roms/, which every import looks in
-                if (!e.empty()) roms_news = "Not copied: " + e;
-            }
-        }
-        std::vector<std::string> wrote;
-        std::string e;
-        bool news = roms_job.finished(wrote, e);
-        if (news) {
-#ifdef __ANDROID__
-            // the picker's copies kept only while a game still waits for another zip
-            bool waiting = false;
-            for (auto& st : roms_job.last_scan()) waiting |= !m3::roms::made(data_root, st.set) && st.own && !st.complete();
-            if (!waiting && !roms_again && !zip_copy.busy()) zip_copy.remove_copies("roms");
-#endif
-            if (!e.empty()) roms_news = "Not made: " + e;
-            else if (!wrote.empty()) { roms_news = "Made: "; for (size_t i = 0; i < wrote.size(); i++) roms_news += (i ? ", " : "") + m3::roms::description(wrote[i]); }
-            else roms_news = "Nothing new in these zips.";
-        }
-        if (roms_again && !roms_job.busy()) { roms_again = false; roms_start(); }   // after the one running
-        ui::RomsView& v = fe.roms;
-        v.games.clear();
-        auto scan = roms_job.last_scan();
-        for (const std::string& set : m3::roms::known_sets()) {
-            ui::RomsView::Game g;
-            g.title = set == "dayto2pe" ? "Daytona USA 2: Power Edition (dayto2pe.zip)" : set == "daytona2" ? "Battle on the Edge, its dome (daytona2.zip)"
-                    : set == "scudplus" ? "Scud Race Plus (scudplus.zip and scud.zip)" : m3::roms::description(set);
-            g.ready = m3::roms::made(data_root, set);
-            if (g.ready) g.state = "Ready";
-            else {
-                g.state = "Not found";
-                for (auto& st : scan)
-                    if (st.set == set && (st.complete() || st.own))
-                        g.state = st.complete() ? "Found" : std::to_string(st.total - st.have) + " chips missing" + (set == "scudplus" ? " (scud.zip?)" : "");
-            }
-            v.games.push_back(g);
-        }
-        v.busy = roms_job.busy() || zip_copy.busy();
-        v.status = zip_copy.busy() ? "Copying the zips from the phone\xe2\x80\xa6 " + std::to_string(zip_copy.megabytes()) + " MB"
-                 : v.busy ? roms_job.doing() : roms_news;
-        return news && !wrote.empty();
-    };
+    // roms/ and the zips chosen in a file dialog or dropped on the window (core/app/roms_screen.h)
+    app::RomsImport roms(fe, data_root, {
+        [](const std::string& set) -> std::string {
+            return set == "dayto2pe" ? "Daytona USA 2: Power Edition (dayto2pe.zip)" : set == "daytona2" ? "Battle on the Edge, its dome (daytona2.zip)"
+                 : set == "scudplus" ? "Scud Race Plus (scudplus.zip and scud.zip)" : m3::roms::description(set);
+        },
+        [](const std::string& set) { return std::string(set == "scudplus" ? " (scud.zip?)" : ""); }});
+    auto roms_start = [&]() { roms.start(); };
+    auto roms_choose = [&]() { roms.choose(win); };
+    auto roms_update = [&]() { return roms.update(); };
     bool roms_open = false;                    // the main loop: the ROMs screen shown last frame
     if (need_roms) {
         // a small loop of its own: no board yet
@@ -815,8 +485,7 @@ int main(int argc, char** argv) {
                 std::string list = c ? c + 1 : "";
                 for (size_t p = 0; p < list.size();) {
                     size_t q = list.find('|', p); if (q == std::string::npos) q = list.size();
-                    std::lock_guard<std::mutex> l(roms_mu);
-                    roms_chosen.push_back(list.substr(p, q - p));
+                    roms.drop(list.substr(p, q - p));
                     p = q + 1;
                 }
                 roms_drop = nullptr;
@@ -833,7 +502,7 @@ int main(int argc, char** argv) {
                     layout();
                     break;
                 case SDL_EVENT_DROP_FILE:
-                    if (e.drop.data) { std::lock_guard<std::mutex> l(roms_mu); roms_chosen.push_back(e.drop.data); }
+                    if (e.drop.data) roms.drop(e.drop.data);
                     break;
                 case SDL_EVENT_JOYSTICK_ADDED: later.push_back(e); break;
                 case SDL_EVENT_GAMEPAD_ADDED:
@@ -1097,17 +766,9 @@ int main(int argc, char** argv) {
     double t_tiles = 0, t_gpu = 0;                     // this thread
     uint64_t presents = 0;
     double game_secs = 0;                              // seconds shown in GAME
-    // the slow-play report (bug 18: SB's frame rate fell to single digits partway through a race,
-    // not seen again on purpose): each 5 s of play, the game thread and the picture thread check
-    // their own pace; a slow stretch is one line on the console and in <save>/slow.log
-    std::mutex slow_mu;
-    int slow_lines = 0;
-    auto slow_note = [&](const std::string& line) {
-        std::lock_guard<std::mutex> l(slow_mu);
-        if (slow_lines++ >= 200) return;   // at most 200 lines a run
-        printf("%s\n", line.c_str());
-        if (FILE* f = fopen((save + "/slow.log").c_str(), "a")) { fprintf(f, "%s\n", line.c_str()); fclose(f); }
-    };
+    // the slow-play report (core/app/slow_log.h): a line on the console and in <save>/slow.log
+    app::SlowLog slow_log(save + "/slow.log");
+    auto slow_note = [&](const std::string& line) { slow_log.note(line); };
     // the state dump (F10; src/ui/state_dump.h): the picture thread keeps a
     // second-by-second history and writes its part at the key; the game
     // thread, told by dump_game, measures 5 s of play and writes game.txt
@@ -1118,10 +779,7 @@ int main(int argc, char** argv) {
     std::atomic<uint64_t> g_board_us{0}, g_scene_us{0}, g_late{0}, g_frame{0};   // the game thread's, for the history
     std::atomic<int> g_game_mode{-1}, g_course{-1}, g_special{-1};
     std::atomic<bool> g_making{false};
-    auto slow_stamp = [] {
-        char t[32]; const time_t now = time(nullptr); strftime(t, sizeof t, "%Y-%m-%d %H:%M:%S", localtime(&now));
-        return std::string(t);
-    };
+    auto slow_stamp = [] { return app::SlowLog::stamp(); };
 
     // the menu's music: a second music board of our own, playing one of the
     // ROM's tunes (on the game thread: the 68000 core is shared, TECHNICAL.md 6)
@@ -1210,62 +868,14 @@ int main(int argc, char** argv) {
     std::shared_ptr<const m3::DomePack> sheets_hold;
     const m3::DomePack* sheets_given = nullptr;   // the pack whose sheets the renderer holds (pages 2-3)
 
-    // the scene thread (TECHNICAL 5a "The scene thread"): at a display list's end the
-    // game thread fills a Scene's own fields, brings a copy of the Real3D's memories up
-    // to date (the pages changed since) and leaves both in a one-job mailbox (a newer
-    // job replaces one not yet taken); this thread builds the scene, the newest built is
-    // what the game thread publishes. M3_SCENE_INLINE=1: built on the game thread as before.
-    const bool scene_inline = getenv("M3_SCENE_INLINE") != nullptr;
-    struct SceneJob { std::shared_ptr<m3::Scene> scene; std::shared_ptr<m3::Real3D> mem; };
-    std::mutex scene_mu;
-    std::condition_variable scene_cv;
-    SceneJob scene_job;                            // under scene_mu
-    bool scene_busy = false, scene_stop = false;   // under scene_mu
-    std::shared_ptr<const m3::Scene> scene_built;  // the newest built (under scene_mu)
-    double t_build = 0;                            // the scene thread's (under scene_mu)
-    uint64_t scenes_dropped = 0;                   // jobs replaced before they were taken (under scene_mu)
+    // the scene thread (core/app/scene_worker.h; TECHNICAL 5a "The scene thread")
+    app::SceneWorker scenes;
+    const bool scene_inline = scenes.is_inline();
     uint64_t copy_bytes = 0;                       // the game thread's: Real3D bytes copied for the scene thread
-    std::thread scene_thread;
-    if (!scene_inline)
-        scene_thread = std::thread([&]() {
-            plat::name_thread("scene");
-            plat::pin_thread(plat::parse_cpus(getenv("M3_SCENE_CPU")));
-            std::unique_lock<std::mutex> l(scene_mu);
-            for (;;) {
-                scene_cv.wait(l, [&] { return scene_stop || scene_job.scene; });
-                if (scene_stop) break;
-                SceneJob j = std::move(scene_job);
-                scene_job = SceneJob{};
-                scene_busy = true;
-                l.unlock();
-                const double t = clock_s();
-                j.scene->build(*j.mem);
-                const double dt = clock_s() - t;
-                j.mem.reset();
-                l.lock();
-                scene_built = std::move(j.scene);
-                t_build += dt;
-                scene_busy = false;
-                scene_cv.notify_all();
-            }
-        });
-    // the scene thread idle and its work dropped (the board powered on again, another set loaded)
-    auto scene_drain = [&]() {
-        std::unique_lock<std::mutex> l(scene_mu);
-        scene_job = SceneJob{};
-        scene_cv.wait(l, [&] { return !scene_busy; });
-        scene_built.reset();
-    };
 
     std::thread game([&]() {
         plat::name_thread("game");
         plat::pin_thread(plat::parse_cpus(getenv("M3_GAME_CPU")));   // read once (a test switch: TECHNICAL 17 "Full speed, stage 1")
-        std::vector<std::shared_ptr<m3::Real3D>> mem_pool;   // copies of the Real3D's memories for the scene thread
-        auto free_mem = [&]() {
-            for (auto& p : mem_pool) if (p.use_count() == 1) return p;
-            mem_pool.push_back(std::make_shared<m3::Real3D>(m3::Real3D::scene_copy()));
-            return mem_pool.back();
-        };
         std::vector<std::shared_ptr<m3::Scene>> pool;
         std::shared_ptr<const m3::Scene> current = std::make_shared<m3::Scene>();
         auto free_scene = [&]() {
@@ -1319,7 +929,7 @@ int main(int argc, char** argv) {
         while (running) {
             int m = mode;
             if (restart) {
-                scene_drain();   // (its copies may hold the old VROM's address)
+                scenes.drain();   // (its copies may hold the old VROM's address)
                 m3::scud_graft::undo(board, scud_hook.applied);   // Daytona's own bytes back before anything is reloaded
                 scud_hook = m3::scud_graft::Hook{};
                 // our select's sound swap (set while it asks, with no graft in for undo to clear):
@@ -1579,23 +1189,10 @@ int main(int argc, char** argv) {
                     const auto& sh = scud_hook.sp.shell;
                     rx.pack->shells_at({sh.p[0], sh.p[1], sh.p[2], sh.v[0], sh.v[1], sh.v[2]}, rx.objects);
                 }
-                if (scene_inline) {
-                    sc->build(board.real3d);
-                    current = sc;
-                } else {
-                    auto mem = free_mem();
-                    copy_bytes += mem->refresh_from(board.real3d);
-                    std::lock_guard<std::mutex> l(scene_mu);
-                    if (scene_job.scene) scenes_dropped++;
-                    scene_job = SceneJob{std::move(sc), std::move(mem)};
-                    scene_cv.notify_one();
-                }
+                copy_bytes += scenes.submit(std::move(sc), board.real3d, current);
                 board.frame_3d_ready = false;
             }
-            if (!scene_inline) {
-                std::lock_guard<std::mutex> l(scene_mu);
-                if (scene_built) current = scene_built;
-            }
+            scenes.take(current);
             double c = clock_s();
             t_scene += c - b;
             {   // the slow-play report, game thread: frames more than two frames late over a 5 s stretch
@@ -1650,7 +1247,7 @@ int main(int argc, char** argv) {
                 static uint64_t from = 0, dma0 = 0, scsi0 = 0, unk0 = 0;
                 static double wall0 = 0, board0 = 0, scene0 = 0, publish0 = 0, cpu0 = 0, build0 = 0;
                 static uint64_t copy0 = 0, drop0 = 0;
-                auto build_now = [&]() { std::lock_guard<std::mutex> l(scene_mu); return std::make_pair(t_build, scenes_dropped); };
+                auto build_now = [&]() { return scenes.stats(); };
                 static JitCounts j0;
                 static std::vector<uint32_t> pcs;
                 if (dump_game.exchange(false)) {
@@ -1937,50 +1534,9 @@ int main(int argc, char** argv) {
     if (mode == MENU && !fe.prep.done && !prep_left) fe.show_prepare(false);
     else SDL_HideCursor();
 
-    // debug: keys pushed at given seconds (M3_UI_SCRIPT="1.5:Return,4:Down,6-9:F7,7:=abc": F7 held 6-9 s, "abc" typed;
-    // "PadStart": a game pad's Start button, as its events alone), as
-    // SDL events inside this program; pictures of the window at given seconds
-    // (M3_UI_SHOTS="2,5.5", to --shot-dir or SAVE/shots), menus included
-    struct UiKey { double t; SDL_Keycode key; bool up; std::string text; bool pad = false; };
-    static bool script_held[SDL_SCANCODE_COUNT] = {};
-    std::vector<UiKey> ui_script;
-    if (const char* sc = getenv("M3_UI_SCRIPT")) {
-        std::string v = sc;
-        for (size_t p = 0; p < v.size();) {
-            size_t c = v.find(',', p); if (c == std::string::npos) c = v.size();
-            std::string item = v.substr(p, c - p);
-            size_t colon = item.find(':');
-            if (colon != std::string::npos) {
-                // "T:KEY" a tap; "T-U:KEY" held from T to U seconds
-                const std::string when = item.substr(0, colon);
-                const size_t dash = when.find('-');
-                double t = atof(when.c_str());
-                double u = dash != std::string::npos ? atof(when.c_str() + dash + 1) : t + 0.08;
-                if (item[colon + 1] == '=') { ui_script.push_back({t, SDLK_UNKNOWN, false, item.substr(colon + 2)}); p = c + 1; continue; }   // "T:=TEXT" typed
-                if (item.substr(colon + 1) == "PadStart") { ui_script.push_back({t, SDLK_UNKNOWN, false, "", true}); ui_script.push_back({u, SDLK_UNKNOWN, true, "", true}); p = c + 1; continue; }
-                SDL_Keycode k = SDL_GetKeyFromName(item.substr(colon + 1).c_str());
-                if (k != SDLK_UNKNOWN) { ui_script.push_back({t, k, false}); ui_script.push_back({u, k, true}); }
-                else fprintf(stderr, "M3_UI_SCRIPT: no key %s\n", item.c_str() + colon + 1);
-            }
-            p = c + 1;
-        }
-    }
-    std::vector<double> ui_shots;
-    if (const char* sh = getenv("M3_UI_SHOTS")) for (char* p = const_cast<char*>(sh); *p;) { ui_shots.push_back(strtod(p, &p)); if (*p == ',') p++; else break; }
-    auto ui_shot = [&](double now) {
-        for (size_t i = 0; i < ui_shots.size(); i++)
-            if (ui_shots[i] >= 0 && now >= ui_shots[i]) {
-                ui_shots[i] = -1;
-                std::string dir = shot_dir.empty() ? save + "/shots" : shot_dir;
-                plat::make_dir(dir);
-                std::vector<uint32_t> px;
-                gpu.read_back(px);
-                char name[64];
-                snprintf(name, sizeof name, "/ui_%05.1f.png", now);
-                std::string path = dir + name;
-                if (write_png(path.c_str(), px.data(), gpu.output().width, gpu.output().height)) printf("picture: %s\n", path.c_str());
-            }
-    };
+    // debug: keys pushed and pictures taken at given seconds (M3_UI_SCRIPT, M3_UI_SHOTS: core/app/ui_script.h)
+    app::UiScript ui_script;
+    auto ui_shot = [&](double now) { ui_script.shoot(now, gpu, shot_dir.empty() ? save + "/shots" : shot_dir); };
 
     while (running) {
         double now = clock_s();
@@ -1988,10 +1544,7 @@ int main(int argc, char** argv) {
         last_t = now;
 #ifdef __ANDROID__
         driver_install();   // a driver's zip chosen in Settings
-        if (driver_trial && now > 8) {   // the new driver has drawn for a while: no longer on trial
-            driver_trial = false;
-            remove(driver_trying.c_str());
-        }
+        window.driver_drew(now);
 #endif
         {   // the state dump's history: a row a second
             static double next = 1, cpu_prev = 0, tiles_prev = 0, gpu_prev = 0;
@@ -2080,31 +1633,7 @@ int main(int argc, char** argv) {
         if (menu != out_menu) { out_menu = menu; set_output(pw, ph); }   // a menu: the window's own size (above)
         ui::Input in;
         float density = SDL_GetWindowPixelDensity(win);   // pointer positions in the menus' pixels (the window's)
-        for (auto& k : ui_script)
-            if (k.t >= 0 && now >= k.t && !k.text.empty()) {
-                SDL_Event ev{};
-                ev.type = SDL_EVENT_TEXT_INPUT;
-                ev.text.text = k.text.c_str();   // lives as long as the script
-                SDL_PushEvent(&ev);
-                k.t = -1;
-            } else if (k.t >= 0 && now >= k.t && k.pad) {
-                SDL_Event ev{};
-                ev.type = k.up ? SDL_EVENT_GAMEPAD_BUTTON_UP : SDL_EVENT_GAMEPAD_BUTTON_DOWN;
-                ev.gbutton.button = SDL_GAMEPAD_BUTTON_START;
-                ev.gbutton.down = !k.up;
-                SDL_PushEvent(&ev);
-                k.t = -1;
-            } else if (k.t >= 0 && now >= k.t) {
-                SDL_Event ev{};
-                ev.type = k.up ? SDL_EVENT_KEY_UP : SDL_EVENT_KEY_DOWN;
-                ev.key.key = k.key;
-                ev.key.scancode = SDL_GetScancodeFromKey(k.key, nullptr);
-                ev.key.down = !k.up;
-                SDL_PushEvent(&ev);
-                script_held[ev.key.scancode] = !k.up;   // the game's keys read the keyboard's state
-                controls.script_keys = script_held;
-                k.t = -1;
-            }
+        if (ui_script.push_due(now)) controls.script_keys = ui_script.held();   // the game's keys read the keyboard's state
         if (came_back.exchange(false)) {   // Android: back after the app was left (home, screen off, a call)
             if (mode == GAME && !no_menu) open_pause();   // the race waits in the pause menu
             if (audio) SDL_ClearAudioStream(audio);       // no stale sound from before
@@ -2130,7 +1659,7 @@ int main(int argc, char** argv) {
             case SDL_EVENT_GAMEPAD_ADDED: if (SDL_Gamepad* g = SDL_OpenGamepad(e.gdevice.which)) menu_pads.push_back(g); break;
             case SDL_EVENT_DROP_FILE:   // zips dropped on the window: the ROMs screen takes them
                 if (e.drop.data && menu) {
-                    { std::lock_guard<std::mutex> l(roms_mu); roms_chosen.push_back(e.drop.data); }
+                    roms.drop(e.drop.data);
                     if (!fe.on_roms() && mode == MENU) { fe.show_main(); fe.show_roms(false); }
                 }
                 break;
@@ -2407,7 +1936,7 @@ int main(int argc, char** argv) {
             }
             if (fe.on_roms() && !roms_open) roms_start();   // opened: roms/ (and the zips given) looked in again
             roms_open = fe.on_roms();
-            if (fe.on_roms() || roms_job.busy()) {
+            if (fe.on_roms() || roms.busy()) {
                 if (roms_update()) {   // more games made: the main menu's Game row
                     games.clear();
                     for (auto g : std::initializer_list<std::pair<const char*, const char*>>{{"dayto2pe", "Daytona USA 2"}, {"scudplus", "Scud Race Plus"}})
@@ -2757,18 +2286,14 @@ int main(int argc, char** argv) {
     }
     running = false;
     game.join();
-    if (scene_thread.joinable()) {
-        { std::lock_guard<std::mutex> l(scene_mu); scene_stop = true; }
-        scene_cv.notify_all();
-        scene_thread.join();
-    }
+    scenes.stop();
     if (dome_thread.joinable()) dome_thread.detach();   // still making the pack: it stops with the program (a .tmp file left)
     printf("time: game thread: board %.1f s, 3D scene %.1f s, hand-over %.1f s; picture thread: tile layers %.1f s, renderer %.1f s; "
            "%llu pictures, texture sheets changed %llu times\n",
            t_board, t_scene, t_publish, t_tiles, t_gpu, (unsigned long long)presents, (unsigned long long)sheet_version);
     if (!scene_inline)
         printf("scene thread: building %.1f s; the game thread's copies %.1f MB (in its 3D scene time), %llu scenes replaced before they were built\n",
-               t_build, double(copy_bytes) / 1048576.0, (unsigned long long)scenes_dropped);
+               scenes.stats().first, double(copy_bytes) / 1048576.0, (unsigned long long)scenes.stats().second);
     printf("motion smoothing: %llu pictures drawn between the board's\n", (unsigned long long)smooth_draws);
     const uint64_t nf = frames_run;
     if (!unthrottled) printf("time dropped for running slow: %.2f s; frames run late: %llu\n", dropped_s, (unsigned long long)behind_frames);
@@ -2790,8 +2315,7 @@ int main(int argc, char** argv) {
         }
     force.close();
     for (SDL_Gamepad* g : menu_pads) SDL_CloseGamepad(g);
-    gpu.shutdown();
-    SDL_DestroyWindow(win);
+    window.close();
     SDL_Quit();
     return 0;
 }

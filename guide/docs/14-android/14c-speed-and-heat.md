@@ -218,7 +218,8 @@ Three limits, each found by the app being killed (the cases below):
 | `src/core/recomp/mir-patches/` | our patches to MIR's ARM64 back end |
 | `src/games/daytona/light_bake.cpp` | the ray tree the same on every system, `det_sincos` |
 | `src/games/daytona/dome.cpp`, `src/games/scud/scenery_packs.*` | special-car boards and pack makers by memory |
-| `src/main.cpp` | the "slow game" and "slow pictures" lines; the surface made from the activity's own (the locked start) |
+| `src/main.cpp`, `src/core/app/slow_log.h` | the "slow game" and "slow pictures" lines (`slow.log`) |
+| `src/core/app/window.cpp` | the surface made from the activity's own (the locked start) |
 
 ## Try it
 

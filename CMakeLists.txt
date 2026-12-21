@@ -325,7 +325,7 @@ endif()
 if(D2_HEADLESS_ONLY)
   return()
 endif()
-set(CAB603_SRCS src/main.cpp src/core/ui/controls.cpp src/games/daytona/force.cpp src/core/ui/state_dump.cpp src/core/ui/pop.cpp)
+set(CAB603_SRCS src/main.cpp src/core/app/window.cpp src/core/app/roms_screen.cpp src/core/ui/controls.cpp src/games/daytona/force.cpp src/core/ui/state_dump.cpp src/core/ui/pop.cpp)
 if(ANDROID)
   # the app (android/, tools/build_android.sh --app): SDL's Java activity loads libmain.so
   # and calls SDL_main (SDL_main.h renames our main); SDL is static inside it
@@ -339,6 +339,7 @@ if(WIN32)
   set_target_properties(cab603 PROPERTIES WIN32_EXECUTABLE ON)   # no console window behind the game
 endif()
 target_link_libraries(cab603 cab603_game ${SDL_TARGET})
+target_include_directories(cab603 PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_options(cab603 PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 if(D2_FETCH_SDL AND NOT ANDROID)
   target_link_options(cab603 PRIVATE -static-libstdc++ -static-libgcc)
