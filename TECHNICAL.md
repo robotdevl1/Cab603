@@ -3299,7 +3299,7 @@ row is the plain Play button as before. Tested in the window (Xwayland :7,
 `vwheel.py` mapped as a gamepad by `SDL_GAMECONTROLLERCONFIG`): right steps
 the game, Start boots the shown one.
 
-#### Daytona USA 2 + Scud on the Game row (2026-12-15; since 2026-12-16 the Play row; `src/core/ui/frontend.cpp` `GAME_BOTH`, `src/main.cpp` `change_game`)
+#### Daytona USA 2 + Scud on the Game row (2026-12-15; since 2026-12-16 the Play row; `src/games/cab_rows.cpp` `GAME_BOTH`, `src/main.cpp` `change_game`)
 
 The maintainer's tidy-up: Scud's courses in Daytona are chosen as a game,
 not as an option. The main menu's Game row (both sets made) cycles
@@ -4999,7 +4999,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     screens are on from our pick to the car select (1325-1501, ~3 s).
     `Hook::hiding` (set by `choose`) stays up through steps 0x0a, 0x0b and
     0x0c while the timer is under 0x100; the window keeps our screen black
-    (`FrontEnd::course_held`, `scud_passing`) and runs the board at full
+    (`CourseSelect::course_held`, `scud_passing`) and runs the board at full
     speed meanwhile (on this laptop ~4x: the black ~0.75 s), then goes
     straight to Daytona's car select. Headless prints "select left" and
     "select gone". Seen:
@@ -5051,7 +5051,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     the CPU) until `pack(n)` is loaded or failed; meanwhile the held black
     screen shows the course's name, "Preparing the course's scenery" (or
     "Another course's scenery is being finished first") and the worker's
-    progress (`FrontEnd::course_preparing`, `preparing_other`). The 10 s
+    progress (`CourseSelect::course_preparing`, `preparing_other`). The 10 s
     hand-over limit counts from the pack being ready (it had fired on a
     stale time on the first try and reopened the select). Seen (960x540,
     unthrottled, no packs): SUPER BEGINNER picked, the bar for BEGINNER
@@ -5089,7 +5089,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   1-5): with Game options > Courses: Scud Race (setting `scud_courses`,
   not in linked play), Daytona's own course select runs under ours at the
   arcade's pace with neutral inputs; its cards, badges, bracket, checker
-  and turning car are hidden and ours (`FrontEnd::draw_scud_select`) draws
+  and turning car are hidden and ours (`CourseSelect::draw`) draws
   Scud's five cards, the red bracket and the panel's two lines at the
   game's 496x384 pixels (`Canvas::game_area`), dropping in with PE's
   intro; the lit course's photo fills the below layer; Daytona's timer
@@ -5105,7 +5105,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 
   - **Our course select in the window** (step (e), 2026-12-04; the first
     screen, replaced 2026-12-15 by the bullets after it;
-    `FrontEnd::show_courses`, screen COURSES; `main.cpp` mode COURSES;
+    `FrontEnd::show_courses`, screen COURSES, since core split step 5c3 `cab::CourseSelect::open` and `FrontEnd::show_screen`; `main.cpp` mode COURSES;
     turned on by Game options > **Courses: Scud Race**, step (f): setting
     `scud_courses`, the row only in Daytona's options and only when
     `data/scudplus` is made; main.cpp keeps an atomic the game thread reads
@@ -5146,8 +5146,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     the frame before, at most 0x23A): in the select's intro (mode 0x0d
     0x0a already) the word holds a leftover value (2693 seen in the
     window), which a plain "above N" test took for the timer. The main
-    thread turns it into our screen's time (`FrontEnd::courses_left`,
-    frames / 57.52; `show_courses(1e6)` until known), so ours picks the lit
+    thread turns it into our screen's time (`CourseSelect::courses_left`,
+    frames / 57.52; `open(1e6)` until known), so ours picks the lit
     card at its end; the board **holds** at `SCUD_HOLD_AT` = 24 frames
     left (no frame run) until the pick is handed over, so the graft and the
     gas pulse (~10 frames) always land before Daytona's own 0; a pick
@@ -5175,7 +5175,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     step 3 decides whether the select takes them raw. With `--unthrottled`
     the board runs the timer fast too (the select over in ~2 s).
   - **The screen at the game's pixels** (2026-12-15, step 3 of
-    `local/plans/SCUD_SELECT_PLAN.md`; `FrontEnd::draw_scud_select`, which
+    `local/plans/SCUD_SELECT_PLAN.md`; `CourseSelect::draw` (`src/games/scud/course_select.cpp`), which
     replaces the old screen of our own: no Outfit, background, photo,
     countdown of ours or keycap bar). Drawn over Daytona's running select
     in its 496x384 (`Canvas::game_area`), so it reads as the tile layers:
@@ -5196,7 +5196,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     below replaced the same day by Daytona's: "Our select steered as
     Daytona's") (as Scud's own
     select, "Scud's course select follows the wheel's position"):
-    `FrontEnd::course_wheel` maps `Controls::wheel_alone` to channel 0
+    `CourseSelect::course_wheel` maps `Controls::wheel_alone` to channel 0
     (0x80 + w x 127) with Scud's thresholds (midpoints of the measured
     gaps: SB to 0x48, BD to 0xA4, BN to 0xB8, MEDIUM to 0xC8, EXPERT
     above; +-2 hysteresis), once the wheel has moved 0.3 from where it
@@ -5236,7 +5236,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     `select_anim` (main.cpp: which of the three parts hold any tile other
     than blank 0 / 0x0020, layer 2's x and layer 3's x and y as the
     content's move, -scroll, signed); `FrontEnd::select_anim` gets it each
-    frame and `draw_scud_select` draws each Scud card's header (rows 0-40)
+    frame and `CourseSelect::draw` draws each Scud card's header (rows 0-40)
     when PE's headers are up, moved by layer 2's x, and its body (rows
     40-184) when PE's maps are, moved by layer 3's x and y and cut where it
     would rise above the header's foot (it comes out from under it); the
@@ -5348,7 +5348,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     course byte 0x105fc5 with channel 0 held 12 frames at each value: 1
     BEGINNER up to 0x8E, 2 MEDIUM from **0x8F**, 3 EXPERT from **0xAC**,
     0 MIX from **0xC8** (the left half all BEGINNER; steps ~0x1C). Ours
-    (`FrontEnd::course_wheel`) uses those edges with **BEGINNER DAY
+    (`CourseSelect::course_wheel`) uses those edges with **BEGINNER DAY
     centred** (the maintainer, 2026-12-15: the screen opens there and the
     centre goes back to it; a first try had SB centred, Daytona's leftmost
     card): BN from 0x8F, MEDIUM from 0xAC, EXPERT from 0xC8, and SB on the
@@ -6366,7 +6366,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     184) is drawn flipped and "MIRROR" shows on the photo. START never
     picks by itself (the maintainer, 2026-12-09: a tap picking was confusing;
     only the accelerator, Enter, A, a click or the time pick).
-    `FrontEnd::course_mirror` -> `scud_mirror` -> `Hook::choose(n,
+    `CourseSelect::course_mirror` -> `scud_mirror` -> `Hook::choose(n,
     mirror)`. `Hook::mirrored()` = chosen mirrored, a Scud course on and
     PE's game mode 0x0e-0x11 (the race); each new choice resets it, so the
     attract and the selects are never mirrored.
@@ -8331,7 +8331,7 @@ items and the decisions.
 - **The Courses pop-up** (`FrontEnd::update_ask` / `draw_ask`): turning
   Courses to Scud Race while `Preparer::missing(cab::SCUD_COURSES)` (pictures or any
   pack not current) asks first, with the minutes (75 s a pack, by rounds of
-  makers) and ~150 MB. OK sets the option, `Request::ScudAccept`, then
+  makers) and ~150 MB. OK sets the option, `Ask::ScudAccept` (a `Request::Game`; was `Request::ScudAccept`), then
   PREPARE; Cancel leaves the option off. Already on from before: made at
   start-up, no pop-up.
 - **Packs made side by side**: `SceneryPacks::makers()` threads (hardware
@@ -10360,3 +10360,61 @@ course select and the link pages.
   OK: equal (one shot during the menu's fade-in 0.2% apart), `scud_courses = 1`
   saved by both; `regress.sh`; `win_check.sh all`; the Android headless
   and app builds.
+
+### The core split, step 5c3: the course select and the link pages leave the core (2026-12-21, branch `core-split`)
+
+- **What**: `src/core/ui/frontend.*` names no game: no Scud course, no
+  link, no `is_scud()`. What is left of Cab603 there is the app's own
+  identity (the ROMs page's zip names, the credits, the footer and the
+  title's "CAB603 version" line): phase 1 step 6, the shell.
+- **A game's own screen over its board**: `ui::GameScreen` (`update(in,
+  t_screen, dt)`, `draw(canvas, pad_hints)`), shown by
+  `FrontEnd::show_screen` (screen `OWN_SCREEN`, `on_game_screen()`); the
+  front end draws the background when no game is under it and nothing
+  else. Cab603's is `cab::CourseSelect` (`src/games/scud/course_select.*`):
+  `draw_scud_select`, `update_courses`, `course_wheel`, `courses_left`,
+  `select_anim` and the `course*` members moved as they were; laps from
+  `cab::Options`. The pick keeps its one-frame wait (before, a closing
+  fade of 0 s): picked at one update, `CourseChosen` at the next, then
+  `course_held`.
+- **A game's own pages**: `GameRows::page_count` / `page(p)` (`GamePage`:
+  Outfit title, the capitals of the tab and the arcade look, `parent`
+  page, `opener` row, `tab`), `page_rows(p)` (every frame, as the ROMs
+  screen), `page_back(p)`, `page_shown(p)` (opened from its row or tab),
+  `edit_text(id)` (an `EDIT` row's text). The core's screens `GAME_PAGE +
+  p` go through the same stack, tabs, titles and arcade look as its own
+  pages: `root_page` / `opens` find the main menu's row; Back selects the
+  `opener` again. A row press may move: `activate(..., PageMove&)` (`open`
+  a page, `back`, `fade` as Play does, `edit` a text). A `GameRow` with
+  `lit` is drawn in the accent colour (Link play's first line). The main
+  menu's Link play row is the game's (`Slot::Main`, after Play).
+  From the shell: `show_page(p)` (with its parents under it; was
+  `show_link`), `fade_out(r)` (was `link_go`), `page_on()`.
+  Cab603's: `cab::Rows` (`src/games/cab_link_pages.cpp`): Link play and
+  the lobby with their texts as before; `LinkView`, `notice`,
+  `join_address` / `join_port` moved into `cab::Rows`.
+- **Requests**: `LinkHost`, `LinkJoin`, `LinkStart`, `LinkLeave`,
+  `CourseChosen` and `ScudAccept` are one `Request::Game`; the code is in
+  `cab::Asks` (`src/games/cab_asks.h`, shared by `cab::Rows` and
+  `cab::CourseSelect`), taken by `main.cpp`'s switch. The closing fade
+  keeps its length and whether the music fades (`out_dur`, `out_music`)
+  instead of testing which request it is: the same values as before.
+- **The Courses pop-up**: `GameChoice::ask` is set by `cab::Rows` only
+  when Scud's packs are missing (`Rows::scud_needs_prep`,
+  `scud_prep_minutes`, from `main.cpp`); its words from
+  `GameRows::ask_text` (Outfit: the heading and three lines; the arcade
+  look: the heading in capitals, the lines joined and wrapped: the same
+  text as before); OK is `ask_accept`. `GameRows::names(set)`: the title's
+  name and copyright years where no logo is made. The pause menu's
+  "THE LINKED RACE GOES ON" is `FrontEnd::pause_note`, set by `main.cpp`.
+- **Checked**: `ctest`; the menu gate of 5c2 (27 shots, Daytona, Scud,
+  both): 0 pixels, `settings.ini` equal; Link play by script (typing an
+  address, Esc, a failed join and its notice, hosting, Leave, the tabs):
+  equal but for the version line (the build number); the Courses pop-up
+  and its OK: 0 pixels; our select at the arcade's pace (stepping, START
+  held: maps mirrored, a mirrored pick, "course decided") matching the old
+  build (only PE's own animated panel icon differs, wall-clock timing);
+  two linked windows: host, join, the host's start reaching the joiner,
+  the pause note; `regress.sh` (with exactness); `win_check.sh all`; the
+  Android headless and app builds. Not checked: the Outfit look of the
+  link pages (used only before the game's font is made).

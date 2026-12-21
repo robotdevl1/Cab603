@@ -31,6 +31,8 @@
 #include "games/daytona/d2_eeprom.h"
 #include "games/cab_settings.h"
 #include "games/cab_rows.h"
+#include "games/cab_asks.h"
+#include "games/scud/course_select.h"
 #include "games/scud/scud_graft.h"
 #include "core/board/romset_import.h"
 #include "core/ui/game_font.h"
@@ -573,7 +575,9 @@ int main(int argc, char** argv) {
         layout();
     };
     ui::FrontEnd fe;
-    cab::Rows game_rows(opts);   // Cab603's rows in the menus (games/cab_rows.h)
+    cab::Asks asks;              // what Cab603's rows, pages and select asked (a ui::Request::Game)
+    cab::Rows game_rows(opts, asks);   // Cab603's rows in the menus (games/cab_rows.h)
+    cab::CourseSelect course_select(opts, asks);   // our course select over Daytona's (games/scud/course_select.h)
     fe.init(&settings, &game_rows);
 #ifdef __ANDROID__
     // Settings > Display's GPU driver rows: Adreno and Mali (both through libadrenotools)
@@ -667,9 +671,9 @@ int main(int argc, char** argv) {
         if (now - prep_looked >= 1.0) {   // files looked at: once a second
             prep_looked = now;
             static const bool ask_test = getenv("M3_UI_ASK") != nullptr;   // tests: the Courses pop-up as if Scud's packs were missing
-            fe.scud_needs_prep = have_set("scudplus") && (ask_test || prep.missing(cab::SCUD_COURSES));
+            game_rows.scud_needs_prep = have_set("scudplus") && (ask_test || prep.missing(cab::SCUD_COURSES));
             const int rounds = (m3::SceneryPacks::COURSES + m3::SceneryPacks::makers() - 1) / m3::SceneryPacks::makers();
-            fe.scud_prep_minutes = std::max(1, (rounds * 75 + 59) / 60);   // ~75 s a pack here
+            game_rows.scud_prep_minutes = std::max(1, (rounds * 75 + 59) / 60);   // ~75 s a pack here
         }
     };
     // a logo run to its title frame: Daytona 2's captured on this renderer,
@@ -2023,20 +2027,21 @@ int main(int argc, char** argv) {
         if (mode == GAME && scud_ask == 1) {
             mode = COURSES;
             if (audio) SDL_ClearAudioStream(audio);
-            fe.show_courses(1e6f);   // timed by Daytona's own select (below)
+            course_select.open(1e6f);   // timed by Daytona's own select (below)
+            fe.show_screen(&course_select);
             scud_waiting = -1;
             SDL_ShowCursor();
             start_down = -1;
             start_passing = false;
         }
         // Daytona's select timer, run by the board under ours: picked when it ends
-        if (mode == COURSES && !fe.course_held && scud_waiting < 0) {
+        if (mode == COURSES && !course_select.course_held && scud_waiting < 0) {
             const int t = scud_timer;
-            fe.courses_left(t < 0 ? 1e6f : float(t) / float(m3::Model3::FRAME_HZ));
+            course_select.courses_left(t < 0 ? 1e6f : float(t) / float(m3::Model3::FRAME_HZ));
         }
         if (mode == COURSES) {
             const uint32_t v = select_anim;
-            fe.select_anim = {(v & 1) != 0, (v & 2) != 0, (v & 4) != 0, int(int8_t(v >> 8)), int(int8_t(v >> 16)), int(int8_t(v >> 24))};
+            course_select.select_anim = {(v & 1) != 0, (v & 2) != 0, (v & 4) != 0, int(int8_t(v >> 8)), int(int8_t(v >> 16)), int(int8_t(v >> 24))};
         }
         // our select chosen: the course's scenery pack first (made once from
         // Scud's ROMs, ~1 min; the board stays stopped meanwhile), so a race
@@ -2045,25 +2050,25 @@ int main(int argc, char** argv) {
             const int n = scud_waiting;
             const bool ready = scud_packs.pack(n) != nullptr || scud_packs.state(n) == m3::SceneryPacks::FAILED;
             if (ready) {
-                if (fe.course_preparing >= 0) printf("our course select: course %d's scenery ready\n", n);
-                fe.course_preparing = -1;
+                if (course_select.course_preparing >= 0) printf("our course select: course %d's scenery ready\n", n);
+                course_select.course_preparing = -1;
                 scud_waiting = -1;
                 scud_chosen = n;
-                scud_mirror = fe.course_mirror;
+                scud_mirror = course_select.course_mirror;
                 scud_passing = true;
                 scud_ask = 2;
                 scud_held_at = now;   // ours over Daytona's "course decided" until its car select (below)
-            } else if (fe.course_held) {
+            } else if (course_select.course_held) {
                 int making = -1;   // the pack the worker is on: this one, or another first
                 for (int k = 0; k < m3::SceneryPacks::COURSES; k++)
                     if (scud_packs.state(k) == m3::SceneryPacks::MAKING) making = k;
-                fe.preparing_other = making >= 0 && making != n;
-                fe.course_preparing = making >= 0 ? scud_packs.progress(making) : std::max(0.0f, fe.course_preparing);
+                course_select.preparing_other = making >= 0 && making != n;
+                course_select.course_preparing = making >= 0 ? scud_packs.progress(making) : std::max(0.0f, course_select.course_preparing);
             }
         }
         // then the game once Daytona's own select is passed ("course decided" under ours, ~1.5 s; 10 s at most)
-        if (mode == COURSES && fe.course_held && scud_waiting < 0 && ((scud_ask == 0 && !scud_passing) || now - scud_held_at > 10)) {
-            fe.course_held = false;
+        if (mode == COURSES && course_select.course_held && scud_waiting < 0 && ((scud_ask == 0 && !scud_passing) || now - scud_held_at > 10)) {
+            course_select.course_held = false;
             enter_game();
         }
         if (pictures_new.exchange(false)) load_course_pictures();
@@ -2145,7 +2150,7 @@ int main(int argc, char** argv) {
                     case SDL_GAMEPAD_BUTTON_SOUTH: in.nav.push_back(ui::Nav::Accept); break;
                     case SDL_GAMEPAD_BUTTON_EAST: in.nav.push_back(ui::Nav::Back); break;
                     case SDL_GAMEPAD_BUTTON_START:   // (our course select: only held for the mirror, below)
-                        if (!fe.on_courses()) in.nav.push_back(mode == PAUSED ? ui::Nav::Back : ui::Nav::Accept);
+                        if (!fe.on_game_screen()) in.nav.push_back(mode == PAUSED ? ui::Nav::Back : ui::Nav::Accept);
                         break;
                     case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: in.nav.push_back(ui::Nav::PrevPage); break;
                     case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: in.nav.push_back(ui::Nav::NextPage); break;
@@ -2248,10 +2253,10 @@ int main(int argc, char** argv) {
         }
 
         // linked play: the lobby's news; the link lost or not started
-        if (link_phase == 0 && (fe.on_link_screens() || lobby.state != net::Lobby::IDLE)) {
-            if (fe.on_link_screens()) lobby.search(opts.link_port, cur_set);
+        if (link_phase == 0 && (fe.page_on() >= 0 || lobby.state != net::Lobby::IDLE)) {   // (Cab603's pages: Link play and its lobby)
+            if (fe.page_on() >= 0) lobby.search(opts.link_port, cur_set);
             lobby.step();
-            ui::LinkView& v = fe.link;
+            cab::LinkView& v = game_rows.link;
             v.hosts.clear();
             for (const auto& h : lobby.heard) v.hosts.push_back({h.f.address, h.f.port, h.f.joined, h.f.version, h.f.why_not()});
             v.joined = lobby.joined();
@@ -2265,14 +2270,18 @@ int main(int argc, char** argv) {
             case net::Lobby::JOINED: case net::Lobby::READY:
                 v.role = 3;
                 v.status = "Joined " + lobby.address + ": waiting for the host to start the race.";
-                if (lobby.state == net::Lobby::READY) fe.link_go();
+                if (lobby.state == net::Lobby::READY && fe.page_on() == cab::Rows::PAGE_LOBBY && !fe.closing()) {   // the host's start reached us: fade, then LinkStart
+                    asks.ask = cab::Ask::LinkStart;
+                    fe.fade_out(ui::Request::Game);
+                }
                 break;
             case net::Lobby::FAILED: {
                 std::string e = lobby.error.rfind("link: ", 0) == 0 ? lobby.error.substr(6) : lobby.error;
                 lobby.state = net::Lobby::IDLE;
                 lobby.leave();
                 if (!e.empty()) e[0] = char(toupper((unsigned char)e[0]));
-                fe.show_link(e + ".");
+                game_rows.notice = e + ".";
+                fe.show_page(cab::Rows::PAGE_LINK);
                 break;
             }
             default: v.role = 0; break;
@@ -2287,10 +2296,11 @@ int main(int argc, char** argv) {
             mode = MENU;
             if (audio) SDL_ClearAudioStream(audio);
             SDL_ShowCursor();
-            fe.show_link(why);
+            game_rows.notice = why;
+            fe.show_page(cab::Rows::PAGE_LINK);
             continue;
         }
-        fe.linked = link_phase == 2;
+        fe.pause_note = link_phase == 2 ? "THE LINKED RACE GOES ON" : "";
         if (fe.editing() != SDL_TextInputActive(win)) {
             if (fe.editing()) SDL_StartTextInput(win);
             else SDL_StopTextInput(win);
@@ -2338,7 +2348,7 @@ int main(int argc, char** argv) {
             bool pad_sideways = false;   // a pad's D-pad (or a stick that steps) left / right: the course select's wheel leaves it be
             // our course select: a left stick that steers is read by its place
             // (as the wheel, Daytona's way), not stepped by
-            const bool stick_placed = fe.on_courses() && controls.steer_on_left_stick();
+            const bool stick_placed = fe.on_game_screen() && controls.steer_on_left_stick();
             {
                 bool dirs[4] = {false, false, false, false};
                 for (SDL_Gamepad* g : menu_pads) {
@@ -2383,8 +2393,8 @@ int main(int argc, char** argv) {
             // 2026-12-15); the accelerator picks. A D-pad steps through the
             // menus' own stepping (above), not here too (the maintainer,
             // 2026-12-10: stepping and place together skipped a course)
-            if (fe.on_courses()) {
-                if (!pad_sideways) fe.course_wheel(controls.wheel_alone());
+            if (fe.on_game_screen()) {
+                if (!pad_sideways) course_select.course_wheel(controls.wheel_alone());
                 if (controls.go_pressed()) in.nav.push_back(ui::Nav::Accept);
                 // START (the pad's Start or START's key): held, the next pick is
                 // mirrored (Scud's "reverse": START held while the accelerator
@@ -2393,7 +2403,7 @@ int main(int argc, char** argv) {
                 // picks by itself (the maintainer, 2026-12-09: only the accelerator,
                 // Enter or A do)
                 const bool st = controls.start_on() || pad_start_held;
-                fe.course_start = fe.course_start_shown = st;
+                course_select.course_start = course_select.course_start_shown = st;
             }
             if (fe.on_roms() && !roms_open) roms_start();   // opened: roms/ (and the zips given) looked in again
             roms_open = fe.on_roms();
@@ -2424,10 +2434,42 @@ int main(int argc, char** argv) {
             switch (rq) {
             case ui::Request::Play: enter_game(); break;
             case ui::Request::Resume: enter_game(); break;
-            case ui::Request::CourseChosen:
-                printf("our course select: Scud Race's %d%s\n", fe.course, fe.course_mirror ? ", mirrored" : "");
-                scud_packs.want(fe.course);   // made first if missing: the race waits for it (below)
-                scud_waiting = fe.course;
+            case ui::Request::Game:   // Cab603's own (games/cab_asks.h)
+                switch (asks.take()) {
+                case cab::Ask::CourseChosen:
+                    printf("our course select: Scud Race's %d%s\n", course_select.course, course_select.course_mirror ? ", mirrored" : "");
+                    scud_packs.want(course_select.course);   // made first if missing: the race waits for it (below)
+                    scud_waiting = course_select.course;
+                    break;
+                case cab::Ask::ScudAccept:           // the Courses pop-up's OK (Daytona USA 2 + Scud): Scud's courses made now
+                    scud_courses = scud_course_dev < 0 && have_set("scudplus");
+                    save_settings();
+                    if (fe.game != cur_set) change_game();   // chosen with Scud Race Plus's board running
+                    want_scud_courses();
+                    prep_view(now);
+                    if (!fe.prep.done) fe.show_prepare(false);
+                    break;
+                case cab::Ask::LinkHost: lobby.host(opts.link_port, cur_set); break;   // a failure shows on the next frame
+                case cab::Ask::LinkJoin:
+                    lobby.join(game_rows.join_address, game_rows.join_port > 0 ? game_rows.join_port : opts.link_port, cur_set);
+                    save_settings();   // the address typed
+                    break;
+                case cab::Ask::LinkLeave: lobby.leave(); break;
+                case cab::Ask::LinkStart:
+                    if ((lobby.state == net::Lobby::HOSTING && lobby.joined() >= 2) || lobby.state == net::Lobby::READY) {
+                        link_host = lobby.state == net::Lobby::HOSTING;
+                        lobby.handed_over();
+                        link_phase = 1;
+                        restart = true;   // the board powers on again, linked
+                        enter_game();
+                    } else {
+                        lobby.leave();
+                        game_rows.notice = "The race could not start: the other PCs left.";
+                        fe.show_page(cab::Rows::PAGE_LINK);
+                    }
+                    break;
+                case cab::Ask::None: break;
+                }
                 break;
             case ui::Request::QuitToMenu:
                 if (link_phase == 2) link_phase = 3;   // the others see the link lost
@@ -2437,14 +2479,6 @@ int main(int argc, char** argv) {
                 break;
             case ui::Request::Quit: running = false; break;
             case ui::Request::PrepareLeft: break;   // the jobs go on in the background
-            case ui::Request::ScudAccept:           // the Courses pop-up's OK (Daytona USA 2 + Scud): Scud's courses made now
-                scud_courses = scud_course_dev < 0 && have_set("scudplus");
-                save_settings();
-                if (fe.game != cur_set) change_game();   // chosen with Scud Race Plus's board running
-                want_scud_courses();
-                prep_view(now);
-                if (!fe.prep.done) fe.show_prepare(false);
-                break;
             case ui::Request::SettingsChanged:
                 if (settings.fullscreen != stored.fullscreen) keep_fullscreen = false;
                 if (settings.widescreen != stored.widescreen) keep_widescreen = false;
@@ -2476,24 +2510,6 @@ int main(int argc, char** argv) {
                 controls.rebind(settings);
                 force.set(settings.force_strength, settings.pad_rumble, settings.force_reverse);
                 save_settings();
-                break;
-            case ui::Request::LinkHost: lobby.host(opts.link_port, cur_set); break;   // a failure shows on the next frame
-            case ui::Request::LinkJoin:
-                lobby.join(fe.join_address, fe.join_port > 0 ? fe.join_port : opts.link_port, cur_set);
-                save_settings();   // the address typed
-                break;
-            case ui::Request::LinkLeave: lobby.leave(); break;
-            case ui::Request::LinkStart:
-                if ((lobby.state == net::Lobby::HOSTING && lobby.joined() >= 2) || lobby.state == net::Lobby::READY) {
-                    link_host = lobby.state == net::Lobby::HOSTING;
-                    lobby.handed_over();
-                    link_phase = 1;
-                    restart = true;   // the board powers on again, linked
-                    enter_game();
-                } else {
-                    lobby.leave();
-                    fe.show_link("The race could not start: the other PCs left.");
-                }
                 break;
             case ui::Request::GameChanged:
                 save_settings();
@@ -2604,7 +2620,7 @@ int main(int argc, char** argv) {
         // our course select: the lit course's photo behind Daytona's select
         // (its checker and turning car hidden), changed with the lit card
         static int photo_drawn = -1;
-        const int photo = select_over && size_t(fe.course) < 5 && !course_photo[fe.course].empty() ? fe.course : -1;
+        const int photo = select_over && size_t(course_select.course) < 5 && !course_photo[course_select.course].empty() ? course_select.course : -1;
         if (fresh || shot_now || layer_w != layers_w_drawn || photo != photo_drawn) {
             below.assign(size_t(layer_w) * 384, 0);
             above.assign(size_t(layer_w) * 384, 0);

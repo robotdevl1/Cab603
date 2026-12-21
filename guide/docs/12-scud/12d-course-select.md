@@ -123,7 +123,7 @@ flowchart TB
   `TileSrc::layers_off` bits 2 and 3, and `TileSrc::cut` on layer 0 (x
   64-328, y 112-128: the lap badges; the "4" badge crosses a gap between
   Scud's cards, so it must go, not only be covered).
-- **Ours** (`FrontEnd::draw_scud_select`) draws at the game's 496x384
+- **Ours** (`cab::CourseSelect::draw`) draws at the game's 496x384
   inside the window (`Canvas::game_area`), so at 4:3 or 32:9 it sits in
   line with Daytona's title and panel: Scud's cards raw at x 8 + 98 k,
   y 72, the unlit ones tinted 0.55; red brackets measured from PE's (5 px
@@ -137,7 +137,7 @@ flowchart TB
   tile image wherever the layers leave it clear; with the checker and car
   hidden it shows whole. Wide, it is scaled to the layers' width and
   cropped top and bottom.
-- **The wheel** (`FrontEnd::course_wheel`): the steering's place as
+- **The wheel** (`CourseSelect::course_wheel`): the steering's place as
   channel 0, with Daytona's edges and **BEGINNER DAY in the middle**: SB at
   0x70 and below (PE's first step mirrored), BD to 0x8E, BN from 0x8F,
   MEDIUM from 0xAC, EXPERT from 0xC8, +-2 hysteresis; it takes over once
@@ -338,6 +338,6 @@ select", "The announcer calls the Scud course", "Our select steered as
 Daytona's", "Our course select checked", "PE's course select, layer by
 layer", "PE's course select: nodes, timer, badges, the car select's map",
 "A second select, the row turned off"; `src/games/scud/scud_graft.*`
-(`Hook::ask`, `choose`, `inputs`, `unseen`), `src/core/ui/frontend.cpp`
-(`draw_scud_select`, `course_wheel`), `src/games/scud/course_pictures.*`,
+(`Hook::ask`, `choose`, `inputs`, `unseen`), `src/games/scud/course_select.*`
+(`CourseSelect::draw`, `course_wheel`), `src/games/scud/course_pictures.*`,
 `src/main.cpp` (`select_over`, `course_photo`, `select_anim`).

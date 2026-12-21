@@ -71,10 +71,10 @@ PREPARE ("Preparing your games", `src/core/ui/prepare.*`; the logos are the core
 dome or (Courses on) a Scud pack is missing, and takes the first key of a script
 (Return = Continue in the background): with a fresh scratch folder add a key first.
 
-Our course select over Daytona's (`draw_scud_select`) draws at the game's 496x384 pixels:
+Our course select over Daytona's (`cab::CourseSelect`, `src/games/scud/course_select.*`, a `ui::GameScreen` the menus show: `FrontEnd::show_screen`) draws at the game's 496x384 pixels:
 `Canvas::game_area` with `game_image` / `game_image_part` / `game_rect` / `game_text_at` (nearest);
 the wheel (and a pad's left stick bound to the steering: `Controls::steer_on_left_stick`, no menu
-stepping then) lights a course by its place, Daytona's edges (`FrontEnd::course_wheel`; centre = BD, where the
+stepping then) lights a course by its place, Daytona's edges (`CourseSelect::course_wheel`; centre = BD, where the
 screen opens; SB left; test it with `vwheel.py` and a save whose
 `pad_steer_left/right` are `jaxis0-/+@Cab603 virtual wheel`; vwheel's clock runs ~1 s ahead of the window's).
 
@@ -102,5 +102,9 @@ Cab603 line (the games' options, link play, the arcade's settings) in `cab::Opti
 (`src/games/cab_settings.*`); keys, defaults and clamps in its `load_line` / `save_lines`.
 A row showing a game's option: `cab::Rows` (`src/games/cab_rows.*`, the core's `ui::GameRows`, `FrontEnd::rows`):
 its `rows(Slot)` for Settings' Display / Sound places and the Game options page, `value_text` / `toggle` /
-`activate`, and the main menu's Game entries (`choices` / `chosen` / `choose`). A new Id in `FrontEnd`'s enum
+`activate`, and the main menu's Game entries (`choices` / `chosen` / `choose`); the main menu's Link play
+(`Slot::Main`), the Courses pop-up (`ask_text` / `ask_accept`), the title's names (`names`) and the game's own
+pages (`page` / `page_rows` / `page_back` / `edit_text`; Link play and the lobby: `src/games/cab_link_pages.cpp`,
+`FrontEnd::show_page`, `page_on`, screens `GAME_PAGE + p`). What Cab603 asks of `main.cpp` is one
+`ui::Request::Game` with the code in `cab::Asks` (`src/games/cab_asks.h`). A new Id in `FrontEnd`'s enum
 must not share a name with the canvas's fonts (`GAME_ROW`, `TITLE`, ...): it hides them in `frontend.cpp`.

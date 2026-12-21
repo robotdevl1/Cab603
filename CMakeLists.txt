@@ -289,6 +289,8 @@ add_library(cab603_game STATIC
   src/games/cab_settings.cpp
   src/games/cab_prepare.cpp
   src/games/cab_rows.cpp
+  src/games/cab_link_pages.cpp
+  src/games/scud/course_select.cpp
   src/net/link.cpp
   src/net/lobby.cpp
   ${VERSION_CPP})

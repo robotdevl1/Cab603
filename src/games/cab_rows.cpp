@@ -9,9 +9,11 @@ namespace {
 using ui::GameRow;
 using ui::Request;
 
+// (the link pages' ids: cab_link_pages.cpp, from LINK_IDS on)
 enum Id { CAR_SHADOW, BAKED_LIGHT, FLAME_LIGHT, MENU_MUSIC, BEGINNER, SCUD_START,
           GAME_MODE, LAPS, DIFFICULTY, FREE_PLAY, VOCAL, COUNTRY, ATTRACT_SOUND, SCUD_COUNTRY, SCUD_LAPS };
 const int BACK = -1;   // the page's Back (ui::GameRow)
+const int LINK_IDS = 100, LINK_PLAY = LINK_IDS;   // the main menu's Link play (cab_link_pages.cpp)
 
 bool scud(const std::string& set) { return set == "scudplus"; }
 bool have(const ui::GameList& games, const char* set) {
@@ -42,6 +44,9 @@ const std::vector<GameRow> display_rows = {
     {"Car shadow", "Your car gets the shadow the arcade draws under the other cars. Off: none under yours, as in the arcade.", GameRow::TOGGLE, CAR_SHADOW},
     {"Baked light", "On Scud Race's courses the cars and the scenery darken in tunnels, halls and under bridges, and buildings cast shadows, from light worked out when the course is made. Off: the same light everywhere, as in the arcade.", GameRow::TOGGLE, BAKED_LIGHT},
     {"Flame light", "On Scud Race's courses the torches and braziers light the cars and the walls round them, flickering. Off: the arcade's light.", GameRow::TOGGLE, FLAME_LIGHT},
+};
+const std::vector<GameRow> main_rows = {
+    {"Link play", "Race other PCs on your network, a cabinet each: host a race or join one.", GameRow::BUTTON, LINK_PLAY},
 };
 const std::vector<GameRow> sound_rows = {
     {"Menu music", "A tune from the game's own music board behind the menus (Daytona 2: the first ones are those it never plays).", GameRow::CHOICE, MENU_MUSIC},
@@ -84,6 +89,7 @@ void Rows::rows(Slot slot, const std::string& set, const ui::GameList& games, st
     switch (slot) {
     case Slot::Display: out = display_rows; return;
     case Slot::Sound: out = sound_rows; return;
+    case Slot::Main: out = main_rows; return;
     case Slot::Arcade:
         if (scud(set)) { out = scud_arcade_rows; return; }
         out.clear();
@@ -168,7 +174,8 @@ bool Rows::toggle(const std::string& set, int id) const {
     }
 }
 
-Request Rows::activate(const std::string& set, int id, int action, int dir) {
+Request Rows::activate(const std::string& set, int id, int action, int dir, ui::PageMove& move) {
+    if (id >= LINK_IDS) return link_activate(id, action, move);
     auto step = [&](int& v, int lo, int hi) { v = v + dir > hi ? lo : v + dir < lo ? hi : v + dir; };
     m3::D2Settings& g = opt.game;
     m3::ScudSettings& sc = opt.scud;
@@ -252,7 +259,7 @@ std::vector<ui::GameChoice> Rows::choices(const ui::GameList& games) const {
     std::vector<ui::GameChoice> v;
     for (const auto& g : games)
         v.push_back({g.first, g.second, scud(g.first) ? GAME_HELP_SCUD : GAME_HELP_DAYTONA, 0, false});
-    if (have(games, "scudplus") && have(games, "dayto2pe")) v.push_back({"dayto2pe", GAME_BOTH, GAME_HELP_BOTH, 1, true});
+    if (have(games, "scudplus") && have(games, "dayto2pe")) v.push_back({"dayto2pe", GAME_BOTH, GAME_HELP_BOTH, 1, scud_needs_prep});
     return v;
 }
 
@@ -265,6 +272,28 @@ int Rows::chosen(const std::string& set, const ui::GameList& games) const {
 
 void Rows::choose(const ui::GameChoice& c) { opt.scud_courses = c.tag == 1; }
 
+// the Courses pop-up (Daytona USA 2 + Scud chosen, Scud Race's courses not
+// made yet): OK makes them now (and Daytona's board, if Scud's was running)
+ui::AskText Rows::ask_text(const ui::GameChoice& c) const {
+    (void)c;
+    return {"Scud Race's courses", {
+        "Their scenery is made once from your Scud Race zips, on this",
+        "computer: about " + std::to_string(scud_prep_minutes) + " minutes, ~150 MB kept in cache/.",
+        "OK makes them now (you may go on while they finish).",
+    }};
+}
+
+Request Rows::ask_accept(const ui::GameChoice& c) {
+    choose(c);
+    asks.ask = Ask::ScudAccept;
+    return Request::Game;
+}
+
 int Rows::course_laps(int course) const { return opt.scud.laps[std::clamp(course, 0, m3::ScudSettings::COURSES - 1)]; }
+
+ui::GameNames Rows::names(const std::string& set) const {
+    if (scud(set)) return {"SCUD RACE", "PLUS", "1996,1997"};
+    return {"DAYTONA USA 2", "POWER EDITION", "1994,1998"};
+}
 
 } // namespace cab

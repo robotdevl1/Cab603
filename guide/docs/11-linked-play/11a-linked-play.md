@@ -377,6 +377,6 @@ TECHNICAL.md 2c "The comm board", 2d "What the game asks of the comm board
 for link play", 13 "Linked play" and "The same Cab603 on every PC:
 protocol 4"; `src/core/board/comm.*` (`CommBoard`, `end_frame`, `block_size`),
 `src/net/link.*` (`NetLink`, `Beacon`, `Found::why_not`),
-`src/net/lobby.*`, `src/core/ui/frontend.cpp` (the LINK and LOBBY screens),
+`src/net/lobby.*`, `src/games/cab_link_pages.cpp` (the Link play and lobby pages, shown by the core's menus as a game's pages),
 `src/main.cpp` (the start, the pause and the lost link),
 `src/core/tools/headless.cpp` (`start_link`).
