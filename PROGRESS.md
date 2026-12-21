@@ -146,10 +146,11 @@ Open:
   53C810's place is data from MAME's tables, the core names no set) done
   2026-12-21, the same. Step 8 (the tests in two programs, the core's and
   Cab603's; the Android project a template Cab603 fills; the list of
-  what the core takes) done 2026-12-21: phase 1's steps all done. Next:
-  the last places the core names Cab603 (its name and version in the
-  menus, the settings file's first line, the Vulkan app name), then
-  phase 2 (core603's own repository).
+  what the core takes) done 2026-12-21: phase 1's steps all done. Then
+  the last places the core named Cab603 (its name, version and credits in
+  the menus, the settings file's first line, the Vulkan app name) came
+  from the game, and the core links no game (2026-12-21). Next: phase 2
+  (core603's own repository).
 - **Two bugs reported by a player** (a YouTube comment, 2026-12-21; to
   look into after the core split, not yet reproduced): (1) the Hornet's own
   engine is not heard, only the cars passing by; the same with the

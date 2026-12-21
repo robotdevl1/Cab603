@@ -33,6 +33,7 @@ public:
 
     std::string name() const override { return "Cab603"; }
     std::string version() const override;
+    ui::ProgramText program_text() const override;
     std::vector<app::GameSet> sets() const override;
     std::vector<std::string> prepare_sets() const override;
     std::string romsets() const override;

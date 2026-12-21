@@ -193,9 +193,8 @@ add_custom_target(version_cpp
   BYPRODUCTS ${VERSION_CPP} COMMENT "the program's version")
 
 # ---- the core (src/core/, shared by every game on it): CPU, recompiler, Model 3 board,
-# 315-5881, tile generator, sound board. Until the core split's hooks (local/plans/CORE_SPLIT.md
-# phase 1, steps 2-5) the core still calls into cab603_game, so the two name each other
-# (a cycle CMake allows between static libraries).
+# 315-5881, tile generator, sound board. It names no game (core split phase 1, done): a game
+# links it and hands it its hooks (GameModule, BoardHooks, SceneExtras, ...).
 add_library(core603_board STATIC
   src/core/cpu/ppc.cpp
   src/core/board/model3.cpp
@@ -218,7 +217,7 @@ add_library(core603_board STATIC
   src/core/recomp/jit.cpp
 )
 set_source_files_properties(src/core/sound/mpeg_audio.cpp PROPERTIES COMPILE_OPTIONS "-w")
-target_link_libraries(core603_board PUBLIC musashi z80core mir miniz cab603_game)
+target_link_libraries(core603_board PUBLIC musashi z80core mir miniz)
 target_include_directories(core603_board PRIVATE ${CMAKE_SOURCE_DIR}/src)
 if(WIN32)
   target_link_libraries(core603_board PUBLIC ws2_32)   # the link's sockets
@@ -315,8 +314,8 @@ add_executable(cab603_headless src/headless_main.cpp src/core/tools/headless.cpp
 target_link_libraries(cab603_headless cab603_game)
 
 # ---- the tests without any game (tests/; `ctest --test-dir build`, CI on every push; TECHNICAL 18)
-# core603_tests: the core's (no game header; it links core603_ui, which still pulls cab603_game
-# through the core's last calls into it: the cycle above); cab603_tests: Cab603's own parts
+# core603_tests: the core's (no game header; it links core603_ui alone, no game);
+# cab603_tests: Cab603's own parts
 option(CAB603_TESTS "Build core603_tests and cab603_tests" ON)
 if(CAB603_TESTS AND NOT ANDROID)
   enable_testing()

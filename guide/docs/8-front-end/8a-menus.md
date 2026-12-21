@@ -93,6 +93,10 @@ options pages, and the entries of the main menu's Game.
   `GameChanged`, ...) and `app::run` acts on it (a `Game` request: the game's `GameModule::request`). A setting changed on the
   main menu restarts the board behind the menu when the page is left;
   from the pause menu, a game setting waits for MAIN MENU.
+- **The program's name is the game's.** The front end names no program:
+  the title's lines, the menus' bar caption and the credits' first lines
+  come from the game (`ui::ProgramText`, `GameModule::program_text`,
+  handed to `FrontEnd::init`); the core adds only its own thanks after them.
 - **Page tabs.** A page opened from the main menu (Link play, Settings,
   Game options, Controls, ROMs, Credits) or the pause menu shows its
   menu's pages as tabs; L1 / R1, Q / E or PgUp / PgDn step through them

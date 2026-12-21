@@ -10657,3 +10657,34 @@ course select and the link pages.
   build before, both classes in the dex; `make_icon.py` writes the same
   drawables to the new place. Not checked: the APK on a phone (none
   attached).
+
+
+### The core split, phase 1's finish: the core names no game (2026-12-21, branch `core-split`)
+
+What: the last places in `src/core/` that named Cab603 now take it from the
+game, and `core603_board` no longer links `cab603_game` (the cycle CMake
+allowed between the two static libraries is gone). `core603_tests` links
+`core603_ui` alone and holds no `cab::` symbol (`nm -C`).
+
+- **The menus' texts**: `ui::ProgramText` (`frontend.h`: name, version, the
+  title's tagline, the arcade title's tag, the menus' bar caption, the
+  credits' lines) comes from `GameModule::program_text()` through
+  `FrontEnd::init`; Cab603's is `cab::Module::program_text` (the same words
+  as before). The core keeps its thanks (MAME, MIR, Musashi, stb, Outfit,
+  SDL, Vulkan): `credit_lines()` puts them after the game's lines, for both
+  the Outfit credits and the arcade look's. With no game's text the name is
+  `core603` and the optional lines are left out.
+- **The program's name to others**: `plat::app_name()`
+  (`src/core/platform/app_name.h`), set from `GameModule::name()` first thing
+  in `app::run` and `app::headless`: the Vulkan instance's application name
+  (`vk_renderer.cpp`, the GPU driver's probe in `gpu_driver.cpp`) and
+  settings.ini's first line (`# Cab603 settings`, unchanged).
+- **The recompiler's helpers** `d2_fctiw` / `d2_sqrt` are `m3_fctiw` /
+  `m3_sqrt`; the MIR import is still called `"d2_fctiw"` on purpose: code
+  kept on players' machines (`code-<os>-<arch>.bin`) may name it, and a
+  new name would only make them translate again.
+
+Checked: build, `ctest` (both), `regress.sh`, the window's title, main menu
+and credits (arcade look) by picture; settings.ini's first line. Not
+checked by picture: the Outfit title and bar caption (the arcade look is on
+when the font is made, as on every machine after PREPARE).

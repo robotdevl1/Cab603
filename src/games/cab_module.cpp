@@ -35,6 +35,24 @@ Module::Module() {}
 
 std::string Module::version() const { return cab603_version(); }
 
+ui::ProgramText Module::program_text() const {
+    ui::ProgramText p;
+    p.name = name();
+    p.version = version();
+    p.tagline = "a native port of the 1998 arcade game";
+    p.arcade_tag = "A NATIVE PORT  SEGA";
+    p.caption = "Daytona USA 2: Power Edition (Model 3, 1998)";
+    p.credits = {
+        {ui::CAPTION, "THE GAME", true},
+        {ui::BODY, "Daytona USA 2: Power Edition  © SEGA 1994, 1998.  Scud Race Plus  © SEGA 1996, 1997", false},
+        {ui::SMALL, "The program, the music and the logo you see come from your own ROMs, translated on your machine.", false},
+        {ui::CAPTION, "THIS PORT", true},
+        {ui::BODY, "Cab603: our own PowerPC interpreter and recompiler, Model 3 board, Real3D,", false},
+        {ui::BODY, "SCSP and DSB2 sound and front end, drawn with Vulkan, with SDL3 for the window, sound and controls.", false},
+    };
+    return p;
+}
+
 std::vector<app::GameSet> Module::sets() const {
     return {{"dayto2pe", "Daytona USA 2"}, {"scudplus", "Scud Race Plus"}};
 }
