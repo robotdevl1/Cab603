@@ -288,6 +288,7 @@ add_library(cab603_game STATIC
   src/games/daytona/hud_spread.cpp
   src/games/cab_settings.cpp
   src/games/cab_prepare.cpp
+  src/games/cab_rows.cpp
   src/net/link.cpp
   src/net/lobby.cpp
   ${VERSION_CPP})

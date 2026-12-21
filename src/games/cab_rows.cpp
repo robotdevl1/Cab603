@@ -1,0 +1,270 @@
+// Cab603's rows in the core's menus (see cab_rows.h).
+#include "cab_rows.h"
+#include <algorithm>
+#include <cstdio>
+
+namespace cab {
+
+namespace {
+using ui::GameRow;
+using ui::Request;
+
+enum Id { CAR_SHADOW, BAKED_LIGHT, FLAME_LIGHT, MENU_MUSIC, BEGINNER, SCUD_START,
+          GAME_MODE, LAPS, DIFFICULTY, FREE_PLAY, VOCAL, COUNTRY, ATTRACT_SOUND, SCUD_COUNTRY, SCUD_LAPS };
+const int BACK = -1;   // the page's Back (ui::GameRow)
+
+bool scud(const std::string& set) { return set == "scudplus"; }
+bool have(const ui::GameList& games, const char* set) {
+    for (auto& g : games) if (g.first == set) return true;
+    return false;
+}
+
+// Scud Race Plus's music (its DSBZ80's AF 6F n) where the game plays it, as far as known
+const char* scud_tune_name(int t) {
+    switch (t) {
+    case 1: return "Medium";
+    case 2: return "Beginner night";
+    case 3: return "Beginner day";
+    case 4: return "Super beginner";
+    case 5: return "Expert";
+    case 6: return "Selects";
+    }
+    return nullptr;
+}
+
+const char* const GAME_BOTH = "Daytona USA 2 + Scud";   // the main menu's Game: Daytona with Scud's courses
+// the Game row's text for each game (lines kept by wrap)
+const char* const GAME_HELP_DAYTONA = "Daytona USA 2: Power Edition, the arcade game. Optional: Battle on the Edge's indoor dome as the beginner course.\nNeeds: dayto2pe.zip\nThe dome: daytona2.zip";
+const char* const GAME_HELP_SCUD = "Scud Race Plus, the original arcade game, with enhanced lighting (Settings).\nNeeds: scudplus.zip, scud.zip";
+const char* const GAME_HELP_BOTH = "Scud Race's courses in Daytona USA 2's arcade engine: Scud's scenery with Daytona's cars and mirror courses.\nNeeds: dayto2pe.zip, scudplus.zip, scud.zip";
+
+const std::vector<GameRow> display_rows = {
+    {"Car shadow", "Your car gets the shadow the arcade draws under the other cars. Off: none under yours, as in the arcade.", GameRow::TOGGLE, CAR_SHADOW},
+    {"Baked light", "On Scud Race's courses the cars and the scenery darken in tunnels, halls and under bridges, and buildings cast shadows, from light worked out when the course is made. Off: the same light everywhere, as in the arcade.", GameRow::TOGGLE, BAKED_LIGHT},
+    {"Flame light", "On Scud Race's courses the torches and braziers light the cars and the walls round them, flickering. Off: the arcade's light.", GameRow::TOGGLE, FLAME_LIGHT},
+};
+const std::vector<GameRow> sound_rows = {
+    {"Menu music", "A tune from the game's own music board behind the menus (Daytona 2: the first ones are those it never plays).", GameRow::CHOICE, MENU_MUSIC},
+};
+const std::vector<GameRow> arcade_rows = {
+    {"Race", "", GameRow::SECTION, 0},
+    {"Game mode", "Normal: a sprint of the laps below. Grand prix: the three courses in turn. Or an endurance race of 100 to 500 miles.", GameRow::CHOICE, GAME_MODE},
+    {"Beginner laps", "Laps of the beginner course in a normal race.", GameRow::CHOICE, LAPS, 0},
+    {"Advanced laps", "Laps of the advanced course in a normal race.", GameRow::CHOICE, LAPS, 1},
+    {"Expert laps", "Laps of the expert course in a normal race.", GameRow::CHOICE, LAPS, 2},
+    {"Difficulty", "How fast the other cars are, and the time you have.", GameRow::CHOICE, DIFFICULTY},
+    {"Beginner course", "Outdoor: Power Edition's speedway. The dome: the indoor speedway of the original Battle on the Edge (needs daytona2.zip; made from it the first time, about a minute).", GameRow::CHOICE, BEGINNER},
+    {"Cabinet", "", GameRow::SECTION, 0},
+    {"Free play", "No coins needed: press start. Off: insert a coin first (5 or Back).", GameRow::TOGGLE, FREE_PLAY},
+    {"Region", "The cabinet's country: the language of the game's words and its warning screens. The announcer stays your choice.", GameRow::CHOICE, COUNTRY},
+    {"Announcer", "The voice and songs of the race (in any region).", GameRow::CHOICE, VOCAL},
+    {"Attract sound", "Sound while the game waits between races.", GameRow::TOGGLE, ATTRACT_SOUND},
+    {"Back", "Kept in the board's EEPROM, as on the cabinet; changed here, they apply when the board starts.", GameRow::BUTTON, BACK},
+};
+const GameRow scud_start_row = {"Scud start", "Scud Race's courses: each starts as in Scud Race (Medium and Expert from a standing grid), or all rolling.", GameRow::CHOICE, SCUD_START};
+const char* const SCUD_LAPS_HINT = "Laps in a normal race, also of this course in Daytona USA 2. In Scud Race itself only for region USA or Export: Japan's cabinets keep the game's own.";
+const std::vector<GameRow> scud_arcade_rows = {
+    {"Race", "", GameRow::SECTION, 0},
+    {"Game mode", "Normal: a sprint of the laps below. Grand prix: the courses in turn. Endurance: a long race.", GameRow::CHOICE, GAME_MODE},
+    {"Super Beginner laps", SCUD_LAPS_HINT, GameRow::CHOICE, SCUD_LAPS, m3::ScudSettings::SB},
+    {"Beginner Day laps", SCUD_LAPS_HINT, GameRow::CHOICE, SCUD_LAPS, m3::ScudSettings::BD},
+    {"Beginner Night laps", SCUD_LAPS_HINT, GameRow::CHOICE, SCUD_LAPS, m3::ScudSettings::BN},
+    {"Medium laps", SCUD_LAPS_HINT, GameRow::CHOICE, SCUD_LAPS, m3::ScudSettings::MEDIUM},
+    {"Expert laps", SCUD_LAPS_HINT, GameRow::CHOICE, SCUD_LAPS, m3::ScudSettings::EXPERT},
+    {"Difficulty", "How fast the other cars are, and the time you have.", GameRow::CHOICE, DIFFICULTY},
+    {"Cabinet", "", GameRow::SECTION, 0},
+    {"Free play", "No coins needed: press start. Off: insert a coin first (5 or Back).", GameRow::TOGGLE, FREE_PLAY},
+    {"Region", "The cabinet's country: Japan, or USA (as Sega Super GT) and Export for the game's words in English.", GameRow::CHOICE, SCUD_COUNTRY},
+    {"Attract sound", "Sound while the game waits between races.", GameRow::TOGGLE, ATTRACT_SOUND},
+    {"Back", "Kept in the board's EEPROM, as on the cabinet; changed here, they apply when the board starts.", GameRow::BUTTON, BACK},
+};
+} // namespace
+
+void Rows::rows(Slot slot, const std::string& set, const ui::GameList& games, std::vector<GameRow>& out) const {
+    switch (slot) {
+    case Slot::Display: out = display_rows; return;
+    case Slot::Sound: out = sound_rows; return;
+    case Slot::Arcade:
+        if (scud(set)) { out = scud_arcade_rows; return; }
+        out.clear();
+        for (const GameRow& r : arcade_rows) {
+            out.push_back(r);
+            // Scud start: Daytona USA 2 + Scud only (the main menu's Game)
+            if (r.id == BEGINNER && have(games, "scudplus") && opt.scud_courses) out.push_back(scud_start_row);
+        }
+        return;
+    }
+}
+
+int Rows::rows_key(const std::string& set, const ui::GameList& games) const {
+    return int(scud(set)) | int(have(games, "scudplus") && opt.scud_courses) << 1;
+}
+
+std::string Rows::value_text(const std::string& set, int id, int action) const {
+    const m3::D2Settings& g = opt.game;
+    switch (id) {
+    case BEGINNER: return opt.beginner ? "The dome" : "Outdoor";
+    case SCUD_START: return opt.scud_rolling ? "Rolling" : "Default";
+    case MENU_MUSIC: {
+        if (scud(set)) {   // Scud's music board (TECHNICAL.md 14)
+            const int t = opt.scud_menu_music;
+            if (!t) return "None";
+            const char* name = scud_tune_name(t);
+            if (name) return name;
+            char u[16];
+            snprintf(u, sizeof u, "Tune %d", t);
+            return u;
+        }
+        if (!opt.menu_music) return "None";
+        switch (opt.menu_music) {   // the ones the game plays, where (TECHNICAL.md 6)
+        case 5: return "Attract";
+        case 6: return "Beginner";
+        case 7: return "Advanced";
+        case 8: return "Expert";
+        case 10: return "Selects";
+        }
+        char t[16];
+        snprintf(t, sizeof t, "Tune %d", opt.menu_music);
+        return t;
+    }
+    case GAME_MODE: {
+        if (scud(set)) {
+            static const char* names[] = {"Normal (sprint)", "Grand prix", "Endurance"};
+            return names[std::clamp(opt.scud.game_mode, 0, 2)];
+        }
+        static const char* names[] = {"Normal (sprint)", "Grand prix", "100 miles", "200 miles", "300 miles", "400 miles", "500 miles"};
+        return names[std::clamp(g.game_mode, 0, 6)];
+    }
+    case LAPS: {
+        int n = g.laps[std::clamp(action, 0, 2)];
+        return std::to_string(n) + (n == 1 ? " lap" : " laps");
+    }
+    case SCUD_LAPS: return std::to_string(course_laps(action)) + " laps";
+    case DIFFICULTY: {
+        static const char* names[] = {"Easy", "Normal", "Hard", "Hardest"};
+        return names[std::clamp(scud(set) ? opt.scud.difficulty : g.difficulty, 0, 3)];
+    }
+    case VOCAL: return g.vocal ? "Mitsuyoshi" : "Dennis";
+    case COUNTRY: {
+        static const char* names[] = {"International", "Japan", "USA", "Export", "Australia"};
+        return names[std::clamp(g.country, 0, 4)];
+    }
+    case SCUD_COUNTRY: {
+        static const char* names[] = {"Japan", "USA", "Export"};
+        return names[std::clamp(opt.scud.country, 0, 2)];
+    }
+    default: return "";
+    }
+}
+
+bool Rows::toggle(const std::string& set, int id) const {
+    switch (id) {
+    case CAR_SHADOW: return opt.car_shadow;
+    case BAKED_LIGHT: return opt.baked_light;
+    case FLAME_LIGHT: return opt.flame_light;
+    case FREE_PLAY: return free_play(set);
+    case ATTRACT_SOUND: return scud(set) ? opt.scud.advertise : opt.game.advertise;
+    default: return false;
+    }
+}
+
+Request Rows::activate(const std::string& set, int id, int action, int dir) {
+    auto step = [&](int& v, int lo, int hi) { v = v + dir > hi ? lo : v + dir < lo ? hi : v + dir; };
+    m3::D2Settings& g = opt.game;
+    m3::ScudSettings& sc = opt.scud;
+    switch (id) {
+    case CAR_SHADOW: opt.car_shadow = !opt.car_shadow; return Request::SettingsChanged;
+    case BAKED_LIGHT: opt.baked_light = !opt.baked_light; return Request::SettingsChanged;
+    case FLAME_LIGHT: opt.flame_light = !opt.flame_light; return Request::SettingsChanged;
+    case BEGINNER: opt.beginner = !opt.beginner; return Request::SettingsChanged;
+    case SCUD_START: opt.scud_rolling = !opt.scud_rolling; return Request::SettingsChanged;
+    case MENU_MUSIC: {
+        if (scud(set)) {   // Scud's: 0 none, its music 1-9
+            opt.scud_menu_music = (std::clamp(opt.scud_menu_music, 0, 9) + dir + 10) % 10;
+            return Request::SettingsChanged;
+        }
+        // the tunes the game never plays first, then the ones it does
+        static const int order[] = {0, 1, 2, 3, 4, 12, 13, 14, 18, 5, 6, 7, 8, 10};
+        const int n = int(sizeof order / sizeof order[0]);
+        int i = 0;
+        while (i < n && order[i] != opt.menu_music) i++;
+        opt.menu_music = order[((i == n ? 0 : i) + dir + n) % n];
+        return Request::SettingsChanged;
+    }
+    case FREE_PLAY:
+        if (scud(set)) {
+            if (sc.free_play()) sc.coin_setting = std::clamp(scud_free_play_off, 1, 26);
+            else { scud_free_play_off = sc.coin_setting; sc.coin_setting = m3::ScudSettings::FREE_PLAY; }
+            opt.scud_known = true;
+        } else {
+            if (g.free_play()) g.coin_setting = std::clamp(free_play_off, 1, 26);
+            else { free_play_off = g.coin_setting; g.coin_setting = m3::D2Settings::FREE_PLAY; }
+            opt.game_known = true;
+        }
+        return Request::ArcadeChanged;
+    case ATTRACT_SOUND:
+        if (scud(set)) { sc.advertise = !sc.advertise; opt.scud_known = true; }
+        else { g.advertise = !g.advertise; opt.game_known = true; }
+        return Request::ArcadeChanged;
+    case SCUD_COUNTRY:
+        sc.country = (std::clamp(sc.country, 0, 2) + dir + 3) % 3;
+        opt.scud_known = true;
+        return Request::ArcadeChanged;
+    case SCUD_LAPS: {
+        const int c = std::clamp(action, 0, m3::ScudSettings::COURSES - 1), lo = m3::ScudSettings::LAPS_MIN[c];
+        int& v = sc.laps[c];
+        v = v + dir > m3::ScudSettings::LAPS_MAX ? lo : v + dir < lo ? m3::ScudSettings::LAPS_MAX : v + dir;
+        opt.scud_known = true;
+        return Request::ArcadeChanged;
+    }
+    case GAME_MODE: case LAPS: case DIFFICULTY: case VOCAL: case COUNTRY:
+        if (scud(set)) {   // Scud's rows sharing Daytona's ids
+            if (id == GAME_MODE) step(sc.game_mode, 0, 2);
+            else if (id == DIFFICULTY) step(sc.difficulty, 0, 3);
+            opt.scud_known = true;
+            return Request::ArcadeChanged;
+        }
+        switch (id) {
+        case GAME_MODE: step(g.game_mode, 0, 6); break;
+        case LAPS: {
+            static const int lo[3] = {8, 4, 2}, hi[3] = {16, 12, 8};
+            const int c = std::clamp(action, 0, 2);
+            step(g.laps[c], lo[c], hi[c]);
+            break;
+        }
+        case DIFFICULTY: step(g.difficulty, 0, 3); break;
+        case COUNTRY: step(g.country, 0, 4); break;
+        default: g.vocal = !g.vocal; break;
+        }
+        opt.game_known = true;
+        return Request::ArcadeChanged;
+    default: return Request::None;
+    }
+}
+
+bool Rows::free_play(const std::string& set) const {
+    return scud(set) ? opt.scud.free_play() : opt.game.free_play();
+}
+
+// the games made, then Daytona USA 2 + Scud (Daytona with Scud's courses on
+// our select: dayto2pe, scud_courses on; its packs made first: ask)
+std::vector<ui::GameChoice> Rows::choices(const ui::GameList& games) const {
+    std::vector<ui::GameChoice> v;
+    for (const auto& g : games)
+        v.push_back({g.first, g.second, scud(g.first) ? GAME_HELP_SCUD : GAME_HELP_DAYTONA, 0, false});
+    if (have(games, "scudplus") && have(games, "dayto2pe")) v.push_back({"dayto2pe", GAME_BOTH, GAME_HELP_BOTH, 1, true});
+    return v;
+}
+
+int Rows::chosen(const std::string& set, const ui::GameList& games) const {
+    const bool both = have(games, "scudplus") && have(games, "dayto2pe");
+    if (both && set == "dayto2pe" && opt.scud_courses) return int(games.size());
+    for (int i = 0; i < int(games.size()); i++) if (games[size_t(i)].first == set) return i;
+    return 0;
+}
+
+void Rows::choose(const ui::GameChoice& c) { opt.scud_courses = c.tag == 1; }
+
+int Rows::course_laps(int course) const { return opt.scud.laps[std::clamp(course, 0, m3::ScudSettings::COURSES - 1)]; }
+
+} // namespace cab

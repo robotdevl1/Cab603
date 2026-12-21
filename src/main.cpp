@@ -30,6 +30,7 @@
 #include "games/scud/course_pictures.h"
 #include "games/daytona/d2_eeprom.h"
 #include "games/cab_settings.h"
+#include "games/cab_rows.h"
 #include "games/scud/scud_graft.h"
 #include "core/board/romset_import.h"
 #include "core/ui/game_font.h"
@@ -572,7 +573,8 @@ int main(int argc, char** argv) {
         layout();
     };
     ui::FrontEnd fe;
-    fe.init(&settings, &opts);
+    cab::Rows game_rows(opts);   // Cab603's rows in the menus (games/cab_rows.h)
+    fe.init(&settings, &game_rows);
 #ifdef __ANDROID__
     // Settings > Display's GPU driver rows: Adreno and Mali (both through libadrenotools)
     std::mutex driver_mu;

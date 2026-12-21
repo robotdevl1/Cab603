@@ -10305,7 +10305,7 @@ course select and the link pages.
   `has_game_font` in `game_font.h`; `title_frame`, `title_centre_x`,
   `title_plain` in `title_picture.h`), so their callers did not change.
   `LOGO_FRAME` / `SCUD_LOGO_FRAME` are gone. No set is named in
-  `src/core/ui/*.h` now but `frontend.h` (5c2, 5c3) and `settings.h`'s
+  `src/core/ui/*.h` now but `frontend.h` (5c3) and `settings.h`'s
   default `game`.
 - **Cab603's**: `cab::register_arcade_looks()` (`src/games/cab_prepare.*`),
   first thing in `main.cpp`'s and `cab603_headless`'s `main`: `dayto2pe`
@@ -10319,3 +10319,44 @@ course select and the link pages.
   new: the menus 0 pixels apart, the titles only in the version line;
   `regress.sh` passed (with exactness); `win_check.sh all` 52 same, none
   different; the Android headless and app builds.
+
+### The core split, step 5c2: the game's rows in the menus (2026-12-21, branch `core-split`)
+
+- **What**: `src/core/ui/frontend.cpp` includes no game and names none of
+  Cab603's options. A game gives its rows through `ui::GameRows`
+  (`frontend.h`), set by `FrontEnd::init(Settings*, GameRows*)`
+  (`FrontEnd::rows`; `FrontEnd::options` is gone):
+  - `rows(Slot, set, games, out)`: `GameRow{label, hint, kind, id, action}`
+    for `Slot::Display` (Settings, after Smooth motion), `Slot::Sound`
+    (after Effects) and `Slot::Arcade` (the whole Game options page; a row
+    with `id < 0` is its Back). The core's lists hold `SLOT` rows there,
+    filled by `FrontEnd::expand`; `rows_key` says when the game's rows
+    change (the lists are kept until then);
+  - `value_text`, `toggle`, `activate(set, id, action, dir)` (a CHOICE's
+    `dir` already from the mouse's side, never 0; `FrontEnd::choice_dir`);
+  - the main menu: `free_play(set)` (Play's line), `choices(games)`
+    (`GameChoice{set, title, help, tag, ask}`), `chosen`, `choose`; an
+    entry with `ask` opens the Courses pop-up when `scud_needs_prep`, whose
+    OK chooses it;
+  - until 5c3: `link_address()`, `link_port()`, `course_laps(n)` (the
+    Link play page, our course select).
+  - The row kinds are `GameRow::Kind` (`using enum` inside `FrontEnd`);
+    a game row is the core's `GAME_OWN` item with the game's id in `game_id`.
+- **Cab603's**: `cab::Rows` (`src/games/cab_rows.*`) over `cab::Options`:
+  Car shadow, Baked light, Flame light, Menu music (Scud's tunes and
+  Daytona's order), Daytona's and Scud's Game options (Beginner course,
+  Scud start with Scud's ROMs and Daytona USA 2 + Scud), the Game's entries
+  (the games made, then Daytona USA 2 + Scud, `tag` 1, `ask`) and their
+  help texts; the free-play coin memories. Texts and steps as before.
+- **A trap found**: an `Id` named `GAME_ROW` hid the canvas's font size
+  `ui::GAME_ROW` (`GameSize`, `canvas.h`) inside `frontend.cpp`: every game-font row was drawn
+  at the wrong size (it compiled cleanly). New ids must not reuse the
+  canvas's names.
+- **Checked**: `ctest`; the window by script, old binary vs new, for
+  Daytona, Scud and Daytona USA 2 + Scud (27 shots: Settings at the top,
+  Car shadow toggled, Menu music stepped, Game options with Scud start and
+  Free play changed, the main menu's Game stepped): 0 pixels apart, the
+  saved `settings.ini` equal; the Courses pop-up (`M3_UI_ASK=1`) and its
+  OK: equal (one shot during the menu's fade-in 0.2% apart), `scud_courses = 1`
+  saved by both; `regress.sh`; `win_check.sh all`; the Android headless
+  and app builds.

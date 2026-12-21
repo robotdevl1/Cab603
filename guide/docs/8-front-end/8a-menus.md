@@ -74,7 +74,12 @@ game), `frontend.*` (screens, rows, keyboard, pad and mouse),
 `ui::Settings` holds display, sound and input; a game adds its own through
 `ui::GameLines`, and Cab603's (the dome, Scud's courses, the light toggles,
 link play, the arcade's own settings) are `cab::Options` in
-`src/games/cab_settings.*`.
+`src/games/cab_settings.*`. The rows that show those options come from the
+game too: the core's lists hold places (`SLOT` rows) that a
+`ui::GameRows` fills, and the front end asks it for their values and what
+a press does. Cab603's is `cab::Rows` in `src/games/cab_rows.*`: Settings'
+Car shadow, Baked light, Flame light and Menu music, both games' Game
+options pages, and the entries of the main menu's Game.
 
 - **Screens and rows.** `FrontEnd` has a screen (`TITLE`, `MAIN`,
   `SETTINGS`, `CONTROLS`, `ARCADE` for Game options, `LINK`, `LOBBY`,

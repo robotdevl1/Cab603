@@ -99,4 +99,8 @@ clears the DSB2's swaps and `course_call`. `--drive` stays off while the hook as
 
 Settings: a core line (display, sound, input) goes in `ui::Settings` (`settings.*`); a
 Cab603 line (the games' options, link play, the arcade's settings) in `cab::Options`
-(`src/games/cab_settings.*`, `FrontEnd::options`); keys, defaults and clamps in its `load_line` / `save_lines`.
+(`src/games/cab_settings.*`); keys, defaults and clamps in its `load_line` / `save_lines`.
+A row showing a game's option: `cab::Rows` (`src/games/cab_rows.*`, the core's `ui::GameRows`, `FrontEnd::rows`):
+its `rows(Slot)` for Settings' Display / Sound places and the Game options page, `value_text` / `toggle` /
+`activate`, and the main menu's Game entries (`choices` / `chosen` / `choose`). A new Id in `FrontEnd`'s enum
+must not share a name with the canvas's fonts (`GAME_ROW`, `TITLE`, ...): it hides them in `frontend.cpp`.
