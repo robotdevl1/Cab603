@@ -50,6 +50,12 @@ ui::ProgramText Module::program_text() const {
         {ui::BODY, "Cab603: our own PowerPC interpreter and recompiler, Model 3 board, Real3D,", false},
         {ui::BODY, "SCSP and DSB2 sound and front end, drawn with Vulkan, with SDL3 for the window, sound and controls.", false},
     };
+    p.program = "cab603";
+    p.headless = "cab603_headless";
+    p.roms_help = "Add games from your zips: Battle on the Edge (its dome for the beginner course), Scud Race Plus.";
+    p.zips = "dayto2pe.zip; daytona2.zip; scudplus.zip with scud.zip";
+    p.zip_names = "dayto2pe, daytona2, scudplus, scud";
+    p.app_id = "org.cab603.app";
     return p;
 }
 

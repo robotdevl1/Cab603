@@ -7880,3 +7880,22 @@ pointer to the core's. The skills stay here: they run a game.
 Checked: the two files together hold every line of the old one (only the
 stubs and the path rewrites added); `check_sharing.py` on core603's docs
 and rules; the guide `--strict`.
+
+### The core split, phase 2 (c): core603's CI builds a test app for Windows and Android (2026-12-21, branch `core-split`)
+
+core603 c9474e0. core603's CI built Linux only; now its `tests/app/`
+(`core603_demo`: every `app::GameModule` hook empty, no set) is built by
+the scripts a game uses, from that folder: Windows (MinGW-w64,
+`build_windows.sh --package`, the headless tool's `--version` under Wine)
+and Android (`build_android.sh --app` and the headless tool, the pinned
+NDK). Details in core603's `docs/TECHNICAL.md` 16 "The test app".
+
+The demo showed the core's ROMs screen, main menu line, Android folder
+and usage still naming Cab603 (its zips, `org.cab603.app`, `cab603` /
+`cab603_headless`): they are now `ui::ProgramText` fields
+(`program`, `headless`, `roms_help`, `zips`, `zip_names`, `app_id`)
+which `cab::Module::program_text` fills with the old words. Checked: the
+first start's ROMs screen (same text), `--help`, the headless usage,
+`ctest`; the demo's Linux window (its ROMs screen), its Windows package
+and APK built here.
+

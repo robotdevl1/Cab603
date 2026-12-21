@@ -74,6 +74,15 @@ hold.
 | `guide.yml` (Guide) | a push or pull request touching `guide/`, its check or itself; by hand | `tools/dev/check_guide.py`, `mkdocs build --strict`; on `main`, publishes to GitHub Pages |
 | `release.yml` (Release) | a pushed `v*` tag; by hand | Linux, Windows and Android packages; on a tag, a GitHub release with the three |
 
+**The core's own CI**: core603 (the submodule `core/`) has its own
+`test.yml`, run on every push to its repository: the core's tests on
+Linux, and its **test app** `core/tests/app/` (`core603_demo`, a game
+that knows no set and opens on its ROMs screen) built for Windows by
+`build_windows.sh --package` (its headless tool's `--version` run under
+Wine) and for Android by `build_android.sh --app`, the same scripts
+Cab603's release runs. A core change that breaks the Windows or Android
+build shows there, before a Cab603 release.
+
 **A release** is a tag pushed with `main`:
 
 ```mermaid
@@ -153,6 +162,8 @@ program ROM inside the program.
 | `core/tools/build_android.sh` | the APK; `--release` signs it |
 | `android/app/build.gradle` | `core603.versionName` / `versionCode` from the command line |
 | `core/tools/build_windows.sh` | the Windows build and its package |
+| `core/.github/workflows/test.yml` | the core's tests, and its test app for Windows and Android |
+| `core/tests/app/` | the core's test app (`core603.conf`, an empty `app::GameModule`) |
 
 ## Try it
 

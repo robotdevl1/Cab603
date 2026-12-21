@@ -156,8 +156,8 @@ Open:
   build scripts and hardware tools take a game's names from its
   `core603.conf` (Cab603 runs them as `core/tools/...`), and the core's
   findings and rules live there (`docs/TECHNICAL.md`, Cab603's section
-  numbers kept). Still to do in phase 2: its CI for Windows and Android,
-  then v0.1.17 (no change seen).
+  numbers kept), and its CI builds a small test app for Windows and
+  Android. Still to do in phase 2: v0.1.17 (no change seen).
 - **Two bugs reported by a player** (a YouTube comment, 2026-12-21; to
   look into after the core split, not yet reproduced): (1) the Hornet's own
   engine is not heard, only the cars passing by; the same with the
