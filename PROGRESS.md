@@ -150,6 +150,13 @@ Open:
   the last places the core names Cab603 (its name and version in the
   menus, the settings file's first line, the Vulkan app name), then
   phase 2 (core603's own repository).
+- **Two bugs reported by a player** (a YouTube comment, 2026-12-21; to
+  look into after the core split, not yet reproduced): (1) the Hornet's own
+  engine is not heard, only the cars passing by; the same with the
+  easy and normal cars' in-car view (which game, Daytona 2 + Scud or
+  Daytona alone, and whether the player's car or the CPU cars, not said);
+  (2) on Daytona USA 2 + Scud Race, picking a Scud course starts BEGINNER
+  (day) instead (which course, and whether VIEW was held, not said).
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
   newer Qualcomm one) loaded through libadrenotools in place of the
