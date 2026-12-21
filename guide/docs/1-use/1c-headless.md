@@ -42,11 +42,15 @@ flowchart LR
 
 ## Our code
 
-`src/core/tools/headless.cpp` is the program: it parses the options, makes the
+`src/core/tools/headless.cpp` is the program (the core's `app::headless`,
+started by `src/headless_main.cpp`): it parses the options, makes the
 board (`src/core/board/model3.*`), runs it for `--frames` frames and writes what
 was asked for. The inputs come from `src/core/tools/press.h`: a script of
 `FROM-UNTIL:NAME` items, where a name is `coin`, `start`, `gas`, `brake`,
 `left`, `right`, `view1`..`view4`, `gear1`..`gear4`, `test`, `service`.
+The games' own options (the dome, Scud's courses, the pack makers, `--link`,
+`--drive`) and their steps in each frame are Cab603's part,
+`src/games/cab_headless.cpp` (`cab::Headless`, the core's `app::HeadlessGame`).
 The window takes the same `--press` scripts, so a bug seen in a headless run
 can be watched in the window with the same inputs.
 

@@ -10,6 +10,7 @@
 #include "../core/sound/dsb2.h"
 #include "../core/sound/dsbz80.h"
 #include "cab_asks.h"
+#include "cab_headless.h"
 #include "cab_rows.h"
 #include "cab_settings.h"
 #include "daytona/d2_eeprom.h"
@@ -39,6 +40,7 @@ public:
     std::string roms_hint(const std::string& set) const override;
     std::string usage() const override;
     bool arg(const std::string& a, const std::function<std::string()>& next) override;
+    app::HeadlessGame* headless() override { return &headless_part; }
 
     void register_looks() override;
     ui::GameLines* lines() override { return &opts; }
@@ -112,6 +114,7 @@ private:
     CourseSelect course_select{opts, asks};   // our course select over Daytona's (scud/course_select.h)
     m3::RaceState race_state;       // Daytona's additions to the scene walk, kept from picture to picture (race_extras.h)
     uint64_t drive_from = 0;        // --drive F (tests): m3::drive steers player 1 from frame F
+    Headless headless_part;         // its part of cab603_headless (cab_headless.h)
 
     // ---- made from the ROMs (TECHNICAL 16, "One preparing step")
     std::string dome_vrom;

@@ -379,4 +379,4 @@ protocol 4"; `src/core/board/comm.*` (`CommBoard`, `end_frame`, `block_size`),
 `src/net/link.*` (`NetLink`, `Beacon`, `Found::why_not`),
 `src/net/lobby.*`, `src/games/cab_link_pages.cpp` (the Link play and lobby pages, shown by the core's menus as a game's pages),
 `src/games/cab_link.cpp` (the lobby, the start and the lost link), `src/core/app/run.cpp` (the pause: `app::Link`),
-`src/core/tools/headless.cpp` (`start_link`).
+`src/games/cab_headless.cpp` (`cab::Headless::start_link`: `--link` in the headless tool).

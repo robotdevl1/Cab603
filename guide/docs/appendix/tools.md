@@ -20,6 +20,8 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 | File | What it is |
 |---|---|
 | `headless.cpp` | `build/cab603_headless`: the board with no window; pictures of the tile layers or, with `--gpu WxH`, the whole picture; scenes saved and drawn again (`--dump-3d`, `--from-3d`); the makers (`--make-dome`, `--make-scenery N`, `--arcade-pieces`); the ROM import (`--import`). `--help` lists its options. Chapter [1c](../1-use/1c-headless.md) |
+| `picture_file.h` | the `.pic` files of `--dump-3d` / `--from-3d` (written and read). Chapter [1c](../1-use/1c-headless.md) |
+| `cab_headless.cpp` (in `src/games/`) | Cab603's part of the headless tool: the dome, Scud's courses, the pack makers, `--link`, `--drive`. Chapter [1c](../1-use/1c-headless.md) |
 | `press.h` | the `--press` scripts both programs take: `FRAME:button` or `FROM-TO:button`, comma separated. Chapter [1c](../1-use/1c-headless.md) |
 | `drive.h` | the test autopilot, `--drive F`: steers player 1 along an AI line from frame F, on any course. Chapter [12e](../12-scud/12e-race.md) |
 | `image.h` | PNG writing for the shots |

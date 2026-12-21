@@ -139,9 +139,11 @@ Open:
   (PREPARE's jobs and the logo run's board registered by Cab603) 2026-12-21,
   then step 5c (the menus' pages: the arcade look's frames, the games'
   rows, the course select and Link play as the game's own) the same day:
-  the core's menus name no game.
-  Next: the app shell, the import,
-  the tests.
+  the core's menus name no game. Step 6 (the programs: the window's
+  shell is the core's `app::run`, the headless tool its `app::headless`,
+  each around Cab603's `cab::Module`) done 2026-12-21, the recorded races
+  byte-equal. Next: step 7 (the set names in the import and the board's
+  config), then the tests.
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
   newer Qualcomm one) loaded through libadrenotools in place of the

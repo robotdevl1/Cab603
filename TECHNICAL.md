@@ -380,6 +380,10 @@ boot; `M3_LINK_SIM=1` turns the simulated board on without a network.
 
 ## 4. The headless tool (`build/cab603_headless`, `src/core/tools/headless.cpp`)
 
+The core's `app::headless`; the games' options and steps (the dome, Scud's
+courses, the makers, `--link`, `--drive`) are Cab603's `cab::Headless`
+(`src/games/cab_headless.cpp`; TECHNICAL 18 "step 6c").
+
 ```
 build/cab603_headless [--data data/dayto2pe] [--save DIR] [--frames N]
                   [--shot-every N] [--shot F,...] [--out out/headless]
@@ -10527,3 +10531,48 @@ course select and the link pages.
   new; renderer 43.1 s, 43.5 s; no frames late in either). Not checked:
   the Android app on a phone. The first start's ROMs screen (an empty
   HOME, `M3_UI_SHOTS_ROMS`): 0 pixels, the logo made in both.
+
+### The core split, step 6c: `app::headless` and Cab603's `HeadlessGame` (2026-12-21, branch `core-split`)
+
+- **What**: the last of step 6's three parts (plan
+  `local/plans/CORE_SPLIT_STEP6.md`). `cab603_headless`'s body is the core's
+  `app::headless(GameModule&, argc, argv)` (`src/core/tools/headless.cpp`,
+  declared in `src/core/app/headless.h`); its `main` is
+  `src/headless_main.cpp` (a `cab::Module`, as the window's). The core's
+  tool names no game: `--version` prints `name()` and `version()`, the
+  board's hooks come from `GameModule::attach`, the new-EEPROM first boot
+  asks the board's hooks (`settings_written`, as the window's restart),
+  the widescreen layout is `wide_layout()`, `--arcade-pieces` runs the
+  game's logo board.
+- **The interface**: `app::HeadlessGame` (`headless.h`), the game's part
+  of the tool, from `GameModule::headless()` (null: the board alone, a
+  stand-in with no hooks). Hooks in the tool's own order, so the recorded
+  runs stay byte-equal: `usage`, `arg` (the game's options), `job` (a
+  maker or check in place of a run; -1 goes on), `before_power` (settings
+  poked, the link gathered), `start` (packs into the scenes and the
+  renderer's graft sheets, before the renderer starts), `inputs` (after
+  the scripted presses), `after_frame`, `scene` (before the build),
+  `from_3d` (a `.pic`'s scene before its build), `below` and `overlay`
+  (a `--gpu` shot's layers), `logo_board`.
+- **Cab603's** (`cab::Headless`, `src/games/cab_headless.{h,cpp}`, a member
+  of `cab::Module`): `--dome`, `--dome-outdoor`, `--make-dome`,
+  `--scenery`, `--make-scenery`, `--scud-course` with `--mirror`,
+  `--scud-rolling`, `--scud-course-off`, `--scud-graft`,
+  `--course-pictures`, `--link` / `--link-port` / `--link-count`
+  (`start_link`), `--drive`, `--car-shadow`, `--no-baked-light`,
+  `--no-flame-light`, and the game's debug switches (`M3_GAME_SETTINGS`,
+  `M3_EEPROM_POKE`, `M3_PACK_*`, `M3_PRINT_TILE`, `M3_PRINT_BLINK`,
+  `M3_PRINT_MODE`, `M3_PRINT_CLOSE`, `M3_RECORD_TEST`, `M3_PLAYER_CAR`,
+  `M3_NO_TOYS`, `M3_NO_BOWLING`, `M3_PE_LIGHT`, `M3_PACK_IN`,
+  `M3_DRIVE_EVERY`). The `.pic` file's reader and writer are the core's
+  `src/core/tools/picture_file.h` (`m3::dump_picture`, `load_picture`; the
+  pack makers' `M3_PACK_DUMP` uses them too). The window's `--drive` stays
+  `cab::Module::arg`'s.
+- **Checked** (old binary `out/old6c/`): `ctest`; `regress.sh` with
+  exactness (all seven runs, PASSED); old and new byte-equal: an SB race
+  with the graft to frame 3200 (log, shot, `.pic`, EEPROM), `--from-3d`
+  with `M3_RECORD_TEST=pe` (log and picture), `--scud-graft 2`'s ROM, two
+  linked headless runs (host and joiner's RAM at frame 1500),
+  `--course-pictures` (ten files), `--arcade-pieces` (font and title);
+  `win_check.sh all`; the Android headless build (not run: no phone on
+  adb).

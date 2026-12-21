@@ -293,6 +293,7 @@ add_library(cab603_game STATIC
   src/games/cab_module.cpp
   src/games/cab_race.cpp
   src/games/cab_link.cpp
+  src/games/cab_headless.cpp
   src/games/scud/course_select.cpp
   src/net/link.cpp
   src/net/lobby.cpp
@@ -310,7 +311,7 @@ if(WIN32)
   file(WRITE ${CMAKE_BINARY_DIR}/app.rc "1 24 \"${CMAKE_BINARY_DIR}/app.manifest\"\n")
   set(WIN_RC ${CMAKE_BINARY_DIR}/app.rc)
 endif()
-add_executable(cab603_headless src/core/tools/headless.cpp ${WIN_RC})
+add_executable(cab603_headless src/headless_main.cpp src/core/tools/headless.cpp ${WIN_RC})
 target_link_libraries(cab603_headless cab603_game)
 
 # ---- the tests without any game (tests/; `ctest --test-dir build`, CI on every push; TECHNICAL 18)
