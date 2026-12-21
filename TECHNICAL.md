@@ -8725,15 +8725,18 @@ After the fixes: no errors on either path, window or headless.
   inside, `c++_static`), in `build-android-app/`; the script strips it with
   the NDK's `llvm-strip` (41 MB -> 6 MB) into `build-android-app/jniLibs/`,
   then runs Gradle on `android/` with **SDL's own Gradle wrapper and Java
-  files from the fetched SDL source** (`-Pcab603.sdlJava`, `-Pcab603.jniLibs`,
-  `-Pcab603.buildDir`: nothing of SDL in git, always the same version as the
-  library). Gradle runs no native build. JDK 17 (`JAVA17_HOME`, default
+  files from the fetched SDL source** (`-Pcore603.sdlJava`, `-Pcore603.jniLibs`,
+  `-Pcore603.buildDir`: nothing of SDL in git, always the same version as the
+  library), and the game's part `-Pgame.dir=src/games/android` (since core
+  split step 8 `android/` is the core's template, TECHNICAL 18 "step 8"). Gradle runs no native build. JDK 17 (`JAVA17_HOME`, default
   `/usr/lib/jvm/java-17-openjdk`); the first run downloads Gradle 8.12 and
   the Android Gradle plugin 8.7.3. compileSdk 33 (installed), minSdk 31.
   The manifest's `grammaticalGender` config change needs compileSdk 34: left out.
   The old debug APK is deleted first (Gradle updates it in place, keeping
   the old library's bytes as a hole: 41 MB instead of 6).
-- **The app**: id `org.cab603.app`; `Cab603Activity` extends `SDLActivity`,
+- **The app**: id `org.cab603.app`; `Cab603Activity` (Cab603's, in
+  `src/games/android/java/`) extends the core's `org.core603.GameActivity`,
+  which extends `SDLActivity`,
   loads only `main`, and takes the program's options from the launch
   (`adb shell am start -n org.cab603.app/.Cab603Activity --es args "'--frames
   3700 --press ...'"`: tests, as on the PC). Debug-signed (sideloaded).
@@ -8792,7 +8795,7 @@ After the fixes: no errors on either path, window or headless.
   "2". The background is a carbon weave that darkens in four steps towards
   the corners. No logo, lettering or car from any game.
 - `tools/dev/make_icon.py` draws it and writes the adaptive icon's two vector
-  drawables, `res/drawable/ic_tacho.xml` (the foreground) and
+  drawables, `src/games/android/res/drawable/ic_tacho.xml` (the foreground) and
   `ic_background.xml`, with one path per colour and one rectangle per run of
   pixels, so it stays sharp at every density. `--preview F.ppm` also writes
   the full 108 dp square. Edit the script and run it again; never edit the
@@ -8839,7 +8842,7 @@ For a test with a pad, from the laptop (branch `main`):
   data (CI has no game files for `check_sharing.py`).
 - **Version**: on a tag, `versionName` = the tag without its `v`,
   `versionCode` = the workflow's run number (always rising), through
-  `CAB603_VERSION_NAME` / `_CODE` -> `-Pcab603.versionName` / `versionCode`
+  `CAB603_VERSION_NAME` / `_CODE` -> `-Pcore603.versionName` / `versionCode`
   (`android/app/build.gradle`; 0.1 / 1 when not given).
 - **Signing**: `--release` makes Gradle's release build (not debuggable,
   unsigned) and signs it with `apksigner` (the newest build-tools) from
@@ -9720,7 +9723,7 @@ before each timed run), not charging:
   `extractNativeLibs=true`; the APK the same size, the installed app a
   few MB larger). Its other hooks (file redirect, GPU memory import) are
   not used.
-- **The tests**: `cab603_tests gpu_driver` (a zip with `meta.json` in a
+- **The tests**: `core603_tests gpu_driver` (a zip with `meta.json` in a
   folder; again over itself; a lone `.so`; refused: two `.so`s, a missing
   library, `..` in its name, not a zip; nothing half made listed; removed;
   `short_name`). `cab603_headless` takes **`M3_VK_DRIVER=lib.so`**: that
@@ -9826,9 +9829,15 @@ before each timed run), not charging:
 Two tiers: what needs no game runs in CI on every push; what needs the
 player's ROMs runs on the maintainer's machine against recordings made there.
 
-### The tests without a game (`tests/cab603_tests.cpp`, CTest, `.github/workflows/test.yml`)
+### The tests without a game (`tests/core603_tests.cpp`, `tests/cab603_tests.cpp`, CTest, `.github/workflows/test.yml`)
 
-- **What**: one program, `build/cab603_tests` (`ctest --test-dir build`),
+- **What**: two programs (since core split step 8), sharing
+  `tests/test_main.h` (`CHECK`, `CHECK_EQ`, the temporary folder, the
+  runner): `build/core603_tests`, the core's, with no game header (`ppc`,
+  `fuzz`, `settings` for the core's lines, `arcade_look` with no game
+  registered, `fs`, `gpu_driver`), and `build/cab603_tests`, Cab603's own
+  (`settings` for its lines through the core's file, `arcade_look` with its
+  looks registered, `link`). `ctest --test-dir build` runs both,
   ~8 s on the laptop. Tests: `ppc` (the interpreter's known answers from the
   architecture: carries, overflow and CR0, srawi's CA, rlwinm / rlwimi,
   cntlzw, divw, mulhwu, compares, lwz / lwbrx / lha, fadd, fdivs rounded to
@@ -9839,7 +9848,7 @@ player's ROMs runs on the maintainer's machine against recordings made there.
   (`net::NetLink` over loopback: a joiner with another game turned away;
   one joined, the settings record passed, 50 lock-step frames with both
   states and blocks checked; the joiner gone: the host's next frame fails).
-  `cab603_tests NAME` runs one.
+  `core603_tests NAME` / `cab603_tests NAME` runs one.
 - **The fuzz** (the recompiler is exact, TECHNICAL 8): 300 random programs,
   each a body of 8-47 words looped 24 times by bdnz: integer XO / X / D
   forms with OE and Rc, rotates, compares, CR logic, mfcr / mtcrf / mcrf /
@@ -9851,16 +9860,16 @@ player's ROMs runs on the maintainer's machine against recordings made there.
   interpreter alone and with `rec::Jit` (blocks hot after 2 runs, compiled
   between 64-cycle slices, `wait_idle`); the state (memcmp, floats as
   bits), cycles, `tb_frac` and RAM must end the same. A failure prints the
-  seed, the fields that differ and the words; `cab603_tests fuzz 1 SEED`
+  seed, the fields that differ and the words; `core603_tests fuzz 1 SEED`
   runs it alone (`fuzz N SEED`: N from SEED). ~1.7 M instructions run
   translated a pass; fewer than 100 a program fails the test (it would
   check nothing).
 - Checked: a planted bug in `ppc_emit.cpp` (srawi's CA on `v > 0` in place
   of `v < 0`) failed 96 of 300 programs, the first at seed 3. All pass on
-  Linux and under Wine (`ninja -C build-win cab603_tests`, the same
+  Linux and under Wine (`ninja -C build-win core603_tests cab603_tests`, the same
   translated count). CI: `test.yml` (on pushes to `main`, pull requests;
   headless-only build: Vulkan headers and glslc, no SDL) and the release's
-  Linux job runs it before packaging. `CAB603_TESTS=OFF` leaves it out;
+  Linux job runs them before packaging. `CAB603_TESTS=OFF` leaves them out;
   never built for Android.
 
 ### The guide's build and check (`guide/`, `.github/workflows/guide.yml`, 2026-12-17)
@@ -10610,3 +10619,41 @@ course select and the link pages.
   timing apart (select, Scud course, SB, dome, pop-up, Scud Race Plus); a
   first start with no settings.ini writes `game = dayto2pe`;
   `win_check.sh all` (52 same, none different).
+
+### The core split, step 8: tests and tools (2026-12-21, branch `core-split`)
+
+- **What** (plan `local/plans/CORE_SPLIT_STEP8.md`): the tests, the
+  Android project and the tools are sorted into the core's and Cab603's.
+- **Tests**: `tests/core603_tests.cpp` (no game header; links
+  `core603_ui`) and `tests/cab603_tests.cpp` (links `cab603_game`), the
+  shared part `tests/test_main.h` (TECHNICAL 18 "The tests without a
+  game"). The core's settings test writes a made-up set; Cab603's checks
+  its own lines and that the core skips them without the game. Both under
+  CTest; `test.yml` and `release.yml` build both. The core still links
+  `cab603_game` underneath (`core603_board`'s cycle; the front end calls
+  `cab603_version()`), so `core603_tests` proves the sources, not yet
+  the link.
+- **Android**: `android/` is the core's template: namespace `org.core603`,
+  `org.core603.GameActivity` (SDL's activity: `libmain`, the launch's
+  `args`, the multicast lock), `AppTheme`, Gradle properties `core603.*`
+  (`jniLibs`, `sdlJava`, `buildDir`, `versionCode`, `versionName`). The
+  game's part is `-Pgame.dir` (`tools/build_android.sh --app` passes
+  `src/games/android/`): `game.properties` (`appId`, `activity`, into the
+  manifest's `${gameActivity}`), `res/` (`app_name`, the icon's
+  drawables, `make_icon.py` writes them there) and `java/`
+  (`org.cab603.app.Cab603Activity extends org.core603.GameActivity`,
+  empty: the component keeps its name, so an installed app updates in
+  place and `am start -n org.cab603.app/.Cab603Activity` still works).
+- **Tools**: not moved (their paths are in the docs and the published
+  guide); `tools/core603_paths.txt` lists what phase 2's `git filter-repo`
+  keeps for core603 (src/core/, the fonts, the core's tests, the
+  template, the build helpers, the import and the hardware tools); the
+  rest is Cab603's. Set names in some core tools' defaults (`fn.py`,
+  `jit_exact.sh`, `mem_matrix.sh`, `win_check.sh`, `crom_touch.py`) become
+  parameters in phase 2.
+- **Checked**: `ctest` (both pass; the fuzz's count unchanged, 1722642
+  translated); the APK built with the template: `aapt2 dump badging`
+  (package, version, label, icon, launchable activity) identical to the
+  build before, both classes in the dex; `make_icon.py` writes the same
+  drawables to the new place. Not checked: the APK on a phone (none
+  attached).

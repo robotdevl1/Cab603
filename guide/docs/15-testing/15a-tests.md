@@ -64,17 +64,23 @@ Here "the hardware" is the test's own world:
 
 ## Our design and code
 
-**The tests without a game** (`tests/cab603_tests.cpp`): one program,
-`build/cab603_tests`, registered with CTest (`ctest --test-dir build`).
-`cab603_tests NAME` runs one test:
+**The tests without a game**: two programs, both registered with CTest
+(`ctest --test-dir build`): `build/core603_tests` (`tests/core603_tests.cpp`),
+the core's, which includes no part of a game, and `build/cab603_tests`
+(`tests/cab603_tests.cpp`), Cab603's own. They share `tests/test_main.h`
+(the checks and the runner). `core603_tests NAME` or `cab603_tests NAME`
+runs one test:
 
 | Test | What it checks |
 |---|---|
-| `ppc` | the interpreter's known answers: carries, overflow and CR0, `srawi`'s carry, `rlwinm` / `rlwimi`, `cntlzw`, `divw`, `mulhwu`, compares, loads (byte-reversed, half-word algebraic), `fadd`, `fdivs` rounded to single, `fmadd`, `fctiwz`, `fsel`, `fcmpu` |
-| `fuzz` | the recompiler against the interpreter on 300 random programs (below) |
-| `settings` | `settings.ini` written and read back; a file edited by hand (comments, unknown keys, values out of range, CRLF line ends); a missing file |
-| `fs` | `plat::make_dir`, and `plat::replace_file` over a file that exists (Windows' rename does not) |
-| `link` | linked play over loopback: a PC with another game turned away; one joined, the settings record passed on, 50 lock-step frames with both cabinets' states and blocks checked; the guest gone, the host's next frame fails |
+| `ppc` (core) | the interpreter's known answers: carries, overflow and CR0, `srawi`'s carry, `rlwinm` / `rlwimi`, `cntlzw`, `divw`, `mulhwu`, compares, loads (byte-reversed, half-word algebraic), `fadd`, `fdivs` rounded to single, `fmadd`, `fctiwz`, `fsel`, `fcmpu` |
+| `fuzz` (core) | the recompiler against the interpreter on 300 random programs (below) |
+| `settings` (core) | the core's lines of `settings.ini` written and read back; a file edited by hand (comments, unknown keys, values out of range, CRLF line ends); a missing file |
+| `settings` (Cab603) | Cab603's own lines through the core's file; the core alone skips them and keeps its own |
+| `arcade_look` | the core: no set known before a game registers it; Cab603: its logo, font and title frames once registered |
+| `fs` (core) | `plat::make_dir`, and `plat::replace_file` over a file that exists (Windows' rename does not) |
+| `gpu_driver` (core) | a custom GPU driver's zip unpacked, listed, put in again and removed; zips that are no driver refused |
+| `link` (Cab603) | linked play over loopback: a PC with another game turned away; one joined, the settings record passed on, 50 lock-step frames with both cabinets' states and blocks checked; the guest gone, the host's next frame fails |
 
 **The fuzz**:
 
@@ -92,7 +98,7 @@ Here "the hardware" is the test's own world:
   bytes, floats as their bits), the cycle count, the time base's fraction
   and the RAM must end the same.
 - A failure prints the seed, the fields that differ and the program's
-  words; `cab603_tests fuzz 1 SEED` runs that program alone, `fuzz N SEED`
+  words; `core603_tests fuzz 1 SEED` runs that program alone, `fuzz N SEED`
   N programs from SEED.
 - The test also fails when fewer than 100 instructions a program ran
   translated: then the recompiler was not tested.
@@ -129,8 +135,10 @@ Here "the hardware" is the test's own world:
 
 | File | What |
 |---|---|
-| `tests/cab603_tests.cpp` | the tests without a game |
-| `CMakeLists.txt` | `cab603_tests` and its CTest entry (`CAB603_TESTS=OFF` leaves it out; never on Android) |
+| `tests/core603_tests.cpp` | the core's tests without a game |
+| `tests/cab603_tests.cpp` | Cab603's own tests without a game |
+| `tests/test_main.h` | the checks, the temporary folder, the runner |
+| `CMakeLists.txt` | the two programs and their CTest entries (`CAB603_TESTS=OFF` leaves them out; never on Android) |
 | `tools/dev/regress.sh` | the seven races, then the exactness checks |
 | `tools/dev/regress_compare.py` | the RAM and pictures against the recording; `changes.png` |
 | `tools/dev/jit_exact.sh` | the recompiler's whole run against the interpreter's |
@@ -145,14 +153,16 @@ The tests change a source file for a while: start from a clean tree.
 **The tests without a game**, as CI runs them:
 
 ```sh
-ctest --test-dir ../build | tail -4
-../build/cab603_tests fuzz
+ctest --test-dir ../build | tail -5
+../build/core603_tests fuzz
 ```
 
 ```text
-1/1 Test #1: cab603_tests .....................   Passed    7.99 sec
+2/2 Test #2: cab603_tests .....................   Passed    0.00 sec
 
-100% tests passed out of 1
+100% tests passed out of 2
+
+Total Test time (real) =   8.32 sec
 
 fuzz
   fuzz: 300 programs, 1722642 instructions run translated
@@ -170,18 +180,18 @@ cut from the lines here:
 ```sh
 sed -i 's/"v < 0 \&\& ((u32)v << "/"v > 0 \&\& ((u32)v << "/' ../src/core/recomp/ppc_emit.cpp
 git -C .. diff --stat -- src
-ninja -C ../build cab603_tests | tail -1
-../build/cab603_tests fuzz 2>&1 | grep -v 'words:' | cut -c1-90
+ninja -C ../build core603_tests | tail -1
+../build/core603_tests fuzz 2>&1 | grep -v 'words:' | cut -c1-90
 ```
 
 ```text
  src/core/recomp/ppc_emit.cpp | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
-[4/4] Linking CXX executable cab603_tests
+[5/5] Linking CXX executable core603_tests
 fuzz
-  FAIL fuzz seed 3 (again: cab603_tests fuzz 1 3): interpreter/recompiler: ca 0/1
-  FAIL fuzz seed 4 (again: cab603_tests fuzz 1 4): interpreter/recompiler: r3 fff65fff/fff
-  FAIL fuzz seed 13 (again: cab603_tests fuzz 1 13): interpreter/recompiler: ca 1/0
+  FAIL fuzz seed 3 (again: core603_tests fuzz 1 3): interpreter/recompiler: ca 0/1
+  FAIL fuzz seed 4 (again: core603_tests fuzz 1 4): interpreter/recompiler: r3 fff65fff/ff
+  FAIL fuzz seed 13 (again: core603_tests fuzz 1 13): interpreter/recompiler: ca 1/0
   fuzz: 300 programs, 1722642 instructions run translated
   FAILED
 96 failure(s)
@@ -192,21 +202,21 @@ interpreter / recompiler). Seed 3 differs only in the carry; in seed 4
 registers differ too. The first alone, then the emitter put back:
 
 ```sh
-../build/cab603_tests fuzz 1 3 > seed3.txt 2>&1; echo "exit $?"
+../build/core603_tests fuzz 1 3 > seed3.txt 2>&1; echo "exit $?"
 grep -v 'words:' seed3.txt
 git -C .. checkout src/core/recomp/ppc_emit.cpp && ninja -C ../build | tail -1
-../build/cab603_tests fuzz 1 3 2>&1 | tail -1
+../build/core603_tests fuzz 1 3 2>&1 | tail -1
 ```
 
 ```text
 exit 1
 fuzz
-  FAIL fuzz seed 3 (again: cab603_tests fuzz 1 3): interpreter/recompiler: ca 0/1
+  FAIL fuzz seed 3 (again: core603_tests fuzz 1 3): interpreter/recompiler: ca 0/1
   fuzz: 1 programs, 5826 instructions run translated
   FAILED
 1 failure(s)
 Updated 1 path from the index
-[6/6] Linking CXX executable cab603
+[7/7] Linking CXX executable cab603
 all passed
 ```
 

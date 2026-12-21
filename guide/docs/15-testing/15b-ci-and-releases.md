@@ -47,7 +47,7 @@ hold.
 1. **The tests first.** Once the game-free tests existed
    ([15a](15a-tests.md)), running them on every push cost nothing and
    caught a broken build on a machine that is not the maintainer's. The
-   job builds only `cab603_tests`, with no SDL (`D2_HEADLESS_ONLY`): about
+   job builds only the tests (today `core603_tests` and `cab603_tests`), with no SDL (`D2_HEADLESS_ONLY`): about
    a minute and a half on GitHub.
 2. **One tag for everything.** A release is three builds for two
    kinds of machine, each package checked and each given the same
@@ -70,7 +70,7 @@ hold.
 
 | Workflow | When | What |
 |---|---|---|
-| `test.yml` (Tests) | every push to `main`, every pull request, by hand | builds `cab603_tests` headless-only and runs `ctest` ([15a](15a-tests.md)) |
+| `test.yml` (Tests) | every push to `main`, every pull request, by hand | builds `core603_tests` and `cab603_tests` headless-only and runs `ctest` ([15a](15a-tests.md)) |
 | `guide.yml` (Guide) | a push or pull request touching `guide/`, its check or itself; by hand | `tools/dev/check_guide.py`, `mkdocs build --strict`; on `main`, publishes to GitHub Pages |
 | `release.yml` (Release) | a pushed `v*` tag; by hand | Linux, Windows and Android packages; on a tag, a GitHub release with the three |
 
@@ -86,8 +86,8 @@ flowchart LR
   A --> R
 ```
 
-- **linux**: Ubuntu 24.04, SDL fetched and built in; `cab603` and
-  `cab603_tests`; the tests run (a release with a failing test is never
+- **linux**: Ubuntu 24.04, SDL fetched and built in; `cab603`,
+  `core603_tests` and `cab603_tests`; the tests run (a release with a failing test is never
   made); then the package `Cab603-linux-x64.tar.gz` (the program, its
   start script, `PLAY.txt`, the font's licence, an empty `roms/`). It
   prints the newest glibc the program needs (2.38 for v0.1.12).
@@ -151,7 +151,7 @@ program ROM inside the program.
 | `.github/workflows/release.yml` | the three packages and the release |
 | `tools/version.cmake` | the program's version, from the tag or `git describe` |
 | `tools/build_android.sh` | the APK; `--release` signs it |
-| `android/app/build.gradle` | `cab603.versionName` / `versionCode` from the command line |
+| `android/app/build.gradle` | `core603.versionName` / `versionCode` from the command line |
 | `tools/build_windows.sh` | the Windows build and its package |
 
 ## Try it
@@ -183,21 +183,20 @@ own:
 
 ```sh
 cmake -S .. -B ci-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DD2_HEADLESS_ONLY=ON > /dev/null
-cmake --build ci-build --target cab603_tests --parallel | tail -1
+cmake --build ci-build --target core603_tests cab603_tests --parallel | tail -1
 ctest --test-dir ci-build --output-on-failure | tail -3
 ```
 
 ```text
-[81/81] Linking CXX executable cab603_tests
+[99/99] Linking CXX executable cab603_tests
+100% tests passed out of 2
 
-100% tests passed out of 1
-
-Total Test time (real) =  32.73 sec
+Total Test time (real) =  14.03 sec
 ```
 
-4 minutes 41 seconds in all from nothing (the fetches included). The
-tests take 8 seconds on the idle laptop; here the other program had the
-CPU.
+Some minutes from nothing (the fetches included; 4 minutes 41 seconds
+once timed). The tests take 8 seconds on the idle laptop; here a
+game-level run had the CPU.
 
 **A published release.** The last four release runs, then v0.1.12's
 files:

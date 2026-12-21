@@ -25,7 +25,7 @@ flowchart LR
   libs["fetched libraries<br/>SDL3, MIR, Musashi,<br/>a Z80 core, stb"] --> cmake
   cmake --> win["build/cab603<br/>(the window)"]
   cmake --> hl["build/cab603_headless<br/>(no window: tests, tools)"]
-  cmake --> tests["build/cab603_tests<br/>(no game needed)"]
+  cmake --> tests["build/core603_tests<br/>build/cab603_tests<br/>(no game needed)"]
   zips["the player's zips"] -. "at run time,<br/>on their machine" .-> data["data/&lt;set&gt;/<br/>cache/&lt;set&gt;/"]
   win --> data
 ```
@@ -118,9 +118,10 @@ build/cab603_headless --version
 
 On our development laptop (a 4-thread i7-7600U) a build from nothing, the
 fetches included, took 2 minutes 34 seconds; a rebuild after a change, a
-few seconds. `ctest` runs one program, `cab603_tests`, which prints a line
-per group (`ppc`, `fuzz`, `settings`, `fs`, `link`) and ends with
-`all passed`. Its `fuzz` group runs 300 random PowerPC programs through
+few seconds. `ctest` runs two programs, `core603_tests` (the core's: `ppc`,
+`fuzz`, `settings`, `arcade_look`, `fs`, `gpu_driver`) and `cab603_tests`
+(Cab603's own: `settings`, `arcade_look`, `link`); each prints a line per
+group and ends with `all passed`. The `fuzz` group runs 300 random PowerPC programs through
 the interpreter and the recompiler and compares them (chapter 4a). The
 version is `git describe`'s, for example `Cab603 0.1.12-3-g7d759e2`.
 

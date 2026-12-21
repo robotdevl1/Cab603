@@ -90,9 +90,11 @@ Here "the hardware" is Android:
   over an app signed with the same key, so a release build and a debug
   build do not replace each other.
 
-**The app** (`android/`):
+**The app** (`android/`, the core's template, filled by Cab603's
+`src/games/android/`: the id, the activity's name, the app's name and the icon):
 
-- Id `org.cab603.app`; `Cab603Activity` extends `SDLActivity`, loads only
+- Id `org.cab603.app`; `Cab603Activity` extends the core's `GameActivity`,
+  which extends `SDLActivity`, loads only
   `main`, and turns an `args` string from the launch into `main`'s
   arguments (split at spaces), so tests start it with the same options as
   on the PC.
@@ -187,9 +189,10 @@ Nothing else in the link changed: the phone is one more cabinet.
 | File | What |
 |---|---|
 | `tools/build_android.sh` | `--app`: `libmain.so`, stripped, then Gradle -> `build-android-app/cab603.apk` |
-| `android/app/build.gradle`, `android/app/src/main/AndroidManifest.xml` | the app: id, versions, permissions |
-| `android/app/src/main/java/org/cab603/app/Cab603Activity.java` | SDL's activity: the library, the launch's options, the multicast lock |
-| `tools/dev/make_icon.py` | the icon -> `res/drawable/ic_tacho.xml`, `ic_background.xml` |
+| `android/app/build.gradle`, `android/app/src/main/AndroidManifest.xml` | the core's template: versions, permissions; reads the game's folder (`-Pgame.dir`) |
+| `android/app/src/main/java/org/core603/GameActivity.java` | SDL's activity: the library, the launch's options, the multicast lock |
+| `src/games/android/` | Cab603's part: `game.properties` (id, activity), `res/` (name, icon), `Cab603Activity` |
+| `tools/dev/make_icon.py` | the icon -> `src/games/android/res/drawable/ic_tacho.xml`, `ic_background.xml` |
 | `src/core/app/run.cpp` | the folder and `log.txt`, the game thread away and back |
 | `src/core/app/window.*`, `zip_copy.h` | the surface, the GPU driver's trial, the away watch; `ZipCopy` |
 | `src/core/ui/frontend.cpp` | the phone's rows and help |

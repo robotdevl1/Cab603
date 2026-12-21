@@ -175,7 +175,7 @@ interpreter where MIR does not (or the other way round).
 
 Three checks, from small to large:
 
-- **The fuzz test** (`cab603_tests`, no game needed): random PowerPC
+- **The fuzz test** (`core603_tests`, no game needed): random PowerPC
   programs run through the interpreter and through translated code from the
   same state, then compared. It runs in CI on every push.
 - **The block check**, `M3_JIT_CHECK=1`: each block's first two runs are

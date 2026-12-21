@@ -108,6 +108,7 @@ environment variables each script names at its top.
 
 ## Tests: `tests/`
 
-`cab603_tests`, built with the rest and run by `ctest --test-dir build`:
-no game needed, so CI runs it on every push. Chapter
+`core603_tests` (the core's) and `cab603_tests` (Cab603's own), built with
+the rest and run by `ctest --test-dir build`: no game needed, so CI runs
+them on every push. Chapter
 [15a](../15-testing/15a-tests.md).

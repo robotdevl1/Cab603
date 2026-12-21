@@ -4,7 +4,7 @@
 # this machine. Needs data/ (the ROMs unpacked), the EEPROMs in ref/, and
 # build/ current (ninja -C build). The recordings come from the ROMs, so they
 # live in ref/regress/ (never committed). The ROM-free tests are
-# build/cab603_tests (CTest, CI).
+# build/core603_tests and build/cab603_tests (CTest, CI).
 #   tools/dev/regress.sh              every run, then the exactness checks
 #   tools/dev/regress.sh pe sb        only those runs (no exactness checks)
 #   tools/dev/regress.sh --accept [NAME...]   take this machine's new results as the recording

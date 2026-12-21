@@ -77,7 +77,7 @@ build/cab603_headless --arcade-pieces D --gpu 1920x1080   # the menus' font and 
 
 ```sh
 ctest --test-dir build                            # no game needed; CI runs it on every push (15a)
-build/cab603_tests fuzz                           # the recompiler fuzzed against the interpreter
+build/core603_tests fuzz                          # the recompiler fuzzed against the interpreter
 tools/dev/regress.sh [NAME...] [--accept]         # game-level races against this machine's recordings (15a)
 tools/dev/jit_exact.sh 3000                       # recompiler and interpreter, race against race (4a)
 ```

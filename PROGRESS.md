@@ -117,7 +117,7 @@ All twelve stages are done, and the Scud extras on top of them (Scud's
 courses raced in Daytona 2 with their pits, the reverse courses, the special
 cars and their START actions: TECHNICAL 15).
 
-Tests (2026-12-16): `cab603_tests` needs no game and runs in CI on every
+Tests (2026-12-16): `core603_tests` and `cab603_tests` need no game and runs in CI on every
 push (the recompiler fuzzed against the interpreter, the interpreter's known
 answers, settings, linked play over loopback); `tools/dev/regress.sh` runs
 seven scripted races with the ROMs against recordings on the maintainer's
@@ -144,7 +144,12 @@ Open:
   each around Cab603's `cab::Module`) done 2026-12-21, the recorded races
   byte-equal. Step 7 (the import reads the sets the game declares; the
   53C810's place is data from MAME's tables, the core names no set) done
-  2026-12-21, the same. Next: step 8 (the tests and tools split).
+  2026-12-21, the same. Step 8 (the tests in two programs, the core's and
+  Cab603's; the Android project a template Cab603 fills; the list of
+  what the core takes) done 2026-12-21: phase 1's steps all done. Next:
+  the last places the core names Cab603 (its name and version in the
+  menus, the settings file's first line, the Vulkan app name), then
+  phase 2 (core603's own repository).
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
   newer Qualcomm one) loaded through libadrenotools in place of the
@@ -384,7 +389,7 @@ Optional, for later (not planned):
 - **MAME is the reference we adapt from** (BSD-3, compatible with MIT);
   **Supermodel is read and run only** (GPL-3).
 - **Tests in two tiers** (2026-12-16): CI can have no game, so it runs only
-  what needs none (`cab603_tests`); the races run on the maintainer's machine
+  what needs none (`core603_tests`, `cab603_tests`); the races run on the maintainer's machine
   against recordings kept there (`tools/dev/regress.sh`), before a release
   and after CPU, board or renderer changes, not on every commit. Few fine
   tests of the look, which would break with every change made on purpose.

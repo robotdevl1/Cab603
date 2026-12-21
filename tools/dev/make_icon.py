@@ -4,7 +4,7 @@ a chrome rim, a 0-9 dial red from 7, the needle just into the red, an amber
 gear "2") on a carbon-weave background. Writes the adaptive icon's two vector
 drawables, one square per pixel, so the icon is sharp at every size.
 
-    tools/dev/make_icon.py                  # writes android/app/src/main/res/drawable/ic_{background,tacho}.xml
+    tools/dev/make_icon.py                  # writes src/games/android/res/drawable/ic_{background,tacho}.xml
     tools/dev/make_icon.py --preview F.ppm  # also the icon as Android shows it (the 108 dp square, one pixel a unit: 104 x 104)
 
 The dial (63 px across) sits at 20..84 of a 104-unit viewport (108 dp), 65.4 dp
@@ -149,7 +149,7 @@ def vector(px,ox,comment):
 
 def main():
     root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')
-    res=os.path.join(root,'android','app','src','main','res','drawable')
+    res=os.path.join(root,'src','games','android','res','drawable')
     fg,bg=dial(),carbon()
     open(os.path.join(res,'ic_tacho.xml'),'w').write(vector(fg,OFF,'our own icon: a rev counter'))
     open(os.path.join(res,'ic_background.xml'),'w').write(vector(bg,0,'the icon background: a carbon weave'))

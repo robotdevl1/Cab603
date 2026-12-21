@@ -315,14 +315,20 @@ add_executable(cab603_headless src/headless_main.cpp src/core/tools/headless.cpp
 target_link_libraries(cab603_headless cab603_game)
 
 # ---- the tests without any game (tests/; `ctest --test-dir build`, CI on every push; TECHNICAL 18)
-option(CAB603_TESTS "Build cab603_tests" ON)
+# core603_tests: the core's (no game header; it links core603_ui, which still pulls cab603_game
+# through the core's last calls into it: the cycle above); cab603_tests: Cab603's own parts
+option(CAB603_TESTS "Build core603_tests and cab603_tests" ON)
 if(CAB603_TESTS AND NOT ANDROID)
   enable_testing()
+  add_executable(core603_tests tests/core603_tests.cpp ${WIN_RC})
+  target_link_libraries(core603_tests core603_ui)
   add_executable(cab603_tests tests/cab603_tests.cpp ${WIN_RC})
-  target_include_directories(cab603_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
   target_link_libraries(cab603_tests cab603_game)
-  target_compile_options(cab603_tests PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
-  add_test(NAME cab603_tests COMMAND cab603_tests)
+  foreach(t core603_tests cab603_tests)
+    target_include_directories(${t} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_options(${t} PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+    add_test(NAME ${t} COMMAND ${t})
+  endforeach()
 endif()
 
 # ---- the game program
