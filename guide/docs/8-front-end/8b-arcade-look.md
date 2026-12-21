@@ -64,7 +64,7 @@ the frame and the crop.
 
 **The pieces, made once** (`src/core/ui/game_font.*`, `src/core/ui/title_picture.*`,
 `src/core/ui/logo.*`). A board of its own (`ui::run_to_logo`, a background
-thread) powers the game on from a new EEPROM made SINGLE, with no inputs
+thread; the game's hooks and the SINGLE step are `cab::logo_board`) powers the game on from a new EEPROM made SINGLE, with no inputs
 and the clock fixed at 2000-01-01, and runs it to the title frame:
 
 - at frame **1990** it keeps the 3D scene and the two texture sheets as

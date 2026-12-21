@@ -135,9 +135,10 @@ Open:
   Scud's baked light and flames; the core's walk now holds nothing of
   Daytona's) and step 4 (widescreen: the HUD spread a hook the game
   supplies) done 2026-12-20, every check the same as before; step 5a
-  (settings.ini: the games' own lines registered by Cab603) 2026-12-21.
-  Next: the rest of the front end (PREPARE's jobs and the logo, the
-  pages), the app shell, the import, the tests.
+  (settings.ini: the games' own lines registered by Cab603) and step 5b
+  (PREPARE's jobs and the logo run's board registered by Cab603) 2026-12-21.
+  Next: the rest of the front end (the pages), the app shell, the import,
+  the tests.
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
   newer Qualcomm one) loaded through libadrenotools in place of the

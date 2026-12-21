@@ -26,6 +26,7 @@
 #include "core/ui/frontend.h"
 #include "core/ui/logo.h"
 #include "core/ui/prepare.h"
+#include "games/cab_prepare.h"
 #include "games/scud/course_pictures.h"
 #include "games/daytona/d2_eeprom.h"
 #include "games/cab_settings.h"
@@ -626,10 +627,13 @@ int main(int argc, char** argv) {
     const std::string dome_vrom = data_root + "/daytona2/vrom.bin";
     // Scud Race's courses' scenery packs (loaded during the car select; made here or by the Preparer)
     m3::SceneryPacks& scud_packs = *new m3::SceneryPacks(data_root + "/scudplus");
-    ui::Preparer& prep = *new ui::Preparer(data_root, scud_packs);
+    ui::Preparer& prep = *new ui::Preparer(data_root);
+    static std::atomic<bool> pictures_new{false};   // Scud's course pictures written (loaded on this thread)
     dome.fill_flipbook_holes = true;   // (both loads below are the dome's: TECHNICAL 15 "The waterfall goes out")
-    prep.dome_load = [dome_vrom](std::string& e) { return dome.load(m3::dome_pack_path(), dome_vrom, e); };
-    prep.dome_ready = []() { dome_ready = true; };
+    cab::add_prepare_jobs(prep, data_root, scud_packs, {
+        [dome_vrom](std::string& e) { return dome.load(m3::dome_pack_path(), dome_vrom, e); },
+        []() { dome_ready = true; },
+        []() { pictures_new = true; }});
     // M3_SCUD_COURSE=N (developer): course N every time, no screen
     const char* scud_env = getenv("M3_SCUD_COURSE");
     const int scud_course_dev = scud_env && isdigit((unsigned char)scud_env[0]) ? atoi(scud_env) : -1;
@@ -639,7 +643,9 @@ int main(int argc, char** argv) {
         for (const char* set : {"dayto2pe", "scudplus", "daytona2"})
             if (have_set(set)) sets.push_back(set);
         prep.first = have_set(settings.game_set) ? settings.game_set : sets.empty() ? std::string() : sets[0];   // its logo run first
-        prep.add(sets, scud_course_dev < 0 && opts.scud_courses && have_set("scudplus"));
+        std::vector<std::string> tags;
+        if (scud_course_dev < 0 && opts.scud_courses && have_set("scudplus")) tags.push_back(cab::SCUD_COURSES);
+        prep.add(sets, tags);
     };
     // the screen's rows (every frame); the menu's line while they go on behind it
     double prep_looked = -1;
@@ -658,7 +664,7 @@ int main(int argc, char** argv) {
         if (now - prep_looked >= 1.0) {   // files looked at: once a second
             prep_looked = now;
             static const bool ask_test = getenv("M3_UI_ASK") != nullptr;   // tests: the Courses pop-up as if Scud's packs were missing
-            fe.scud_needs_prep = have_set("scudplus") && (ask_test || prep.scud_missing());
+            fe.scud_needs_prep = have_set("scudplus") && (ask_test || prep.missing(cab::SCUD_COURSES));
             const int rounds = (m3::SceneryPacks::COURSES + m3::SceneryPacks::makers() - 1) / m3::SceneryPacks::makers();
             fe.scud_prep_minutes = std::max(1, (rounds * 75 + 59) / 60);   // ~75 s a pack here
         }
@@ -870,7 +876,7 @@ int main(int argc, char** argv) {
             if (preparing && fe.on_roms()) {
                 const auto& mk = fe.prep.logos_making;
                 if (canvas.game_font_ok() || std::find(mk.begin(), mk.end(), fe.game) == mk.end()) fe.show_prepare(true);
-                else { fe.roms.making = fe.game == "scudplus" ? "Scud Race Plus" : "Daytona USA 2"; fe.roms.making_progress = fe.prep.menus_progress; fe.roms.status.clear(); }
+                else { fe.roms.making = prep.title(fe.game); fe.roms.making_progress = fe.prep.menus_progress; fe.roms.status.clear(); }
             }
             switch (fe.update(dt, in)) {
             case ui::Request::RomsChoose: roms_choose(); break;
@@ -1189,7 +1195,7 @@ int main(int argc, char** argv) {
         if (ui::course_pictures_made(data_root + "/scudplus")) load_course_pictures();
         prep_add();                  // the pictures and packs missing (the Courses option on)
         if (scud_course_dev >= 0) {  // the developer's fixed course: without the option
-            prep.add({}, true);
+            prep.add({}, {cab::SCUD_COURSES});
             scud_packs.make_missing();
         }
     };
@@ -2057,7 +2063,7 @@ int main(int argc, char** argv) {
             fe.course_held = false;
             enter_game();
         }
-        if (prep.pictures_new.exchange(false)) load_course_pictures();
+        if (pictures_new.exchange(false)) load_course_pictures();
         // our course select over Daytona's own (the board running under it),
         // the pick's pack being made (the board held under it) and Daytona's
         // "course decided" after the pick, until its car select

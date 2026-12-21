@@ -8316,6 +8316,8 @@ items and the decisions.
   - **Scud's courses** (pictures and the five packs, the packs on
     `SceneryPacks`' makers) only when the Courses option is on.
   
+  The dome and Scud's are Cab603's, registered with the Preparer since
+  step 5b of the core split (`src/games/cab_prepare.*`; below in 18).
   `add()` gives a job for each thing missing, once per run.
 - **When the screen shows**: after the first import (in the ROMs loop,
   before the board exists); at start-up when anything is missing (a pack
@@ -8326,7 +8328,7 @@ items and the decisions.
   in the background: N of M made". The on-demand paths stay as fallbacks
   (the name in type, PE's BEGINNER scenery, the course select's wait).
 - **The Courses pop-up** (`FrontEnd::update_ask` / `draw_ask`): turning
-  Courses to Scud Race while `Preparer::scud_missing()` (pictures or any
+  Courses to Scud Race while `Preparer::missing(cab::SCUD_COURSES)` (pictures or any
   pack not current) asks first, with the minutes (75 s a pack, by rounds of
   makers) and ~150 MB. OK sets the option, `Request::ScudAccept`, then
   PREPARE; Cancel leaves the option off. Already on from before: made at
@@ -10244,3 +10246,45 @@ link pages, the arcade look's parameters).
   Settings (top and the light rows), Game options and Controls for Daytona
   and Scud, old vs new: equal (two title-time shots 0 pixels apart at 2%
   fuzz, the rest byte equal); `win_check.sh all` 52 same, none different; the Android headless and app builds.
+
+### The core split, step 5b: PREPARE's jobs and the logo's board (2026-12-21, branch `core-split`)
+
+- **What**: `src/core/ui/prepare.*` and `logo.cpp` include no game. The
+  Preparer keeps its own job, each game's logo run (with the arcade look's
+  font and title picture); everything else is registered by the game:
+  - `ui::PrepareJob{key, name, when, thread, needed, run}`: made on a
+    thread of its own after the first game's pieces (`wait_first`), once a
+    run, when `add()` is given `when` (a set or a tag); `run(err, progress)`
+    prints its own lines;
+  - `ui::PrepareGroup{when, missing, show, start, count, row}`: rows made
+    elsewhere (Scud's packs on `SceneryPacks`' makers); `show` at `add()`
+    decides whether its rows appear (some made now), `missing` is what the
+    Courses pop-up asks (failed packs not counted), as `scud_missing` did;
+  - `Preparer::add(sets, tags)` (was `add(sets, bool scud)`), `missing(tag)`
+    (was `scud_missing()`), `title` (the games' names on the rows),
+    `source_sets` (sets with no logo of their own: `daytona2`), `logo_board`.
+- **The logo's board**: `run_to_logo(const LogoBoard&, ...)`;
+  `LogoBoard{attach, first_boot}`: `attach` before the load (Cab603's:
+  `d2_attach`), `first_boot` after 400 frames of a new EEPROM (Cab603's:
+  `d2ee::valid`, then LINK ID SINGLE), then power on again; empty: no first
+  boot. `cab::logo_board()` gives Cab603's; `cab603_headless --arcade-pieces`
+  passes it too.
+- **Cab603's**: `src/games/cab_prepare.*`: `cab::add_prepare_jobs(prep,
+  data_root, packs, {dome_load, dome_ready, pictures_made})` registers the
+  dome (when `daytona2`), the course pictures and the packs' group (when
+  `cab::SCUD_COURSES`, "scud courses"), the logo board, the titles and
+  `source_sets`. `pictures_new` moved from the Preparer to `main.cpp`.
+- **Same order of rows as before**: per set, its logo then its jobs (the
+  dome after `daytona2`, last of the sets); then the tags' jobs, then their
+  groups. The packs still start at `add()` without waiting for the first
+  game's pieces (as before).
+- **Checked**: `ctest`; `--arcade-pieces` for `dayto2pe` and `scudplus`:
+  `font.png` and `title.scene` byte equal to `data/<set>/`'s (made by the old
+  code); the first start in a fresh folder (the three zips, `scud_courses = 1`,
+  `M3_UI_SHOTS_PREPARE=25,70,200`) old vs new: the same eight rows in the
+  same order and states, every job made (logos, fonts, title pictures, the
+  dome, the course pictures, the packs going); `regress.sh` passed (with
+  exactness); `win_check.sh` 52 same, none different; the Android headless
+  and app builds.
+- **Seen, not from this step**: with eight rows PREPARE's list draws the
+  first rows small and the top one is cut off (the old build the same).

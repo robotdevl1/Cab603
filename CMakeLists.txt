@@ -287,6 +287,7 @@ add_library(cab603_game STATIC
   src/games/daytona/light_bake.cpp
   src/games/daytona/hud_spread.cpp
   src/games/cab_settings.cpp
+  src/games/cab_prepare.cpp
   src/net/link.cpp
   src/net/lobby.cpp
   ${VERSION_CPP})

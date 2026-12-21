@@ -323,4 +323,4 @@ number), and in TECHNICAL.md 15 "The pack is the dome's, made general",
 `find_moving`, `DomeChoice`, `at_node`, `substitute`), `src/games/daytona/race_extras.*`
 (`RaceExtras`, which hands the walk's questions to the pack),
 `src/core/video/scene_extras.h`, `src/core/video/scene.cpp` (`draw_substitute`, the
-recorder), `src/core/ui/prepare.cpp` (the window's job).
+recorder), `src/games/cab_prepare.cpp` (the window's job, run by `src/core/ui/prepare.cpp`).
