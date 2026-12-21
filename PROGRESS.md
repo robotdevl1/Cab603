@@ -66,7 +66,7 @@ is used), plus our own:
 ## The stages (all done)
 
 0. **Set-up** (done 2026-12-02): repo, docs, git identity, MAME reference.
-1. **ROMs**: `tools/romtool.py` (later the same logic inside the program for
+1. **ROMs**: `core/tools/romtool.py` (later the same logic inside the program for
    the first-run import): identify chips by CRC for `dayto2pe`, `daytona2`,
    `scudplus` + `scud`; lay out `data/<set>/` as the board sees it (CROM
    fixed, CROM0-3 banked, VROM interleaved, sound program and samples, DSB2
@@ -152,8 +152,10 @@ Open:
   from the game, and the core links no game (2026-12-21). Phase 2 began
   the same day: the core is **core603**, its own public repository
   (https://github.com/robotdevl1/core603, history kept), and Cab603 takes
-  it as the submodule `core/`; the recorded races byte-equal. Still to do
-  in phase 2: the core's findings and tools move there, its CI for
+  it as the submodule `core/`; the recorded races byte-equal. The core's
+  build scripts and hardware tools take a game's names from its
+  `core603.conf` (Cab603 runs them as `core/tools/...`). Still to do in
+  phase 2: the rest of the tools and the findings move there, its CI for
   Windows and Android, then v0.1.17 (no change seen).
 - **Two bugs reported by a player** (a YouTube comment, 2026-12-21; to
   look into after the core split, not yet reproduced): (1) the Hornet's own

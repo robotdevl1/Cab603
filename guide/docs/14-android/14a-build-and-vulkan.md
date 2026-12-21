@@ -84,7 +84,7 @@ Here "the hardware" is the phone, not the arcade board:
 
 ## Our design and code
 
-**The build** (`tools/build_android.sh`):
+**The build** (`core/tools/build_android.sh`):
 
 - CMake with the NDK's toolchain file, `arm64-v8a`, API level **31**
   (Android 12), into `build-android/`. The option `D2_HEADLESS_ONLY=ON`
@@ -167,7 +167,7 @@ the PC. Results come back with `adb pull` and are compared with `cmp`.
 
 | File | What |
 |---|---|
-| `tools/build_android.sh` | the NDK build: `cab603_headless`, or `--app` the APK |
+| `core/tools/build_android.sh` | the NDK build: `cab603_headless`, or `--app` the APK |
 | `CMakeLists.txt` | `D2_HEADLESS_ONLY`, `-ffp-contract=off` |
 | `core/src/core/video/vk_renderer.cpp` | the GPU's choice, `rp_path`, the 1.3 calls looked up |
 | `core/src/core/video/vk_passes.cpp` | the 1.1 path: render passes and framebuffers from the 1.3 descriptions |
@@ -250,12 +250,12 @@ checked 8648, failed 0
 ```
 
 **3: whole runs**, the recompiler's against the interpreter's, as
-`tools/dev/jit_exact.sh` does on the PC; then across a power on at frame
+`core/tools/dev/jit_exact.sh` does on the PC; then across a power on at frame
 1500:
 
 ```sh
 cat > jx.sh <<'E'
-# the recompiler's whole run against the interpreter's (tools/dev/jit_exact.sh's)
+# the recompiler's whole run against the interpreter's (core/tools/dev/jit_exact.sh's)
 F=${1:-3000}
 R='700:coin,800:start,1000-1010:gas,1300-1310:gas,1500-1510:gas,1700-4200:gas'
 for m in jit nojit; do rm -rf x_$m; mkdir x_$m; cp eeprom.bin x_$m/; done
@@ -525,5 +525,5 @@ TECHNICAL.md 17 "Android": "Setup: the tools on the development machine",
 board is exact on ARM64", "Phase 1: speed on the Pixel 3", "Phase 1: the
 Pixel 3's Vulkan is 1.1", "Phase 2: the Vulkan 1.1 path", "Phase 2: the
 Pixel 3's frame time", "The Vulkan validation layer's findings";
-`docs/ANDROID.md` (the plan); `tools/build_android.sh`,
+`docs/ANDROID.md` (the plan); `core/tools/build_android.sh`,
 `core/src/core/video/vk_passes.cpp`, `core/src/core/video/vk_renderer.cpp`.

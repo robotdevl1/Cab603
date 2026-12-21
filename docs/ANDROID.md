@@ -137,9 +137,9 @@ answers API **34** (CalyxOS on Android 14, not 12 as first thought) (TECHNICAL 1
 warm block cache takes ~35 s. Built at API 33, not 31: see phase 2's
 first point. Bionic needed no fix (`mallinfo2` was already glibc-only).
 
-- `tools/build_android.sh`: configures CMake with the NDK's toolchain file
+- `core/tools/build_android.sh`: configures CMake with the NDK's toolchain file
   (`arm64-v8a`, a minimum API level of 31 for now), building only
-  `cab603_headless` into `build-android/`, like `tools/build_windows.sh`
+  `cab603_headless` into `build-android/`, like `core/tools/build_windows.sh`
   builds into `build-win/`. SDL is not needed for this target: make the SDL
   lookup skippable for headless-only builds.
 - Fix what Bionic refuses to build (`mallinfo2`, anything else found).
@@ -154,7 +154,7 @@ first point. Bionic needed no fix (`mallinfo2` was already glibc-only).
      difference in our C++: float rounding, signed shifts, char signedness).
   2. The **recompiler, block by block**: `M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1`.
   3. The **recompiler, whole runs**: PC file and RAM dump equal to the
-     interpreter's (as `tools/dev/jit_exact.sh` does on the PC; a version of
+     interpreter's (as `core/tools/dev/jit_exact.sh` does on the PC; a version of
      it that runs over `adb`).
   4. **Speed**: a race with the recompiler (`--no-sound`, the usual BEGINNER
      presses), % of real time printed, over 3600+ frames, then again with
@@ -193,7 +193,7 @@ first point. Bionic needed no fix (`mallinfo2` was already glibc-only).
 ### Phase 3: the app
 
 **Status (2026-12-11): built and run on the Pixel 3; the pad and the sound
-wait on the maintainer.** `tools/build_android.sh --app` makes a 6 MB APK
+wait on the maintainer.** `core/tools/build_android.sh --app` makes a 6 MB APK
 (`build-android-app/cab603.apk`, no game data: the sharing check opens it).
 On the phone the app imports `dayto2pe.zip` pushed into `files/roms/`, makes
 the logo, shows the title menu in landscape, full screen, the screen kept on;

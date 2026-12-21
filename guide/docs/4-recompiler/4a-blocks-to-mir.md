@@ -228,7 +228,7 @@ M3_NO_JIT=1 M3_PC_FILE=out/b.pc build/cab603_headless --frames 3600 --out out/b 
 cmp out/a.pc out/b.pc && cmp out/a.ram out/b.ram && echo SAME
 ```
 
-It prints `SAME`. (`tools/dev/jit_exact.sh` does the same from a fixed
+It prints `SAME`. (`core/tools/dev/jit_exact.sh` does the same from a fixed
 save made by MAME.) To see the C, add `M3_JIT_DUMP=out/c.txt` and
 `M3_NO_JIT_CACHE=1 M3_NO_CODE_CACHE=1` to a short run: it holds the
 translated game code, so it stays on your machine.
@@ -248,7 +248,7 @@ translated game code, so it stays on your machine.
     integer, stores it to the stack and reads the low word back, twice. To look at it with your own ROMs:
 
     ```
-    tools/dev/fn.py 0x34bdc --no-callers
+    core/tools/dev/fn.py 0x34bdc --no-callers
     ```
 
 !!! example "Blocks compiled from an old rule"

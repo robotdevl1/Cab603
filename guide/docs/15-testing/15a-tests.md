@@ -141,7 +141,7 @@ runs one test:
 | `CMakeLists.txt` | the two programs and their CTest entries (`CAB603_TESTS=OFF` leaves them out; never on Android) |
 | `tools/dev/regress.sh` | the seven races, then the exactness checks |
 | `tools/dev/regress_compare.py` | the RAM and pictures against the recording; `changes.png` |
-| `tools/dev/jit_exact.sh` | the recompiler's whole run against the interpreter's |
+| `core/tools/dev/jit_exact.sh` | the recompiler's whole run against the interpreter's |
 
 ## Try it
 

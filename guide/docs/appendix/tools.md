@@ -13,6 +13,12 @@ Two rules hold for all of them:
 - **They print a few lines.** Each answers one question (a routine, a
   count, same or different), so its answer fits on a screen.
 
+Some come with the core, core603 (`core/tools/`, the submodule): the
+build scripts, the import and the hardware tools. They are run from
+Cab603's folder, and what they need to know of the game (its programs'
+names, its sets, the EEPROM each run starts from, the inputs that reach
+a race) they read from `core603.conf` there.
+
 ## The programs: `core/src/core/tools/`
 
 Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
@@ -30,15 +36,15 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 
 | File | What it is |
 |---|---|
-| `romtool.py` | the player's zips to `data/<set>/`, the memories as the board sees them; the program's own import does the same, byte for byte. Chapter [1b](../1-use/1b-import-and-play.md) |
+| `core/tools/romtool.py` | the player's zips to `data/<set>/`, the memories as the board sees them; the program's own import does the same, byte for byte. Chapter [1b](../1-use/1b-import-and-play.md) |
 | `romsets.json` | the ROM tables it reads (each set's chips, sizes and where each goes in the board's memories), made from MAME's by `dev/mame_romsets.py` |
 | `version.cmake` | the version written into `src/version.h` (a tag, else `git describe`). Chapter [15b](../15-testing/15b-ci-and-releases.md) |
 | `embed.cmake` | a file built into the program as bytes (`romsets.json`, the menus' font) |
 | `build_ubuntu24.sh` | the portable Linux package, built in an Ubuntu 24.04 container, to `dist/`; no game data unless `--with-data`. Chapter [13a](../13-import/13a-import-and-sharing.md) |
-| `build_windows.sh` | the Windows build cross-compiled with MinGW-w64 to `build-win/`; `--package` the zip. Chapter [1a](../1-use/1a-build.md) |
-| `build_android.sh` | the ARM64 headless program for a phone; `--app [--release]` the APK. Chapters [14a](../14-android/14a-build-and-vulkan.md), [14b](../14-android/14b-app.md) |
+| `core/tools/build_windows.sh` | the Windows build cross-compiled with MinGW-w64 to `build-win/`; `--package` the zip. Chapter [1a](../1-use/1a-build.md) |
+| `core/tools/build_android.sh` | the ARM64 headless program for a phone; `--app [--release]` the APK. Chapters [14a](../14-android/14a-build-and-vulkan.md), [14b](../14-android/14b-app.md) |
 | `package/` | the Linux package's start script and the PLAY notes (Linux and Windows) |
-| `windows/` | the MinGW toolchain file and the program's manifest |
+| `core/tools/windows/` | the MinGW toolchain file and the program's manifest |
 
 ## Developer tools: `tools/dev/`
 
@@ -48,9 +54,9 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 
 | File | What it is |
 |---|---|
-| `fn.py ADDR [--set S]` | one routine of a game's program and who calls it, a few hundred lines at most (MAME's `unidasm` underneath). The way to look at any game address this guide names |
+| `core/tools/dev/fn.py ADDR [--set S]` | one routine of a game's program and who calls it, a few hundred lines at most (MAME's `unidasm` underneath). The way to look at any game address this guide names |
 | `program_map.csv` | our map of the programs: addresses and our notes on what each routine or variable is (no code, no bytes) |
-| `crom_touch.py` | which banked ROM pages a run first reads in a range of frames (from `M3_CROM_LOG`) |
+| `core/tools/dev/crom_touch.py` | which banked ROM pages a run first reads in a range of frames (from `M3_CROM_LOG`) |
 | `pic_tilemap.py` | the rows of each tile layer's map in a saved scene (`.pic`) that hold something |
 | `pic_font.py` | the game's 8x16 font as the tile generator holds it, from a `.pic` |
 | `scud_course.py` | a Scud Race course written into a test copy of Daytona 2's program (the graft's first form, kept to compare with the program's own graft) |
@@ -62,9 +68,9 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 | File | What it is |
 |---|---|
 | `regress.sh [NAME..] [--accept]` | scripted races against the same races recorded before on this machine (RAM and pictures); `regress_compare.py` does the comparing |
-| `jit_exact.sh FRAMES` | the recompiler against the interpreter: the same race twice, the CPU's place and cycle count at every slice and the RAM at the end compared |
-| `mem_matrix.sh` | the same long run in several kinds, a memory line every 1000 frames (memory growth) |
-| `win_check.sh [import\|race\|jit\|kept\|window]` | the Windows build under Wine against the Linux build, one line a check |
+| `core/tools/dev/jit_exact.sh FRAMES` | the recompiler against the interpreter: the same race twice, the CPU's place and cycle count at every slice and the RAM at the end compared |
+| `core/tools/dev/mem_matrix.sh` | the same long run in several kinds, a memory line every 1000 frames (memory growth) |
+| `core/tools/dev/win_check.sh [import\|race\|jit\|kept\|window]` | the Windows build under Wine against the Linux build, one line a check |
 | `check_regions.py` | `romtool.py`'s memories against MAME's own, by sampled bytes (needs MAME) |
 | `check_sharing.py [DIR..]` | no game bytes in what is to be shared: run before every push and on a package or the built guide |
 | `check_guide.py` | the guide's own check for CI: only our kinds of files, no runs of hex, no listing-shaped lines |

@@ -82,8 +82,8 @@ routines that both take Mitsuyoshi only when COUNTRY is Japan **and**
 VOCAL is 1. Look at them with:
 
 ```sh
-tools/dev/fn.py 199b4
-tools/dev/fn.py 500e0
+core/tools/dev/fn.py 199b4
+core/tools/dev/fn.py 500e0
 ```
 
 The first picks the voices' table, the second a flag for the music.

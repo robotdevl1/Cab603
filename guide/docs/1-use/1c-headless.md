@@ -127,13 +127,13 @@ It prints `break at 00034bdc`, the registers, `stopped in frame 268`, and a
 summary of the 269 frames run. With a break set every instruction goes
 through the interpreter (0% translated), so that the stop is exact.
 
-**Look at a routine.** `tools/dev/fn.py` runs the game to a frame once,
+**Look at a routine.** `core/tools/dev/fn.py` runs the game to a frame once,
 keeps its RAM in `out/ram/`, and prints one routine through MAME's
 disassembler with every call to it (a few dozen lines; run it from the
 project folder, with your games in its `data/`):
 
 ```sh
-tools/dev/fn.py 0x34bdc
+core/tools/dev/fn.py 0x34bdc
 ```
 
 What we learn this way goes into `tools/dev/program_map.csv` as an address

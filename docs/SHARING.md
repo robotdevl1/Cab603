@@ -77,7 +77,7 @@ which holds nothing else and is never merged.
   inside `cab603` (TECHNICAL 16). `--with-data` makes one with this machine's
   data for its owner only: never shared.
 
-- **The Windows package**: `tools/build_windows.sh --package` makes
+- **The Windows package**: `core/tools/build_windows.sh --package` makes
   `dist/Cab603-win64.zip` and refuses `.bin` files, `data/` or `cache/`
   in it, and pieces of a program ROM inside `Cab603.exe`.
 

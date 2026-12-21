@@ -56,7 +56,7 @@ def scan(path, data, ps):
 
 def main():
     if not glob.glob("data/*/*.bin"):
-        print("no data/<set>/*.bin: make the sets first (tools/romtool.py)")
+        print("no data/<set>/*.bin: make the sets first (core/tools/romtool.py)")
         return 2
     ps = pieces()
     games = {f: open(f, "rb").read() for f in sorted(glob.glob("data/*/*.bin"))}

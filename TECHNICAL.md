@@ -42,7 +42,7 @@ CROM0 / CROM1 are four **8 MB** chips each (mpr-20845..20852), CROM2 / CROM3
 4 MB (mpr-20853..20860); VROM mpr-20870..20885; sound epr-20865.21 and
 mpr-20866..20869. The two games share the DSB2 and drive board chips.
 
-### 1b. `data/<set>/` (made by `tools/romtool.py` or the program, 16; checked against MAME)
+### 1b. `data/<set>/` (made by `core/tools/romtool.py` or the program, 16; checked against MAME)
 
 `tools/romsets.json` holds each set's chips (name, CRC-32, size) and where
 and how MAME loads them, read from `model3.cpp` by
@@ -257,7 +257,7 @@ At `0xC0000000-0xC003FFFF` on Step 1.5 and later:
 ### 2d. What the game asks of the comm board for link play (stage 10, PE)
 
 Found with `M3_LOG_COMM=1` (register traffic, comm RAM access sites; ours)
-and `tools/dev/fn.py` on a MASTER (`M3_EEPROM_POKE=18=1`) and SLAVE (`=2`)
+and `core/tools/dev/fn.py` on a MASTER (`M3_EEPROM_POKE=18=1`) and SLAVE (`=2`)
 boot; `M3_LINK_SIM=1` turns the simulated board on without a network.
 - **Mailbox** (0x18698-0x18710): the host writes `0x8000 | cmd << 12 | arg`
   to reg 0x88 (twice, 0x12EA4), waits for bit 0 of reg 0 (0x12EC8, then
@@ -437,10 +437,10 @@ build/cab603_headless [--data data/dayto2pe] [--save DIR] [--frames N]
   stop, untranslated, cold = not compiled yet, no room before the slice's
   end or DEC).
 
-**Study tools that keep answers short** (2026-12-02): `tools/dev/fn.py
+**Study tools that keep answers short** (2026-12-02): `core/tools/dev/fn.py
 ADDR` runs a game to a frame once (RAM kept in `out/ram/`), prints one
 routine (at most 0x400 bytes, via MAME's `unidasm`) and every relative
-`b`/`bl` to it; `tools/dev/crom_touch.py` sums up `M3_CROM_LOG`'s pages by
+`b`/`bl` to it; `core/tools/dev/crom_touch.py` sums up `M3_CROM_LOG`'s pages by
 frame range; `tools/dev/program_map.csv` keeps what is known of the
 programs (addresses, our notes, status guess / seen / checked). The
 procedures are skills in `.claude/skills/` (`study-routine`,
@@ -1877,7 +1877,7 @@ the boot when the game runs in real time. What the interpreter still runs:
 **Steady state** (`M3_JIT_WAIT=1`: the cached blocks compiled before the
 game starts; the race then runs 99.6% translated): 383% of real time with
 device accesses translated, 352% without (`M3_JIT_NO_IO`). Checked exact
-by `tools/dev/jit_exact.sh` (the PC-file + RAM comparison in one command).
+by `core/tools/dev/jit_exact.sh` (the PC-file + RAM comparison in one command).
 
 Debug switches: `M3_NO_JIT`, `M3_JIT_CHECK`, `M3_JIT_WAIT`, `M3_JIT_NO_IO`, `M3_JIT_NICE=n`, `M3_JIT_HOT=n`, `M3_JIT_OPT=n`,
 `M3_JIT_THREADS=n`, `M3_JIT_DUMP=FILE` (the C of every batch, appended),
@@ -1922,7 +1922,7 @@ before the RAM is cleared): every installed block goes back to the
 parked list with its compiled code and its words, and every entry is
 cleared; a block becomes hot again, its words match, it is in at once.
 Answers asked for before the power on are parked too. Checked:
-`M3_REBOOT_AT=1500 tools/dev/jit_exact.sh 3200` (`cab603_headless` powers the
+`M3_REBOOT_AT=1500 core/tools/dev/jit_exact.sh 3200` (`cab603_headless` powers the
 board on again at that frame) is exact, with 3169 blocks kept and 2
 compiled after it. Before, the board made a new Jit, which compiled the
 whole cache again (~11 s on this laptop) after MAIN MENU.
@@ -1979,7 +1979,7 @@ whole cache again (~11 s on this laptop) after MAIN MENU.
   ready / asked / invalidations (`plat::mem_use()`, `core/src/core/platform/threads.*`;
   Windows: RSS alone). The window's F10 `history.csv` has `rss_mb` and
   `heap_mb` columns (TECHNICAL 9b3).
-- **The matrix** (`tools/dev/mem_matrix.sh [FRAMES] [KIND...]`, 30,000
+- **The matrix** (`core/tools/dev/mem_matrix.sh [FRAMES] [KIND...]`, 30,000
   frames each, out/mem/): attract, BEGINNER race, race after race, Scud
   MEDIUM, the same with `--gpu 480x270`, with sound, with `M3_NO_JIT=1`.
   Heap in use flat in every one (~500 MB; ~770 MB with the GPU; ~390 MB
@@ -2585,7 +2585,7 @@ window; on a pad both sticks pressed in, L3 and R3, held 1 s: the phone, 17
   compile seconds: code translated again and again would show here); the
   main CPU's 40 commonest PCs at the end of its run slices
   (`pc_samples`, as `cab603_headless --pc-hist`; look them up with
-  `tools/dev/fn.py`).
+  `core/tools/dev/fn.py`).
 - `picture.png` (the next picture drawn), `settings.ini`, `slow.log`.
 The window's title names the folder for 8 s; a line goes to the console
 and `slow.log`. Checked on this laptop (window, BEGINNER race,
@@ -3236,7 +3236,7 @@ What the maintainer saw on the first start on the SER8, and what changed:
 - A fresh folder (only `roms/dayto2pe.zip`): the ROMs screen, PREPARE in
   Outfit while the logo's job runs, then the title in the arcade look
   (font.png, title.scene made, the title drawn in 112 ms on the HD 620).
-- Windows (MinGW build under Wine, `tools/dev/win_check.sh window` and the
+- Windows (MinGW build under Wine, `core/tools/dev/win_check.sh window` and the
   pause script): the title, pause and Settings as on Linux.
 - Not checked: the SER8.
 
@@ -4578,7 +4578,7 @@ course, and what differs.
 Goal (PROGRESS): could a Scud course be raced in Daytona 2's program? First
 where Daytona 2 keeps a course's road, AI lines and laps. Found 2026-12-03
 on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
-3600 / 3610 / 4200, `M3_RAM_WATCH` on what changed, `tools/dev/fn.py`).
+3600 / 3610 / 4200, `M3_RAM_WATCH` on what changed, `core/tools/dev/fn.py`).
 
 ### The cars
 
@@ -4651,7 +4651,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   board, BEGINNER DAY race from `1300:coin,1400:start,1500-1720:a0=80,
   1700-1710:gas,1900-1910:gas,2100-2110:gas,2300-2310:gas,2500-:gas`, RAM
   dumps at 3600 / 3610 / 4200, `M3_RAM_WATCH`, the new `M3_ROM_WATCH`,
-  `tools/dev/fn.py --set scudplus`):
+  `core/tools/dev/fn.py --set scudplus`):
 
 ### The cars
 
@@ -6203,7 +6203,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 
   - **Checkpoints and time** (2026-12-05; the maintainer's report (e): on a
     Scud course the player runs out of time). Found with `M3_RAM_WATCH`
-    on the timers and `tools/dev/fn.py` (program_map lines `race_timer`,
+    on the timers and `core/tools/dev/fn.py` (program_map lines `race_timer`,
     `course_records`, `checkpoint_*` for both games):
     - **The same scheme in both games**, frames left in a word (PE
       0x105010, Scud 0x104010), a per-course record of 0x80 bytes (PE
@@ -8082,7 +8082,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 ## 16. The import (stage 12; `core/src/core/board/romset_import.*`)
 
 - **What**: the program makes `data/<set>/` from the player's zips itself
-  (no Python): a port of `tools/romtool.py` (1b). Chips found by the CRC-32
+  (no Python): a port of `core/tools/romtool.py` (1b). Chips found by the CRC-32
   in each zip's directory (any zip or file name; split or merged sets;
   folders give their `*.zip`), read and CRC-checked with **miniz** 3.0.2
   (MIT, fetched pinned by SHA-256), laid out by MAME's tables
@@ -8378,8 +8378,8 @@ stage 12). What differs between the systems lives in `core/src/core/platform/`:
 Linux unchanged: a two-cabinet headless link (`--link host` / `auto`) to
 the rolling start, /02 on both, after the change.
 
-The build (`tools/build_windows.sh [--package]`, toolchain file
-`tools/windows/mingw64.cmake`, into `build-win/`):
+The build (`core/tools/build_windows.sh [--package]`, toolchain file
+`core/tools/windows/mingw64.cmake`, into `build-win/`):
 - SDL3 fetched and built static (`D2_FETCH_SDL`); `-static` so the .exe
   needs no MinGW DLLs; `NOMINMAX`, `WIN32_LEAN_AND_MEAN`, `_USE_MATH_DEFINES`.
 - Vulkan: nothing linked (since 2026-12-20): volk opens `vulkan-1.dll`
@@ -8391,14 +8391,14 @@ The build (`tools/build_windows.sh [--package]`, toolchain file
 - MIR builds with its own `_WIN32` code (VirtualAlloc, the Win64 calling
   convention); no `m dl` there.
 - `cab603.exe` is a GUI program (`WIN32_EXECUTABLE`, `SDL_main.h` gives
-  WinMain); a manifest (`tools/windows/app.manifest`) sets the UTF-8 code
+  WinMain); a manifest (`core/tools/windows/app.manifest`) sets the UTF-8 code
   page (non-ASCII folder names through the narrow file calls),
   per-monitor DPI and Windows 10+.
 - `--package`: `dist/Cab603-win64/` (`Cab603.exe` stripped, roms/,
   `PLAY.txt` from `tools/package/PLAY-windows.txt`, the font licence) and a
   .zip; refuses `.bin` / data / cache, and pieces of any made program ROM
   inside the exe.
-Checks (`tools/dev/win_check.sh`, needs Wine): the import from roms/
+Checks (`core/tools/dev/win_check.sh`, needs Wine): the import from roms/
 byte-equal with Linux's `data/`; a BEGINNER race to 3600, interpreted
 (`M3_NO_JIT=1`) and recompiled (`M3_JIT_WAIT=1 M3_NO_JIT_CACHE=1`), its
 shots every 600 frames and EEPROM byte-equal with the Linux build's (the
@@ -8539,9 +8539,9 @@ under Wine (a menu and a race picture).
 - The test phone (Pixel 3, CalyxOS) answered API **34** (Android 14), ABI
   `arm64-v8a`, 3.6 GB of memory (2026-12-11).
 
-### Phase 1: the build for the phone (`tools/build_android.sh`)
+### Phase 1: the build for the phone (`core/tools/build_android.sh`)
 
-- `tools/build_android.sh` configures CMake with the NDK's toolchain file
+- `core/tools/build_android.sh` configures CMake with the NDK's toolchain file
   (`arm64-v8a`) into `build-android/` and builds only `cab603_headless`.
   The CMake option `D2_HEADLESS_ONLY=ON` skips SDL and the window program.
 - The minimum API level is **31** (Android 12). At phase 1 it was 33,
@@ -8718,7 +8718,7 @@ a race on both the 1.3 path and the 1.1 path (`M3_VK11=1`).
   `0` means off.
 After the fixes: no errors on either path, window or headless.
 
-### Phase 3: the app (2026-12-11; `android/`, `tools/build_android.sh --app`)
+### Phase 3: the app (2026-12-11; `android/`, `core/tools/build_android.sh --app`)
 
 - **The build**: our CMake builds `cab603` as `libmain.so` on Android
   (`add_library SHARED`, `OUTPUT_NAME main`; SDL 3.2.26 fetched and static
@@ -8814,7 +8814,7 @@ After the fixes: no errors on either path, window or headless.
 
 For a test with a pad, from the laptop (branch `main`):
 1. `git log -1 --oneline` (the build is of this commit; the app has been on `main` since 2026-12-13).
-2. `tools/build_android.sh --app` (about a minute after the first time;
+2. `core/tools/build_android.sh --app` (about a minute after the first time;
    needs the NDK and JDK 17 as above) -> `build-android-app/cab603.apk`.
 3. The phone on USB with debugging on (`adb devices` lists it), then
    `adb install -r build-android-app/cab603.apk` (`-r` keeps the app's
@@ -8835,9 +8835,9 @@ For a test with a pad, from the laptop (branch `main`):
 
 - **The job** (`android`, beside `linux` and `windows`; a `v*` tag publishes
   all three): Ubuntu 24.04, Temurin JDK 17 (`setup-java`; passed on as
-  `JAVA17_HOME`), the NDK version read from `tools/build_android.sh`'s
+  `JAVA17_HOME`), the NDK version read from `core/tools/build_android.sh`'s
   `NDK_VERSION`, platform 33 and build-tools 34.0.0 by the runner's
-  `sdkmanager`, then `tools/build_android.sh --app [--release]` ->
+  `sdkmanager`, then `core/tools/build_android.sh --app [--release]` ->
   `Cab603-android-arm64.apk`. The APK is checked for files named like game
   data (CI has no game files for `check_sharing.py`).
 - **Version**: on a tag, `versionName` = the tag without its `v`,
@@ -9717,7 +9717,7 @@ before each timed run), not charging:
   liblinkernsbypass, BSD-2-Clause) is fetched at commit `8fae8ce` (master,
   2024-09) for Android only (`CMakeLists.txt`, linked into `cab603_ui`).
   Its hooks `libhook_impl.so` and `libmain_hook.so` are built with the app
-  and put beside `libmain.so` (`tools/build_android.sh --app`, stripped):
+  and put beside `libmain.so` (`core/tools/build_android.sh --app`, stripped):
   it loads them from the native library folder, so the APK keeps its
   libraries unpacked at install (`useLegacyPackaging = true`,
   `extractNativeLibs=true`; the APK the same size, the installed app a
@@ -10637,7 +10637,7 @@ course select and the link pages.
   `org.core603.GameActivity` (SDL's activity: `libmain`, the launch's
   `args`, the multicast lock), `AppTheme`, Gradle properties `core603.*`
   (`jniLibs`, `sdlJava`, `buildDir`, `versionCode`, `versionName`). The
-  game's part is `-Pgame.dir` (`tools/build_android.sh --app` passes
+  game's part is `-Pgame.dir` (`core/tools/build_android.sh --app` passes
   `src/games/android/`): `game.properties` (`appId`, `activity`, into the
   manifest's `${gameActivity}`), `res/` (`app_name`, the icon's
   drawables, `make_icon.py` writes them there) and `java/`
@@ -10730,9 +10730,10 @@ Cab603's own tree is the games (`src/games/`, `src/net/`, `src/main.cpp`,
   takes `REGRESS_BUILD=<dir>` (another build folder to check). The docs'
   and guide's `src/core/` paths read `core/src/core/`.
 - **Left in both for now**: the build scripts and the hardware tools
-  (`tools/build_*.sh`, `tools/windows/`, `tools/romtool.py`,
-  `tools/dev/fn.py`, ...) stay in Cab603 too until core603's copies take a
+  (`tools/build_*.sh`, `core/tools/windows/`, `core/tools/romtool.py`,
+  `core/tools/dev/fn.py`, ...) stay in Cab603 too until core603's copies take a
   game's folders and set names as parameters (core603's CLAUDE.md "Known").
+  Done for those in "phase 2 (a)" below.
 
 Checked: core603 alone (build with no warning, `core603_tests`); Cab603 on
 `../core603` and then on the submodule (build, both tests, `regress.sh`
@@ -10744,3 +10745,51 @@ Next (phase 2's rest): the hardware findings and the rules move to
 core603's TECHNICAL / `.claude/rules` (now in Cab603's); core603's tools
 parameterised and Cab603's copies dropped; core603's CI for Windows and
 Android; v0.1.17 from it with no change seen.
+
+### The core split, phase 2 (a): core603's tools take a game's names from its `core603.conf` (2026-12-21, branch `core-split`)
+
+What: the tools that came with the core but named Cab603 (its programs,
+sets, EEPROMs, the race's inputs, `CAB603_*` variables) now read them from
+**`core603.conf`** in the game's folder, and Cab603's own copies are gone:
+`core/tools/build_windows.sh`, `windows/`, `build_android.sh`, `romtool.py`,
+`dev/fn.py`, `dev/jit_exact.sh`, `dev/mem_matrix.sh`, `dev/win_check.sh`,
+`dev/crom_touch.py` are run from Cab603's folder (the docs, guide, CI,
+`build.sh`, `regress.sh` say so).
+
+- **The file**: shell lines `KEY=value` (comments on their own lines),
+  sourced by bash through `core/tools/game_conf.sh` (which finds the file
+  in the folder or above, moves there, sets `CORE603` to the core's folder,
+  and gives `game_eeprom SET`, `game_env NAME` = `${ENV_PREFIX}_NAME`) and
+  read by `core/tools/game_conf.py` for Python. Cab603's keys: `NAME`,
+  `PROGRAM`, `HEADLESS`, `ENV_PREFIX=CAB603`, `KEY_NAME=cab603`, `SETS`
+  (the first the default), `EEPROM_<set>`, `ROMSETS`, `RACE` + `RACE_GAS`
+  (to a BEGINNER race, gas held), `RACE_FRAME` (fn.py's 3070), `JIT_RACE`,
+  `RACE_LOOP` + `RACE_LOOP_EVERY` (mem_matrix's races), `MEM_KINDS` with
+  `MEM_<kind>="ENV|ARGS"` (the Scud kinds), `MEM_RACE_ARGS`,
+  `ANDROID_DIR`, `WIN_PLAY`. core603's README "The tools" has an example.
+- **Unchanged for players and CI**: the variables keep their names
+  (`CAB603_VERSION`, `CAB603_KEYSTORE`, `_KEYSTORE_PASS`, `_KEY_ALIAS`,
+  `_VERSION_NAME`, `_VERSION_CODE`), the key stays in
+  `~/.config/cab603/`, the outputs keep their names (`build-win/cab603.exe`,
+  `dist/Cab603-win64.zip`, `build-android-app/cab603.apk`).
+  `version.cmake` takes `-DVERSION_ENV` / `-DVERSION_FUNC` (Cab603:
+  `CAB603_VERSION`, `cab603_version`); `romtool.py` takes `--table`, else
+  the conf's `ROMSETS`; `check_sharing.py` (core's copy) takes the programs'
+  names from the conf too.
+- **A fix on the way**: `mem_matrix.sh`'s summary line printed the
+  memory line's 4th field, the time, as "MB RSS"; now the 6th, the RSS.
+- **Still in both** (Cab603's copies used): `check_sharing.py`,
+  `check_regions.py`, `mame_romsets.py`, `kept_profile.py`, `vpad.py`,
+  `vwheel.py`, `pic_*.py`, `drive_probe.cpp`, `regress_compare.py`,
+  `tools/mame/`: some name Cab603's sets; next.
+
+Checked (from Cab603's folder with core603's working copy): `romtool.py`
+over roms/ byte-equal with `data/` for the three sets; `fn.py`;
+`jit_exact.sh 1500` EXACT; `mem_matrix.sh 8000 race scud_nojit races`
+(the races' inputs identical to the old loop's, printed side by side);
+`build_windows.sh --package` (Cab603.exe, PLAY.txt, the font licence;
+no game data); `build_android.sh` (the headless program) and `--app` (the APK: package,
+label, launchable activity as before); `win_check.sh race` (all same) and
+`window` (title and race pictures); then, on the submodule bumped: build,
+`ctest`, `regress.sh` PASSED, the guide `--strict`, `check_sharing.py`.
+Not checked: CI, `release.yml` (next tag).

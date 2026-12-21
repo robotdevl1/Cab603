@@ -74,7 +74,7 @@ Here "the hardware" is Android:
 
 ## Our design and code
 
-**The build** (`tools/build_android.sh --app`):
+**The build** (`core/tools/build_android.sh --app`):
 
 - CMake builds the window program `cab603` as a shared library,
   `libmain.so`, with SDL 3.2 linked in statically and the C++ library
@@ -188,7 +188,7 @@ Nothing else in the link changed: the phone is one more cabinet.
 
 | File | What |
 |---|---|
-| `tools/build_android.sh` | `--app`: `libmain.so`, stripped, then Gradle -> `build-android-app/cab603.apk` |
+| `core/tools/build_android.sh` | `--app`: `libmain.so`, stripped, then Gradle -> `build-android-app/cab603.apk` |
 | `android/app/build.gradle`, `android/app/src/main/AndroidManifest.xml` | the core's template: versions, permissions; reads the game's folder (`-Pgame.dir`) |
 | `android/app/src/main/java/org/core603/GameActivity.java` | SDL's activity: the library, the launch's options, the multicast lock |
 | `src/games/android/` | Cab603's part: `game.properties` (id, activity), `res/` (name, icon), `Cab603Activity` |
@@ -475,5 +475,5 @@ TECHNICAL.md 17 "Android": "Phase 3: the app", "The app's icon",
 "Rebuilding the app and putting it on the phone (how-to)", "The APK in CI
 and its signing key", "Phase 4: the zips and the menus", "Phase 5: the app
 away", "Phase 5: Wi-Fi link play";
-`docs/ANDROID.md` (the plan); `android/`, `tools/build_android.sh`,
+`docs/ANDROID.md` (the plan); `android/`, `core/tools/build_android.sh`,
 `tools/dev/make_icon.py`, `core/src/core/app/run.cpp`.

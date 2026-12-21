@@ -17,6 +17,6 @@ Run each and report only pass / the first divergence; do not read the PC files.
    as any `M3_NO_*` set at all does; a fresh save each: a run writes its EEPROM back, and a shared one
    differs in RAM 0x105052; `cmp` prints the first differing byte: report it.)
 2. Recompiler, block by block: `M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1 build/cab603_headless --frames 600 ... | tail -5`
-3. Recompiler, whole runs including the device path: `tools/dev/jit_exact.sh 3000`
-   and across a power on: `M3_REBOOT_AT=1500 tools/dev/jit_exact.sh 3200`.
+3. Recompiler, whole runs including the device path: `core/tools/dev/jit_exact.sh 3000`
+   and across a power on: `M3_REBOOT_AT=1500 core/tools/dev/jit_exact.sh 3200`.
 4. Do it in a subagent when the outputs are long; keep only the verdict.

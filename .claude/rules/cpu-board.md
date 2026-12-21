@@ -60,7 +60,7 @@ frame; `DriveBoard::motor` the decoded motor, + pushes right: TECHNICAL
 - Timing varies ~10% here: compare runs back to back, nothing else busy.
 - Step-dependent board code: `cfg.step` (0x15 Scud Plus, 0x21 Daytona 2); a
   change for one step must leave the other's runs unchanged.
-- Code: `tools/dev/fn.py ADDR [--set daytona2|scudplus] [--frame N]` (one routine +
+- Code: `core/tools/dev/fn.py ADDR [--set daytona2|scudplus] [--frame N]` (one routine +
   callers). Never dump or read whole listings. Record findings in
   `tools/dev/program_map.csv`.
 
@@ -71,7 +71,7 @@ M3_NO_JIT=1 / M3_JIT_CHECK=1 M3_NO_JIT_CACHE=1 / M3_JIT_WAIT=1 # recompiler off 
 M3_NO_CODE_CACHE=1 / M3_CODE_CACHE_LOG=1 / M3_JIT_TIMES=1     # kept code off / why blocks are not kept / batch and load times
 M3_GAME_CPU=7 M3_JIT_CPU=0-3 (M3_SCENE_CPU, M3_SOUND_CPU, M3_MAIN_CPU) # a thread kept on those cores (Linux/Android tests; TECHNICAL 17 "Full speed, stage 1")
 build/cab603_headless ... --mem-every 1000                         # memory lines: t (seconds, speed per interval), RSS, heap, free, recompiler code MB, blocks (M3_JIT_NO_TRIM=1: no malloc_trim when idle)
-tools/dev/mem_matrix.sh [FRAMES] [KIND...]                     # long runs' memory by kind -> out/mem/KIND.txt (TECHNICAL 8 "The leftover memory growth")
+core/tools/dev/mem_matrix.sh [FRAMES] [KIND...]                     # long runs' memory by kind -> out/mem/KIND.txt (TECHNICAL 8 "The leftover memory growth")
 M3_IO_HIST=1 / M3_IO_LOG=0-3000                                # device accesses by page / I/O board ports
 M3_NO_JIT=1 M3_RAM_WATCH=1001a7[,LEN] ...                      # who reads/writes RAM (LEN in decimal; M3_NO_PATCH=1: unpatched)
 M3_RAM_AT=4000,5000 build/cab603_headless ...                        # main RAM at those frames -> --out/ramFFFFF.bin (compare car blocks 0x501080 + k x 0x1000)
@@ -79,7 +79,7 @@ M3_NO_JIT=1 M3_DL_WATCH=b40 ...                                # CPU writes to a
 M3_NO_JIT=1 M3_ROM_WATCH=ffa13350,2c240,3600 ...            # who reads the fixed program ROM in a range (hex len, from a frame)
 M3_NO_JIT=1 M3_NAN_FROM=3925 build/cab603_headless ...              # where float NaNs are born (op with number inputs, or a load), from a frame
 M3_EEPROM_POKE="12=3,27=1" ...                                 # settings record bytes (CRC made again)
-M3_CROM_LOG=1 [M3_CROM_WHO=2600] ...; tools/dev/crom_touch.py OUT/crom_touch.bin 3000-3200   # banked ROM reads
+M3_CROM_LOG=1 [M3_CROM_WHO=2600] ...; core/tools/dev/crom_touch.py OUT/crom_touch.bin 3000-3200   # banked ROM reads
 build/cab603_headless --data data/daytona2 ...                     # Battle on the Edge (EEPROM: ref/nv-ours/daytona2-single.bin)
 build/cab603_headless --gpu --data data/scudplus ...               # Scud Plus, Step 1.5 (EEPROM: ref/nv-ours/scudplus-single.bin; TECHNICAL 14)
 ```

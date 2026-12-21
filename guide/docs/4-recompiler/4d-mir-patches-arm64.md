@@ -113,7 +113,7 @@ With an ARM64 Android phone on USB (debugging on) and your own imported
 `data/` (chapter 1b), the block check runs there as on the PC:
 
 ```sh
-tools/build_android.sh
+core/tools/build_android.sh
 adb shell mkdir -p /data/local/tmp/cab603
 adb push build-android/cab603_headless data /data/local/tmp/cab603/
 adb shell 'cd /data/local/tmp/cab603 && mkdir -p out/s &&
@@ -136,7 +136,7 @@ between your PC and your phone: it is made from your ROMs.
     three multiply-adds):
 
     ```
-    tools/dev/fn.py 0x4f680 --set scudplus --no-callers
+    core/tools/dev/fn.py 0x4f680 --set scudplus --no-callers
     ```
 
     The PowerPC returns the **first NaN operand in the order A, B, C**
@@ -170,7 +170,7 @@ between your PC and your phone: it is made from your ROMs.
     at 0x53ea0 (the block at 0x53ed0):
 
     ```
-    tools/dev/fn.py 0x53ea0 --set scudplus
+    core/tools/dev/fn.py 0x53ea0 --set scudplus
     ```
 
     In MIR's ARM64 back end x30 was allocatable and counted as

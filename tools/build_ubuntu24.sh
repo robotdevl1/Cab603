@@ -36,7 +36,7 @@ if [ $WITH_DATA = 1 ] && [ ! -f data/dayto2pe/romset.json ]; then
     ZIPS=("$@")
     if [ ${#ZIPS[@]} -eq 0 ]; then for z in roms/*.zip; do [ -f "$z" ] && ZIPS+=("$z"); done; fi
     [ ${#ZIPS[@]} -gt 0 ] || { echo "Put your zips in roms/ (dayto2pe.zip)."; exit 1; }
-    python3 tools/romtool.py "${ZIPS[@]}" -o data
+    python3 core/tools/romtool.py "${ZIPS[@]}" -o data
 fi
 
 IMAGE=d2recomp-build:ubuntu24.04

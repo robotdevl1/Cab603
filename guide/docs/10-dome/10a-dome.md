@@ -59,7 +59,7 @@ the same course"; the games themselves have to.
    holds textures as well as models. `M3_CROM_LOG` (the first frame each
    page of banked ROM is read) found a 2.6 MB stream at the race's start;
    `M3_CROM_WHO` put it in a routine filling the tile generator
-   (`tools/dev/fn.py 0xb6c8`): the start banners, not the course.
+   (`core/tools/dev/fn.py 0xb6c8`): the start banners, not the course.
 3. **BotE on our board**: it boots with `--data data/daytona2` and races
    BEGINNER in its dome from PE's own scripted inputs. Its settings record
    has LINK ID at the same place as PE's (record +18; [8c](../8-front-end/8c-eeprom.md)),
@@ -148,7 +148,7 @@ The attract clears the flip. The race is in the dome when the "Beginner
 course" setting (Outdoor / The dome; `beginner =` in `settings.ini`)
 differs from the flip. The course byte and the game mode were found by RAM
 dumps at the four wheel positions and `M3_RAM_WATCH`; the routine that
-makes the choice: `tools/dev/fn.py 0xaded0`.
+makes the choice: `core/tools/dev/fn.py 0xaded0`.
 
 ## Try it
 

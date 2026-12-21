@@ -90,14 +90,14 @@ talks to it:
   again, last**. A word at +4 must keep changing, or the game decides the
   link is dead and restarts.
 
-The game's routines, for a look (`tools/dev/fn.py` prints one routine and
+The game's routines, for a look (`core/tools/dev/fn.py` prints one routine and
 its callers):
 
 ```sh
-tools/dev/fn.py 0x12ea4   # the mailbox: write register 0x88, wait for the answer
-tools/dev/fn.py 0x18714   # the self-test
-tools/dev/fn.py 0x18664   # which cabinet's block is in slot j
-tools/dev/fn.py 0x94c90   # each frame's check that the link is alive
+core/tools/dev/fn.py 0x12ea4   # the mailbox: write register 0x88, wait for the answer
+core/tools/dev/fn.py 0x18714   # the self-test
+core/tools/dev/fn.py 0x18664   # which cabinet's block is in slot j
+core/tools/dev/fn.py 0x94c90   # each frame's check that the link is alive
 ```
 
 ## How we found it out

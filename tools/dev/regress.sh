@@ -80,8 +80,8 @@ python3 tools/dev/regress_compare.py "$OUT" "$REF" $([ $accept = 1 ] && echo --a
 
 if [ $exact = 1 ] && [ $accept = 0 ]; then
   echo "exactness (TECHNICAL 7, 8):"
-  if tools/dev/jit_exact.sh 3000 2>&1 | tail -1 | grep -q EXACT; then echo "  recompiler = interpreter: ok"
-  else echo "  recompiler = interpreter: FAILED (tools/dev/jit_exact.sh 3000)"; status=1; fi
+  if core/tools/dev/jit_exact.sh 3000 2>&1 | tail -1 | grep -q EXACT; then echo "  recompiler = interpreter: ok"
+  else echo "  recompiler = interpreter: FAILED (core/tools/dev/jit_exact.sh 3000)"; status=1; fi
   for v in "" 1; do
     rm -rf "$OUT/poll$v"; mkdir -p "$OUT/poll$v"; cp "$PE_NV" "$OUT/poll$v/eeprom.bin"
     env ${v:+M3_NO_POLL_SKIP=1} M3_NO_JIT=1 M3_PC_FILE="$OUT/poll$v/pc.bin" $B/cab603_headless --frames 3000 \

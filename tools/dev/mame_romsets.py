@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Developer tool: read the ROM tables of MAME's Model 3 driver into
-tools/romsets.json (what tools/romtool.py and, later, the program's ROM
+tools/romsets.json (what core/tools/romtool.py and, later, the program's ROM
 import use). Not needed by players.
 
 The tables are facts about the boards (chip names, CRC-32s, sizes, where

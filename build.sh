@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the project for this machine from the player's own ROM zips.
 #   ./build.sh [ZIP...]        (default: every zip in roms/)
-# Unpacks the ROMs into data/<set>/ (tools/romtool.py) when they are missing
+# Unpacks the ROMs into data/<set>/ (core/tools/romtool.py) when they are missing
 # or a zip is newer, then builds with CMake into build/ (or $D2_BUILD_DIR).
 # $D2_CMAKE_ARGS goes to CMake.
 set -euo pipefail
@@ -19,7 +19,7 @@ for z in "${ZIPS[@]}"; do [ -f data/dayto2pe/romset.json ] && [ "$z" -nt data/da
 if [ $need = 1 ]; then
     [ ${#ZIPS[@]} -gt 0 ] || { echo "Put your zips in roms/ (dayto2pe.zip; daytona2.zip for the dome)."; exit 1; }
     echo "[roms] ${ZIPS[*]}"
-    python3 tools/romtool.py "${ZIPS[@]}" -o data
+    python3 core/tools/romtool.py "${ZIPS[@]}" -o data
 fi
 
 BUILD="${D2_BUILD_DIR:-build}"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Developer check: tools/romtool.py's memories against MAME's own.
+"""Developer check: core/tools/romtool.py's memories against MAME's own.
 
 Runs MAME on each set with tools/mame/region_samples.lua (50,000 sampled
 bytes of every region), compares them with romtool's regions, and checks

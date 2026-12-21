@@ -77,10 +77,10 @@ car's place.
 Routines, for a look:
 
 ```sh
-tools/dev/fn.py 0x34bdc                 # Daytona: the road under a wheel
-tools/dev/fn.py 0x246d8 --set scudplus  # Scud: the same
-tools/dev/fn.py 0x23874 --set scudplus  # Scud: the cell of (x, z)
-tools/dev/fn.py 0x21dcc                 # Daytona: is the car in the pit zone?
+core/tools/dev/fn.py 0x34bdc                 # Daytona: the road under a wheel
+core/tools/dev/fn.py 0x246d8 --set scudplus  # Scud: the same
+core/tools/dev/fn.py 0x23874 --set scudplus  # Scud: the cell of (x, z)
+core/tools/dev/fn.py 0x21dcc                 # Daytona: is the car in the pit zone?
 ```
 
 ## How we found it out

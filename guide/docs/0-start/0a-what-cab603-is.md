@@ -68,7 +68,7 @@ no ROMs, nothing decoded or extracted from them, no screenshots. A map of
 the game's program may name addresses with our own notes, never its bytes.
 This guide follows it too: where a chapter points at a routine in the
 game, it gives the address and the command to look at it with your own
-ROMs (`tools/dev/fn.py`, chapter 1c), never the instructions themselves.
+ROMs (`core/tools/dev/fn.py`, chapter 1c), never the instructions themselves.
 Chapter 13a shows how a release is checked for game bytes.
 
 ### Clean room

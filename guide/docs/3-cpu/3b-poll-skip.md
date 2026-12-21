@@ -42,7 +42,7 @@ it compares against.
 
 - **`--pc-hist FRAME`** prints where the PC was at every run slice's end
   in that frame (424 of them, one per video line): the table above.
-- **`tools/dev/fn.py`** shows each loop and its callers, so its exit
+- **`core/tools/dev/fn.py`** shows each loop and its callers, so its exit
   condition can be read.
 - **The rule for "pure".** An early rule let through a `strlen` at
   `0xB9BD8`: it has no store, but it moves a pointer each turn, and the
@@ -121,7 +121,7 @@ M3_NO_JIT=1 M3_NO_POLL_SKIP=1 ../build/cab603_headless --frames 1001 --pc-hist 1
 ```
 
 The three addresses `0004ca2c`, `0004ca30`, `0004ca34` share ~75% of the
-424 samples. From the project folder, `tools/dev/fn.py 4ca2c` shows the loop; `fn.py 2b6c` the
+424 samples. From the project folder, `core/tools/dev/fn.py 4ca2c` shows the loop; `fn.py 2b6c` the
 DMA wait; `fn.py 5438` a delay on the time base.
 
 **Every loop's verdict.** `M3_POLL_LOG=1` prints each loop head once, as

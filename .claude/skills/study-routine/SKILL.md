@@ -14,7 +14,7 @@ The context is the cost: never dump or read a whole listing or a long log.
    - which DMAs: `M3_DMA_LOG=1 ... 2>&1 | grep '^dma' | awk ... | sort | uniq -c`
    - where the CPU spends time: `--pc-hist`, `--insn-hist`
    Always end such pipelines with a count, `head` or `tail`.
-3. Read one routine: `tools/dev/fn.py ADDR [--set daytona2] [--frame N] [--len 80] [--whole]`
+3. Read one routine: `core/tools/dev/fn.py ADDR [--set daytona2] [--frame N] [--len 80] [--whole]`
    (at most 0x400 bytes, plus who branches to it). Follow one call at a time.
 4. Registers at a point: `--break 'PC'` / `--watch 'PC:rN>HEX'` (quoted; `:rN=HEX` one value, `@FRAME` from a frame).
 5. Write what was learnt: a line in `tools/dev/program_map.csv` (addresses,

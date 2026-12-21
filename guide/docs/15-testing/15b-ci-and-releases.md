@@ -92,10 +92,10 @@ flowchart LR
   start script, `PLAY.txt`, the font's licence, an empty `roms/`). It
   prints the newest glibc the program needs (2.38 for v0.1.12).
 - **windows**: cross-built with MinGW-w64 on Linux
-  (`tools/build_windows.sh --package`; the posix thread model), renamed `Cab603-windows-x64.zip`.
+  (`core/tools/build_windows.sh --package`; the posix thread model), renamed `Cab603-windows-x64.zip`.
 - **android**: JDK 17, the NDK version pinned in
-  `tools/build_android.sh` installed under the SDK, then
-  `tools/build_android.sh --app [--release]` ->
+  `core/tools/build_android.sh` installed under the SDK, then
+  `core/tools/build_android.sh --app [--release]` ->
   `Cab603-android-arm64.apk`.
 - **release** waits for the three, takes their files and publishes them
   as "Cab603 vX.Y.Z", with notes GitHub writes from the commits.
@@ -123,7 +123,7 @@ program ROM inside the program.
 - The menus show it, `--version` prints it, and linked play compares it.
 
 **The APK's version and key** (`.github/workflows/release.yml`'s
-`android` job, `tools/build_android.sh`):
+`android` job, `core/tools/build_android.sh`):
 
 - On a tag: `versionName` = the tag without its `v`, `versionCode` = the
   workflow's run number, which only rises. Otherwise 0.1 / 1.
@@ -150,9 +150,9 @@ program ROM inside the program.
 | `.github/workflows/guide.yml` | the guide's check, build and publishing |
 | `.github/workflows/release.yml` | the three packages and the release |
 | `core/tools/version.cmake` | the program's version, from the tag or `git describe` |
-| `tools/build_android.sh` | the APK; `--release` signs it |
+| `core/tools/build_android.sh` | the APK; `--release` signs it |
 | `android/app/build.gradle` | `core603.versionName` / `versionCode` from the command line |
-| `tools/build_windows.sh` | the Windows build and its package |
+| `core/tools/build_windows.sh` | the Windows build and its package |
 
 ## Try it
 
@@ -268,7 +268,7 @@ build signed with it, a version given as CI gives one:
 keytool -genkeypair -keystore try-key.p12 -storetype PKCS12 -alias cab603 -keyalg RSA \
   -keysize 2048 -validity 30 -dname CN=Try -storepass trytry -keypass trytry
 cd .. && CAB603_KEYSTORE=$PWD/try/try-key.p12 CAB603_KEYSTORE_PASS=trytry \
-  CAB603_VERSION_NAME=0.0.1-try CAB603_VERSION_CODE=5 tools/build_android.sh --app --release | tail -1; cd try
+  CAB603_VERSION_NAME=0.0.1-try CAB603_VERSION_CODE=5 core/tools/build_android.sh --app --release | tail -1; cd try
 cp ../build-android-app/cab603.apk mine.apk
 $BT/apksigner verify --print-certs mine.apk 2>/dev/null | grep DN:
 $BT/aapt dump badging mine.apk | head -1 | grep -oE "versionCode='[0-9]+' versionName='[^']*'"
@@ -287,7 +287,7 @@ stops at once (a config folder with no key in it):
 
 ```sh
 (cd .. && env -u CAB603_KEYSTORE -u CAB603_KEYSTORE_PASS XDG_CONFIG_HOME=/tmp/no-key \
-  tools/build_android.sh --app --release | tail -1)
+  core/tools/build_android.sh --app --release | tail -1)
 ```
 
 ```text
@@ -335,4 +335,4 @@ history that is not published.
 
 TECHNICAL.md 16 "Making a release", 17 "The APK in CI and its signing
 key", 18 "The tests without a game" and "The guide's build and check";
-`.github/workflows/`; `core/tools/version.cmake`; `tools/build_android.sh`.
+`.github/workflows/`; `core/tools/version.cmake`; `core/tools/build_android.sh`.

@@ -66,7 +66,7 @@ shared chips.)
    was then read with `unidasm` to see the boards' PCI bridges, as MAME's
    two inits say.
 4. **The import in the program** was written as a port of
-   `tools/romtool.py` (the Python tool we started with) and is checked
+   `core/tools/romtool.py` (the Python tool we started with) and is checked
    against it byte for byte, all 27 files of the three sets.
 
 ## Our design and code
@@ -145,7 +145,7 @@ translated at build time.
   (16 bytes or more written out) are listed and looked for in the game
   files too, so a dump written as text is found. Given folders, it looks
   through them instead of the programs (the guide's built site).
-- `tools/build_ubuntu24.sh` and `tools/build_windows.sh --package` refuse
+- `tools/build_ubuntu24.sh` and `core/tools/build_windows.sh --package` refuse
   a package with `data/`, `cache/` or any `.bin` in it, or with 64-byte
   pieces of a program ROM inside the program.
 - CI has no game files: the release workflow checks that nothing in the
@@ -368,6 +368,6 @@ start on Daytona's EEPROM) are in [1b](../1-use/1b-import-and-play.md).
 TECHNICAL.md 1 "The ROM sets" (1a the chips, 1b `data/<set>/`), 16 "The
 import" (the ROMs screen, the shareable package, the sharing audit),
 "The common ROM folders", "Making a release"; `docs/SHARING.md`;
-`core/src/core/board/romset_import.*`, `tools/romtool.py`,
+`core/src/core/board/romset_import.*`, `core/tools/romtool.py`,
 `tools/dev/mame_romsets.py`, `tools/dev/check_regions.py`,
 `tools/dev/check_sharing.py`, `tools/dev/check_guide.py`.

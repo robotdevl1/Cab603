@@ -14,7 +14,7 @@ the kinds are and how they are read; in short:
   **(headless)** mark means that one alone. On the phone, give them to
   the app as `--env NAME=VALUE` (chapter [14b](../14-android/14b-app.md)).
 - `F` is a frame number, `T` seconds, `N` a count, `ADDR` and `NODE`
-  addresses in hex (a game address is looked at with `tools/dev/fn.py`,
+  addresses in hex (a game address is looked at with `core/tools/dev/fn.py`,
   never written into this guide).
 - Prints go to the console (stderr for most); run with `2>&1 | grep ...`
   and keep only the lines you want.
@@ -110,7 +110,7 @@ Chapters [2a](../2-board/2a-board-map.md), [2b](../2-board/2b-boot.md),
 | `M3_RAM_WATCH=ADDR[,LEN]` | (with `M3_NO_JIT`) who reads and writes those RAM bytes |
 | `M3_ROM_WATCH=ADDR,LEN,F` | (with `M3_NO_JIT`) who reads the fixed program ROM in a range, from frame F |
 | `M3_DL_WATCH=ADDR` | (with `M3_NO_JIT`) the CPU's writes to a display-list word |
-| `M3_CROM_LOG`, `M3_CROM_WHO=F` | the banked ROM's reads (for `tools/dev/crom_touch.py`); who reads at frame F |
+| `M3_CROM_LOG`, `M3_CROM_WHO=F` | the banked ROM's reads (for `core/tools/dev/crom_touch.py`); who reads at frame F |
 | `M3_DMA_LOG` | every Real3D DMA and its source |
 | `M3_IO_HIST`, `M3_IO_LOG=F-G` | (headless) device accesses counted by page / the I/O board's ports logged |
 | `M3_RAM_AT=F,G,..` | (headless) main RAM written to `--out` at those frames |

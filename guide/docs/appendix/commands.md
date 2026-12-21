@@ -13,9 +13,9 @@ whole story. The switches (`M3_*`) are in the
 ./build.sh                                        # configure and build into build/ (1a)
 ninja -C build 2>&1 | grep -E "error|warning:"    # rebuild, errors only
 build/cab603_headless --version                   # the version built in (15b)
-tools/build_windows.sh [--package]                # Windows, cross-compiled -> build-win/, dist/Cab603-win64.zip (1a)
-tools/dev/win_check.sh [import|race|jit|kept|window]   # the Windows build under Wine against Linux's
-tools/build_android.sh [--app [--release]]        # ARM64 headless -> build-android/; --app the APK (14a, 14b)
+core/tools/build_windows.sh [--package]                # Windows, cross-compiled -> build-win/, dist/Cab603-win64.zip (1a)
+core/tools/dev/win_check.sh [import|race|jit|kept|window]   # the Windows build under Wine against Linux's
+core/tools/build_android.sh [--app [--release]]        # ARM64 headless -> build-android/; --app the APK (14a, 14b)
 tools/build_ubuntu24.sh                           # the portable Linux package -> dist/, no game data (13a)
 ```
 
@@ -23,7 +23,7 @@ tools/build_ubuntu24.sh                           # the portable Linux package -
 
 ```sh
 build/cab603_headless --import data roms          # zips in roms/ -> data/<set>/ (1b)
-python3 tools/romtool.py --list roms/*.zip        # which sets the zips make
+python3 core/tools/romtool.py --list roms/*.zip        # which sets the zips make
 ```
 
 The window does the same on its first start: it asks for the zips and
@@ -79,13 +79,13 @@ build/cab603_headless --arcade-pieces D --gpu 1920x1080   # the menus' font and 
 ctest --test-dir build                            # no game needed; CI runs it on every push (15a)
 build/core603_tests fuzz                          # the recompiler fuzzed against the interpreter
 tools/dev/regress.sh [NAME...] [--accept]         # game-level races against this machine's recordings (15a)
-tools/dev/jit_exact.sh 3000                       # recompiler and interpreter, race against race (4a)
+core/tools/dev/jit_exact.sh 3000                       # recompiler and interpreter, race against race (4a)
 ```
 
 ## Study
 
 ```sh
-tools/dev/fn.py ADDR [--set daytona2]             # one routine and its callers (never whole listings)
+core/tools/dev/fn.py ADDR [--set daytona2]             # one routine and its callers (never whole listings)
 M3_NO_JIT=1 M3_RAM_WATCH=ADDR build/cab603_headless ... 2>&1 | head -20   # who touches a RAM byte
 ```
 

@@ -272,13 +272,13 @@ tools/build_ubuntu24.sh          # -> dist/Cab603/ and dist/Cab603.tar.gz
 **Windows**, cross-compiled with MinGW-w64 (no Vulkan SDK needed):
 
 ```sh
-tools/build_windows.sh --package # -> dist/Cab603-win64.zip
+core/tools/build_windows.sh --package # -> dist/Cab603-win64.zip
 ```
 
 **Android** (ARM64; the NDK and JDK 17, TECHNICAL.md section 17):
 
 ```sh
-tools/build_android.sh --app     # -> build-android-app/cab603.apk
+core/tools/build_android.sh --app     # -> build-android-app/cab603.apk
 ```
 
 Each package is checked for game data before it is made. GitHub Actions
@@ -289,7 +289,7 @@ Developers can also run the ROM import without the window:
 
 ```sh
 build/cab603_headless --import data roms      # the zips in roms/ into data/
-python3 tools/romtool.py --list roms/*.zip    # which games your zips make
+python3 core/tools/romtool.py --list roms/*.zip    # which games your zips make
 ```
 
 </details>

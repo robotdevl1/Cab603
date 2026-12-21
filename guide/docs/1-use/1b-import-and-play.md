@@ -49,7 +49,7 @@ simply not there.
 ## Our code
 
 - `core/src/core/board/romset_import.*`: the import (zips read with miniz, CRCs
-  checked). It is a port of `tools/romtool.py`, the Python tool we started
+  checked). It is a port of `core/tools/romtool.py`, the Python tool we started
   with, and writes the same files byte for byte.
 - `roms::common_folders`: the folders other programs keep arcade zips in
   (EmuDeck's and RetroDECK's `roms/model3`, `mame`, `arcade`; MAME's own

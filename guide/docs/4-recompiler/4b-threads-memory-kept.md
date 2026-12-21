@@ -85,7 +85,7 @@ made. Two things must outlive it, and both took some finding:
 
 `cab603_headless --mem-every N` prints a memory line every N frames (the
 process's size, malloc's heap, its free space, the recompiler's code), and
-`tools/dev/mem_matrix.sh` runs 30,000-frame sessions of every kind. After
+`core/tools/dev/mem_matrix.sh` runs 30,000-frame sessions of every kind. After
 the fix the heap is flat in all of them. What still grows is the
 recompiler's code itself, and it stops when the block list is done (about
 40,000 blocks, 50 MB). A worker also calls `malloc_trim(0)` when its queue

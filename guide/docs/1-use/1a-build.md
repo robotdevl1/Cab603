@@ -83,15 +83,15 @@ Two things in the CMake setup matter later:
 
 ### Windows: cross-compiled, no Vulkan SDK
 
-`tools/build_windows.sh` builds Windows programs on Linux with MinGW-w64,
-into `build-win/` (toolchain file `tools/windows/mingw64.cmake`):
+`core/tools/build_windows.sh` builds Windows programs on Linux with MinGW-w64,
+into `build-win/` (toolchain file `core/tools/windows/mingw64.cmake`):
 
 - SDL3 is fetched and linked static, and the programs are linked
   `-static`, so the `.exe` needs no MinGW DLLs.
 - Vulkan needs no SDK and nothing is linked: volk (a small MIT library)
   opens `vulkan-1.dll`, the loader every GPU driver installs, when the
   program starts and loads every function the renderer calls.
-- A manifest (`tools/windows/app.manifest`) sets the UTF-8 code page (so
+- A manifest (`core/tools/windows/app.manifest`) sets the UTF-8 code page (so
   folder names with accents work through ordinary file calls), DPI
   awareness and Windows 10+.
 - What differs between the systems lives in `core/src/core/platform/`: sockets
@@ -101,7 +101,7 @@ into `build-win/` (toolchain file `tools/windows/mingw64.cmake`):
 
 ### Android: the NDK, then Gradle
 
-`tools/build_android.sh` cross-compiles with the Android NDK (the pinned
+`core/tools/build_android.sh` cross-compiles with the Android NDK (the pinned
 version is `NDK_VERSION` in the script) for ARM64. Alone, it makes
 `build-android/cab603_headless`, run on a phone over `adb` for tests.
 With `--app` it also builds the app with Gradle (JDK 17) into
@@ -151,15 +151,15 @@ single-cabinet one at frame 400 (chapter 8c).
 **Windows** (needs `mingw-w64-gcc`; Wine to try the result):
 
 ```sh
-tools/build_windows.sh             # -> build-win/cab603.exe, cab603_headless.exe
-tools/build_windows.sh --package   # -> dist/Cab603-win64.zip
+core/tools/build_windows.sh             # -> build-win/cab603.exe, cab603_headless.exe
+core/tools/build_windows.sh --package   # -> dist/Cab603-win64.zip
 ```
 
 **Android** (needs the NDK, and JDK 17 for the app):
 
 ```sh
-tools/build_android.sh             # -> build-android/cab603_headless (ARM64)
-tools/build_android.sh --app       # -> build-android-app/cab603.apk
+core/tools/build_android.sh             # -> build-android/cab603_headless (ARM64)
+core/tools/build_android.sh --app       # -> build-android-app/cab603.apk
 adb install -r build-android-app/cab603.apk
 ```
 

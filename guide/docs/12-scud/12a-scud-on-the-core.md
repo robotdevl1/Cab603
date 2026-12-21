@@ -90,7 +90,7 @@ as **Sega Super GT**, its American name.
    until the board answers. Our simulated board answered only when a link
    was set up. Now it always answers; the link itself still needs a
    link ([11a](../11-linked-play/11a-linked-play.md)). The spin:
-   `tools/dev/fn.py 0xc0b4 --set scudplus`.
+   `core/tools/dev/fn.py 0xc0b4 --set scudplus`.
 4. **The course select.** Steering seemed to do nothing, because every
    test let the wheel go back to the centre before the accelerator, and
    centre is BEGINNER DAY. RAM dumps (`--dump-ram`) with the wheel held at

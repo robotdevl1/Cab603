@@ -1,6 +1,6 @@
 # What we know of the games' programs and memories: addresses and our own notes only
 # (no code bytes). One line per fact; status: guess | seen | checked. Read this
-# before disassembling anything; add to it after (tools/dev/fn.py).
+# before disassembling anything; add to it after (core/tools/dev/fn.py).
 set,kind,address,name,status,notes
 dayto2pe,code,0x12d70,copy_swap32,checked,"copies r5 bytes r4 -> r3 a word at a time, byte-swapped (stwbrx); called from 0xb804"
 dayto2pe,code,0xb6c8,tile_data_load,seen,"copies or unpacks (0x53dc then 0x7e18) tile data into the tile generator 0xF1000000 + n*64; reached through a pointer; the 2.6 MB banked-ROM stream at race start (TECHNICAL 12)"

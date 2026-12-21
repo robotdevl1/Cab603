@@ -199,7 +199,7 @@ faster. Add `M3_NO_POLL_SKIP=1` for the interpreter with no help at all
 the project folder (`fn.py` reads the project's own `data`, chapter 1c):
 
 ```sh
-tools/dev/fn.py 4ca2c
+core/tools/dev/fn.py 4ca2c
 ```
 
 Three instructions read `DEC`, compare with zero and branch back while it

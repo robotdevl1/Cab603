@@ -10,7 +10,7 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g")
 # a*b+c never fused into one rounding: the interpreter and the translated
 # code (MIR, which does not fuse) must give the same results on any CPU
 add_compile_options(-ffp-contract=off)
-# Windows (cross-compiled with MinGW-w64: tools/build_windows.sh): no min/max
+# Windows (cross-compiled with MinGW-w64: core/tools/build_windows.sh): no min/max
 # macros from windows.h; everything linked in, so the .exe needs no MinGW DLLs
 if(WIN32)
   add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN _USE_MATH_DEFINES)
@@ -18,7 +18,7 @@ if(WIN32)
 endif()
 
 option(D2_FETCH_SDL "Fetch and build SDL3 (static) instead of the system's" OFF)
-# only cab603_headless (no SDL, no window): the Android board checks (tools/build_android.sh)
+# only cab603_headless (no SDL, no window): the Android board checks (core/tools/build_android.sh)
 option(D2_HEADLESS_ONLY "Build only cab603_headless, without SDL" OFF)
 
 # ---- the core (core603: its own repository, a submodule at core/; TECHNICAL 18 "phase 2").
@@ -44,7 +44,7 @@ add_custom_command(OUTPUT ${ROMSETS_C}
 set(CAB603_VERSION "" CACHE STRING "the program's version (empty: CAB603_VERSION from the environment, else git describe)")
 set(VERSION_CPP ${CMAKE_BINARY_DIR}/version.cpp)
 add_custom_target(version_cpp
-  COMMAND ${CMAKE_COMMAND} -DOUT=${VERSION_CPP} -DSRC=${CMAKE_SOURCE_DIR} -DVERSION=${CAB603_VERSION} -P ${CORE_DIR}/tools/version.cmake
+  COMMAND ${CMAKE_COMMAND} -DOUT=${VERSION_CPP} -DSRC=${CMAKE_SOURCE_DIR} -DVERSION=${CAB603_VERSION} -DVERSION_ENV=CAB603_VERSION -DVERSION_FUNC=cab603_version -P ${CORE_DIR}/tools/version.cmake
   BYPRODUCTS ${VERSION_CPP} COMMENT "the program's version")
 
 # ---- Cab603's games on the core (src/games/): Daytona 2's parts (the dome, light bake,
@@ -102,7 +102,7 @@ endif()
 # the window: core603_app (app::run, SDL) around cab::Module
 set(CAB603_SRCS src/main.cpp)
 if(ANDROID)
-  # the app (android/, tools/build_android.sh --app): SDL's Java activity loads libmain.so
+  # the app (android/, core/tools/build_android.sh --app): SDL's Java activity loads libmain.so
   # and calls SDL_main (SDL_main.h renames our main); SDL is static inside it
   add_library(cab603 SHARED ${CAB603_SRCS})
   set_target_properties(cab603 PROPERTIES OUTPUT_NAME main)

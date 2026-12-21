@@ -112,7 +112,7 @@ flowchart LR
 - **The CPU's places.** While `game.txt` is measured, the board pushes
   the main CPU's PC at the end of every run slice (about one a raster
   line) into a list; the dump counts them. The same list is the headless
-  tool's `--pc-hist`. Look an address up with `tools/dev/fn.py`.
+  tool's `--pc-hist`. Look an address up with `core/tools/dev/fn.py`.
 
 ### The slow-play report
 
@@ -244,7 +244,7 @@ The first three addresses together hold about 60% of the samples. One
 routine; look at it:
 
 ```sh
-cd .. && tools/dev/fn.py 0x4ca2c; cd try
+cd .. && core/tools/dev/fn.py 0x4ca2c; cd try
 ```
 
 It is the wait loop that chapter 3b skips (`tools/dev/program_map.csv`
