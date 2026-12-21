@@ -65,7 +65,7 @@ our board and against Supermodel's picture (read and run, never copied).
 
 - **Supermodel's picture can be captured** on a private rootful X server
   (its window reads back black under GNOME Wayland), and its races
-  driven by a virtual game pad of ours (`tools/dev/vpad.py`, uinput),
+  driven by a virtual game pad of ours (`core/tools/dev/vpad.py`, uinput),
   replaying our test autopilot's steering. Found on the way: Supermodel
   runs at 60 Hz unless told `-true-hz`, and starts a race ~17 frames
   after ours for the same presses.

@@ -56,8 +56,10 @@ second witness: run and read, never copied.
 
 ## How we use it
 
-Our MAME scripts are in `tools/mame/`, each a Lua file given to MAME's
-`-autoboot_script`, with its settings in the environment:
+Our MAME scripts are in `core/tools/mame/` (the core's, for any Model 3
+game) and `tools/mame/` (Cab603's, which know Daytona 2's menus and RAM:
+`link_single.lua`, `testmenu.lua`, `drive_replay.lua`), each a Lua file
+given to MAME's `-autoboot_script`, with its settings in the environment:
 
 | Script | What it does |
 |---|---|
@@ -101,7 +103,7 @@ cp -r nv nv-run
 SHOTS=180,250,600 mame dayto2pe -rompath ~/roms -video none -sound none \
   -nothrottle -seconds_to_run 12 -nvram_directory nv-run -cfg_directory cfg \
   -snapshot_directory snap -snapname 'boot/f%i' -noplugins \
-  -autoboot_script PATH/TO/Cab603/tools/mame/shots.lua
+  -autoboot_script PATH/TO/Cab603/core/tools/mame/shots.lua
 ```
 
 Snapshots are numbered by shot, not by frame: `snap/boot/f0000.png` is

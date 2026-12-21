@@ -46,12 +46,12 @@ Scud Race Plus has **the same font**, pixel for pixel, at another place
 From snapshots. `cab603_headless --dump-3d` writes a `.pic`: the board's
 video memories at one frame. Two small tools of ours read it:
 
-- `tools/dev/pic_tilemap.py F.pic` prints each tile-map row that holds
+- `core/tools/dev/pic_tilemap.py F.pic` prints each tile-map row that holds
   more than a few tiles, as 16-bit words. The attract's `CREDIT(S) 0` line
   (layer 0, rows 45-46) gave C = `1ea3`, R = `1eb2`, `(` = `1e88`, 0 =
   `1e90`, space `1e80`: the letters in ASCII order, `0x1e60` on. The words
   come out in pairs swapped against the screen's order.
-- `tools/dev/pic_font.py F.pic OUT.ppm [BASE]` draws codes 0x20-0x7f from
+- `core/tools/dev/pic_font.py F.pic OUT.ppm [BASE]` draws codes 0x20-0x7f from
   that base with their palette: the whole font, and which codes hold odd
   glyphs.
 
@@ -187,8 +187,8 @@ line's words, and the font drawn from them:
 
 ```sh
 ../build/cab603_headless --frames 2000 --shot 2000 --dump-3d --out p2000 --save s --no-sound
-python3 ../tools/dev/pic_tilemap.py p2000/f02000.pic | grep '^0 4[56] '
-python3 ../tools/dev/pic_font.py p2000/f02000.pic font_sheet.ppm
+python3 ../core/tools/dev/pic_tilemap.py p2000/f02000.pic | grep '^0 4[56] '
+python3 ../core/tools/dev/pic_font.py p2000/f02000.pic font_sheet.ppm
 ```
 
 Row 45 begins, after the blanks, `1eb2 1ea3 1ea4 1ea5 1eb4 1ea9`: swap

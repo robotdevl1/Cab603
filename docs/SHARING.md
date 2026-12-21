@@ -43,7 +43,7 @@ which holds nothing else and is never merged.
 
 ## The checks
 
-- **The repository and the programs**: `tools/dev/check_sharing.py`
+- **The repository and the programs**: `core/tools/dev/check_sharing.py`
   (needs the sets made in `data/`). Pieces of every made game file (32
   bytes at every 4 KB, not fills or counting runs) are looked for at every
   offset of each tracked file and of `build/cab603` and `build/cab603_headless`;
@@ -69,7 +69,7 @@ which holds nothing else and is never merged.
   `tools/dev/check_guide.py` (only `.md .svg .css .js` files under
   `guide/docs`, no hex runs of 16 bytes or more, no lines shaped like a
   disassembly listing) and `mkdocs build --strict`; on the maintainer's
-  machine `tools/dev/check_sharing.py build/guide-site` looks through the
+  machine `core/tools/dev/check_sharing.py build/guide-site` looks through the
   built site against the game files (it takes folders). Last run 2026-12-17
   (the skeleton): 94 site files and 193 tracked files, none found.
 - **The package**: `tools/build_ubuntu24.sh` refuses a shareable package

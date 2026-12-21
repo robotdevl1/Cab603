@@ -46,7 +46,10 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 | `package/` | the Linux package's start script and the PLAY notes (Linux and Windows) |
 | `core/tools/windows/` | the MinGW toolchain file and the program's manifest |
 
-## Developer tools: `tools/dev/`
+## Developer tools: `tools/dev/`, `core/tools/dev/`
+
+The core's tools (`core/tools/dev/`) work for any game on core603, run from
+its folder (they read its `core603.conf`); `tools/dev/` holds Cab603's own.
 
 **Study** (chapters [2a](../2-board/2a-board-map.md),
 [3b](../3-cpu/3b-poll-skip.md), [8b](../8-front-end/8b-arcade-look.md),
@@ -57,8 +60,8 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 | `core/tools/dev/fn.py ADDR [--set S]` | one routine of a game's program and who calls it, a few hundred lines at most (MAME's `unidasm` underneath). The way to look at any game address this guide names |
 | `program_map.csv` | our map of the programs: addresses and our notes on what each routine or variable is (no code, no bytes) |
 | `core/tools/dev/crom_touch.py` | which banked ROM pages a run first reads in a range of frames (from `M3_CROM_LOG`) |
-| `pic_tilemap.py` | the rows of each tile layer's map in a saved scene (`.pic`) that hold something |
-| `pic_font.py` | the game's 8x16 font as the tile generator holds it, from a `.pic` |
+| `core/tools/dev/pic_tilemap.py` | the rows of each tile layer's map in a saved scene (`.pic`) that hold something |
+| `core/tools/dev/pic_font.py` | the game's 8x16 font as the tile generator holds it, from a `.pic` |
 | `scud_course.py` | a Scud Race course written into a test copy of Daytona 2's program (the graft's first form, kept to compare with the program's own graft) |
 
 **Checks** (chapters [4a](../4-recompiler/4a-blocks-to-mir.md),
@@ -67,12 +70,12 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 
 | File | What it is |
 |---|---|
-| `regress.sh [NAME..] [--accept]` | scripted races against the same races recorded before on this machine (RAM and pictures); `regress_compare.py` does the comparing |
+| `regress.sh [NAME..] [--accept]` | scripted races against the same races recorded before on this machine (RAM and pictures); `core/tools/dev/regress_compare.py` does the comparing |
 | `core/tools/dev/jit_exact.sh FRAMES` | the recompiler against the interpreter: the same race twice, the CPU's place and cycle count at every slice and the RAM at the end compared |
 | `core/tools/dev/mem_matrix.sh` | the same long run in several kinds, a memory line every 1000 frames (memory growth) |
 | `core/tools/dev/win_check.sh [import\|race\|jit\|kept\|window]` | the Windows build under Wine against the Linux build, one line a check |
-| `check_regions.py` | `romtool.py`'s memories against MAME's own, by sampled bytes (needs MAME) |
-| `check_sharing.py [DIR..]` | no game bytes in what is to be shared: run before every push and on a package or the built guide |
+| `core/tools/dev/check_regions.py` | `romtool.py`'s memories against MAME's own, by sampled bytes (needs MAME) |
+| `core/tools/dev/check_sharing.py [DIR..]` | no game bytes in what is to be shared: run before every push and on a package or the built guide |
 | `check_guide.py` | the guide's own check for CI: only our kinds of files, no runs of hex, no listing-shaped lines |
 
 **Devices and inputs** (chapters [7a](../7-controls/7a-inputs.md),
@@ -80,24 +83,26 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 
 | File | What it is |
 |---|---|
-| `vpad.py` | a virtual game pad (Linux uinput) driven by a timeline: drives Supermodel for comparisons |
-| `vwheel.py` | a virtual racing wheel with force feedback, driven by a timeline: tests our window's wheel support (`--ff FILE` logs the effects; `--iforce` refuses quick updates as Linux's I-Force driver does) |
-| `drive_probe.cpp` | the drive board alone: boots its program as the game does, puts it in race mode and prints what one command does to the motor |
+| `core/tools/dev/vpad.py` | a virtual game pad (Linux uinput) driven by a timeline: drives Supermodel for comparisons |
+| `core/tools/dev/vwheel.py` | a virtual racing wheel with force feedback, driven by a timeline: tests our window's wheel support (`--ff FILE` logs the effects; `--iforce` refuses quick updates as Linux's I-Force driver does) |
+| `core/tools/dev/drive_probe.cpp` | the drive board alone: boots its program as the game does, puts it in race mode and prints what one command does to the motor |
 
 **Making and measuring** (chapters [4d](../4-recompiler/4d-mir-patches-arm64.md),
 [14b](../14-android/14b-app.md)):
 
 | File | What it is |
 |---|---|
-| `mame_romsets.py` | reads MAME's Model 3 ROM tables into `tools/romsets.json` |
+| `core/tools/dev/mame_romsets.py` | reads MAME's Model 3 ROM tables into `tools/romsets.json` |
 | `make_icon.py` | the Android app's icon, our own pixel art |
-| `kept_profile.py` | phone profiler samples mapped to the kept code's blocks (where the time goes on ARM64) |
+| `core/tools/dev/kept_profile.py` | phone profiler samples mapped to the kept code's blocks (where the time goes on ARM64) |
 
-## MAME scripts: `tools/mame/`
+## MAME scripts: `core/tools/mame/`, `tools/mame/`
 
 Lua run inside MAME, the reference (chapter [2c](../2-board/2c-mame.md)):
-`mame dayto2pe -rompath DIR -autoboot_script tools/mame/NAME.lua -noplugins`, with settings in
-environment variables each script names at its top.
+`mame dayto2pe -rompath DIR -autoboot_script core/tools/mame/NAME.lua -noplugins`, with settings in
+environment variables each script names at its top. The core's work on any
+Model 3 game; `testmenu.lua`, `link_single.lua` and `drive_replay.lua`
+know Daytona 2's menus and RAM and are Cab603's (`tools/mame/`).
 
 | File | What it is |
 |---|---|

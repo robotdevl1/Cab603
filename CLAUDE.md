@@ -58,7 +58,7 @@ third-party code with notices, maps of the program (addresses and our notes:
 whole regions), docs in our own words. **Never:** ROMs or anything decoded,
 extracted or translated from them (`data/`, `cache/`, `build/`, `out/`,
 `dist/`, `ref/`, captures, screenshots, snapshots). Check a release is free
-of game bytes (stage 12: `tools/dev/check_sharing.py`, `docs/SHARING.md`).
+of game bytes (stage 12: `core/tools/dev/check_sharing.py`, `docs/SHARING.md`).
 The one exception (maintainer, 2026-12-10): README pictures and clips live on
 the orphan branch `media` (never merged into `main`; README links to
 `https://github.com/robotdevl1/Cab603/raw/media/<file>`). The README keeps
@@ -69,7 +69,7 @@ Commits as `robotdevl1 <360178232+robotdevl1@users.noreply.github.com>`
 (`robotdevl1/Cab603`, since 2026-12-17, the maintainer's call): a push
 publishes, and a push to `main` touching `guide/` deploys the guide to
 https://robotdevl1.github.io/Cab603/ (`guide.yml`; "we'll keep adding as
-we go"). Before a push: `tools/dev/check_sharing.py` clean. `main` began
+we go"). Before a push: `core/tools/dev/check_sharing.py` clean. `main` began
 afresh on 2026-12-10 (one commit) to be published; the earlier history is the
 local branch `private/history` (and `../Cab603-private-history.bundle`):
 **push only `main`, never `--all`, never `private/*`**. Never anything
@@ -85,10 +85,10 @@ MIT (holder "robotdevl1").
 | `src/main.cpp`, `src/headless_main.cpp`, `src/net/`, `src/version.h` | Cab603's programs: `main` (a few lines: `app::run` with `cab::Module`) = the window `build/cab603`; `headless_main.cpp` (`app::headless` with it) = `build/cab603_headless`; linked play (`link.*`: TCP star, lock-step per frame, UDP beacon, same version on every PC; `lobby.*`); the version, written by `core/tools/version.cmake` (`--version`) |
 | `guide/` | the guide (MkDocs Material: `mkdocs.yml`, `docs/<part>/<ch>-*.md`, one page per chapter of `local/plans/docs-site.md`'s map); CI `.github/workflows/guide.yml` (`--strict`, `tools/dev/check_guide.py`, then GitHub Pages on a push to `main`); our words and drawings only |
 | `tests/` | no game needed (CTest, `.github/workflows/test.yml`; TECHNICAL 18): `cab603_tests` (Cab603's own; `build/core603_tests`, the core's, comes from `core/tests/`: its settings lines, arcade looks, link); `test_main.h` from the core (`core/tests/`) |
-| `core/tools/romtool.py` | zips -> `data/<set>/` (`romsets.json` from MAME by `tools/dev/mame_romsets.py`); the program's own: `core/src/core/board/romset_import.*`, `cab603_headless --import ROOT [ZIP|DIR...]`, byte-equal |
-| `tools/dev/` | `vpad.py` (uinput pad for Supermodel; TECHNICAL 5d), `vwheel.py` (uinput wheel for our window; TECHNICAL 9b4), `drive_probe.cpp` (the drive board alone; TECHNICAL 9c3), `kept_profile.py` (simpleperf samples to kept-code blocks, ARM64; TECHNICAL 17), `make_icon.py` (the app's icon -> `src/games/android/res/drawable`), `pic_tilemap.py` + `pic_font.py` (a `.pic`'s tile maps and the game's ASCII font; TECHNICAL 10c), `program_map.csv`, `scud_course.py`, `regress.sh` + `regress_compare.py` (game-level runs against `ref/regress/`; TECHNICAL 18), `check_regions.py`, `check_sharing.py` (`docs/SHARING.md`; takes folders), `check_guide.py` (the guide's check for CI) |
-| `core603.conf`, `core/tools/` | what core603's tools (in the submodule, run from here) read of Cab603: programs' names, sets, EEPROMs, the race's inputs, the env prefix `CAB603_` (core603's README "The tools"). Its tools: `build_windows.sh`, `windows/`, `build_android.sh`, `romtool.py`, `dev/fn.py` (one routine + callers), `dev/jit_exact.sh`, `dev/mem_matrix.sh`, `dev/win_check.sh`, `dev/crom_touch.py`; the other `tools/dev/` ones are still in both (Cab603's used) |
-| `tools/mame/` | MAME Lua: `shots.lua`, `testmenu.lua`, `drive_replay.lua`, `link_single.lua`, `trace.lua`, sound probes |
+| `core/tools/romtool.py` | zips -> `data/<set>/` (`romsets.json` from MAME by `core/tools/dev/mame_romsets.py`); the program's own: `core/src/core/board/romset_import.*`, `cab603_headless --import ROOT [ZIP|DIR...]`, byte-equal |
+| `tools/dev/` | Cab603's own: `make_icon.py` (the app's icon -> `src/games/android/res/drawable`), `program_map.csv`, `scud_course.py`, `regress.sh` (game-level runs against `ref/regress/`, with the core's `regress_compare.py`; TECHNICAL 18), `check_guide.py` (the guide's check for CI) |
+| `core603.conf`, `core/tools/` | what core603's tools (in the submodule, run from here) read of Cab603: programs' names, sets, EEPROMs, the race's inputs, the env prefix `CAB603_` (core603's README "The tools"). Its tools: `build_windows.sh`, `windows/`, `build_android.sh`, `romtool.py`, `dev/fn.py` (one routine + callers), `dev/jit_exact.sh`, `dev/mem_matrix.sh`, `dev/win_check.sh`, `dev/crom_touch.py`, `dev/check_sharing.py` (`docs/SHARING.md`; takes folders), `dev/check_regions.py`, `dev/mame_romsets.py`, `dev/vpad.py` (uinput pad for Supermodel; TECHNICAL 5d), `dev/vwheel.py` (uinput wheel for our window; TECHNICAL 9b4), `dev/drive_probe.cpp` (the drive board alone; TECHNICAL 9c3), `dev/kept_profile.py` (simpleperf samples to kept-code blocks, ARM64; TECHNICAL 17), `dev/pic_tilemap.py` + `dev/pic_font.py` (a `.pic`'s tile maps and the game's ASCII font; TECHNICAL 10c), `dev/regress_compare.py`, `mame/` |
+| `tools/mame/`, `core/tools/mame/` | MAME Lua: Cab603's (Daytona 2's menus and RAM) `testmenu.lua`, `drive_replay.lua`, `link_single.lua`; the core's `shots.lua`, `trace.lua`, `region_samples.lua`, sound and UART probes |
 | `core/android/` | the core's app template (Gradle: manifest, `org.core603.GameActivity`); the game fills it with `-Pgame.dir` = `src/games/android/` (`game.properties` id + activity, `res/` name + icon, `Cab603Activity`); SDL's Java and Gradle wrapper come from the fetched SDL source (TECHNICAL 17 "Phase 3", 18 "step 8") |
 | `release-notes/` | `vX.Y.Z.md` per release, in players' words: a summary, then New / Fixed / Changed (the release's text; TECHNICAL 16 "Making a release") |
 | `core/tools/build_windows.sh`, `core/tools/windows/` | the Windows build (toolchain file, manifest; TECHNICAL 16) |
@@ -113,7 +113,7 @@ core/tools/build_windows.sh [--package]           # Windows, cross-compiled (Min
 core/tools/dev/win_check.sh [import|race|jit|kept|window]   # the Windows build under Wine against Linux's
 git tag -a vX.Y.Z -m "vX.Y.Z: ..." && git push origin main vX.Y.Z   # a release: needs release-notes/vX.Y.Z.md first (summary + New / Fixed / Changed; CI refuses without); CI builds and publishes (TECHNICAL 16 "Making a release")
 python3 -m venv build/guide-venv && build/guide-venv/bin/pip install -r guide/requirements.txt   # once
-build/guide-venv/bin/mkdocs build --strict -f guide/mkdocs.yml && tools/dev/check_sharing.py build/guide-site   # the guide -> build/guide-site
+build/guide-venv/bin/mkdocs build --strict -f guide/mkdocs.yml && core/tools/dev/check_sharing.py build/guide-site   # the guide -> build/guide-site
 core/tools/build_android.sh [--app [--release]]   # cab603_headless for ARM64 -> build-android/, run over adb; --app: the APK -> build-android-app/cab603.apk (TECHNICAL 17)
 ```
 More: the rules for the area being edited; the skills.

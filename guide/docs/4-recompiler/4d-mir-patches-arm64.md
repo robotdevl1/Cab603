@@ -15,7 +15,7 @@ covers the rest of the Android port.
 ## Seeing into generated code
 
 A profiler sees samples in the recompiler's code as addresses in an
-anonymous memory map, with no names. `tools/dev/kept_profile.py` maps
+anonymous memory map, with no names. `core/tools/dev/kept_profile.py` maps
 them back: it reads `simpleperf` samples from the phone and the kept-code
 file (4b), which says where each block's code is, and so gives each sample
 its block and its offset in that block. Disassembling one block's code then

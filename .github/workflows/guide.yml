@@ -3,7 +3,7 @@
 # and tools/dev/check_guide.py (no pictures but our drawings, no hex runs, no
 # listings). A push to main publishes it to GitHub Pages
 # (https://robotdevl1.github.io/Cab603/; the repo's Pages source: GitHub Actions).
-# The full check against game bytes (tools/dev/check_sharing.py build/guide-site)
+# The full check against game bytes (core/tools/dev/check_sharing.py build/guide-site)
 # needs the player's ROMs and runs on the maintainer's machine.
 name: Guide
 

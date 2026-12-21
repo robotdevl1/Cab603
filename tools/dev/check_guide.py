@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The guide's own sharing check (docs/SHARING.md), for CI where there is no
-game data (tools/dev/check_sharing.py needs data/<set>/*.bin; run it too on
-the maintainer's machine, over the built site: `tools/dev/check_sharing.py build/guide-site`).
+game data (core/tools/dev/check_sharing.py needs data/<set>/*.bin; run it too on
+the maintainer's machine, over the built site: `core/tools/dev/check_sharing.py build/guide-site`).
 
 Under guide/docs:
 1. only text and drawings we make: .md .svg .css .js (no screenshots, no

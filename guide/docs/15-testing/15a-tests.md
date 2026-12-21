@@ -104,7 +104,7 @@ runs one test:
   translated: then the recompiler was not tested.
 
 **The game-level check** (`tools/dev/regress.sh`,
-`tools/dev/regress_compare.py`):
+`core/tools/dev/regress_compare.py`):
 
 - Seven runs of 4200 frames, the autopilot driving from frame 2900,
   pictures at 1500, 3000 and 4200 (the GPU's, 496 by 384) and the RAM at
@@ -140,7 +140,7 @@ runs one test:
 | `core/tests/test_main.h` | the checks, the temporary folder, the runner |
 | `CMakeLists.txt` | the two programs and their CTest entries (`CAB603_TESTS=OFF` leaves them out; never on Android) |
 | `tools/dev/regress.sh` | the seven races, then the exactness checks |
-| `tools/dev/regress_compare.py` | the RAM and pictures against the recording; `changes.png` |
+| `core/tools/dev/regress_compare.py` | the RAM and pictures against the recording; `changes.png` |
 | `core/tools/dev/jit_exact.sh` | the recompiler's whole run against the interpreter's |
 
 ## Try it
@@ -311,5 +311,5 @@ take it as the new recording.
 
 TECHNICAL.md 18 "The tests": "The tests without a game", "The game-level
 check"; `tests/cab603_tests.cpp`, `tools/dev/regress.sh`,
-`tools/dev/regress_compare.py`; the skill `check-exact` for the exactness
+`core/tools/dev/regress_compare.py`; the skill `check-exact` for the exactness
 checks alone.

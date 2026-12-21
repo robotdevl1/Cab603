@@ -23,13 +23,13 @@ repeatedly over a window rather than once. `set_value` holds until changed.
      SHOT_EVERY=300 [SHOT_FROM=F] PRESS="1300-1305:IN0:Coin 1,1400-1405:IN0:1 Player Start,2900-7000:AN1:P1 Pedal 1=255" \
      mame dayto2pe -rompath roms -video none -sound none -nothrottle -seconds_to_run 150 \
      -snapshot_directory mame-snap -snapname 'NAME/f%i' -cfg_directory mame-cfg \
-     -nvram_directory mame-nv-run -autoboot_script ../tools/mame/shots.lua -noplugins > ../out/mame_NAME.log 2>&1
+     -nvram_directory mame-nv-run -autoboot_script ../core/tools/mame/shots.lua -noplugins > ../out/mame_NAME.log 2>&1
    ```
    TEST menu: `testmenu.lua` (MENU_PRESS / MENU_SHOTS timed from its opening).
    Physics against ours: `drive_replay.lua` (WHEEL=our `M3_DRIVE_LOG`, WHEEL_START=
    our frame the car word +4 = CAR_ID, GAS_FROM, LOG: the car each frame; TECHNICAL 15
    "The Hornet's handling is the game's own"; matched ours frame for frame).
-   CPU trace: `trace.lua`. ROM regions: `region_samples.lua` + `tools/dev/check_regions.py`.
+   CPU trace: `trace.lua`. ROM regions: `region_samples.lua` + `core/tools/dev/check_regions.py`.
 3. Snapshots are numbered by shot (f0000 = the first), not by frame.
    Compare: `ffmpeg -pattern_type glob -i 'ref/mame-snap/NAME/f*.png' -vf "scale=248:192,tile=6x5" -frames:v 1 sheet.png`
    beside ours at matching moments (by what is on screen).

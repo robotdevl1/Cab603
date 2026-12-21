@@ -157,11 +157,11 @@ there is the one expected), and Scud's graft writes into it (part 12).
 - **MAME's driver** (`ref/mame-src/src/mame/sega/model3.cpp`) is the map:
   the machine configurations name the CPU and its speed, the address map
   names every device, and the `ROM_START` blocks say which chip goes where
-  and how. A small script (`tools/dev/mame_romsets.py`) reads the latter
+  and how. A small script (`core/tools/dev/mame_romsets.py`) reads the latter
   into `tools/romsets.json`: facts about the board, no ROM data.
 - **Our regions were checked against MAME's.** A MAME Lua script
-  (`tools/mame/region_samples.lua`) reads 50,000 bytes from every region
-  of each set as MAME loaded it, and `tools/dev/check_regions.py`
+  (`core/tools/mame/region_samples.lua`) reads 50,000 bytes from every region
+  of each set as MAME loaded it, and `core/tools/dev/check_regions.py`
   compares them with ours: all equal, for all three games.
 - **The game itself was asked.** Our board counts every read or write
   that reaches no device. From power-on through the attract, a coin, the

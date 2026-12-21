@@ -13,7 +13,7 @@ M3_AUDIO_WAV=out/ui/a.wav M3_UI_SCRIPT=... timeout 20 build/cab603 ...          
 ```
 - MAME's DSB2 takes some serial bytes twice and plays attract music the game
   does not ask for: check MAME's odd behaviour before copying it.
-- MAME scripts: `tools/mame/scsp_keys.lua`, `dsb2_fifo.lua`, `dsb2_ram.lua`, `uart_main.lua`;
+- MAME scripts: `core/tools/mame/scsp_keys.lua`, `dsb2_fifo.lua`, `dsb2_ram.lua`, `uart_main.lua`;
   `dsbz80_ports.lua` (Scud's DSBZ80 port writes; compare with `M3_LOG_DSB=1 --data data/scudplus`).
 - A Scud course in Daytona 2: `D2Board::race_music` (Scud's DSBZ80) plays the course's tune
   in place of the DSB2's BEGINNER stream (`Dsb2::swap_start`; TECHNICAL 15 "Scud's own race tune").

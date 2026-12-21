@@ -46,7 +46,7 @@ mpr-20866..20869. The two games share the DSB2 and drive board chips.
 
 `tools/romsets.json` holds each set's chips (name, CRC-32, size) and where
 and how MAME loads them, read from `model3.cpp` by
-`tools/dev/mame_romsets.py` (facts about the boards; no ROM data). The load
+`core/tools/dev/mame_romsets.py` (facts about the boards; no ROM data). The load
 methods as (bytes per group, reversed, bytes skipped after each group):
 `ROM_LOAD` (1, no, 0), `ROM_LOAD16_WORD_SWAP` (2, yes, 0),
 `ROM_LOAD64_WORD_SWAP` (2, yes, 6), `ROM_LOAD_VROM` (2, no, 14). `ROM_COPY`
@@ -68,8 +68,8 @@ gaps compared equal).
 | `drive_prog.bin` | 64 KB | drive board Z80 program |
 | `romset.json` | | the set, board (step, CPU MHz, music board, 315-5881 key), chip CRCs, each file's size and CRC-32 |
 
-**Checked (2026-12-02)** with `tools/dev/check_regions.py`: MAME 0.289 runs
-each set with `tools/mame/region_samples.lua`, which samples 50,000 bytes
+**Checked (2026-12-02)** with `core/tools/dev/check_regions.py`: MAME 0.289 runs
+each set with `core/tools/mame/region_samples.lua`, which samples 50,000 bytes
 of every region; all 400,000 per set equal ours (`dayto2pe`, `daytona2`,
 `scudplus`), and the VROM interleave equals MAME's loop on 200,000 groups.
 MAME's Lua `region:read_u8(off)` gives the as-loaded byte order (`read_u32(0)`
@@ -1139,7 +1139,7 @@ found out what the games themselves do, on our board, against Supermodel.
   `NVRAM/scudplus.nv` before a run. No inputs (no keys are sent): only the
   attract, which runs in the same order as ours (SB, the Colosseum, the
   night race ~frames 7500-9600 / ~130-150 s in, rankings, title). For
-  races the maintainer allowed a virtual pad (uinput): `tools/dev/vpad.py`, next
+  races the maintainer allowed a virtual pad (uinput): `core/tools/dev/vpad.py`, next
   bullet (it runs Supermodel in headless gamescope instead of Xwayland).
   Supermodel's default pad mapping: steering JOY1_XAXIS, gas JOY1_UP, brake
   JOY1_DOWN, START button 9, COIN button 10; our copy now has gas / brake on
@@ -1147,7 +1147,7 @@ found out what the games themselves do, on our board, against Supermodel.
 
 #### Driving Supermodel's races
 
-- **Driving Supermodel's races** (2026-12-07; `tools/dev/vpad.py`, its
+- **Driving Supermodel's races** (2026-12-07; `core/tools/dev/vpad.py`, its
   header has the recipe). A uinput game pad of ours (plain ioctls; X / Y
   axes, 12 buttons from BTN_TRIGGER = SDL's button 0) with a timeline like
   `--press`; Supermodel runs inside `gamescope --backend headless` and
@@ -1588,10 +1588,10 @@ found out what the games themselves do, on our board, against Supermodel.
   board the 8251 drops RxRDY at the read and each byte is taken once: `AE
   10 00` = no music (ours: stops both players, `84`/`85`). Found by
   comparing the DSB2's RAM in both at 4.5 s (equal) and 4.7 s
-  (`tools/mame/dsb2_ram.lua`, `M3_DSB_RAM_AT`), the FIFO and UART reads
-  (`tools/mame/dsb2_fifo.lua`), and the handler (disassembled with
+  (`core/tools/mame/dsb2_ram.lua`, `M3_DSB_RAM_AT`), the FIFO and UART reads
+  (`core/tools/mame/dsb2_fifo.lua`), and the handler (disassembled with
   Musashi's `m68k_disassemble`, a scratch tool). The SCSP key-ons through
-  the intro are the same in both (`tools/mame/scsp_keys.lua`,
+  the intro are the same in both (`core/tools/mame/scsp_keys.lua`,
   `M3_SCSP_LOG`): slots streamed from 8 KB loops in RAM (`x836`, SA
   `0x6E000`, `0x6C000` ...), same registers, same times (5.221 / 5.224 s).
 - **The MPEG FIFO**, as our logs of a race show (MAME knows only start,
@@ -2492,7 +2492,7 @@ on a pad (with the pause menu), a rebinding screen (stage 7).
 
 ### 9b4. Wheels: their own dead zone, steering range, bound to their device (2026-12-10)
 
-Checked only with a virtual wheel (`tools/dev/vwheel.py`, uinput), never a
+Checked only with a virtual wheel (`core/tools/dev/vwheel.py`, uinput), never a
 real one. A wheel is a joystick SDL does not map as a gamepad (most wheels
 on Linux); its inputs are `jaxisN-`/`+` (steering), `jaxisN~-` (a pedal
 resting at the top, as most wheels' pedals: 255 at rest, 0 pressed),
@@ -2672,7 +2672,7 @@ and the commands (`drive: cmd 60 frame 3300`), `=2` every write.
 
 ### 9c3. The motor decoded (2026-12-10; force feedback plan step 2)
 
-Found with `tools/dev/drive_probe.cpp` (the board alone: booted as the game
+Found with `core/tools/dev/drive_probe.cpp` (the board alone: booted as the game
 boots it, 0x73 and the race mode 0xC6 / 0xC7, then one command and 40 frames
 at a fixed wheel; build line in its head) and a race's log
 (`M3_PRINT_DRIVE=1`: the decoded state each frame it changes).
@@ -3010,8 +3010,8 @@ logo, the modes in `main.cpp`.
 
 For the "menus in game" plan (`local/plans/INGAME_MENU_PLAN.md`, branch
 `ingame-menu`). Found from `--dump-3d` `.pic`s of PE's attract (SINGLE
-EEPROM, frames 2000-4400) with `tools/dev/pic_tilemap.py` (the tile maps'
-words) and `tools/dev/pic_font.py` (the glyphs drawn with their palette).
+EEPROM, frames 2000-4400) with `core/tools/dev/pic_tilemap.py` (the tile maps'
+words) and `core/tools/dev/pic_font.py` (the glyphs drawn with their palette).
 
 - **An 8x16 ASCII font** sits in the tile generator's RAM all through the
   attract: character c is the 4-bit tile word `0x1e00 | (c + 0x60)` (its
@@ -3365,8 +3365,8 @@ choices' panels.
 #### Scud Race Plus: the same font, its own title picture (2026-12-15; `game_font_base`, `title_frame`, `title_centre_x`)
 
 Plan step 5. Found from `--dump-3d` `.pic`s of Scud's attract (SINGLE
-EEPROM, frames 1500, 3000, 4250) with `tools/dev/pic_tilemap.py` and
-`tools/dev/pic_font.py` (now with the base word as its third argument).
+EEPROM, frames 1500, 3000, 4250) with `core/tools/dev/pic_tilemap.py` and
+`core/tools/dev/pic_font.py` (now with the base word as its third argument).
 
 - **The same 8x16 font**, pixel for pixel (every glyph 0x20-0x7f compared
   with Daytona 2's `font.png`: no pixel differs), the same odd codes (`#` a
@@ -4390,7 +4390,7 @@ course, and what differs.
   position), 0xE8 volume (`~v & 0x7F` of 128; the program fades with it),
   0xE9 stereo / left / right. Decoded streams are resampled to 44.1 kHz and
   added to the sound board's output (the Music volume setting).
-  **Checked against MAME** (`tools/mame/dsbz80_ports.lua`, the same presses,
+  **Checked against MAME** (`core/tools/mame/dsbz80_ports.lua`, the same presses,
   110 s): the same port writes at the same times (1.335 s reset; course
   select at 26.2 s plays and loops 0x463745-0x49D404, its loop re-latched
   every 14.76 s in both; the race tune 0x1D4B42-0x2AE881 at 74.3 s in MAME,
@@ -8173,7 +8173,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   does not take the gas (it waits for its timer; the maintainer wants it
   skipped); AI cars flash in and out; no pit lane (the graft's dummy pit
   zone); polygons flicker in the track sometimes.
-- **The sharing audit** (2026-12-04, `tools/dev/check_sharing.py`,
+- **The sharing audit** (2026-12-04, `core/tools/dev/check_sharing.py`,
   `docs/SHARING.md`): pieces of every made game file (32 bytes every 4 KB,
   73,593 from 24 files of dayto2pe, daytona2, scudplus; fills and counting
   runs skipped) looked for at every offset of the 120 tracked files and
@@ -9391,7 +9391,7 @@ unchanged at ~11.4%.
 
 ### Why the inlined helpers did not help on ARM64: MIR's ARM64 code (2026-12-12)
 
-How found (`tools/dev/kept_profile.py`): the kept code file
+How found (`core/tools/dev/kept_profile.py`): the kept code file
 (`code-android-arm64.bin`, version 2) is one executable map in the process (`load_code`), so
 simpleperf's sample addresses (`simpleperf dump`, the `ip` lines) minus the
 map's start (`/proc/PID/maps`, the one anonymous r-x map of the file's
@@ -9436,7 +9436,7 @@ The race on the Pixel 3 (`hl_inl`, PE BEGINNER, `--drive 2900`, kept code),
 
 ### Block entry on ARM64 after steps 1-3: arriving at a block, not its prologue (2026-12-12)
 
-How found: `tools/dev/kept_profile.py` on the Pixel 3's race (`hl_bs`, kept
+How found: `core/tools/dev/kept_profile.py` on the Pixel 3's race (`hl_bs`, kept
 code `code-v5`, PE BEGINNER, `--drive 2900`, 25 s from 45 s after start;
 `simpleperf dump` run on the phone and filtered here, as the phone's grep
 rejects `\s`), and temporary counters in `Cpu::run`'s chain on the laptop
@@ -9889,7 +9889,7 @@ address, a colon, a 32-bit word), and only `.md .svg .css .js` files. The
 site is kept as a CI artifact for 14 days; since the repo went public
 (2026-12-17) a push to `main` also publishes it to Pages
 (https://robotdevl1.github.io/Cab603/). `check_sharing.py` now also takes folders, looked
-through file by file (`tools/dev/check_sharing.py build/guide-site`: 94
+through file by file (`core/tools/dev/check_sharing.py build/guide-site`: 94
 files, none found, 15 s).
 **The pilot chapters** (2026-12-17: 1a, 4a-4d). Every "Try it" was run
 on the laptop (and 4d's block check on the Pixel 3) before it was written;
@@ -10600,7 +10600,7 @@ course select and the link pages.
   `tools/romsets.json`, now embedded in `cab603_game`); `app::run` and
   `app::headless` hand it to `roms::use_table` first. No table: no known
   sets. `roms::board_value(set, key)` reads a set's board field.
-- **The 53C810 as data**: `tools/dev/mame_romsets.py` finds each set's
+- **The 53C810 as data**: `core/tools/dev/mame_romsets.py` finds each set's
   init function on its GAME line and the address that function installs
   `scsi_r` at: `"scsi": "c1000000"` for `scudplus`, `null` for the Step 2.1
   Daytonas (no 53C810). romtool.py and `write_set` copy every non-region
@@ -10778,10 +10778,8 @@ sets, EEPROMs, the race's inputs, `CAB603_*` variables) now read them from
   names from the conf too.
 - **A fix on the way**: `mem_matrix.sh`'s summary line printed the
   memory line's 4th field, the time, as "MB RSS"; now the 6th, the RSS.
-- **Still in both** (Cab603's copies used): `check_sharing.py`,
-  `check_regions.py`, `mame_romsets.py`, `kept_profile.py`, `vpad.py`,
-  `vwheel.py`, `pic_*.py`, `drive_probe.cpp`, `regress_compare.py`,
-  `tools/mame/`: some name Cab603's sets; next.
+- **Still in both** then: the rest of `tools/dev/` and `tools/mame/`;
+  done in (a2) below.
 
 Checked (from Cab603's folder with core603's working copy): `romtool.py`
 over roms/ byte-equal with `data/` for the three sets; `fn.py`;
@@ -10793,3 +10791,34 @@ label, launchable activity as before); `win_check.sh race` (all same) and
 `window` (title and race pictures); then, on the submodule bumped: build,
 `ctest`, `regress.sh` PASSED, the guide `--strict`, `check_sharing.py`.
 Not checked: CI, `release.yml` (next tag).
+
+### The core split, phase 2 (a2): the rest of the tools, core603's only (2026-12-21, branch `core-split`)
+
+Cab603's copies of `check_sharing.py`, `check_regions.py`,
+`mame_romsets.py`, `kept_profile.py`, `vpad.py`, `vwheel.py`,
+`pic_tilemap.py`, `pic_font.py`, `drive_probe.cpp`, `regress_compare.py`
+and the general MAME scripts are gone; everything runs
+`core/tools/dev/...` and `core/tools/mame/...` (docs, guide, rules,
+skills, `regress.sh`). What changed in core603 to name no game:
+
+- `mame_romsets.py` writes the sets of the conf's `SETS`; its `BOARDS`
+  table (step, clock, security, sound board) lists the Model 3 sets it
+  knows and refuses one it does not. Its output for Cab603's three sets is
+  byte-equal with `tools/romsets.json`.
+- `check_regions.py` finds `region_samples.lua` beside itself and loads
+  the conf's table (it called `romtool.load_table()` without the argument
+  the function had taken since (a): fixed).
+- `dsbz80_ports.lua` loads `shots.lua` from its own folder (Lua's
+  `debug.getinfo(1, "S").source`, which MAME gives as `@path`), so it
+  works from `ref/` as `../core/tools/mame/...`.
+- `vwheel.py` names its device `<NAME> virtual wheel` from the conf
+  (`Cab603 virtual wheel`, as every binding in the docs and players'
+  settings has it; `core603 virtual wheel` with no conf).
+- Back to Cab603 (`tools/mame/`): `link_single.lua` and `testmenu.lua`
+  (Daytona 2's TEST menu, its arrow's pixels) and `drive_replay.lua` (the
+  player's car block in Daytona 2's RAM).
+
+Checked: `mame_romsets.py` byte-equal; `check_regions.py dayto2pe` OK;
+`dsbz80_ports.lua` under MAME (the folder found: a test script printing
+it); `vwheel.py ... --controllers` prints `Cab603 virtual wheel`; then
+build, `ctest`, the guide `--strict`, `check_sharing.py`.

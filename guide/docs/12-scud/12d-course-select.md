@@ -256,7 +256,7 @@ pad_steer_right = jaxis0+@Cab603 virtual wheel
 pad_accel = jaxis2~-@Cab603 virtual wheel
 pad_brake = jaxis3~-@Cab603 virtual wheel
 EOF
-SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_UI_SHOTS="7.8,8.8,9.8,10.8,12" ../tools/dev/vwheel.py \
+SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_UI_SHOTS="7.8,8.8,9.8,10.8,12" ../core/tools/dev/vwheel.py \
   --press "8.6-9.6:steer=-0.5,9.6-10.6:steer=0.25,10.6-11.6:steer=0.45,11.6-12.6:steer=0.7,13.5-14:gas" \\
   -- timeout 18 ../build/cab603 --save ww --size 960x540 \
   --press 300:coin,350:start --shot-dir wwshots > ww.txt 2>&1

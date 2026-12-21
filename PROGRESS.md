@@ -217,7 +217,7 @@ Open:
   The maintainer has no wheel, so a real wheel's feel (its direction, the
   spring's steadiness, the shaker's strength) stays unchecked until a
   player with one reports it; wheels were tested only with a virtual one
-  (`tools/dev/vwheel.py`). A real pad's rumble is still to be tried.
+  (`core/tools/dev/vwheel.py`). A real pad's rumble is still to be tried.
   Fixed (2026-12-19, GitHub issue #1, a Guillemot wheel on Linux's
   `iforce` driver felt nothing): infinite effects reached that driver as
   0 ms, and refused updates were dropped; effects are now 30 s, run again

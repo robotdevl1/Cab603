@@ -128,7 +128,7 @@ the accelerator down:
 with `1000-1100:i2=40` (the upper row's bit alone) and every SHIFT reads
 OFF: neutral.
 
-**A virtual wheel.** `tools/dev/vwheel.py` makes a wheel with Linux's
+**A virtual wheel.** `core/tools/dev/vwheel.py` makes a wheel with Linux's
 uinput (your user needs to be able to write `/dev/uinput`), drives it by a
 timeline in seconds, and runs the program while it exists. Bind it in a
 new save folder `w` (copy `s/eeprom.bin` into it first):
@@ -143,15 +143,15 @@ pad_brake = jaxis3~-@Cab603 virtual wheel
 pad_shift_up = jbutton4@Cab603 virtual wheel
 pad_shift_down = jbutton5@Cab603 virtual wheel
 EOF
-../tools/dev/vwheel.py --press "1-30:hat=up" -- ../build/cab603 --controllers
+../core/tools/dev/vwheel.py --press "1-30:hat=up" -- ../build/cab603 --controllers
 ```
 
-(`../tools` here is the source tree's.) It prints `Cab603 virtual wheel:
+(`../core/tools` here is the source tree's.) It prints `Cab603 virtual wheel:
 joystick, 4 axes (jaxis0..), 16 buttons (jbutton0..), 1 hats`. Now the
 window, steering half right, the accelerator, two shifts up and one down:
 
 ```sh
-SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_LOG_PAD=1 ../tools/dev/vwheel.py \
+SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_LOG_PAD=1 ../core/tools/dev/vwheel.py \
   --press "3-4:steer=0.5,5-6:gas,7:up,8:up,9:down" -- \
   ../build/cab603 --save w --size 960x540 --frames 800
 ```
@@ -180,7 +180,7 @@ zone of 10 % and full lock at half the wheel's turn (the window rewrote
 
 ```sh
 sed -i 's/^wheel_dead_zone = .*/wheel_dead_zone = 10/;s/^wheel_range = .*/wheel_range = 50/' w/settings.ini
-SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_LOG_PAD=1 ../tools/dev/vwheel.py \
+SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_LOG_PAD=1 ../core/tools/dev/vwheel.py \
   --press "3-4:steer=0.05,5-6:steer=0.25,7-8:steer=0.6,9-10:steer=-0.3" -- \
   ../build/cab603 --save w --size 960x540 --frames 800 | grep '^cabinet'
 ```

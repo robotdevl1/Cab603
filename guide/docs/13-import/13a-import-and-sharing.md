@@ -48,7 +48,7 @@ shared chips.)
 1. **The layout is MAME's.** `model3.cpp` lists every chip of every set
    with its CRC-32, size, region and load method (`ROM_LOAD`,
    `ROM_LOAD16_WORD_SWAP`, `ROM_LOAD64_WORD_SWAP`, `ROM_LOAD_VROM`,
-   `ROM_COPY`). `tools/dev/mame_romsets.py` reads those tables into
+   `ROM_COPY`). `core/tools/dev/mame_romsets.py` reads those tables into
    `tools/romsets.json`: facts about the boards, no ROM data, credited to
    MAME (BSD-3). Each load method is the same three numbers: bytes per
    group, whether a group is reversed, bytes skipped after it.
@@ -58,7 +58,7 @@ shared chips.)
    is the one memory we store as MAME's board sees it (little-endian
    32-bit words, its two halves interleaved), since the renderer reads it
    that way.
-3. **Checked against MAME.** `tools/dev/check_regions.py` runs MAME 0.289
+3. **Checked against MAME.** `core/tools/dev/check_regions.py` runs MAME 0.289
    on each set with a Lua script that samples 50,000 bytes of every region
    and compares them with ours: all 400,000 per set equal (Power Edition,
    Battle on the Edge, Scud Race Plus), and our fast VROM interleave equals
@@ -136,7 +136,7 @@ translated at build time.
 
 **The checks** (`docs/SHARING.md` keeps the last results):
 
-- `tools/dev/check_sharing.py`, on a machine with the sets made: a
+- `core/tools/dev/check_sharing.py`, on a machine with the sets made: a
   32-byte piece of every made game file every 4 KB (73,593 pieces; fills
   and counting runs left out) looked for **at every offset** of every
   tracked file, the built programs and the Android APK (opened, every
@@ -284,7 +284,7 @@ with Power Edition were seen.
 `data/` (42 s on the laptop):
 
 ```sh
-tools/dev/check_sharing.py | grep -v '^hex  '
+core/tools/dev/check_sharing.py | grep -v '^hex  '
 ```
 
 ```text
@@ -300,7 +300,7 @@ the program put after 70,000 random bytes, in a folder of its own:
 ```sh
 mkdir -p out/plant && head -c 70000 /dev/urandom > out/plant/fake.dat
 dd if=data/dayto2pe/crom.bin bs=1 skip=1048576 count=8192 status=none >> out/plant/fake.dat
-tools/dev/check_sharing.py out/plant | grep FOUND
+core/tools/dev/check_sharing.py out/plant | grep FOUND
 ```
 
 ```text
@@ -369,5 +369,5 @@ TECHNICAL.md 1 "The ROM sets" (1a the chips, 1b `data/<set>/`), 16 "The
 import" (the ROMs screen, the shareable package, the sharing audit),
 "The common ROM folders", "Making a release"; `docs/SHARING.md`;
 `core/src/core/board/romset_import.*`, `core/tools/romtool.py`,
-`tools/dev/mame_romsets.py`, `tools/dev/check_regions.py`,
-`tools/dev/check_sharing.py`, `tools/dev/check_guide.py`.
+`core/tools/dev/mame_romsets.py`, `core/tools/dev/check_regions.py`,
+`core/tools/dev/check_sharing.py`, `tools/dev/check_guide.py`.

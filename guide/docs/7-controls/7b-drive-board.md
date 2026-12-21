@@ -61,7 +61,7 @@ TODO. So we ran the program and watched the motor:
   NMI. It sets the CTC's channel 1 as a **counter** of channel 0's zeros:
   16 x 250 x 4 = 16,000 cycles, 500 Hz. With counter mode modelled it
   runs, and counts its reply down to `0xCC` (ready) at frame 591.
-- **One command at a time.** `tools/dev/drive_probe.cpp` boots the board
+- **One command at a time.** `core/tools/dev/drive_probe.cpp` boots the board
   alone as the game does, puts it in race mode, then sends one command at
   a fixed wheel and prints the torque before and after. Run over every
   command `0x00`-`0xAF` and two wheel positions, it gave the families
@@ -157,7 +157,7 @@ and the gain is `0.80` in 932 of the frames printed: MOTOR POWER's 80 %.
 ```sh
 cd ..
 gcc -O2 -c build/_deps/z80core-src/z80.c -o build/z80_probe.o
-g++ -O2 -std=c++17 -Isrc/core/board -Ibuild/_deps/z80core-src tools/dev/drive_probe.cpp \
+g++ -O2 -std=c++17 -Isrc/core/board -Ibuild/_deps/z80core-src core/tools/dev/drive_probe.cpp \
     core/src/core/board/drive_board.cpp build/z80_probe.o -o build/drive_probe
 cd try
 ../build/drive_probe data/dayto2pe 0x60 0x17 0x0f 0x60 0x68 0x48 0x90
@@ -189,7 +189,7 @@ script would reset the analog inputs every frame:
 
 ```sh
 sed -i 's/^pad_coin = .*/pad_coin = jbutton11@Cab603 virtual wheel/;s/^pad_start = .*/pad_start = jbutton9@Cab603 virtual wheel/' w/settings.ini
-SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_LOG_FORCE=1 ../tools/dev/vwheel.py --ff ff.txt \
+SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 M3_LOG_FORCE=1 ../core/tools/dev/vwheel.py --ff ff.txt \
   --press "28:coin,30:start,52-120:gas,68-71:steer=-0.5" -- \
   ../build/cab603 --save w --frames 4800 --no-menu --size 960x540 > force.log 2>&1
 grep constant ff.txt | awk '$1 > 68 && $1 < 72'

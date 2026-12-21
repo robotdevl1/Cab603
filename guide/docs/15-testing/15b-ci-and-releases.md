@@ -103,7 +103,7 @@ flowchart LR
   and keep their packages as the run's artifacts; no release is made.
 
 **No game in a package.** CI cannot look for game bytes (it has no game
-to compare with; `tools/dev/check_sharing.py` runs on the maintainer's
+to compare with; `core/tools/dev/check_sharing.py` runs on the maintainer's
 machine, [13a](../13-import/13a-import-and-sharing.md)). So each job
 fails if its package holds a file *named* like game data: a `data/` or
 `cache/` folder or a `.bin` in the Linux package (the Windows script

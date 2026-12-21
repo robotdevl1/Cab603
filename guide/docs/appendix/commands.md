@@ -94,7 +94,7 @@ script, from a SINGLE NVRAM:
 
 ```sh
 mame dayto2pe -rompath roms -video none -sound none -nothrottle -seconds_to_run 150 \
-  -snapshot_directory snap -nvram_directory nv -autoboot_script tools/mame/shots.lua -noplugins
+  -snapshot_directory snap -nvram_directory nv -autoboot_script core/tools/mame/shots.lua -noplugins
 ```
 
 ## The guide
@@ -103,12 +103,12 @@ mame dayto2pe -rompath roms -video none -sound none -nothrottle -seconds_to_run 
 python3 -m venv build/guide-venv && build/guide-venv/bin/pip install -r guide/requirements.txt   # once
 build/guide-venv/bin/mkdocs build --strict -f guide/mkdocs.yml    # -> build/guide-site
 tools/dev/check_guide.py                          # the guide's own check (CI)
-tools/dev/check_sharing.py build/guide-site       # no game bytes in the built site
+core/tools/dev/check_sharing.py build/guide-site       # no game bytes in the built site
 ```
 
 ## Sharing and releases
 
 ```sh
-tools/dev/check_sharing.py                        # before every push: no game bytes (13a)
+core/tools/dev/check_sharing.py                        # before every push: no game bytes (13a)
 git tag -a vX.Y.Z -m "vX.Y.Z: what is new" && git push origin main vX.Y.Z   # CI builds and publishes (15b)
 ```

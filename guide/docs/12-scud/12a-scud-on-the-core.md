@@ -96,7 +96,7 @@ as **Sega Super GT**, its American name.
    centre is BEGINNER DAY. RAM dumps (`--dump-ram`) with the wheel held at
    different places found the index byte and the thresholds.
 5. **The music board** was checked against MAME by a Lua script logging
-   the Z80's port writes (`tools/mame/dsbz80_ports.lua`): the same writes
+   the Z80's port writes (`core/tools/mame/dsbz80_ports.lua`): the same writes
    at the same times, the same stream addresses and loops. The tune list
    came from playing the board alone, every *nn* from 0 to 255
    (`--dsb-track nn`), and `M3_LOG_DSB=1` in a race on each course.
@@ -126,7 +126,7 @@ on the same shots. (In MAME Scud's accelerator is the input called *Pedal
 **The board** (`core/src/core/board/model3.*`): `Config` per set says the step, the
 bridge, `scsi_base` and the music board, all from the set's `romset.json`
 (`scsi_base` is its `"scsi"`, read from the set's init function in MAME by
-`tools/dev/mame_romsets.py`; a folder made before that field asks the
+`core/tools/dev/mame_romsets.py`; a folder made before that field asks the
 game's table). Loading a set clears the page
 map and unloads the other music board's program, so one `Model3` runs
 either game.
@@ -254,4 +254,4 @@ ports, the music list, the course select, the EEPROM and settings, the
 window, the logo, the comparison with MAME); `core/src/core/board/model3.*`
 (`Config`, the MPC105), `core/src/core/sound/dsbz80.*`, `src/games/daytona/d2_eeprom.h`
 (`ScudSettings`), `core/src/core/app/run.cpp` (the Game row),
-`tools/mame/dsbz80_ports.lua`.
+`core/tools/mame/dsbz80_ports.lua`.

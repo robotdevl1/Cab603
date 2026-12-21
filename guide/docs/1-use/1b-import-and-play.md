@@ -22,7 +22,7 @@ not change is each chip's CRC-32, written in the zip's own directory.
 
 So the import works from checksums. MAME's table of each set (which chips,
 their CRCs, how they are laid out on the board) is built into the program
-(`tools/romsets.json`, made from MAME by `tools/dev/mame_romsets.py`).
+(`tools/romsets.json`, made from MAME by `core/tools/dev/mame_romsets.py`).
 The import reads the directory of every zip it is given, picks out the
 chips it knows by CRC, reads and checks them, and writes each complete
 game to `data/<set>/`:

@@ -106,7 +106,7 @@ inline void drive(m3::Model3& b, bool report) {
     const float err = std::atan2(hx * dz - hz * dx, hx * dx + hz * dz);   // + : the target is to one side
     const int w = int(0x80 + sign * gain * err);
     b.inputs.analog[0] = uint8_t(std::clamp(w, 0, 255));
-    // M3_DRIVE_LOG=FILE: "frame wheel" each frame (a steering timeline to replay elsewhere: tools/dev/vpad.py)
+    // M3_DRIVE_LOG=FILE: "frame wheel" each frame (a steering timeline to replay elsewhere: core/tools/dev/vpad.py)
     static FILE* steer_log = getenv("M3_DRIVE_LOG") ? fopen(getenv("M3_DRIVE_LOG"), "w") : nullptr;
     if (steer_log) { fprintf(steer_log, "%llu %u\n", (unsigned long long)b.frame, b.inputs.analog[0]); fflush(steer_log); }
     if (report && getenv("M3_DRIVE_STATE"))

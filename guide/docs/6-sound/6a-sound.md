@@ -248,7 +248,7 @@ cross-correlation in numpy) puts the thread's exactly 767 samples late:
     From the SINGLE NVRAM, MAME plays a loud 7-second piece in seconds 4-11
     (`78C136-7A7C76`); ours plays nothing. Both get `AE 10 00` at 4.59 s.
     Comparing the DSB2's RAM in both at 4.5 s (equal) and 4.7 s
-    (`tools/mame/dsb2_ram.lua`, `M3_DSB_RAM_AT`) showed MAME's byte ring
+    (`core/tools/mame/dsb2_ram.lua`, `M3_DSB_RAM_AT`) showed MAME's byte ring
     holding `AE 10 10 00`: the receive interrupt ran twice for some bytes.
     MAME's interrupt line is still up when the handler lowers its mask, so
     the handler is entered again and reads the byte a second time. The

@@ -76,7 +76,7 @@ wait
 [ ${#names[@]} -gt 0 ] || { echo "no run named ${want[*]} (--list)"; exit 2; }
 
 status=0
-python3 tools/dev/regress_compare.py "$OUT" "$REF" $([ $accept = 1 ] && echo --accept) "${names[@]}" || status=1
+python3 core/tools/dev/regress_compare.py "$OUT" "$REF" $([ $accept = 1 ] && echo --accept) "${names[@]}" || status=1
 
 if [ $exact = 1 ] && [ $accept = 0 ]; then
   echo "exactness (TECHNICAL 7, 8):"
