@@ -1,6 +1,6 @@
 // What Cab603's own rows, pages and screens asked of the program: the core's
 // menus give one ui::Request::Game and the game keeps which it was (core split
-// step 5c3; TECHNICAL 18). main.cpp takes it. Our code (MIT).
+// step 5c3; TECHNICAL 18). cab::Module::request takes it. Our code (MIT).
 #pragma once
 
 namespace cab {

@@ -2711,7 +2711,7 @@ at a fixed wheel; build line in its head) and a race's log
 - **Cost**: ~0.24 ms a frame on the laptop (i7-7600U), ~1.4 % of a frame,
   on the game thread.
 
-### 9c4. Force feedback out to wheels and pads (2026-12-10; plan steps 3-5; `src/games/daytona/force.*`)
+### 9c4. Force feedback out to wheels and pads (2026-12-10; plan steps 3-5; `src/core/ui/force.*`; it lived in `src/games/daytona/` until core split step 6b)
 
 - **The path**: the game thread copies `board.drive.motor` after each frame
   (`motor_now`, under `input_mutex`); the window's loop, after
@@ -2863,7 +2863,7 @@ ignored). The game's commands: 0xCB, 0xC1 at boot, 0xC2 / 0xC4 at the coin,
   naming its memory; `mark_core_as_ready`); we dropped a refused update
   and only sent a level again when it changed by 1/256, so the wheel could
   keep a stale force.
-- **Fixed** (`src/games/daytona/force.cpp`): every effect is 30000 ms long (SDL
+- **Fixed** (`src/core/ui/force.cpp`): every effect is 30000 ms long (SDL
   clamps a length to 32767) and is run again every 20 s while it plays
   (`Force::started`); a level is kept as sent only when
   `SDL_UpdateHapticEffect` succeeds, so a refused one goes again next
@@ -10450,3 +10450,80 @@ course select and the link pages.
   pixel); `regress.sh` with exactness; `win_check.sh all`; the Android
   headless and app builds (the Android path of `window.cpp` compiled).
   Not checked: the Android app run on a phone (away and back, a driver).
+
+### The core split, step 6b: `app::GameModule` and `app::run` (2026-12-21, branch `core-split`)
+
+- **What**: the second of step 6's three parts (plan
+  `local/plans/CORE_SPLIT_STEP6.md`). `main()`'s body is the core's
+  `app::run(GameModule&, argc, argv)` (`src/core/app/run.cpp`, CMake
+  `core603_app`, with `window.cpp`, `roms_screen.cpp`, `controls.cpp`,
+  `force.cpp`, `state_dump.cpp`, `pop.cpp` and SDL); `src/main.cpp` is 13
+  lines: `app::run` with a `cab::Module` (made with `new`, never freed: the
+  dome's loader and the Preparer's makers may outlive `run`). The core's
+  shell names no game but in comments.
+- **The interface** (`src/core/app/game_module.h`): `app::GameModule`, its
+  hooks grouped by the thread that calls them, each per frame or per
+  event: identity (`name`, `version`, `sets` = the Game row, `prepare_sets`,
+  `window_title`, `roms_title` / `roms_hint`, `usage`, `arg`: `--drive` is
+  the game's); set-up (`register_looks`, `lines`, `rows`, `wide_layout`,
+  `render_flags`, `prepare` = PREPARE's jobs, `prepare_tags`,
+  `prep_looked`, `attach`, `save_moved`, `board_ready`, `stop`); the board's
+  life on the game thread (`link`, `before_restart`, `set_loaded`,
+  `eeprom_in`, `link_start`, `music`, `hold`, `booted`, `fast`, `inputs`,
+  `after_frame`, `scene`, `slow_status`, `numbers`, `dump_state` / `dump`,
+  `audio`, `sheets`, `new_extra` / `publish`); the picture (`layers_key`,
+  `below`, `above`, `overlay`, `graft_sheets`); the main thread
+  (`frame_start`, `frame_input`, `screen_input`, `request`,
+  `settings_changed`, `arcade_changed`, `game_chosen`, `game_changed`,
+  `quit_to_menu`, `pad_racing`, `pad_selecting`). `app::Shell` is what
+  the shell lends them (front end, canvas, settings, Preparer, board,
+  mode, restart; save folders, audio, `enter_game`, `show_screen`,
+  `to_menu`, `change_game`, `prep_add` / `prep_view`, the clock), made
+  before the board's first load. Modes: `MENU, GAME, PAUSED, SCREEN`
+  (`COURSES` renamed: a game's `ui::GameScreen` over its running board).
+  `app::Link` (`NONE, STARTING, LINKED, ENDING`) is all the shell knows of
+  linked play: LINKED runs on under the pause, the PREPARE hold and the
+  app away; only NONE saves the EEPROM and runs the boot fast.
+- **What a frame carries**: the triple buffer's slots hold the game's
+  `app::FrameExtra` (one each, made once by `new_extra`, filled by
+  `publish`; Cab603's: the bowling HUD and the car select's map badge);
+  the game's tile changes (`layers_off`, `cut`) go straight into the
+  slot's `TileMem`. The renderer's sheet pages 2-3 come from
+  `graft_sheets` (an owner pointer and a `shared_ptr<const void>` hold).
+- **Cab603's** (`cab::Module`): `src/games/cab_module.{h,cpp}` (identity,
+  set-up, our course select's flow, the requests: `cab::Asks`),
+  `cab_race.cpp` (the menus' music boards, the select's hold, Scud's
+  graft, the bowling, the dome's choice, the scene's additions, the
+  carried tune and mirrored sound, the course map in the sheets' copy,
+  `publish`, the picture hooks), `cab_link.cpp` (the lobby's news, the
+  link set up at a restart). The statics of before (the dome, the menus'
+  DSBs) are the module's static members; the game thread's function
+  statics (the select timer's, the toys' last places, the map patched)
+  its members.
+- **Changed on the way**: `force.*` (pads and wheels' force feedback,
+  no game in it) moved from `src/games/daytona/` to `src/core/ui/`. The
+  state dump's `game.txt`: the state line's game part is the module's
+  (`dump_state`), the Scud packs and the scene's objects / toy cars on
+  lines of their own (`dump`); window mode 3 reads "the game's screen".
+  The restart calls `single_if_new` without Daytona's EEPROM test (it
+  makes the same test through the board's hooks). `--help` lists the
+  game's options after the core's.
+  The game-screen hook takes plain values (the wheel's place, the
+  accelerator, START), not `ui::Controls`: `cab603_game` stays free of SDL
+  (the Windows build has no SDL headers there).
+- **Checked** (old binaries `out/old6/`, the gate scripts in the
+  maintainer's notes): `ctest`; the menu gate (27 shots, Daytona, Scud,
+  both): 0 pixels, `settings.ini` equal; the Courses pop-up, Cancel and
+  OK (`M3_UI_ASK`): 0 pixels, `settings.ini` equal, the board switched
+  back to Daytona; old and new side by side, timing apart: our select at
+  the arcade's pace (stepping, START held: maps mirrored, the mirrored
+  pick, "course decided", the car select), a Scud course through it with
+  the autopilot, SUPER BEGINNER (pins, score, sky, toys), a dome race by
+  keys (F7 at the select), a Scud Race Plus select; two linked windows
+  (lobby, cabinets 1 and 2 of 2, the host's pause note, the joiner racing
+  on); `regress.sh` with exactness; `win_check.sh all`; the Android
+  headless and app builds. The laptop's frame times are unchanged (the
+  dome run at the arcade's pace, 3800 frames: board 16.7 s old, 16.9 s
+  new; renderer 43.1 s, 43.5 s; no frames late in either). Not checked:
+  the Android app on a phone. The first start's ROMs screen (an empty
+  HOME, `M3_UI_SHOTS_ROMS`): 0 pixels, the logo made in both.

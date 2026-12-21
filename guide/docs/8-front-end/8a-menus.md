@@ -70,7 +70,7 @@ The front end began in SegaBassNative (ours): `src/core/ui/canvas.*` (text,
 panels, images in one atlas; a `UiFrame` the renderer draws over the
 game), `frontend.*` (screens, rows, keyboard, pad and mouse),
 `settings.*`, `bindings.*`. The modes and the board's threads are in
-`src/main.cpp`. The settings file's lines are split: the core's
+`src/core/app/run.cpp`. The settings file's lines are split: the core's
 `ui::Settings` holds display, sound and input; a game adds its own through
 `ui::GameLines`, and Cab603's (the dome, Scud's courses, the light toggles,
 link play, the arcade's own settings) are `cab::Options` in
@@ -90,7 +90,7 @@ options pages, and the entries of the main menu's Game.
   beside its row all come from that one list.
 - **Requests, not actions.** The front end does not start boards; it
   returns a `Request` (`Play`, `Resume`, `QuitToMenu`, `SettingsChanged`,
-  `GameChanged`, ...) and `main.cpp` acts on it. A setting changed on the
+  `GameChanged`, ...) and `app::run` acts on it (a `Game` request: the game's `GameModule::request`). A setting changed on the
   main menu restarts the board behind the menu when the page is left;
   from the pause menu, a game setting waits for MAIN MENU.
 - **Page tabs.** A page opened from the main menu (Link play, Settings,

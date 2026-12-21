@@ -340,4 +340,4 @@ layer", "PE's course select: nodes, timer, badges, the car select's map",
 "A second select, the row turned off"; `src/games/scud/scud_graft.*`
 (`Hook::ask`, `choose`, `inputs`, `unseen`), `src/games/scud/course_select.*`
 (`CourseSelect::draw`, `course_wheel`), `src/games/scud/course_pictures.*`,
-`src/main.cpp` (`select_over`, `course_photo`, `select_anim`).
+`src/games/cab_module.cpp` (`frame_start`: the flow), `src/games/cab_race.cpp` (`hold`, `publish`: `select_anim`; `below`: the course photo), `src/core/app/run.cpp` (`select_over`, mode `SCREEN`).

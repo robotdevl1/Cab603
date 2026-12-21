@@ -290,6 +290,9 @@ add_library(cab603_game STATIC
   src/games/cab_prepare.cpp
   src/games/cab_rows.cpp
   src/games/cab_link_pages.cpp
+  src/games/cab_module.cpp
+  src/games/cab_race.cpp
+  src/games/cab_link.cpp
   src/games/scud/course_select.cpp
   src/net/link.cpp
   src/net/lobby.cpp
@@ -325,7 +328,12 @@ endif()
 if(D2_HEADLESS_ONLY)
   return()
 endif()
-set(CAB603_SRCS src/main.cpp src/core/app/window.cpp src/core/app/roms_screen.cpp src/core/ui/controls.cpp src/games/daytona/force.cpp src/core/ui/state_dump.cpp src/core/ui/pop.cpp)
+# the core's window (src/core/app/: app::run around a game's app::GameModule; SDL)
+add_library(core603_app STATIC src/core/app/run.cpp src/core/app/window.cpp src/core/app/roms_screen.cpp src/core/ui/controls.cpp src/core/ui/force.cpp src/core/ui/state_dump.cpp src/core/ui/pop.cpp)
+target_link_libraries(core603_app PUBLIC core603_ui ${SDL_TARGET})
+target_include_directories(core603_app PUBLIC ${CMAKE_SOURCE_DIR}/src)
+target_compile_options(core603_app PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+set(CAB603_SRCS src/main.cpp)
 if(ANDROID)
   # the app (android/, tools/build_android.sh --app): SDL's Java activity loads libmain.so
   # and calls SDL_main (SDL_main.h renames our main); SDL is static inside it
@@ -338,7 +346,7 @@ endif()
 if(WIN32)
   set_target_properties(cab603 PROPERTIES WIN32_EXECUTABLE ON)   # no console window behind the game
 endif()
-target_link_libraries(cab603 cab603_game ${SDL_TARGET})
+target_link_libraries(cab603 core603_app cab603_game ${SDL_TARGET})
 target_include_directories(cab603 PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_options(cab603 PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 if(D2_FETCH_SDL AND NOT ANDROID)

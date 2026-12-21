@@ -30,7 +30,7 @@ frame.
 
 ## Our design and code
 
-All in `src/main.cpp`, unless named; the scene thread is `app::SceneWorker` (`src/core/app/scene_worker.h`).
+All in `src/core/app/run.cpp` (`app::run`), unless named; the scene thread is `app::SceneWorker` (`src/core/app/scene_worker.h`).
 
 ```mermaid
 flowchart LR

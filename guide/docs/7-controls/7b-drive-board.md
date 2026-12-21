@@ -99,7 +99,7 @@ TODO. So we ran the program and watched the motor:
   | `90`-`AF` | the motor off for ~3 frames |
 
   Running the board costs ~0.24 ms a frame on our laptop.
-- **Out to the player** (`src/games/daytona/force.*`). The game thread copies the
+- **Out to the player** (`src/core/ui/force.*`). The game thread copies the
   decoded motor after each frame; the window's main thread calls
   `Force::update` with the wheel the steering is bound to and the open
   pads. On the **wheel** (SDL haptic, if it can do a constant force):

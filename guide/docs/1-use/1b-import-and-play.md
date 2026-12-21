@@ -56,7 +56,7 @@ simply not there.
   `roms`). In those, only zips **named** as one of our sets are opened, so
   a collection of thousands of zips is not read. Chips found in `roms/`
   win, as it is looked in first.
-- `src/main.cpp` and `FrontEnd::show_roms`: the window's ROMs screen. With
+- `src/core/app/run.cpp`, `src/core/app/roms_screen.cpp` and `FrontEnd::show_roms`: the window's ROMs screen. With
   no game made, the window opens before the board and shows only this
   screen; the import runs on a thread of its own.
 - `src/core/ui/prepare.*`: the PREPARE screen ("Preparing your games"), which

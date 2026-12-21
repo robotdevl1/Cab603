@@ -184,7 +184,7 @@ have joined, the game, a random id for this hosting, and the version. The
 id lets a host on the same PC, heard twice, be listed once.
 
 **The window** (`net::Lobby`, `src/net/lobby.*`; the front end's LINK and
-LOBBY screens; `main.cpp`). The list shows beacons heard in the last 3
+LOBBY screens; `src/games/cab_link.cpp`). The list shows beacons heard in the last 3
 seconds. Joining runs on its own thread with a 3 s wait, so the menus never
 stop. The host drops joiners that leave before the start. At the start,
 each window's game thread saves the player's own save files, writes the
@@ -378,5 +378,5 @@ for link play", 13 "Linked play" and "The same Cab603 on every PC:
 protocol 4"; `src/core/board/comm.*` (`CommBoard`, `end_frame`, `block_size`),
 `src/net/link.*` (`NetLink`, `Beacon`, `Found::why_not`),
 `src/net/lobby.*`, `src/games/cab_link_pages.cpp` (the Link play and lobby pages, shown by the core's menus as a game's pages),
-`src/main.cpp` (the start, the pause and the lost link),
+`src/games/cab_link.cpp` (the lobby, the start and the lost link), `src/core/app/run.cpp` (the pause: `app::Link`),
 `src/core/tools/headless.cpp` (`start_link`).

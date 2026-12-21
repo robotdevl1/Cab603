@@ -1,7 +1,9 @@
 ---
 paths:
   - "src/core/ui/**"
-  - "src/games/daytona/force.*"
+  - "src/core/app/**"
+  - "src/games/cab_module.*"
+  - "src/games/cab_link.cpp"
   - "src/games/scud/course_pictures.*"
   - "src/main.cpp"
 ---
@@ -47,12 +49,16 @@ Game is the row under Play when both games are made). `--frames` turns the menus
 leave it out and shoot with `M3_UI_SHOTS`. Scud SINGLE: put `ref/nv-ours/scudplus-single.bin` in `<save>/scudplus/eeprom.bin`.
 
 After `Canvas::set_logo` / `set_pictures`, call `layout()` (the atlas is packed again; the scale is kept).
+The window is the core's `app::run` (`src/core/app/run.cpp`) around Cab603's `cab::Module`
+(`src/games/cab_module.*`, `cab_race.cpp`, `cab_link.cpp`; the hooks in `src/core/app/game_module.h`, by the
+thread that calls them; `app::Shell` is what the shell lends them). Something new for Daytona or Scud goes in the
+module, not run.cpp; a hook the shell lacks: add it to `GameModule` (per frame, never per polygon).
 Main menu: logo top right, list from y 180 (9 rows fit at 16:9, ~2 more would). Pages
 opened from it show tabs (L1 / R1, Q / E): a new page goes in `FrontEnd::pages`.
 
 The arcade look's pieces (`data/<set>/font.png`, `title.scene`; their frames, font place and crop: the game's `ui::ArcadeLook`, `arcade_look.h`, Cab603's `cab::register_arcade_looks`) are made by the logo's job;
 `Canvas::game_text(GAME_ROW, ...)` draws the game's font (Outfit until it is made); the title
-picture is drawn by `title_refresh` (main.cpp) on a menu when the size changes. The pause and
+picture is drawn by `title_refresh` (`src/core/app/run.cpp`) on a menu when the size changes. The pause and
 main menus and their pages are drawn in that look (`draw_arcade_menu`, `draw_game_rows`,
 `FrontEnd::arcade_menu`; TECHNICAL 10c) when the font is there; PREPARE and the first start's ROMs (`alone_page`) always, Outfit
 standing in until the font is made; `draw_ask` as `draw_game_ask` (`M3_UI_ASK=1`: the Courses
@@ -91,8 +97,8 @@ launch has no environment: `--es args "'--env M3_SOUND_INLINE=1 ...'"`).
 `M3_LINK_VERSION=X`: claim Cab603 version X in the link's hello and beacon (a mismatch test; TECHNICAL 13).
 `M3_PICTURE_MS=N`: at most one picture every N ms (a test of the picture thread's load).
 `M3_SCENE_INLINE=1`: the 3D scene built on the game thread (the old way; TECHNICAL 5a "The scene thread").
-After the pick ours stays over Daytona's "course decided" (`select_over` = mode COURSES); the photo is put in the
-below layer (main.cpp `course_photo`), Scud's map in our texture-sheet copy and the car select's badge (`course_map`).
+After the pick ours stays over Daytona's "course decided" (`select_over` = mode `SCREEN`: a game's `ui::GameScreen` over its running board); the photo is put in the
+below layer (`cab::Module::below`, `course_photo`; `src/games/cab_race.cpp`), Scud's map in our texture-sheet copy and the car select's badge (`course_map`).
 The announcer's course call (PE's `A0 14 3B/3C/3D` at the decision) is swapped to the Scud course's kind by
 `D2Board::course_call` (set by the hook; TECHNICAL 15 "The announcer calls the Scud course"). A board restart
 clears the DSB2's swaps and `course_call`. `--drive` stays off while the hook asks or passes the select.
@@ -105,6 +111,6 @@ its `rows(Slot)` for Settings' Display / Sound places and the Game options page,
 `activate`, and the main menu's Game entries (`choices` / `chosen` / `choose`); the main menu's Link play
 (`Slot::Main`), the Courses pop-up (`ask_text` / `ask_accept`), the title's names (`names`) and the game's own
 pages (`page` / `page_rows` / `page_back` / `edit_text`; Link play and the lobby: `src/games/cab_link_pages.cpp`,
-`FrontEnd::show_page`, `page_on`, screens `GAME_PAGE + p`). What Cab603 asks of `main.cpp` is one
+`FrontEnd::show_page`, `page_on`, screens `GAME_PAGE + p`). What Cab603 asks of the shell is one
 `ui::Request::Game` with the code in `cab::Asks` (`src/games/cab_asks.h`). A new Id in `FrontEnd`'s enum
 must not share a name with the canvas's fonts (`GAME_ROW`, `TITLE`, ...): it hides them in `frontend.cpp`.

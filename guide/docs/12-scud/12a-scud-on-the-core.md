@@ -134,7 +134,7 @@ guess), the serial chip, and and the MPEG player, with the same MPEG decoder as 
 Its streams are resampled to 44.1 kHz and mixed with the sound board's
 output under the Music volume.
 
-**The window** (`src/main.cpp`; menus in [8a](../8-front-end/8a-menus.md)):
+**The window** (`src/core/app/run.cpp` with Cab603's `cab::Module`, `src/games/cab_module.*`, `cab_race.cpp`; menus in [8a](../8-front-end/8a-menus.md)):
 
 - The main menu's **Game** row loads the other set on the same board at
   its next restart (about half a second); the recompiler's cache is per
@@ -250,5 +250,5 @@ TECHNICAL.md 14 "Scud Race Plus" (the board fixes, the DSBZ80 and its
 ports, the music list, the course select, the EEPROM and settings, the
 window, the logo, the comparison with MAME); `src/core/board/model3.*`
 (`Config`, the MPC105), `src/core/sound/dsbz80.*`, `src/games/daytona/d2_eeprom.h`
-(`ScudSettings`), `src/main.cpp` (the Game row),
+(`ScudSettings`), `src/core/app/run.cpp` (the Game row),
 `tools/mame/dsbz80_ports.lua`.

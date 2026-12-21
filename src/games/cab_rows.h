@@ -47,10 +47,10 @@ public:
     int course_laps(int course) const;   // a Scud course's laps (Scud's index)
 
     // Scud Race's courses not made yet: Daytona USA 2 + Scud asks first (the
-    // pop-up, OK / Cancel); minutes: the estimate shown (main.cpp sets them)
+    // pop-up, OK / Cancel); minutes: the estimate shown (cab::Module::prep_looked sets them)
     bool scud_needs_prep = false;
     int scud_prep_minutes = 5;
-    // linked play: the lobby (filled by main.cpp), why the last link ended
+    // linked play: the lobby (filled by cab::Module, cab_link.cpp), why the last link ended
     // or failed (Link play's first line), LinkJoin's target
     LinkView link;
     std::string notice;

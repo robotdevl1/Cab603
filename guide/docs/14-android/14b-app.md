@@ -101,7 +101,7 @@ Here "the hardware" is Android:
 - It holds a multicast lock, named `cab603-link`, from `onResume` to
   `onPause`: only while the app is in front.
 
-**Start-up** (`src/main.cpp`, `__ANDROID__`; the window and surface `src/core/app/window.cpp`):
+**Start-up** (`src/core/app/run.cpp`, `__ANDROID__`; the window and surface `src/core/app/window.cpp`):
 
 - `chdir` to the app's folder (`/sdcard/Android/data/org.cab603.app/files`),
   `roms/ data/ save/ cache/` made, standard output and error to `log.txt`
@@ -159,7 +159,7 @@ keyboard. On a pad: the D-pad or left stick moves, A chooses, B or Back
 returns, Start held opens the pause menu, and both sticks pressed in for a
 second make a state dump.
 
-**Away and back** (`app::Window::away_hold`, `came_back` in `src/core/app/window.h`; the game thread in `src/main.cpp`):
+**Away and back** (`app::Window::away_hold`, `came_back` in `src/core/app/window.h`; the game thread in `src/core/app/run.cpp`):
 
 - The event watch, called the moment Android tells SDL, sets
   `in_background` and `away_hold` when the app is leaving, and clears
@@ -190,7 +190,7 @@ Nothing else in the link changed: the phone is one more cabinet.
 | `android/app/build.gradle`, `android/app/src/main/AndroidManifest.xml` | the app: id, versions, permissions |
 | `android/app/src/main/java/org/cab603/app/Cab603Activity.java` | SDL's activity: the library, the launch's options, the multicast lock |
 | `tools/dev/make_icon.py` | the icon -> `res/drawable/ic_tacho.xml`, `ic_background.xml` |
-| `src/main.cpp` | the folder and `log.txt`, the game thread away and back |
+| `src/core/app/run.cpp` | the folder and `log.txt`, the game thread away and back |
 | `src/core/app/window.*`, `zip_copy.h` | the surface, the GPU driver's trial, the away watch; `ZipCopy` |
 | `src/core/ui/frontend.cpp` | the phone's rows and help |
 | `.github/workflows/release.yml` | the release's APK, version and signing |
@@ -473,4 +473,4 @@ TECHNICAL.md 17 "Android": "Phase 3: the app", "The app's icon",
 and its signing key", "Phase 4: the zips and the menus", "Phase 5: the app
 away", "Phase 5: Wi-Fi link play";
 `docs/ANDROID.md` (the plan); `android/`, `tools/build_android.sh`,
-`tools/dev/make_icon.py`, `src/main.cpp`.
+`tools/dev/make_icon.py`, `src/core/app/run.cpp`.

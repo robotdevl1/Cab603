@@ -27,7 +27,7 @@ public:
     // the wheel's place, as on Scud's own select (TECHNICAL 15 "Scud's course
     // select follows the wheel's position"); the keys' hint then goes
     void course_wheel(float w);
-    // PE's select's intro, set each frame by the caller (main.cpp's
+    // PE's select's intro, set each frame by the caller (cab::Module::frame_start's
     // select_anim): which of its card parts are up (headers, maps, the
     // panel's box) and how far its layers 2 and 3 move them (game pixels);
     // Scud's cards' headers and bodies follow, so they drop in as PE's
