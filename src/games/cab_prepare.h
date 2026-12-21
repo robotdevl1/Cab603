@@ -15,6 +15,10 @@ namespace cab {
 // the tag add() takes for Scud's courses (the Courses option accepted)
 inline const char* const SCUD_COURSES = "scud courses";
 
+// the arcade looks of Cab603's sets (ui::set_arcade_look): first thing in
+// main, before any board or Preparer
+void register_arcade_looks();
+
 // the board of a logo run (run_to_logo): Daytona's hooks, then LINK ID SINGLE
 ui::LogoBoard logo_board();
 // a game's name on the rows ("Daytona USA 2")

@@ -221,6 +221,7 @@ std::string native_lib_dir() {
 
 int main(int argc, char** argv) {
     plat::attach_parent_console();   // Windows: print into the command prompt it was started from
+    cab::register_arcade_looks();    // the sets' logo, font and title picture frames (arcade_look.h)
 #ifdef __ANDROID__
     // the app (docs/ANDROID.md phase 3): everything in its own files folder
     // (Android/data/<app id>/files: roms/, data/, save/, cache/), which adb can

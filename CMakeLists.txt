@@ -252,7 +252,7 @@ target_link_libraries(core603_video PUBLIC core603_board ${CMAKE_DL_LIBS})
 target_compile_options(core603_video PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
 # ---- the front end without SDL: menus, their drawing, settings, the logo
-add_library(core603_ui STATIC src/core/ui/canvas.cpp src/core/ui/frontend.cpp src/core/ui/settings.cpp src/core/ui/bindings.cpp src/core/ui/logo.cpp src/core/ui/prepare.cpp src/core/ui/game_font.cpp src/core/ui/title_picture.cpp src/core/platform/gpu_driver.cpp ${FONT_SRCS})
+add_library(core603_ui STATIC src/core/ui/canvas.cpp src/core/ui/frontend.cpp src/core/ui/settings.cpp src/core/ui/bindings.cpp src/core/ui/logo.cpp src/core/ui/prepare.cpp src/core/ui/game_font.cpp src/core/ui/title_picture.cpp src/core/ui/arcade_look.cpp src/core/platform/gpu_driver.cpp ${FONT_SRCS})
 target_include_directories(core603_ui PUBLIC ${stb_SOURCE_DIR})
 target_link_libraries(core603_ui PUBLIC core603_video miniz)
 if(ANDROID)

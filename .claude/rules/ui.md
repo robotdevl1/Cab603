@@ -50,7 +50,7 @@ After `Canvas::set_logo` / `set_pictures`, call `layout()` (the atlas is packed 
 Main menu: logo top right, list from y 180 (9 rows fit at 16:9, ~2 more would). Pages
 opened from it show tabs (L1 / R1, Q / E): a new page goes in `FrontEnd::pages`.
 
-The arcade look's pieces (`data/<set>/font.png`, `title.scene`; Daytona and Scud: `game_font_base`, `title_frame`) are made by the logo's job;
+The arcade look's pieces (`data/<set>/font.png`, `title.scene`; their frames, font place and crop: the game's `ui::ArcadeLook`, `arcade_look.h`, Cab603's `cab::register_arcade_looks`) are made by the logo's job;
 `Canvas::game_text(GAME_ROW, ...)` draws the game's font (Outfit until it is made); the title
 picture is drawn by `title_refresh` (main.cpp) on a menu when the size changes. The pause and
 main menus and their pages are drawn in that look (`draw_arcade_menu`, `draw_game_rows`,

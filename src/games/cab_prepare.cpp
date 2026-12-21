@@ -5,9 +5,42 @@
 #include "scud/course_pictures.h"
 #include "scud/scenery_packs.h"
 #include "../core/board/model3.h"
+#include "../core/ui/arcade_look.h"
 #include <cstdio>
 
 namespace cab {
+
+void register_arcade_looks() {
+    // Daytona USA 2: Power Edition (TECHNICAL 10, 10c): the whole 3D logo at
+    // 4400; the font in the tile RAM at 0x1e60 (from ~2000); the title
+    // picture at 1990, the two cars side by side, their middle at 0.568
+    ui::ArcadeLook pe;
+    pe.logo_frame = 4400;
+    pe.logo_3d = true;
+    pe.font_base = 0x1e60;
+    pe.title_frame = 1990;
+    pe.title_centre_x = 0.568f;
+    ui::set_arcade_look("dayto2pe", pe);
+    // Battle on the Edge: only the dome's source, never played: its logo
+    // (the ROMs screen), no font (not at 2000 there), no title picture
+    // (its attract not looked at)
+    ui::ArcadeLook bote;
+    bote.logo_frame = 4400;
+    bote.logo_3d = true;
+    ui::set_arcade_look("daytona2", bote);
+    // Scud Race Plus (TECHNICAL 14, 10c): its title in the tile layers at
+    // 4300, made a second way (the letters by their white outline: 2); the
+    // same glyphs at 0x0130; the title picture at 1970, #22 on the toy
+    // room's course, the room above it for the logo (the maintainer's choice,
+    // 2026-12-15), drawn plain: lit, the roof and bonnet came out washed white
+    ui::ArcadeLook scud;
+    scud.logo_frame = 4300;
+    scud.logo_version = 2;
+    scud.font_base = 0x0130;
+    scud.title_frame = 1970;
+    scud.title_plain = true;
+    ui::set_arcade_look("scudplus", scud);
+}
 
 ui::LogoBoard logo_board() {
     ui::LogoBoard lb;

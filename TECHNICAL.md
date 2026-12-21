@@ -3403,7 +3403,8 @@ EEPROM, frames 1500, 3000, 4250) with `tools/dev/pic_tilemap.py` and
   1996,1997, as its attract shows).
 - **Battle on the Edge** (`daytona2`) is only the dome's source, never played
   in the window: its font is not at 0x1e60 at frame 2000 (not looked further),
-  so `game_font_base` names only `dayto2pe` and `scudplus`.
+  so Cab603 registers a font base only for `dayto2pe` and `scudplus`
+  (`cab::register_arcade_looks`; core split step 5c1).
 
 #### The logo's pop (2026-12-15; `src/core/ui/pop.*`)
 - **What** (the maintainer's idea): when a game's logo has just been made on
@@ -10215,8 +10216,9 @@ notice: `NO_MKDOCS_2_WARNING=1`.
 Step 5 (the front end) is split in three: **5a** the settings (this),
 **5b** PREPARE's jobs and the logo's board (`prepare.cpp`, `logo.cpp` still
 name the dome, Scud's packs and pictures, `d2_attach` and `d2ee`), **5c**
-the pages (`frontend.cpp`'s Game-options rows, Scud's course select, the
-link pages, the arcade look's parameters).
+the pages, itself in three: **5c1** the arcade look's parameters, **5c2**
+`frontend.cpp`'s Game-options and Cab603's settings rows, **5c3** Scud's
+course select and the link pages.
 
 - **What**: `src/core/ui/settings.h` no longer includes `d2_eeprom.h`.
   `ui::Settings` keeps the core's lines (display, volumes, `max_aspect`,
@@ -10288,3 +10290,32 @@ link pages, the arcade look's parameters).
   and app builds.
 - **Seen, not from this step**: with eight rows PREPARE's list draws the
   first rows small and the top one is cut off (the old build the same).
+
+### The core split, step 5c1: the arcade look's parameters (2026-12-21, branch `core-split`)
+
+- **What**: the facts the arcade look takes from a game's attract are data
+  the game registers: `ui::ArcadeLook` (`src/core/ui/arcade_look.*`):
+  `logo_frame`, `logo_version`, `logo_3d`, `font_base`, `title_frame`,
+  `title_centre_x`, `title_plain`; `ui::set_arcade_look(set, look)` at
+  start-up (a plain map, written before any thread, read-only after),
+  `ui::arcade_look(set)` (a set not registered: the defaults, nothing made:
+  no logo, font or title picture).
+- **The old names stay** as one-line wrappers over it (`logo_frame`,
+  `logo_version`, `logo_is_3d` in `logo.h`; `game_font_base`,
+  `has_game_font` in `game_font.h`; `title_frame`, `title_centre_x`,
+  `title_plain` in `title_picture.h`), so their callers did not change.
+  `LOGO_FRAME` / `SCUD_LOGO_FRAME` are gone. No set is named in
+  `src/core/ui/*.h` now but `frontend.h` (5c2, 5c3) and `settings.h`'s
+  default `game`.
+- **Cab603's**: `cab::register_arcade_looks()` (`src/games/cab_prepare.*`),
+  first thing in `main.cpp`'s and `cab603_headless`'s `main`: `dayto2pe`
+  4400, version 1, 3D, font 0x1e60, title 1990 at 0.568; `daytona2` 4400,
+  version 1, 3D, no font, no title picture; `scudplus` 4300, version 2,
+  tile layers, font 0x0130, title 1970 at 0.5, plain. The same values as before.
+- **Checked**: `ctest` (a new `arcade_look` test: nothing known before the
+  registration, Cab603's values after); `--arcade-pieces` for `dayto2pe` and
+  `scudplus`: `font.png` and `title.scene` byte equal to `data/<set>/`'s;
+  `--logo` for both, old binary vs new: byte equal; the window's title and main menu for both games, old vs
+  new: the menus 0 pixels apart, the titles only in the version line;
+  `regress.sh` passed (with exactness); `win_check.sh all` 52 same, none
+  different; the Android headless and app builds.

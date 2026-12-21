@@ -13,6 +13,10 @@
 #include "miniz.h"
 #include "core/ui/settings.h"
 #include "games/cab_settings.h"
+#include "core/ui/logo.h"
+#include "core/ui/game_font.h"
+#include "core/ui/title_picture.h"
+#include "games/cab_prepare.h"
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -513,6 +517,21 @@ static void test_link() {
 
 // ----------------------------------------------------------------
 
+// the arcade looks (core split step 5c1): the core knows no set until the
+// game registers it; Cab603's values as they were in the core before
+static void test_arcade_look() {
+    CHECK(ui::logo_frame("nosuchset") == 0 && !ui::has_game_font("nosuchset") && ui::title_frame("nosuchset") == 0);
+    CHECK(ui::logo_version("nosuchset") == 1 && ui::title_centre_x("nosuchset") == 0.5f);
+    cab::register_arcade_looks();
+    CHECK(ui::logo_frame("dayto2pe") == 4400 && ui::logo_frame("daytona2") == 4400 && ui::logo_frame("scudplus") == 4300);
+    CHECK(ui::logo_version("dayto2pe") == 1 && ui::logo_version("daytona2") == 1 && ui::logo_version("scudplus") == 2);
+    CHECK(ui::logo_is_3d("dayto2pe") && ui::logo_is_3d("daytona2") && !ui::logo_is_3d("scudplus"));
+    CHECK(ui::game_font_base("dayto2pe") == 0x1e60 && ui::game_font_base("scudplus") == 0x0130 && !ui::has_game_font("daytona2"));
+    CHECK(ui::title_frame("dayto2pe") == 1990 && ui::title_frame("scudplus") == 1970 && ui::title_frame("daytona2") == 0);
+    CHECK(ui::title_centre_x("dayto2pe") == 0.568f && ui::title_centre_x("scudplus") == 0.5f);
+    CHECK(!ui::title_plain("dayto2pe") && ui::title_plain("scudplus"));
+}
+
 int main(int argc, char** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     const std::string only = argc > 1 ? argv[1] : "";
@@ -521,6 +540,7 @@ int main(int argc, char** argv) {
         {"ppc", test_ppc},
         {"fuzz", [&] { if (only == "fuzz" && argc > 2) test_fuzz(atoi(argv[2]), argc > 3 ? uint32_t(strtoul(argv[3], nullptr, 0)) : 1); else test_fuzz(); }},
         {"settings", test_settings},
+        {"arcade_look", test_arcade_look},
         {"fs", test_fs},
         {"gpu_driver", test_gpu_driver},
         {"link", test_link},
