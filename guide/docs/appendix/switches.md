@@ -132,6 +132,7 @@ Chapter [6a](../6-sound/6a-sound.md).
 | `M3_AUDIO_WAV=FILE` | (window) what reached the sound device, written as a WAV |
 | `M3_SOUND_ALONE="CMD\|CMD"` | (headless) the sound board alone: set up after its reset, then those commands; loudness printed |
 | `M3_SCSP_LOG` | each key-on of the sound chip |
+| `M3_VOICE_LOG=S` | each voice: where in the sample ROM it comes from, its pitch and loudness (a long one every S seconds, 5) |
 | `M3_LOG_DSB` | the digital sound boards (Daytona's and Scud's): commands received, stream bytes, loops |
 | `M3_DSB_RAM_AT=T` | the digital sound board's RAM written to a file at T seconds |
 

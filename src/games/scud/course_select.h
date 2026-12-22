@@ -11,6 +11,26 @@
 
 namespace cab {
 
+// Daytona's select timer (0x105008) as our select reads it: the address first
+// holds the last screen's countdown (after a race 405, 404 .. then 0), then
+// the select's own 570 is loaded and runs down. Only that one counts: the
+// leftover taken for it ran out at once and picked by itself
+struct SelectClock {
+    static constexpr uint32_t FULL = 0x23A;   // 570 frames
+    static constexpr uint32_t HOLD_AT = 24;   // the pick's graft and gas pulse take ~10 frames (TECHNICAL 15)
+    bool fresh = true, loaded = false, running = false;
+    uint32_t was = 0;
+    void open() { *this = SelectClock{}; }
+    // each board frame of the select; true once the select's own timer runs
+    bool step(uint32_t t) {
+        if (!fresh && t > HOLD_AT && t <= FULL && (t > was || t + 1 < was)) loaded = true;   // a jump: loaded anew
+        if (!fresh && loaded && t + 1 == was) running = true;
+        fresh = false;
+        was = t;
+        return running;
+    }
+};
+
 class CourseSelect : public ui::GameScreen {
 public:
     CourseSelect(const Options& o, Asks& a) : opt(o), asks(a) {}

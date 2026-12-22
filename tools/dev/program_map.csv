@@ -223,3 +223,4 @@ dayto2pe,code,0x2b6c,wait_dma_busy,checked,"poll loop on the Real3D DMA's busy b
 dayto2pe,code,0x5438,tb_delay,checked,"a delay on the time base (mftb, compare with a deadline); leaves mid-slice: the skip finds its exit by halving (TECHNICAL 7)"
 dayto2pe,code,0x4c9a0,wait_ram_flag_rotated,checked,"rotated poll loop (compare, then load the next byte, beq): pure at a fixed point (POLL_FIXED; TECHNICAL 8 'The poll skip for rotated loops')"
 dayto2pe,code,0xb9bd8,strlen,checked,"a string length loop: no store but a moving pointer, never skipped (failed an early pure rule; TECHNICAL 7)"
+dayto2pe,ram,0x105008,select_timer,checked,"32 bits, frames: each screen's countdown; at the course select first the last screens' leftover (404), 0 after 28 frames, then 570 (TECHNICAL 15 'Our select picked by itself after a race')"

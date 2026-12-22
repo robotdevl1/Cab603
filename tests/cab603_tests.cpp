@@ -123,6 +123,20 @@ static void test_arcade_look() {
 
 // a press carried over from the screen before picks nothing (the maintainer's
 // report, 2026-12-22): the cards up first, then a quiet moment
+// Daytona's select timer: a leftover countdown is not taken for it (recorded
+// after a race: 405, 404 .. 404, 0, then the select's 570)
+static void test_select_clock() {
+    cab::SelectClock c;
+    for (const uint32_t t : {405u, 404u, 404u, 404u, 0u, 0u, 570u}) CHECK(!c.step(t));
+    CHECK(c.step(569)); CHECK(c.step(568)); CHECK(c.step(0));
+    c.open();   // the next select: the last one's end forgotten
+    for (const uint32_t t : {30u, 29u, 28u, 0u, 570u}) CHECK(!c.step(t));
+    CHECK(c.step(569));
+    c.open();   // loaded straight from a longer leftover
+    for (const uint32_t t : {2280u, 2279u, 570u}) CHECK(!c.step(t));
+    CHECK(c.step(569));
+}
+
 static void test_course_select() {
     cab::Options opt;
     cab::Asks asks;
@@ -158,5 +172,6 @@ int main(int argc, char** argv) {
         {"arcade_look", test_arcade_look},
         {"link", test_link},
         {"course_select", test_course_select},
+        {"select_clock", test_select_clock},
     });
 }

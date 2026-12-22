@@ -133,7 +133,7 @@ inline void drive(m3::Model3& b, bool report) {
                drive_busf(b, o + 0xBCC + 0x50), drive_busf(b, o + 0xBCC + 0x58), drive_bus32(b, 0x737AF0));
     }
     if (report)
-        printf("drive %llu: (%.1f, %.1f, %.1f) %.0f km/h point %u/%u (line y %.1f) err %+.2f wheel %02x lap %u seg %u pit %u box %u dmg %u stage %u (%06x) time %u%s\n", (unsigned long long)b.frame, x, y, z, speed,
+        printf("drive %llu: (%.1f, %.2f, %.1f) %.0f km/h point %u/%u (line y %.1f) err %+.2f wheel %02x lap %u seg %u pit %u box %u dmg %u stage %u (%06x) time %u%s\n", (unsigned long long)b.frame, x, y, z, speed,
                idx, count, drive_busf(b, base + idx * 0x1C + 4), err, b.inputs.analog[0], scud ? 0 : drive_bus32(b, car + 0x98) & 0xffff,
                scud ? 0 : drive_bus32(b, car + 0x110) & 0xffff, scud ? 0 : (drive_bus32(b, car + 0xF4C) >> 16) & 0xff,
                scud ? 0 : drive_bus32(b, car + 0xF4C) >> 24, scud ? 0 : drive_bus32(b, car + 0x350) & 0xffff,   // damage points +0x352, stage +0xC8 (TECHNICAL 15)

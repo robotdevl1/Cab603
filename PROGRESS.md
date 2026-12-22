@@ -168,7 +168,7 @@ Open:
   under the player's car is gone), far cars no longer warp in smooth motion (core TECHNICAL 5b; shadows: TECHNICAL "The cars' live
   shadows"; open: cars on each other), **Ambient occlusion** in Settings (Off, Low,
   Medium, High; off by default, as before; core TECHNICAL 5j), **HDR** (Settings, only where the screen is in HDR
-  mode; off by default; core TECHNICAL 5m; not yet seen on an HDR screen), **3D resolution** (50-200% of the
+  mode; off by default; core TECHNICAL 5m; seen on the maintainer's TV, works well), **3D resolution** (50-200% of the
   picture; the HUD and the menus stay at full size; 100% as before; core
   TECHNICAL 5i), and before it core603 4617d2c (the renderer's
   groundwork for new effects, nothing to be seen; the game's fades to white and
@@ -265,7 +265,7 @@ Open:
   needs (TECHNICAL 10c "Daytona USA 2 + Scud on the Game row").
 - **One Play row** (the maintainer, 2026-12-16): the Game row is now the
   main menu's Play (left / right pick the game, Start plays it), the old
-  Play button gone; Music 100 and Effects 80 by default (TECHNICAL 10c
+  Play button gone; Music 100, Effects 100 and Engine 50 by default (the player's own engine has its slider since 2026-12-22; core TECHNICAL 6) (TECHNICAL 10c
   "The Play row").
 - **Scud's courses on Daytona's own course select** (decided 2026-12-15):
   our separate screen gives way to PE's select with Scud's five cards in
@@ -440,5 +440,7 @@ Optional, for later (not planned):
 
 ## Open problems
 
-- None open. (Fixed in SegaBassNative, 2026-12-15: its tile stencil's bit
+- **Cars lift over the bumps of Scud's BEGINNER courses** in Daytona (TECHNICAL 15 "The cars lift over
+  Scud's bumps").
+- (Fixed in SegaBassNative, 2026-12-15: its tile stencil's bit
   order and `shots.lua`'s presses, as found here; TECHNICAL.md 3, 5.)

@@ -98,13 +98,12 @@ bool Module::hold(m3::Model3& board) {
         board.dsb.swap_recheck();
     }
     const uint32_t t = m3::scud_graft::Hook::select_timer(board);
-    if (scud_ask == 2) { scud_hook.choose(scud_chosen, scud_mirror); scud_ask = 0; scud_timer = -1; timer_seen = false; return false; }
+    if (scud_ask == 2) { scud_hook.choose(scud_chosen, scud_mirror); scud_ask = 0; scud_timer = -1; select_clock.open(); return false; }
     int z = 0;
-    if (scud_ask.compare_exchange_strong(z, 1)) { timer_seen = false; select_anim = 0; }   // (nothing of PE's cards up yet)
-    if (t + 1 == t_was && t <= 0x23A) timer_seen = true;   // counting down (before, in the intro, a leftover value)
-    t_was = t;
-    scud_timer = timer_seen ? int(t > SCUD_HOLD_AT ? t - SCUD_HOLD_AT : 0) : -1;
-    return timer_seen && t <= SCUD_HOLD_AT;
+    if (scud_ask.compare_exchange_strong(z, 1)) { select_clock.open(); select_anim = 0; }   // (nothing of PE's cards up yet)
+    const bool running = select_clock.step(t);   // (before, in the intro, a leftover value)
+    scud_timer = running ? int(t > SelectClock::HOLD_AT ? t - SelectClock::HOLD_AT : 0) : -1;
+    return running && t <= SelectClock::HOLD_AT;
 }
 
 // the boot's black screens with text (the boot ROM's tests, the system

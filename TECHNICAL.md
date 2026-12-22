@@ -3021,6 +3021,24 @@ course, and what differs.
 - Not done: the SCSP effects not yet listened to;
   linked play.
 
+### The player's engines in the sample ROMs (2026-12-22; `D2Board::engine_samples`)
+
+- For the Engine slider (core TECHNICAL 6 "The engine's own volume").
+  **How found**: `M3_VOICE_LOG=0.25`, races with the gas lifted twice; the
+  voices whose pitch follows it are the engine. Each sound program has a
+  table of its samples, 12 bytes each (length with bit 31 = looped, start,
+  end, as the 68000's window addresses): Scud's at program offset 0x9DAC,
+  PE's from 0xC716 (its ROM's upper half: bit 0x10 of the end's top byte),
+  BotE's from 0xC6E2. The engines are blocks of looped samples in it.
+- **PE**: ROM 0x3F3676-0x44199E and 0xDA29C8-0xE292D6 (EASY, NORMAL and the
+  Hornet each their own); **BotE**: 0x42395C-0x475A8E; **Scud Plus**:
+  0x008CA6-0x01D616 (its last pair the idle), 0x4C4B27-0x4D5918,
+  0x51A018-0x53777C. The whole blocks are taken: samples in them that no
+  run played are thought to be engines too (a guess).
+- **Left with the effects**: long loops whose pitch does not follow the gas
+  (PE 0x001206, 0x01D7DC; BotE 0x039BB8 up, 0x7D7CF2-0x7EB858), the tyres.
+  Scud's F40 and Viper were not tried.
+
 ## 15. Scud courses in Daytona 2: the study (stage 11 B)
 
 Goal (PROGRESS): could a Scud course be raced in Daytona 2's program? First
@@ -3754,6 +3772,16 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     accelerator go the same way as Enter). `CourseSelect::update` now takes a pick only once PE's intro has brought the
     panel up and 0.4 s went by without a press. The timer's own pick is as before. Test: `cab603_tests course_select`.
 
+### Our select picked by itself after a race
+
+  - (2026-12-22; the maintainer: START after a race's end, and a course was picked at once.) No press did it: **the
+    select's timer 0x105008 holds the last screens' countdown first**. After a race (`M3_RAM_WATCH=105004,8`, the
+    race cut short by `M3_RAM_POKE`): the name entry's 2280 down to 171, 405 through modes 6, 7 and 0x0C, 404 on the
+    select's first frame (mode 0x0D, step 0x0A), 0 after 28 frames, then the select's own 570. The step 405 -> 404 was
+    taken for the timer running, so the 0 was "time's up". `cab::SelectClock` now waits for a jump to a value up to 570
+    (the load) before it counts. Test: `cab603_tests select_clock` (that sequence). In the window (race, game over,
+    START): the second select stays its full time (2.0 s unthrottled, the first 1.5 s; both times are printed).
+
 ### Daytona's voice at our select
 
   - **Daytona's voice at our select** (2026-12-15; the maintainer asked for
@@ -3774,6 +3802,20 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     Logged: "Scud's selects tune carried over Daytona's selects" from frame
     331 (the select's second frame of its stream). Judged by levels, not
     by ear.
+
+### The cars lift over Scud's bumps (open; measured 2026-12-22)
+
+  - **Report** (the maintainer, BEGINNER DAY and NIGHT): over the bumpy parts the cars leave the ground a lot. F10
+    dumps `20261222-183432`, `-183453`, `-183526`: the player at segments 311, 76 and 300 of BEGINNER DAY.
+  - **Measured** (`M3_DRIVE_EVERY=1 M3_DRIVE_WHEELS=0 M3_DRIVE_STATE=1 --scud-course 0 --drive 3000`): the car's own
+    height is right, within ~0.1 of Scud's own game at the same places (`--data data/scudplus`, the same autopilot);
+    no wheel loses the road. **The four wheels have two modes**: on the road (each its own height, 0-0.3 over the
+    car's y) or all four at one height above it. PE's own BEGINNER does the same, 0.3-0.4 over; BEGINNER DAY reaches
+    0.5-0.8 where the road falls steeply (the flat height seems to lag the car's by a frame or two: a guess), and
+    changes mode from frame to frame at segments 125-145, 170-175, 355-10, 30-40; NIGHT at 135-145, 110. Frames
+    6310-6322 (segments 126-129): 20.87, 20.17-20.45, 20.04-20.33, 20.42 ...
+  - Car +0 bit 0x00100000 was set in the one flat frame looked at (6310) and clear in the next: perhaps "in the air".
+    **Not known**: who writes the flat height and sets the mode, and what the picture draws from it.
 
 ### The announcer calls the Scud course
 

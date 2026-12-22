@@ -41,6 +41,15 @@ void D2Board::patch_program(const Config& cfg, std::vector<uint8_t>& crom) {
 
 bool D2Board::settings_written(const Eeprom93C46& e) { return d2ee::valid(e); }
 
+// the player's engines in the sample ROMs: the blocks of looped samples the
+// throttle moves (TECHNICAL 14 "The engine's own volume")
+std::vector<std::pair<uint32_t, uint32_t>> D2Board::engine_samples(const Config& cfg) {
+    if (cfg.set == "dayto2pe") return {{0x3f3676, 0x44199e}, {0xda29c8, 0xe292d6}};
+    if (cfg.set == "daytona2") return {{0x42395c, 0x475a8e}};
+    if (cfg.set == "scudplus") return {{0x008ca6, 0x01d616}, {0x4c4b27, 0x4d5918}, {0x51a018, 0x53777c}};
+    return {};
+}
+
 void D2Board::make_single(Eeprom93C46& e) { d2ee::set_link_id(e, 0); }
 
 uint8_t D2Board::sound_byte(Model3&, uint8_t v, const uint8_t last[2]) {

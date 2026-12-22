@@ -280,6 +280,15 @@ cross-correlation in numpy) puts the thread's exactly 767 samples late:
     ROM's upper half. With it both cars' engines are about equally loud,
     four times what the Hornet's was. A reference can share your bug.
 
+!!! example "The engine over the announcer"
+    The engine drowned the announcer and the team's radio, and one slider
+    held them all. A sound chip's slot does not say what it plays: the 68000
+    copies every voice from the ROM into small loops of RAM, in whichever
+    slot is next. So the sound board now remembers which ROM address each
+    512 bytes of that RAM came from. Races with the gas lifted
+    (`M3_VOICE_LOG=0.25`) showed which places in the ROM follow the
+    throttle, and slots playing from those have a volume of their own.
+
 !!! example "A phone too slow for the sound"
     On a Pixel 3 the sound boards on the game thread took ~23% of a frame.
     On their own thread (every platform, the maintainer's choice) a PE race

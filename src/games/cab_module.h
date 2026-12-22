@@ -182,7 +182,7 @@ private:
     // scud_chosen (only it sets 2, from 1); the game thread takes it (to 0)
     std::atomic<int> scud_ask{0};
     // while ours is up: Daytona's select timer as the board left it (frames
-    // left before the board holds, SCUD_HOLD_AT short of Daytona's own 0); -1 not yet running
+    // left before the board holds, SelectClock::HOLD_AT short of Daytona's own 0); -1 not yet running
     std::atomic<int> scud_timer{-1};
     // PE's select's intro as our cards follow it (TECHNICAL 15 "Scud's cards
     // drop in with PE's"): which of PE's card parts its layers hold (bit 0 the
@@ -190,9 +190,7 @@ private:
     // bit 2 the panel's box, layer 2 rows 40-46), layer 2's x shift (bits
     // 8-15), layer 3's x (16-23) and y (24-31), signed pixels the content moves
     std::atomic<uint32_t> select_anim{7};
-    static constexpr uint32_t SCUD_HOLD_AT = 24;   // the pick's graft and gas pulse take ~10 frames (TECHNICAL 15)
-    bool timer_seen = false;        // (game thread) Daytona's timer started (it is loaded after the select's intro)
-    uint32_t t_was = 0;
+    SelectClock select_clock;       // (game thread) Daytona's timer, once it runs (it is loaded after the select's intro)
     // the board is on a select screen (PE: game mode 0x0d; Scud: 0x104005 0x11; course / car /
     // transmission): there the pad's Start is the cabinet's START held, not
     // the pause menu (Scud's reverse and special cars; the Scud extras plan)

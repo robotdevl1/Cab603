@@ -113,12 +113,14 @@ options pages, and the entries of the main menu's Game.
 - **`settings.ini`** is read at start and written back in full with a
   comment on each line, so it always lists every setting and binding.
   Display (fullscreen, widescreen, picture width, lighting, textures,
-  anti-aliasing, resolution, bloom ...), sound (volume, music, effects,
+  anti-aliasing, resolution, bloom ...), sound (volume, music, effects, engine,
   menu music), menu colour, the controls, and the Game options of each
   game.
 - **Volumes**: Volume is the SDL stream's gain; Music scales the DSB2's
   output ([6a](../6-sound/6a-sound.md)); Effects scales the sound board's
-  samples before the DSB2 adds its music. Defaults 100 and 80.
+  samples before the DSB2 adds its music; Engine is the player's own
+  engine's share of those ([6a](../6-sound/6a-sound.md)). Defaults 100,
+  100 and 50.
 - **The menu's music.** A second `Dsb2` of our own (16 MB), run on the
   game thread while the mode is MENU (the 68000 core is shared, its context
   swapped), keeps the sound queue topped up to 0.15 s. Settings > Menu

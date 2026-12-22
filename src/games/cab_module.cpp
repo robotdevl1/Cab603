@@ -53,6 +53,8 @@ ui::ProgramText Module::program_text() const {
     p.program = "cab603";
     p.headless = "cab603_headless";
     p.roms_help = "Add games from your zips: Battle on the Edge (its dome for the beginner course), Scud Race Plus.";
+    p.effects_help = "The sound board: the announcer, the team's radio, tyres, crashes, the other cars.";
+    p.engine_help = "Your own car's engine, against the other effects.";
     p.zips = "dayto2pe.zip; daytona2.zip; scudplus.zip with scud.zip";
     p.zip_names = "dayto2pe, daytona2, scudplus, scud";
     p.app_id = "org.cab603.app";
@@ -280,6 +282,7 @@ void Module::frame_start(double now) {
         course_select.open(1e6f);   // timed by Daytona's own select (below)
         scud_waiting = -1;
         sh->show_screen(&course_select);
+        printf("our course select: up at %.1f s\n", now);
     }
     const bool screen = sh->mode == app::SCREEN;
     // Daytona's select timer, run by the board under ours: picked when it ends
@@ -348,7 +351,7 @@ void Module::screen_input(float wheel, bool go, bool st, bool pad_sideways, ui::
 void Module::request(double now) {
     switch (asks.take()) {
     case Ask::CourseChosen:
-        printf("our course select: Scud Race's %d%s\n", course_select.course, course_select.course_mirror ? ", mirrored" : "");
+        printf("our course select: Scud Race's %d%s at %.1f s\n", course_select.course, course_select.course_mirror ? ", mirrored" : "", now);
         scud_packs->want(course_select.course);   // made first if missing: the race waits for it (frame_start)
         scud_waiting = course_select.course;
         break;
