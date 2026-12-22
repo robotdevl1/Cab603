@@ -197,7 +197,8 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_PRINT_SHADOW` | the AI cars' shadow nodes met |
 | `M3_PLAYER_CAR=X,Y,Z` | (headless) the player car's place for a saved scene (its shadow) |
 | `M3_DRAW_REPEAT=N`, `M3_DRAW_NO_READ`, `M3_DRAW_GAP_MS=N` | (headless) one picture drawn N times, timed; without reading it back; idle between |
-| `M3_LOG_GPU_TIME` | the GPU's own time by timestamps, whole and by pass (the window: two lines every 5 s) |
+| `M3_LOG_GPU_TIME` | the GPU's own time by timestamps, whole and by pass (the window: three lines every 5 s, with how long a picture took from begun to done) |
+| `M3_FRAMES_IN_WORK=1` | each picture waits for the one before, as before two were in work |
 | `M3_SCALE_3D=P` | the 3D drawn at P percent of the picture's size (25-200), over the setting |
 | `M3_PRINT_HUD_LOTS` | the boxes the HUD's 3D is drawn in at full size, when the 3D is scaled |
 | `M3_AO=N` | ambient occlusion's level (0 off, 1 low, 2 medium, 3 high), over the setting |
@@ -264,6 +265,7 @@ Chapters [10a](../10-dome/10a-dome.md),
 | `M3_PRINT_SAMPLES=F-G:N` | each sample's camera and objects on load |
 | `M3_PRINT_REC_LIGHT`, `M3_REC_KEEP_ANIMATED` | each viewport's recorded sun / an animated light not passed over |
 | `M3_PRINT_FLIPBOOK`, `M3_NO_FLIPBOOK`, `M3_NO_FLIPBOOK_FILL` | flipbook objects (one frame drawn at a time) counted / the rule off / holes left |
+| `M3_NO_EARLY_FILL=1` | the dome's roof panels left out where its recording's rolling start left them out |
 | `M3_NO_BLINK` | blinking nodes' rule off |
 | `M3_PRINT_TILE=L,C,R,W,H` | pack run: frames where that block of a tile map changes |
 | `M3_HIT_ART_RAW=FILE` | the tank's hit-row art as recorded, raw |

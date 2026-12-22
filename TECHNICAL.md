@@ -815,12 +815,14 @@ In `core/docs/TECHNICAL.md`, under the same headings.
   | 125% and AO Low | 9.8-10.6 | 2.0 | 56-58 | 0.1 |
   | 125% and AO Medium | 11.0-11.5 | 2.7 | 53-56 | 0.1-0.4 |
 
-- **60 pictures a second are lost from about 9.5 ms of GPU time, not 16.7**: the renderer
-  has one frame in work (`present` waits for the picture's fence, then the next one is
+- **60 pictures a second were lost from about 9.5 ms of GPU time, not 16.7**: the renderer
+  had one frame in work (`present` waits for the picture's fence, then the next one is
   made), so the CPU's part of a picture (about 6 ms, from the sum) and the GPU's add up. The game itself ran on
   time (0 frames late): what is dropped are smooth motion's pictures.
 - So the 4 ms budget for all new effects is about right as things are; two frames in work
-  should give up to about 6 ms more, for up to a picture's more delay (not tried).
+  should give up to about 6 ms more. **Done the same day** (core TECHNICAL 5l): on the laptop 44
+  pictures a second became 55-68, for a few ms more delay. Not yet measured on the SER8
+  (the table above is from before; AO High at 60 is the test).
 
 #### Debug switches added
 

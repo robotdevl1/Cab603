@@ -160,7 +160,10 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in SegaBassNative.
-  Since v0.1.19 (2026-12-22): **live car shadows** (Settings > Car shadow: Arcade,
+  Since v0.1.19 (2026-12-22): **two frames in work** (the CPU makes a picture while the
+  GPU draws the one before: core TECHNICAL 5l; the laptop's race 44 to 55-68 pictures a second;
+  the SER8 to be measured), the dome's roof panels no longer go out in the corner after the
+  waterfalls (TECHNICAL 12 "The roof's panels"), **live car shadows** (Settings > Car shadow: Arcade,
   Live, Live high; Arcade by default, as before; the cars set down on the road; the old flat shadow
   under the player's car is gone), far cars no longer warp in smooth motion (core TECHNICAL 5b; shadows: TECHNICAL "The cars' live
   shadows"; open: cars on each other), **Ambient occlusion** in Settings (Off, Low,

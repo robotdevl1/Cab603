@@ -15,13 +15,14 @@ build/cab603_headless --from-3d out/x/f03600.pic --gpu 496x384 --variants --out 
 M3_LIGHTING=0|1 M3_TEX_FILTER=0|1|2 M3_MSAA=1|2|4|8 ... --from-3d F.pic --gpu 992x768   # the look (0 0 1 = arcade)
 M3_DRAW_REPEAT=40 ... --from-3d F.pic --gpu 1920x1080 --wide      # ms a picture (GPU cost); M3_DRAW_NO_READ=1: without the read backs
 M3_LOG_GPU_TIME=1 M3_DRAW_REPEAT=40 M3_DRAW_NO_READ=1 ...           # + the GPU's own time by timestamps, whole and by pass; M3_DRAW_GAP_MS=N: N ms idle after each picture
+M3_FRAMES_IN_WORK=1 ...                                             # each picture waits for the one before (core TECHNICAL 5l); 2 is the default
 M3_LOG_GPU_TIME=1 build/cab603 ... (app: --env M3_LOG_GPU_TIME=1)   # the window: a line every 5 s (GPU ms of the draw and the blit, the CPU's waits, recording, sheet uploads; TECHNICAL 17 "Phase 5c")
 M3_SCALE_3D=67 ...                                                # the 3D at 67% (25-200), HUD full size (core TECHNICAL 5i); M3_PRINT_HUD_LOTS=1: the HUD 3D's boxes
 M3_AO=0..3 [M3_AO_SHOW=1] [M3_AO_RADIUS=2.5] [M3_AO_POWER=2] ...    # ambient occlusion's level over the setting (core TECHNICAL 5j); SHOW: it alone, white where open
 --live-shadows 1|2 [M3_PRINT_SHADOW_MAP=1] [M3_SHADOW_STRENGTH=0.5] [M3_SHADOW_CONTACT=0.8] ...   # the cars' live shadows (core TECHNICAL 5k); a .pic lacks the player's place (M3_PLAYER_CAR=X,Y,Z)
 M3_SPLIT_3D=1 ...                                                 # the 3D's pass broken at "opaque done" (depth readable, then back): must change no byte (core TECHNICAL 5h)
 M3_VK11=1 ...                                                     # the Vulkan 1.1 path (render passes) on a 1.3 GPU (TECHNICAL 17)
-VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation ...                 # Vulkan's checks (installed); clean except layer.frag's unused glow (TECHNICAL 17)
+VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation [VK_LAYER_VALIDATE_SYNC=1] ...   # Vulkan's checks (installed); clean except layer.frag's unused glow (TECHNICAL 17)
 M3_LAYERS=1 / M3_LAYERS_WIDE=1 ... --from-3d F.pic [--wide]       # tile layers alone
 M3_PAL_INDEX=1 M3_LAYERS=1 ... --from-3d F.pic                   # layers with palette index n as colour (R,G,B 5 bits each)
 M3_PRINT_SIDES / M3_PRINT_FRUSTUM / M3_PRINT_SPREAD / M3_PRINT_VP=1  # debug prints (SPREAD: also each HUD viewport's extent and shift)
@@ -74,6 +75,7 @@ M3_PACK_DUMP=1 M3_PACK_DUMP_AT=7060 M3_PACK_OUT=out/x.bin build/cab603_headless 
 M3_PACK_DUMP=4 M3_PACK_DUMP_AT=4180-4220 ... --make-scenery N --out D   # every 4th frame from 4180 to 4220
 M3_PRINT_SAMPLES=3940-4060:3 ... --scenery N --from-3d F.pic         # on load: each pack sample's camera and objects (moving / still) in that range (M3_PRINT_DOME: the playhead and how far its camera is)
 M3_PRINT_FLIPBOOK=1 / M3_NO_FLIPBOOK=1 ... --scenery N --from-3d F.pic   # flipbook frames (waterfalls, banners: drawn one a frame) counted / the rule off
+M3_NO_EARLY_FILL=1 ... --dome --from-3d F.pic                     # the dome's roof panels as recorded: none near the rolling start's samples (TECHNICAL 12 \"The roof's panels\")
 M3_NO_BLINK=1 ... --scenery N --from-3d F.pic                      # blinking nodes' rule off (LED boards, airport lights; M3_PRINT_FLIPBOOK lists them with their period; the sea's culled edges are not blinks: floor 8)
 M3_PRINT_BOWLING=1|N M3_NO_BOWLING=1 build/cab603_headless --scud-course 4 --drive 3000 ...   # SB's bowling pins (scud_bowling.*): each ball / a trace every N frames / off
 M3_PRINT_DRIVE=1 M3_DRIVEBOARD_LOG=1|2 M3_DRIVE_REPLY=1 build/cab603_headless ... --drive 3000   # the drive board: its motor decoded each frame it changes (torque + right, gain, centring, shaker) / its port writes (changes / all) / its replies to the game (TECHNICAL 9c2, 9c3); the board alone: core/tools/dev/drive_probe.cpp
