@@ -198,6 +198,8 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_PLAYER_CAR=X,Y,Z` | (headless) the player car's place for a saved scene (its shadow) |
 | `M3_DRAW_REPEAT=N`, `M3_DRAW_NO_READ`, `M3_DRAW_GAP_MS=N` | (headless) one picture drawn N times, timed; without reading it back; idle between |
 | `M3_LOG_GPU_TIME` | the GPU's own time by timestamps, whole and by pass (the window: two lines every 5 s) |
+| `M3_SCALE_3D=P` | the 3D drawn at P percent of the picture's size (25-200), over the setting |
+| `M3_PRINT_HUD_LOTS` | the boxes the HUD's 3D is drawn in at full size, when the 3D is scaled |
 | `M3_SPLIT_3D=1` | the 3D's pass ended and taken up again after the opaque polygons, as an effect that reads the depth would (the picture must stay the same) |
 | `M3_VK11` | the Vulkan 1.1 path on a 1.3 GPU |
 | `M3_VK_DRIVER=lib.so` | (headless) that Vulkan driver opened directly, no loader (a desktop ICD, or an Android HAL driver such as Turnip): a custom driver timed from adb's shell |

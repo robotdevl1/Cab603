@@ -8028,6 +8028,14 @@ clock and load (a GPU half asleep takes longer). Tried on the laptop, stopped by
 a signal as Steam does; run on the SER8 in Gaming mode the same day (section 5d
 "Cost of today's picture on the SER8").
 
+### The 3D's own resolution (2026-12-22; Settings > 3D resolution)
+
+- The core's (core TECHNICAL 5i). Checked here: `regress.sh` clean at 100%
+  (seven races and the exactness checks), `ctest`; PE from the course select to
+  the race at 50% beside 100% (17 pictures: the same screens); in the window,
+  a race at 67%, changed to 50% from the pause menu; Windows and Android built,
+  not run. Not timed on the SER8: `cab603-log.sh` gives it.
+
 ### The core brought up to core603 4617d2c: groundwork for effects, fades (2026-12-22)
 
 - The renderer's groundwork (core TECHNICAL 5h): no

@@ -54,7 +54,7 @@ reported by the maintainer while playing:
 
 ## Our code
 
-`core/src/core/video/vk_renderer.cpp` (about 1,300 lines), `vk_passes.cpp` (the
+`core/src/core/video/vk_renderer.cpp` (about 1,700 lines), `vk_passes.cpp` (the
 Vulkan 1.1 path) and the shaders in `core/src/core/video/shaders/`.
 
 - **The projection** (`model.vert`): the walker gives view-space
@@ -88,6 +88,11 @@ depth).
 - **The 2D** layers are drawn by the tile generator on the CPU, uploaded
   as two pictures (under and over), and drawn as full-screen quads before
   and after the 3D (`layer.frag`).
+- **The 3D's own resolution** (Settings > 3D resolution; `scale.cpp`,
+  `scale.frag`): the world can be drawn smaller or larger than the
+  picture, then brought to its size. The HUD's dials and map are 3D too
+  (the last priority), so they are drawn after that, at full size, each
+  in a pass over its own box; the HUD layer and the menus come last.
 - **Headless** draws into an offscreen picture of any size and reads it
   back to a PNG; the window draws the same picture to the swapchain.
 - **Vulkan 1.3 or 1.1.** The drawing code is written for dynamic
