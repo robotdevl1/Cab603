@@ -114,10 +114,14 @@ covering the 4:3 picture, is drawn again beside itself out to the edges
 - `picture_sides`: a whole picture whose hidden columns are odd gets its
   sides made line by line. A **chequered band** is found by its two
   commonest light colours, its cell size voted (16 to 64 pixels: 48 for
-  GENTLEMEN), a true chequer fitted to the votes and carried out; other
+  GENTLEMEN), a true chequer fitted to the votes and carried out (none
+  when it fits less than half of them); other
   lines take one colour that fills half the edge, or are mirrored (the
   flames). A picture of 2000 colours or more is a **photo** (Scud Race's
-  course select) and every line is mirrored.
+  course select) and every line is mirrored. A **card**, words on bars
+  over a photograph (700 colours or more, no chequer), has its bars
+  carried out and only the photograph's outer edge mirrored, so no word
+  shows backwards.
 - `wide_sides`: words must not repeat. The map being only 16 columns
   wider than the picture, the sides would show the picture's other half
   (THE HEAT IS had EAT and THE beside it). Per line, what joins the edge

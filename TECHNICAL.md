@@ -7950,3 +7950,22 @@ issues: the two reported bugs). `core-split` fast-forwarded into `main`;
 release.yml built from the submodule without change (notes, linux,
 windows, android, release all green; the three packages published).
 Phase 2 is done; phase 3 (the fishing game on core603) is SegaBassNative's.
+
+### The core brought up to core603 cf2142c (2026-12-22)
+
+From 6da358f, 17 commits, nearly all hooks for Reel603 which Cab603 does
+not set (menu fonts and colours, moving title water, the water pass, the
+mouse, bloom by viewport; core TECHNICAL 2j-2r, 5d-5f). Two change shared
+paths: models that start with shared vertices are drawn when their lower
+detail level is found (core 2o), and `picture_sides` takes a chequer only
+when it fits half the votes and knows cards of words (core 5f).
+No change to Cab603's code. Checked: `ctest`; the seven recorded races
+the same; recompiler = interpreter and poll-loop skip = none; the window's
+menus (PREPARE, title, main menu, Link play) and a race at 960x540 looked
+at; `check_sharing.py` clean. Not checked: the Windows and Android builds,
+the logos and title pictures made again to their end, wide pictures beyond
+16:9 (core603 reports the titles and 26 wide pictures byte-equal).
+
+The checks in parts, quicker on the laptop: `regress.sh` with all seven
+names (no exactness checks then) beside `jit_exact.sh 3000` and the poll-loop pair:
+154 s, against 228 s in one go for v0.1.17.

@@ -117,6 +117,7 @@ Chapters [2a](../2-board/2a-board-map.md), [2b](../2-board/2b-boot.md),
 | `M3_RAM_POKE="F,ADDR,VAL,..;.."` | (headless) 16-bit values into main RAM at frame F (a race made short, say) |
 | `M3_LOG_UART` | every read of the main board's serial port |
 | `M3_LOG_EEPROM`, `M3_LOG_EEPROM_RAW` | the EEPROM's commands / its pins, bit by bit |
+| `M3_BACKUP_POKE="F,OFFSET,VAL,..;.."` | (headless) the same into the backup SRAM, at an offset in `backup.bin` |
 | `M3_EEPROM_POKE="I=V,.."` | (headless) bytes of the game's settings record (its check made again) |
 | `M3_GAME_SETTINGS="D,M,C"` | (headless) difficulty, game mode and coins written into the EEPROM before power on |
 | `M3_NEW_EEPROM` | (headless) a new EEPROM left as the game makes it (link MASTER), not made SINGLE |
@@ -160,6 +161,7 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | Switch | What it does |
 |---|---|
 | `M3_LIGHTING=0\|1`, `M3_TEX_FILTER=0\|1\|2`, `M3_MSAA=1\|2\|4\|8` | the look: lighting, texture filter, antialiasing (`0 0 1` the arcade's) |
+| `M3_WATER_PLAIN` | a game's water pass off, its polygons as the model shader draws them (no game here has one) |
 | `M3_BLOOM_STRENGTH`, `M3_BLOOM_SELF`, `M3_BLOOM_LIT` | bloom: its strength, the self-lit brightness it starts at, the lit light beyond white |
 | `M3_NO_FOG` | fog off |
 | `M3_NO_SPOT` | the Real3D spotlight not drawn |
@@ -314,7 +316,7 @@ Chapters [8a](../8-front-end/8a-menus.md),
 
 | Switch | What it does |
 |---|---|
-| `M3_UI_SCRIPT="T:Key,T-U:Key,.."` | keys pressed in the window by its clock (T-U held) |
+| `M3_UI_SCRIPT="T:Key,T-U:Key,.."` | keys pressed in the window by its clock (T-U held); `Mouse+40-25` moves the mouse, `MouseLeft` / `MouseRight` its buttons |
 | `M3_UI_SHOTS="T,.."` | pictures of the window at those times (to `--shot-dir`) |
 | `M3_UI_SHOTS_ROMS=T`, `M3_UI_SHOTS_PREPARE=T,..` | the first start's ROMs screen / the PREPARE screen, pictured |
 | `M3_ROMS_DROP="T:FILE"` | files dropped on the ROMs screen at T |
