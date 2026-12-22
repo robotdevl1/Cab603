@@ -18,9 +18,11 @@ namespace m3 {
 struct DomePack;
 
 struct RaceState {
-    // the player's car gets the shadow the game gives the AI cars (the
-    // setting "Car shadow", TECHNICAL 5d; set by the window's thread, read once a walk)
-    std::atomic<bool> car_shadow{false};
+    // the setting "Car shadow" (TECHNICAL 5d; set by the window's thread, read
+    // once a walk): 0 the arcade's (none under the player's car), 1 the player's
+    // car gets the shadow the game gives the AI cars, 2 and 3 live shadows
+    // under every car (3: high) in place of the game's
+    std::atomic<int> car_shadow{0};
     // a Scud pack's light (TECHNICAL 5d): the settings "Baked light" (cars
     // and scenery take the light baked in the pack) and "Flame light" (the
     // flames light what is near them); set by the window's thread, read once a walk
@@ -53,7 +55,20 @@ struct RaceState {
     uint32_t shadow_child = 0;
     float shadow_flat = 0.1f;
     const uint32_t* shadow_vrom = nullptr;
-    bool shadow_on = false;           // car_shadow, this walk
+    bool shadow_on = false;           // car_shadow 1, this walk
+    int live = 0;                     // car_shadow's live level (0 none, 1 on, 2 high), this walk
+    // live shadows, this walk: the places (world) of the cars, and the nodes that
+    // may be theirs: what each made (Scene's instances), its place in the world and in view space
+    struct CarPlace { float at[3]; };
+    struct CarPart { float at[3], view[3]; uint32_t first, count; };
+    std::vector<CarPlace> car_places;
+    std::vector<CarPart> car_parts;
+    bool part_open = false;           // the node being walked is one (its count at after_car_node)
+    bool part_player = false;         // rigid, at the player's place: its car if it is a whole body
+    float world_view[4][3] = {};      // the cars' world -> view space
+    bool have_view = false;
+    float sun[3] = {};                // towards the sun, world space, eased from picture to picture
+    uint32_t sun_picture = ~0u;
     bool player_shadow_done = false;  // the player's car has its shadow this walk (the game's or ours)
     bool shadow_pending = false;      // this car node is the player's body: its shadow after it (shadow_own)
     float shadow_own[12] = {};
@@ -106,8 +121,12 @@ struct RaceExtras final : SceneExtras {
     void viewport_end(SceneDraw&) const override;
     Car at_car_node(const CarNode&, SceneDraw&) const override;
     void after_car_node(const CarNode&, uint32_t vertices, SceneDraw&) const override;
+    void built(Scene&) const override;
 
 private:
+    static constexpr float LIVE_STRENGTH = 0.5f;   // the light a live shadow takes
+    static constexpr float LIVE_RANGE = 100.0f, LIVE_HIDE = 80.0f;   // units from the eye: none beyond; the game's own shadow kept beyond
+    bool live_shadow_node(const CarNode&, SceneDraw&) const;
     int toy_car_at(const float* t) const;   // Daytona's car (toy_cars) at this world place, or -1
     void draw_toy(int car, SceneDraw&) const;
     void toy_drawn_at(int n, const float own[4][4], const float parent[4][4]) const;

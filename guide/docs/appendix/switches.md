@@ -203,6 +203,8 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_AO=N` | ambient occlusion's level (0 off, 1 low, 2 medium, 3 high), over the setting |
 | `M3_AO_SHOW=1` | the occlusion alone instead of the opaque polygons, white where open (with a level) |
 | `M3_AO_RADIUS=R`, `M3_AO_POWER=P` | how far it looks (world units, 2.5) and how dark it gets (2) |
+| `M3_PRINT_SHADOW_MAP=1` | the live shadows' map: how many models cast, its width, the sun |
+| `M3_SHADOW_STRENGTH=S` | how much of the light a live shadow takes (0-1, 0.5) |
 | `M3_SPLIT_3D=1` | the 3D's pass ended and taken up again after the opaque polygons, as an effect that reads the depth would (the picture must stay the same) |
 | `M3_VK11` | the Vulkan 1.1 path on a 1.3 GPU |
 | `M3_VK_DRIVER=lib.so` | (headless) that Vulkan driver opened directly, no loader (a desktop ICD, or an Android HAL driver such as Turnip): a custom driver timed from adb's shell |

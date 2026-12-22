@@ -559,6 +559,7 @@ found out what the games themselves do, on our board, against Supermodel.
   kept alike). Scud Race itself (step 1.5) left as it is.
   `M3_PRINT_SHADOW=1` prints the shadow nodes met (and every rigid car-like
   depth-2 node, `body dl`, with its place).
+  Since 2026-12-22 the setting has four values: "The cars' live shadows" below.
   **Bug 13 (2026-12-07): a see-through dark square with tyre smoke.** The
   tyre smoke's puffs are rigid depth-2 display-list nodes placed at the
   car (6-vertex camera-facing quads, models 0x398xxx in their own viewport,
@@ -8089,3 +8090,27 @@ the logos and title pictures made again to their end, wide pictures beyond
 The checks in parts, quicker on the laptop: `regress.sh` with all seven
 names (no exactness checks then) beside `jit_exact.sh 3000` and the poll-loop pair:
 154 s, against 228 s in one go for v0.1.17.
+
+### The cars' live shadows (2026-12-22; Settings > Car shadow; TECHNICAL 5d's player's shadow)
+
+core603's live shadows (its TECHNICAL 5k) given Daytona's cars: `RaceExtras::live_shadow_node`,
+`built` (`src/games/daytona/race_extras.cpp`). Settings > Car shadow (`car_shadow`): 0 Arcade
+(the default, as before), 1 All cars (the old "on"), 2 Live, 3 Live, high; headless `--live-shadows 1|2`.
+
+- **Which nodes are a car's**: depth-2 display-list nodes are scenery too (179 rigid
+  ones in one PE frame, 5 AI cars near). The game's flattened shadow node stands at exactly
+  its car's body's place (PE and BotE, every one looked at), so it says where an AI car
+  is; `player_car` says where the player's is. Nodes within 2.5 units of one are its
+  body and wheels; a model reaching over 5 units from its place is not taken.
+- **The game's own shadow** is left out up to 80 units from the eye, where the live one
+  stands for it; beyond, it stays. The live one fades out from 75 to 100.
+- **The sun**: the scenery's (the viewport with the most polygons and no car), not the
+  cars', a few degrees off in PE. The course's stretches have suns of their own: it is
+  eased, 8% of the way a picture, and held at 40 degrees up or more.
+- All of the full-width priority-0 viewports share one eye space, so one map does.
+- **SUPER BEGINNER's toys** keep the shadows recorded with them.
+- Not done: a car's shadow on another car (casters take none). A `.pic` has no player's
+  place, so there only the AI cars cast (`M3_PLAYER_CAR` gives it).
+- Looked at: PE BEGINNER (the grid, chase views, the bumper view, the attract's pack), BotE
+  BEGINNER, PE EXPERT (a snapshot), Scud MEDIUM plain and mirrored, SUPER BEGINNER, the row in the window's menu.
+  Off, the recorded races are as before. Not looked at: link play, a phone, the SER8.

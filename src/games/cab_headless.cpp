@@ -40,15 +40,17 @@ std::string Headless::usage() const {
            "            [--scud-graft N FILE]  (Scud's courses in Daytona, TECHNICAL 15)\n"
            "            [--drive F]  (our autopilot steers player 1 along AI line 0 from frame F)\n"
            "            [--no-baked-light] [--no-flame-light]  (Scud packs' light along the track, torches)\n"
-           "            [--car-shadow]  (the AI cars' shadow under the player's car too; off by default, as in the arcade)\n";
+           "            [--car-shadow]  (the AI cars' shadow under the player's car too; off by default, as in the arcade)\n"
+           "            [--live-shadows 1|2]  (every car casts its own shadow; 2: high)\n";
 }
 
 bool Headless::arg(const std::string& a, const std::function<std::string()>& next) {
     if (a == "--drive") drive_from = strtoull(next().c_str(), nullptr, 0);   // steer the player along AI line 0 from that frame (laps in tests)
     else if (a == "--no-baked-light") race_state.baked_light = false;   // Scud courses' cars without the light along the track (TECHNICAL 5d)
     else if (a == "--no-flame-light") race_state.flame_light = false;   // Scud's torches not lighting what is near (TECHNICAL 5d "Flame light")
-    else if (a == "--car-shadow") race_state.car_shadow = true;   // the player's car gets the AI cars' shadow (off by default, as the arcade; TECHNICAL 5d)
-    else if (a == "--no-car-shadow") race_state.car_shadow = false;   // (the default)
+    else if (a == "--car-shadow") race_state.car_shadow = 1;   // the player's car gets the AI cars' shadow (off by default, as the arcade; TECHNICAL 5d)
+    else if (a == "--no-car-shadow") race_state.car_shadow = 0;   // (the default)
+    else if (a == "--live-shadows") race_state.car_shadow = 1 + std::clamp(atoi(next().c_str()), 1, 2);   // every car casts its own (1 on, 2 high; TECHNICAL 5d)
     else if (a == "--link") link_to = next();
     else if (a == "--link-port") link_port = atoi(next().c_str());
     else if (a == "--link-count") link_count = atoi(next().c_str());

@@ -94,7 +94,7 @@ our board and against Supermodel's picture (read and run, never copied).
   (MAME shows none either). The walk learns the shadow from the AI cars
   and draws it under the player's car too. **Off by default** (the
   maintainer: its hard edge under the bumper looked wrong beside the
-  soft dark patch already there); Settings, Car shadow, or headless
+  soft dark patch already there); Settings, Car shadow, All cars, or headless
   `--car-shadow`.
 - **Light along the track** (Scud's courses only, chapter 12c). When a
   course's scenery pack is made on the player's machine
@@ -132,6 +132,17 @@ our board and against Supermodel's picture (read and run, never copied).
   multiplied onto the picture. Lamps and signs are left out by a mask, and
   fog fades it. Low and Medium work at half size, High at full
   (`core/src/core/video/ao.cpp`, `ao.frag`).
+
+- **Live car shadows** (Settings, Car shadow: Live, or Live, high; off by
+  default): each car casts its own shape on the road. The cars are drawn
+  once more as seen from the sun, keeping only their depth; then each lit
+  pixel asks whether a car stands between it and the sun. The game never says
+  "this is a car": its flat shadow model sits at exactly the car's place,
+  so it points the car out, and is then left undrawn. Only cars cast, because
+  the scene holds only what the camera sees: a building behind you
+  could not cast, and its shadow would pop in and out
+  (`core/src/core/video/shadow.cpp`; which are cars,
+  `src/games/daytona/race_extras.cpp`).
 
 **Off draws the picture of before.** Bloom off and the car shadow off
 were checked against the build before them: 0 pixels different (`magick
@@ -226,6 +237,13 @@ course and MEDIUM's flames (part 12) are where it shows.
     float just off the body. Now a thing must stand 0.02 units off a
     surface to shade it.
 
+!!! note "Most of the work was empty road"
+    The first live shadows cost 7 ms a picture on our laptop, 15 at the high level:
+    every pixel of road near the cars averaged 36 or 64 points of an empty
+    map. The program already knows where the cars are on it, so it now hands the
+    shader a grid of 64 x 64 yes-or-no squares to look at first: the same
+    picture to the byte for 1-2 ms.
+
 ## Where the detail is
 
 TECHNICAL.md 5c: "Lighting: Enhanced", "Textures: Smooth", "Textures:
@@ -235,4 +253,4 @@ along a course", "MEDIUM's hall", "Supermodel's light rules we lack",
 "Step 1.5+ light, made real", "The spotlight", "The spotlight drawn",
 "The player's car shadow", "Light along the track", "Flame light", "Baked
 light on the scenery", "The head left out of the baked light", "Flame
-light's cost cut", "Bloom", "Cost now". The core's TECHNICAL.md 5j: "Ambient occlusion".
+light's cost cut", "Bloom", "Cost now". The core's TECHNICAL.md 5j: "Ambient occlusion"; 5k: "Live shadows".

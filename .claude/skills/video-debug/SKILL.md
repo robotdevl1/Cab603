@@ -18,6 +18,7 @@ M3_LOG_GPU_TIME=1 M3_DRAW_REPEAT=40 M3_DRAW_NO_READ=1 ...           # + the GPU'
 M3_LOG_GPU_TIME=1 build/cab603 ... (app: --env M3_LOG_GPU_TIME=1)   # the window: a line every 5 s (GPU ms of the draw and the blit, the CPU's waits, recording, sheet uploads; TECHNICAL 17 "Phase 5c")
 M3_SCALE_3D=67 ...                                                # the 3D at 67% (25-200), HUD full size (core TECHNICAL 5i); M3_PRINT_HUD_LOTS=1: the HUD 3D's boxes
 M3_AO=0..3 [M3_AO_SHOW=1] [M3_AO_RADIUS=2.5] [M3_AO_POWER=2] ...    # ambient occlusion's level over the setting (core TECHNICAL 5j); SHOW: it alone, white where open
+--live-shadows 1|2 [M3_PRINT_SHADOW_MAP=1] [M3_SHADOW_STRENGTH=0.5] ...   # the cars' live shadows (core TECHNICAL 5k); a .pic lacks the player's place (M3_PLAYER_CAR=X,Y,Z)
 M3_SPLIT_3D=1 ...                                                 # the 3D's pass broken at "opaque done" (depth readable, then back): must change no byte (core TECHNICAL 5h)
 M3_VK11=1 ...                                                     # the Vulkan 1.1 path (render passes) on a 1.3 GPU (TECHNICAL 17)
 VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation ...                 # Vulkan's checks (installed); clean except layer.frag's unused glow (TECHNICAL 17)

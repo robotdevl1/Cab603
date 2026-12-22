@@ -25,7 +25,7 @@ static bool scud_key(const char* k, int v, m3::ScudSettings& s) {
 }
 
 bool Options::load_line(const char* key, const std::string& sv, int v) {
-    if (!strcmp(key, "car_shadow")) car_shadow = v != 0;
+    if (!strcmp(key, "car_shadow")) car_shadow = std::clamp(v, 0, 3);
     else if (!strcmp(key, "baked_light")) baked_light = v != 0;
     else if (!strcmp(key, "flame_light")) flame_light = v != 0;
     else if (!strcmp(key, "beginner")) beginner = v ? 1 : 0;
@@ -53,7 +53,7 @@ void Options::save_lines(FILE* f) const {
     fprintf(f, "# BEGINNER's scenery: 0 outdoor, 1 the dome (Battle on the Edge's)\nbeginner = %d\n", beginner);
     fprintf(f, "# with game = dayto2pe: 1 = the main menu's Game \"Daytona USA 2 + Scud\" (Scud Race's courses on our select; needs scudplus)\nscud_courses = %d\n", scud_courses);
     fprintf(f, "# Scud's courses' start: 0 each its own (MEDIUM and EXPERT standing), 1 all rolling\nscud_start = %d\n", scud_rolling);
-    fprintf(f, "# the player's car: 1 a shadow under it as the AI cars have, 0 none (the arcade's)\ncar_shadow = %d\n", car_shadow);
+    fprintf(f, "# the cars' shadows: 0 the arcade's (none under yours), 1 the arcade's under yours too, 2 live, 3 live, high\ncar_shadow = %d\n", car_shadow);
     fprintf(f, "# Scud Race's courses: 1 the cars darken in tunnels and under bridges (light baked with the course), 0 the arcade's light everywhere\nbaked_light = %d\n", baked_light);
     fprintf(f, "# Scud Race's courses: 1 the torches light the cars and walls near them, 0 the arcade's light\nflame_light = %d\n", flame_light);
     fprintf(f, "# the music board's tune behind the menus (0 none, 1-18 its tunes)\nmenu_music = %d\n", menu_music);

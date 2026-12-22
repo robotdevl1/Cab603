@@ -41,7 +41,7 @@ const char* const GAME_HELP_SCUD = "Scud Race Plus, the original arcade game, wi
 const char* const GAME_HELP_BOTH = "Scud Race's courses in Daytona USA 2's arcade engine: Scud's scenery with Daytona's cars and mirror courses.\nNeeds: dayto2pe.zip, scudplus.zip, scud.zip";
 
 const std::vector<GameRow> display_rows = {
-    {"Car shadow", "Your car gets the shadow the arcade draws under the other cars. Off: none under yours, as in the arcade.", GameRow::TOGGLE, CAR_SHADOW},
+    {"Car shadow", "Arcade: a soft patch under the other cars, none under yours. All cars: yours too. Live: every car casts its own shape on the road, from the sun. Live, high: finer edges, more work for the GPU.", GameRow::CHOICE, CAR_SHADOW},
     {"Baked light", "On Scud Race's courses the cars and the scenery darken in tunnels, halls and under bridges, and buildings cast shadows, from light worked out when the course is made. Off: the same light everywhere, as in the arcade.", GameRow::TOGGLE, BAKED_LIGHT},
     {"Flame light", "On Scud Race's courses the torches and braziers light the cars and the walls round them, flickering. Off: the arcade's light.", GameRow::TOGGLE, FLAME_LIGHT},
 };
@@ -155,6 +155,10 @@ std::string Rows::value_text(const std::string& set, int id, int action) const {
         static const char* names[] = {"International", "Japan", "USA", "Export", "Australia"};
         return names[std::clamp(g.country, 0, 4)];
     }
+    case CAR_SHADOW: {
+        static const char* names[] = {"Arcade", "All cars", "Live", "Live, high"};
+        return names[std::clamp(opt.car_shadow, 0, 3)];
+    }
     case SCUD_COUNTRY: {
         static const char* names[] = {"Japan", "USA", "Export"};
         return names[std::clamp(opt.scud.country, 0, 2)];
@@ -165,7 +169,6 @@ std::string Rows::value_text(const std::string& set, int id, int action) const {
 
 bool Rows::toggle(const std::string& set, int id) const {
     switch (id) {
-    case CAR_SHADOW: return opt.car_shadow;
     case BAKED_LIGHT: return opt.baked_light;
     case FLAME_LIGHT: return opt.flame_light;
     case FREE_PLAY: return free_play(set);
@@ -180,7 +183,7 @@ Request Rows::activate(const std::string& set, int id, int action, int dir, ui::
     m3::D2Settings& g = opt.game;
     m3::ScudSettings& sc = opt.scud;
     switch (id) {
-    case CAR_SHADOW: opt.car_shadow = !opt.car_shadow; return Request::SettingsChanged;
+    case CAR_SHADOW: step(opt.car_shadow, 0, 3); return Request::SettingsChanged;
     case BAKED_LIGHT: opt.baked_light = !opt.baked_light; return Request::SettingsChanged;
     case FLAME_LIGHT: opt.flame_light = !opt.flame_light; return Request::SettingsChanged;
     case BEGINNER: opt.beginner = !opt.beginner; return Request::SettingsChanged;
