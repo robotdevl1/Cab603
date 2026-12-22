@@ -162,7 +162,7 @@ Open:
   the core: phase 3 (the fishing game on it) in SegaBassNative.
 - **Two bugs reported by a player** (a YouTube comment, 2026-12-21): (1) the
   Hornet's own engine not heard, the same with the other cars' in-car view:
-  **fixed 2026-12-22**, after v0.1.18 (not released yet): the main layer of
+  **fixed 2026-12-22**, released in v0.1.19: the main layer of
   the player's engine was read from the wrong half of the sample ROM
   (core TECHNICAL 6 "The sample ROM's upper half"); the
   maintainer listened: better. (2) On Daytona USA 2 + Scud Race,
