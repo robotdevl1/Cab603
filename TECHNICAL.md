@@ -497,7 +497,8 @@ found out what the games themselves do, on our board, against Supermodel.
 #### The spotlight drawn
 
 - **The spotlight drawn** (2026-12-07, the lighting plan Step 1; `scene.cpp`
-  viewport words, `vk_renderer.cpp` push constants (now 112 bytes),
+  viewport words, `vk_renderer.cpp` push constants (since 2026-12-22 a
+  uniform buffer, `ViewData`: core TECHNICAL 5h),
   `model.frag` `spotlight()`; our code from MAME's word notes and
   Supermodel's rule, read only). The words: 0x1E / 0x1D the centre x / y
   (low 16 bits, signed 13.3, screen pixels from the top left) and the size
@@ -644,7 +645,8 @@ found out what the games themselves do, on our board, against Supermodel.
   camera in `draw_substitute`, a car's parent at its node; viewports with the
   same camera share one list: 7 viewports x 16 overflowed a 64-light
   buffer and the course got none); a uniform buffer (binding 2, 256 lights)
-  and push constant `lights` (first, count; the block now 128 bytes);
+  and push constant `lights` (first, count; the block then 128 bytes, 96 since
+  the spotlight moved out of it: core TECHNICAL 5h);
   `model.frag` `point_lights()` adds to every lit polygon (flag 28) warm
   light (1, 0.55, 0.22) x power x (1 - d / r)^2 x facing (wrapped 0.3),
   each flame flickering on its own (three sine waves). Smoothing copies the
@@ -760,6 +762,7 @@ In `core/docs/TECHNICAL.md`, under the same headings.
 
   720p has 44% of the pixels and takes 53-56% of the time. Timed with
   other work running, the same picture read 34-50 ms: check `uptime` first.
+  By pass (opaque, the rest, bloom, HUD): core TECHNICAL 5h.
 
 #### Debug switches added
 
@@ -7992,6 +7995,24 @@ issues: the two reported bugs). `core-split` fast-forwarded into `main`;
 release.yml built from the submodule without change (notes, linux,
 windows, android, release all green; the three packages published).
 Phase 2 is done; phase 3 (the fishing game on core603) is SegaBassNative's.
+
+### The core brought up to core603 4617d2c: groundwork for effects, fades (2026-12-22)
+
+- The renderer's groundwork (core TECHNICAL 5h): no
+  picture changed. Against the core just before it: races of PE, BotE, SUPER
+  BEGINNER and Scud Race Plus, 60 pictures each (480x270 wide, bloom), plain,
+  with `M3_SPLIT_3D=1`, and that with `M3_VK11=1`: all byte-equal; three
+  frames without MSAA the same.
+- **Also in this core: the tile layers' colour offsets** (core TECHNICAL 5
+  "The tile layers' colour offsets"): GENTLEMEN START YOUR ENGINES now fades to
+  black. `regress.sh`: five races and the exactness checks pass; `sb` and
+  `scud_medium` differ in frame 3000 alone, inside that fade (now black);
+  with `M3_NO_COLOUR_OFFSET=1` both equal their recordings to the pixel. The
+  new recordings wait for the maintainer. Not compared with Supermodel here.
+- Checked too: `ctest`; a race and the main menu in the window; the
+  Windows and Android builds made, a Windows race under Wine the same as
+  Linux's. Not run: the Android app on a device, Windows's Vulkan on real
+  hardware.
 
 ### The core brought up to core603 1e0f264: scroll fog (2026-12-22)
 

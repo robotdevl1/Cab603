@@ -51,8 +51,8 @@ Here "the hardware" is the phone:
    logs a "slow game" line (ms a frame for the board, the wait for the
    sound thread, the sound thread's own work); `M3_LOG_GPU_TIME=1` adds a
    line every 5 s from the renderer (pictures a second, the CPU's
-   recording, the GPU's own time from timestamps written round each
-   submit). F10 dumps hold `history.csv`, a row a second, and the
+   recording, the GPU's own time from timestamps round each submit and
+   between its passes). F10 dumps hold `history.csv`, a row a second, and the
    threads' CPU shares.
 2. **The headless program on the phone**, no pictures, with
    `--mem-every 1000`: a line every 1000 frames with the seconds since the
