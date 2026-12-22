@@ -8028,6 +8028,15 @@ clock and load (a GPU half asleep takes longer). Tried on the laptop, stopped by
 a signal as Steam does; run on the SER8 in Gaming mode the same day (section 5d
 "Cost of today's picture on the SER8").
 
+### Ambient occlusion (2026-12-22; Settings > Ambient occlusion)
+
+- The core's (core TECHNICAL 5j: how, costs, faults met). Off by default. Checked
+  here: `regress.sh` clean with it off (seven races and the exactness checks),
+  `ctest`; in the window a PE race at Medium, and the row changed and saved
+  from the menu; Windows and Android built, not run. Not timed or looked at on the
+  SER8: `cab603-log.sh` gives its time ("ambient occlusion" in the by-pass line).
+- On the laptop at 1080p: Low 6-7 ms, Medium 8-9, High 18-20, on top of 24-28.
+
 ### The 3D's own resolution (2026-12-22; Settings > 3D resolution)
 
 - The core's (core TECHNICAL 5i). Checked here: `regress.sh` clean at 100%

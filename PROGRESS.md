@@ -160,7 +160,8 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in SegaBassNative.
-  Since v0.1.19 (2026-12-22): **3D resolution** in Settings (50-200% of the
+  Since v0.1.19 (2026-12-22): **Ambient occlusion** in Settings (Off, Low,
+  Medium, High; off by default, as before; core TECHNICAL 5j), **3D resolution** (50-200% of the
   picture; the HUD and the menus stay at full size; 100% as before; core
   TECHNICAL 5i), and before it core603 4617d2c (the renderer's
   groundwork for new effects, nothing to be seen; the game's fades to white and

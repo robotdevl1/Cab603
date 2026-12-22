@@ -124,6 +124,15 @@ our board and against Supermodel's picture (read and run, never copied).
   quarter, halved four times, and added back up (`core/src/core/video/bloom.cpp`).
   Daylight courses barely change; Scud's night and its flames glow.
 
+- **Ambient occlusion** (Settings, off by default): soft shade where
+  little light gets in: under the cars, along walls and kerbs. After the
+  opaque polygons, before glass and smoke, the renderer reads the depth
+  back and asks at each pixel how high the things around it rise along a
+  few lines. The answer is noisy, so it is averaged over 4x4 pixels, then
+  multiplied onto the picture. Lamps and signs are left out by a mask, and
+  fog fades it. Low and Medium work at half size, High at full
+  (`core/src/core/video/ao.cpp`, `ao.frag`).
+
 **Off draws the picture of before.** Bloom off and the car shadow off
 were checked against the build before them: 0 pixels different (`magick
 compare`). Away from Scud's packs the baked light's scales are exactly 1,
@@ -209,6 +218,14 @@ course and MEDIUM's flames (part 12) are where it shows.
     **Bloom's levels summed at full strength** washed the flames white; a threshold of 0.6 for self-lit polygons hazed
     BEGINNER NIGHT's pale building whole (0.75 keeps it to its lamps).
 
+!!! note "Shade where there was none"
+    The first ambient occlusion turned the whole road a few percent grey:
+    rounding a step to a pixel lifts it a hair over the road's own plane, and
+    that counted as something in the way. It also drew a halo round
+    the lettering on a car close by, because those decals are polygons that
+    float just off the body. Now a thing must stand 0.02 units off a
+    surface to shade it.
+
 ## Where the detail is
 
 TECHNICAL.md 5c: "Lighting: Enhanced", "Textures: Smooth", "Textures:
@@ -218,4 +235,4 @@ along a course", "MEDIUM's hall", "Supermodel's light rules we lack",
 "Step 1.5+ light, made real", "The spotlight", "The spotlight drawn",
 "The player's car shadow", "Light along the track", "Flame light", "Baked
 light on the scenery", "The head left out of the baked light", "Flame
-light's cost cut", "Bloom", "Cost now".
+light's cost cut", "Bloom", "Cost now". The core's TECHNICAL.md 5j: "Ambient occlusion".
