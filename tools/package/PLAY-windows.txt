@@ -11,6 +11,8 @@ Plus. The first time, the program makes what it needs from them in data/
 
 Run Cab603.exe (fullscreen at first; the menu's Settings change it), or
 from a command prompt Cab603.exe --size 1280x720 (a window, this time only).
+Cab603.exe --game dayto2pe --no-menu (or --game scudplus --no-menu):
+straight into that game, Esc quits: for LaunchBox, Steam and other front ends.
 Cab603.exe --mame-tint: textures take their polygon's colour as MAME
 draws them (the default is Supermodel's way: every textured polygon).
 Windows may warn about an unknown program the first time (it is not signed):

@@ -134,6 +134,9 @@ options pages, and the entries of the main menu's Game.
   names) at seconds after start; `M3_UI_SHOTS="T,..."` saves the window's
   picture then, menus included, as `ui_TTT.T.png` in `--shot-dir`.
   `--frames`, `--press` or `--no-menu` skip the menus (straight to GAME).
+- **Front ends**: `--game SET` picks the game for one run; with `--no-menu`
+  it starts at once and Esc quits. Started from another folder, the program
+  works in its own when the made games are there.
 
 ## Try it
 

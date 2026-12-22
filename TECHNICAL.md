@@ -1211,7 +1211,7 @@ logo, the modes in `main.cpp`.
   `board_selecting` (0x11) and `board_racing` (0x13-0x15);
   MAIN MENU asks the game thread to save the NVRAM and power the board on
   again (the recompiler keeps its compiled blocks, TECHNICAL 8). `--frames`, `--press`, `--no-menu`: straight to GAME
-  (tests). `--size` makes a window for this run only (not saved).
+  (tests; `--game SET --no-menu` for front ends, issue #4: core TECHNICAL 2i). `--size` makes a window for this run only (not saved).
 - **The main menu's layout** (2026-12-04, the maintainer's wish): the game's
   logo at the top right (640 reference pixels wide; 480 in the pause
   menu), the list on the left from y 180 (of 1080), so the 9 rows with

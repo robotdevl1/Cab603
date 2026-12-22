@@ -131,6 +131,24 @@ Steam as a non-Steam game. On Android, install the APK, then pick your zips
 from the ROMs screen's **Choose zips…** (step by step below).
 
 <details>
+<summary><b>Each game on its own in LaunchBox, Steam or another front end</b></summary>
+
+Start Cab603 once by itself, so it makes the games from your zips. Then add
+`Cab603.exe` (Linux: `cab603.sh`) once per game, with these parameters:
+
+| Game | Parameters |
+|---|---|
+| Daytona USA 2 | `--game dayto2pe --no-menu` |
+| Scud Race Plus | `--game scudplus --no-menu` |
+
+The game starts without the main menu, and Esc quits back to the front end.
+Leave out `--no-menu` to keep the menus. (Versions up to v0.1.17: `--data
+data/dayto2pe` or `--data data/scudplus` in place of `--game ...`, started in
+Cab603's own folder.)
+
+</details>
+
+<details>
 <summary><b>Android, step by step</b></summary>
 
 **Install the app**

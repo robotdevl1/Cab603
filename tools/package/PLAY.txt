@@ -11,6 +11,8 @@ Plus. The first time, the program makes what it needs from them in data/
 
 Run ./cab603.sh (fullscreen at first; the menu's Settings change it) or
 ./cab603.sh --size 1280x720 (a window, this time only).
+./cab603.sh --game dayto2pe --no-menu (or --game scudplus --no-menu):
+straight into that game, Esc quits: for LaunchBox, Steam and other front ends.
 ./cab603.sh --mame-tint: textures take their polygon's colour as MAME
 draws them (the default is Supermodel's way: every textured polygon).
 It opens on the menu while the arcade board boots behind it; PLAY shows

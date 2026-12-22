@@ -167,6 +167,13 @@ Open:
   Daytona alone, and whether the player's car or the CPU cars, not said);
   (2) on Daytona USA 2 + Scud Race, picking a Scud course starts BEGINNER
   (day) instead (which course, and whether VIEW was held, not said).
+- **The checkpoint sign on MEDIUM** (issue #5, 2026-12-22): a player sees its
+  lettering "glitched out" by the pirate ship. Not reproduced (the laptop's
+  Intel GPU): 4:3 and wide, Smooth motion half way, the three texture
+  filters and the window all draw it right. Asked the player for a picture,
+  version, GPU and settings.
+- **Each game started by a front end** (issue #4, 2026-12-22): done after
+  v0.1.17 (`--game SET --no-menu`; README "Get playing"), for the next release.
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
   (Adreno) phones, a player-installed Vulkan driver (Mesa's Turnip, or a
   newer Qualcomm one) loaded through libadrenotools in place of the
