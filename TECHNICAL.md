@@ -498,7 +498,7 @@ found out what the games themselves do, on our board, against Supermodel.
   Scud BEGINNER NIGHT frame 3897 (the wall and road yellow round the
   sparks, widescreen too); PE race frames 4000-4100 (count) and 4380 (a
   scrape): small changes only (54x63 px at 4380). Spot-on-fog (0x20 bits
-  8-10) not drawn (Supermodel: only for ECA). Approved by the maintainer on
+  8-10) not drawn then; since 2026-12-22 it is (core603 5 "Scroll fog"). Approved by the maintainer on
   the 780M PC (2026-12-10). Cost: none measured (17.09
   against 17.02 ms, 1920x1080). `M3_NO_SPOT=1` not drawn (debug);
   `M3_PRINT_VPL` in a pack run now prints `frame N` lines between frames.
@@ -7950,6 +7950,14 @@ issues: the two reported bugs). `core-split` fast-forwarded into `main`;
 release.yml built from the submodule without change (notes, linux,
 windows, android, release all green; the three packages published).
 Phase 2 is done; phase 3 (the fishing game on core603) is SegaBassNative's.
+
+### The core brought up to core603 1e0f264: scroll fog (2026-12-22)
+
+The core now draws scroll fog, the spotlight on fog and frustums off centre up
+and down (core603's TECHNICAL 5; found with Siren603). `regress.sh`: six races and
+the exactness checks unchanged; `bote` changed 0.20-0.37% (the sky between the
+dome's roof bars hazed as the sky beside it, the picture's last column), accepted
+by the maintainer and recorded. Not compared with Supermodel there.
 
 ### The core brought up to core603 cf2142c (2026-12-22)
 

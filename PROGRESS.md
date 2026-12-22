@@ -160,7 +160,8 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in SegaBassNative.
-  Since v0.1.19 `core/` is at core603 cf2142c (2026-12-22): what the
+  Since v0.1.19 `core/` is at core603 1e0f264 (2026-12-22; scroll fog: Battle on
+  the Edge's sky through the dome's roof hazed, TECHNICAL 18). Before it cf2142c: what the
   fishing game needed, nothing a player of these games sees.
 - **Two bugs reported by a player** (a YouTube comment, 2026-12-21): (1) the
   Hornet's own engine not heard, the same with the other cars' in-car view:
