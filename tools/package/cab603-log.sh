@@ -7,7 +7,8 @@
 cd "$(dirname "$0")" || exit 1
 mkdir -p save roms logs
 LOG=logs/gpu-$(date +%Y%m%d-%H%M%S).txt
-{
+(
+    unset LD_PRELOAD   # Steam's overlay: its complaints would fill the log's head
     echo "started $(date '+%F %T'); options: $*"
     ./cab603 --version 2>/dev/null
     grep '^PRETTY_NAME=' /etc/os-release
@@ -24,7 +25,7 @@ LOG=logs/gpu-$(date +%Y%m%d-%H%M%S).txt
     echo "settings:"
     grep -E '^(fullscreen|widescreen|smooth|lighting|texture_filter|msaa|render_height|bloom) *=' save/settings.ini 2>/dev/null
     echo
-} > "$LOG" 2>&1
+) > "$LOG" 2>&1
 
 # the GPU's clock (MHz) and load beside the game's lines: a GPU half asleep takes longer
 clock() {

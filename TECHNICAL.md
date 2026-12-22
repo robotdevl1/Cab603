@@ -764,6 +764,27 @@ In `core/docs/TECHNICAL.md`, under the same headings.
   other work running, the same picture read 34-50 ms: check `uptime` first.
   By pass (opaque, the rest, bloom, HUD): core TECHNICAL 5h.
 
+#### Cost of today's picture on the SER8
+
+- (2026-12-22, Radeon 780M, RADV, Bazzite's Gaming mode, the maintainer's
+  log from `cab603-log.sh`: a PE race in the window at 1920x1080, 60
+  pictures a second, none late; 5 s means over 25-35 s each.) Milliseconds
+  of the GPU's own time:
+
+  | Settings | Whole | Opaque | Rest of the 3D | Bloom |
+  |---|---|---|---|---|
+  | default (4x MSAA, smooth, bloom) | 5.8-6.0 | 3.9-4.2 | 0.8-1.2 | 0.7 |
+  | no bloom | 5.0-5.7 | 3.6-4.1 | 0.9-1.2 | 0 |
+  | no bloom, no MSAA | 4.2-4.6 | 3.1-3.4 | 0.9-1.1 | 0 |
+
+- **The GPU's clock never left 800 MHz**, 35-38% busy: these are times at a
+  low clock, so more work may partly pay for itself with a higher one.
+  Compare such times only with the clock beside them.
+- Gamescope gave the game a 1920x1080 surface; the TV's first mode is 3840x2160.
+- **HDR is offered there**: gamescope says its HDR output is on and exposed to
+  the game, and `vulkaninfo` lists `HDR10_ST2084` (and extended linear sRGB).
+  We still take the plain sRGB swapchain. Desktop mode not looked at.
+
 #### Debug switches added
 
 - Debug added: `M3_PRINT_VPL`, `M3_VP_LIGHT_FROM=ADDR`, `M3_SM_LIGHT`,
@@ -8004,7 +8025,8 @@ Gaming mode, where no terminal is at hand. First the system, the desktop or
 gamescope, the screens' first modes, the colour spaces Vulkan offers (where
 `vulkaninfo` is) and the picture's settings; then every 5 s, on AMD, the GPU's
 clock and load (a GPU half asleep takes longer). Tried on the laptop, stopped by
-a signal as Steam does; the AMD lines and gamescope not tried there.
+a signal as Steam does; run on the SER8 in Gaming mode the same day (section 5d
+"Cost of today's picture on the SER8").
 
 ### The core brought up to core603 4617d2c: groundwork for effects, fades (2026-12-22)
 
