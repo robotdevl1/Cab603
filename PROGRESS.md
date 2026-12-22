@@ -190,6 +190,11 @@ Open:
   on BEGINNER DAY, as on both games' own selects, where the wheel is held
   at the course (TECHNICAL 15 "A picked Scud course..."). The likely
   cause; the player has not confirmed it.
+- **Bloom off by default** (the maintainer, 2026-12-22; to do later): it is on by default now.
+- **One quality choice for the picture** (the maintainer, 2026-12-22; to do later): at the top of
+  the Display settings, Lowest, Low, Medium, High, Highest or Custom. Each of the five sets all the
+  Display settings to sensible values, so that players can pick what suits their system;
+  it shows Custom whenever a setting changed by hand leaves those groups.
 - **Back in the main menu** (the maintainer, 2026-12-22; to do later): Back on the main menu
   (not QUIT) should close the menu and go to the "press start" screen; Back on that screen
   should ask before quitting; QUIT in the menu still quits at once.
