@@ -164,8 +164,8 @@ Open:
   Hornet's own engine not heard, the same with the other cars' in-car view:
   **fixed 2026-12-22**, after v0.1.18 (not released yet): the main layer of
   the player's engine was read from the wrong half of the sample ROM
-  (core TECHNICAL 6 "The sample ROM's upper half"); to be heard by the
-  maintainer. (2) Open, not reproduced yet: on Daytona USA 2 + Scud Race,
+  (core TECHNICAL 6 "The sample ROM's upper half"); the
+  maintainer listened: better. (2) Open, not reproduced yet: on Daytona USA 2 + Scud Race,
   picking a Scud course starts BEGINNER (day) instead (which course, and
   whether VIEW was held, not said).
 - **The checkpoint sign on MEDIUM** (issue #5, 2026-12-22): a player sees its
