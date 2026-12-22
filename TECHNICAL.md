@@ -6433,6 +6433,15 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 - Actions > Release > Run workflow (no tag) builds only: the packages stay
   as the run's artifacts, version 0.1 / from `git describe`.
 
+### v0.1.19 (2026-12-22)
+
+The player's engine (core TECHNICAL 6 "The sample ROM's upper half").
+`tools/dev/regress.sh` PASSED with the fix (docs only since); before the
+tag `ctest` and `check_sharing.py` clean. core603's `main` has to be pushed
+before the tag: CI fetches the submodule's commit (its last one was still
+only local). release.yml all green; the published packages looked through
+for game data.
+
 ### v0.1.18 (2026-12-22)
 
 The front ends' `--game SET` (issue #4, core TECHNICAL 2i) and the lock round
