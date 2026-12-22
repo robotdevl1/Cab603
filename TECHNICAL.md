@@ -821,8 +821,9 @@ In `core/docs/TECHNICAL.md`, under the same headings.
   time (0 frames late): what is dropped are smooth motion's pictures.
 - So the 4 ms budget for all new effects is about right as things are; two frames in work
   should give up to about 6 ms more. **Done the same day** (core TECHNICAL 5l): on the laptop 44
-  pictures a second became 55-68, for a few ms more delay. Not yet measured on the SER8
-  (the table above is from before; AO High at 60 is the test).
+  pictures a second became 55-68, for a few ms more delay. **On the SER8** (log 2026-12-22 16:56,
+  1920x1080, AO High): 59.2-60.0 pictures a second in the race with 10.1-11.5 ms of GPU
+  (57-58 before with 9.6-10.1); 9.7-13.5 ms of each picture is the wait for the screen, so there is room left.
 
 #### Debug switches added
 
@@ -2584,6 +2585,31 @@ course, and what differs.
   them, is put in the samples before too. On load, so packs made before have it. The dome:
   just those 24; Scud's five packs: none. `M3_NO_EARLY_FILL=1`: off; `M3_PRINT_FLIPBOOK=1` counts them.
 - Checked: frames 4350, 4395, 4425 with the panels, as BotE's; not yet by the maintainer on the SER8.
+
+### Pieces that pop in on another line (2026-12-22; `DomePack::reach`, `REACH`)
+
+- **Seen** (the maintainer, dumps 20261222-170145 / 170151, the car at 170, 182): on the corner's inside a
+  bit of roof popped in. The same headless: `--dome --drive 2900 M3_DRIVE_OFFSET=-7`, top left, frames 4380-4400.
+- **Why**: BotE switches its course's pieces on where its own car begins to see them, at 4:3. The
+  12 nearest samples are ~6 units of one lap; on a line 13 units inside, wide, the
+  gap shows. There the 12 also change from laps 2 and 3 to the rolling start's samples, which
+  have the roof's 0xCA094 and 0xCA210 already.
+- **Fix**: still sections from every sample up to 60 units further than the nearest one, too (the dome
+  only: `reach`; Scud's packs 0, not looked at). 30 still popped (frames 4360-4375); 120 changed one pixel more.
+- **Cost**: 630 sections a picture against 540 (median); GPU time the same within the noise (HD 620, two frames, 960x540).
+- Checked: a lap at offset -7, every 12th frame 3400-5080: 26 of 141 differ, by 53 pixels of 57600 at
+  most, those looked at all roof. `M3_DOME_REACH=N`: that reach, 0 the 12 alone.
+
+### The waterfalls by their own clock (2026-12-22; `DomePack::rings`)
+
+- **Seen** (the maintainer): on the inside line the waterfall did not move properly.
+- **Why**: the falls are 5 rings of 16 frames, one drawn a picture, taken from the playhead's sample.
+  Off the recorded line by more than `PLAY_SYNC` the playhead goes to the nearest sample each frame, so it moves with
+  the car: at offset -14 it stepped 1 (148 times), 2 (141), 0 (17), 3-6 (23). The water skipped and stood.
+- **Fix**: on load, a group whose frames follow one another once round is a ring (the spinning wheel
+  is not); it is seen where any sample of the union has one of its frames, and steps one frame a picture.
+  Checked: 199 steps of 199 are 1. `M3_NO_RINGS=1`: as before. Scud's packs: still by the
+  playhead, so the same fault may be there off the line (not looked at).
 
 ### A pack made twice (2026-12-17)
 

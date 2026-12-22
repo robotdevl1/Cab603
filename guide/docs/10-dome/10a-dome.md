@@ -130,6 +130,11 @@ camera times their matrices. Their textures are on **sheet layers 2-3**
   before it too: BotE leaves the roof's 24 white panels out under its
   rolling start's camera, and where a player's line came nearest to those
   first places, the roof went bare in the corner after the waterfalls.
+  And all samples up to 60 units further than the nearest count too: BotE
+  switches pieces on where its own car first sees them, and from another
+  line, in widescreen, they were seen popping in.
+- **The waterfalls**: five rings of 16 frames, one drawn a picture, by a
+  clock of their own.
 - **Moving things**, worked out on load: a node with more than 20
   instances, each drawn on average for under 12 frames (60 bird nodes,
   about 21000 instances; a spinning thing, the same matrix again every 120
@@ -191,6 +196,7 @@ magick outdoor/f03000.png dome/f03000.png +append both.png
 dome: sections drawn from some sample to the end, put in those before too: 24
 dome: flipbook hole 822-828 (period 16, 16 frames)
 dome: flipbook hole 2324-2330 (period 16, 16 frames)
+dome: rings by our own clock: 5
 dome: flipbook holes filled: 14 samples
 dome: flipbook frames: 103 sections, 0 objects
 dome: 24102 sections, 4410 camera positions

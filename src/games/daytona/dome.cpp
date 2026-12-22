@@ -156,6 +156,20 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
         for (uint32_t w = 0; w < words; w++) u[w] |= b[w];
         if (best[k].first < nd || (best[k].first == nd && best[k].second < nearest)) { nd = best[k].first; nearest = best[k].second; }
     }
+    // and all within `reach` of the nearest's distance (the dome's; TECHNICAL 12 "Pieces that pop
+    // in on another line"): the 12 are a few units of one lap, and BotE switches its course's
+    // pieces on where its own car, on its own line and at 4:3, begins to see them
+    static const float reach_env = getenv("M3_DOME_REACH") ? float(atof(getenv("M3_DOME_REACH"))) : -1.0f;   // debug: 0 the 12 alone
+    const float wide = reach_env >= 0 ? reach_env : reach;
+    if (wide > 0) {
+        const float far = std::sqrt(nd) + wide;
+        for (size_t s = 0; s < n; s++) {
+            const float dx = cams[s * 3] - cam[0], dy = cams[s * 3 + 1] - cam[1], dz = cams[s * 3 + 2] - cam[2];
+            if (dx * dx + dy * dy + dz * dz >= far * far) continue;
+            const uint64_t* b = &bits[s * words];
+            for (uint32_t w = 0; w < words; w++) u[w] |= b[w];
+        }
+    }
     this->nearest = nearest;
     for (uint32_t w = 0; w < words; w++)
         for (uint64_t m = u[w]; m; m &= m - 1) {
@@ -222,13 +236,24 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
     for (uint32_t w = 0; w < words; w++)
         for (uint64_t m = b[w]; m; m &= m - 1) {
             uint32_t i = w * 64 + uint32_t(__builtin_ctzll(m));
-            if (moving[i] && !hidden(i)) out.push_back(i);
+            if (moving[i] == 1 && !hidden(i)) out.push_back(i);   // (2: a ring's, below)
         }
     if (objs)
         for (uint32_t j = obj_first[size_t(play)]; j < obj_first[size_t(play) + 1]; j++) {
             const uint32_t i = uint32_t(course_sections) + obj_ids[j];
             if (moving[i] && !hidden(i)) out.push_back(i);
         }
+    // the waterfalls' rings: seen where the union has one of their frames, one
+    // frame on a picture by our own clock (the playhead goes at our car's speed,
+    // by jumps on a line far from the recorded: the water skipped and stood)
+    ring_clock++;
+    for (const auto& r : rings) {
+        bool seen = false;
+        for (uint32_t i : r) seen = seen || (u[i / 64] >> (i % 64) & 1);
+        const uint32_t i = r[ring_clock % r.size()];
+        if (seen && !hidden(i)) out.push_back(i);
+        if (print && seen) fprintf(stderr, "dome: ring %06x frame %zu\n", sections[r[0]], size_t(ring_clock % r.size()));
+    }
     if (print) fprintf(stderr, "dome: playhead %lld (%.1f away)%s, %zu still, %zu moving\n", (long long)play, std::sqrt(dist2(play)), on ? "" : " (to the nearest)", still, out.size() - still);
     static const long print_obj = getenv("M3_PRINT_OBJ_NODE") ? strtol(getenv("M3_PRINT_OBJ_NODE"), nullptr, 16) : -1;   // debug: that node's objects chosen (still / moving), their places
     if (print_obj >= 0) {
@@ -410,6 +435,33 @@ void DomePack::find_moving() {
                 filled++;
             }
         }
+        // the rings themselves, their frames in the order drawn (the frame most
+        // often drawn in the sample after): all of a group of the course's, once round
+        rings.clear();
+        static const bool no_rings = getenv("M3_NO_RINGS") != nullptr;   // debug: by the playhead, as before (compare)
+        if (!no_rings)
+            for (const auto& g : flipbook_groups(ids, [&](uint32_t i) { return &mats[size_t(i) * 12 + 9]; })) {
+                if (g.size() < 4) continue;
+                std::vector<int> at_sample(samples(), -1);   // the group's frame drawn there
+                for (size_t k = 0; k < g.size(); k++) for (uint32_t s : at[g[k]]) at_sample[s] = int(k);
+                std::vector<std::vector<uint32_t>> next(g.size(), std::vector<uint32_t>(g.size(), 0));
+                for (size_t s = 0; s + 1 < samples(); s++)
+                    if (at_sample[s] >= 0 && at_sample[s + 1] >= 0) next[size_t(at_sample[s])][size_t(at_sample[s + 1])]++;
+                std::vector<uint8_t> used(g.size(), 0);
+                std::vector<uint32_t> r;
+                size_t k = 0;
+                while (!used[k]) {
+                    used[k] = 1;
+                    r.push_back(g[k]);
+                    const auto most = std::max_element(next[k].begin(), next[k].end());
+                    if (!*most) break;
+                    k = size_t(most - next[k].begin());
+                }
+                if (r.size() != g.size() || k != 0) continue;   // not a ring (the spinning wheel): by the playhead
+                for (uint32_t i : r) moving[i] = 2;
+                rings.push_back(std::move(r));
+            }
+        if (print_flipbook) fprintf(stderr, "dome: rings by our own clock: %zu\n", rings.size());
     }
     // the objects after the course's sections, moving or still as the pack
     // says (make_scenery_pack), or flipbook frames

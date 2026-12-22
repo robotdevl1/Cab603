@@ -125,6 +125,7 @@ void Module::prepare(app::Shell& shell) {
     sh = &shell;
     dome_vrom = sh->data_root + "/daytona2/vrom.bin";
     scud_packs = new m3::SceneryPacks(sh->data_root + "/scudplus");
+    dome.reach = m3::DomePack::REACH;
     dome.fill_flipbook_holes = true;   // (both loads below are the dome's: TECHNICAL 15 "The waterfall goes out")
     const std::string vrom = dome_vrom;
     add_prepare_jobs(sh->prep, sh->data_root, *scud_packs, {

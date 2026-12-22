@@ -195,6 +195,14 @@ struct DomePack {
     // flipbook_holes). Set by the dome's loads only: Scud's packs' flipbooks
     // (some blink every other frame in the arcade) were not looked at
     bool fill_flipbook_holes = false;
+    // choose(): still sections from every sample this much further than the nearest, beside
+    // the 12 nearest (0: those alone). The dome's: REACH; Scud's packs: 0
+    static constexpr float REACH = 60.0f;
+    float reach = 0;
+    // flipbooks that are whole rings (the dome's waterfalls, 5 of 16 frames): instances in
+    // the order drawn; moving[] is 2 for them (find_moving, with fill_flipbook_holes)
+    std::vector<std::vector<uint32_t>> rings;
+    mutable uint64_t ring_clock = 0;
     bool save(const std::string& path) const;
     bool load(const std::string& path, const std::string& vrom_path, std::string& err);
     static bool current(const std::string& path);   // a pack of this version is there

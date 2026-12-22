@@ -75,6 +75,7 @@ M3_PACK_DUMP=1 M3_PACK_DUMP_AT=7060 M3_PACK_OUT=out/x.bin build/cab603_headless 
 M3_PACK_DUMP=4 M3_PACK_DUMP_AT=4180-4220 ... --make-scenery N --out D   # every 4th frame from 4180 to 4220
 M3_PRINT_SAMPLES=3940-4060:3 ... --scenery N --from-3d F.pic         # on load: each pack sample's camera and objects (moving / still) in that range (M3_PRINT_DOME: the playhead and how far its camera is)
 M3_PRINT_FLIPBOOK=1 / M3_NO_FLIPBOOK=1 ... --scenery N --from-3d F.pic   # flipbook frames (waterfalls, banners: drawn one a frame) counted / the rule off
+M3_DOME_REACH=0 / M3_NO_RINGS=1 ... --dome                         # still pieces from the 12 nearest samples alone / the waterfalls by the playhead (TECHNICAL 12)
 M3_NO_EARLY_FILL=1 ... --dome --from-3d F.pic                     # the dome's roof panels as recorded: none near the rolling start's samples (TECHNICAL 12 \"The roof's panels\")
 M3_NO_BLINK=1 ... --scenery N --from-3d F.pic                      # blinking nodes' rule off (LED boards, airport lights; M3_PRINT_FLIPBOOK lists them with their period; the sea's culled edges are not blinks: floor 8)
 M3_PRINT_BOWLING=1|N M3_NO_BOWLING=1 build/cab603_headless --scud-course 4 --drive 3000 ...   # SB's bowling pins (scud_bowling.*): each ball / a trace every N frames / off
