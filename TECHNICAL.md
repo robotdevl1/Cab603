@@ -6411,6 +6411,14 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
 - Actions > Release > Run workflow (no tag) builds only: the packages stay
   as the run's artifacts, version 0.1 / from `git describe`.
 
+### v0.1.18 (2026-12-22)
+
+The front ends' `--game SET` (issue #4, core TECHNICAL 2i) and the lock round
+the shared 68000 core. Before the tag: `ctest`, `tools/dev/regress.sh` PASSED
+(399 s beside a Windows build), `check_sharing.py` clean, the Windows build
+under Wine started from another folder. release.yml all green (Windows the
+slowest, 9 min 37 s); the published Linux and Windows programs say 0.1.18.
+
 ### Moved to core603: "The common ROM folders"
 
 In `core/docs/TECHNICAL.md`, under the same headings.
