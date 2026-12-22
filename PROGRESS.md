@@ -189,6 +189,11 @@ Open:
   on BEGINNER DAY, as on both games' own selects, where the wheel is held
   at the course (TECHNICAL 15 "A picked Scud course..."). The likely
   cause; the player has not confirmed it.
+- **Far cars appear out of nothing** (the maintainer, 2026-12-22; to look at later):
+  most seen on PE BEGINNER and in the dome: after the long straight, the cars far
+  ahead are not drawn on it and appear half way round the banked corner.
+  Wanted: drawn from further away. Likely the program's own limit of 240 units
+  (TECHNICAL 10b "The far cars' models").
 - **The checkpoint sign on MEDIUM** (issue #5, 2026-12-22): a player sees its
   lettering "glitched out" by the pirate ship. Not reproduced (the laptop's
   Intel GPU): 4:3 and wide, Smooth motion half way, the three texture
