@@ -377,6 +377,19 @@ void DomePack::find_moving() {
         const auto& e = by_node[sections[i]];
         moving[i] = (e.first > 20 && e.second < uint64_t(e.first) * 12) || flipbook(drawn[i], runs[i]) || blink.blinks(sections[i]);
     }
+    // Always drawn once first drawn: part of the whole course, so of the samples
+    // before too. BotE leaves out the roof's 24 white panels (node 0xBE560) under its
+    // rolling start's camera (samples 0-187 of 4410), then draws them in every one:
+    // where those were the nearest samples, the roof went bare in the corner after
+    // the waterfalls (the maintainer's dumps, 2026-12-22; TECHNICAL 12 "The roof's panels")
+    static const bool no_early = getenv("M3_NO_EARLY_FILL") != nullptr;   // debug: left out (compare)
+    size_t early = 0;
+    for (size_t i = 0; i < sections.size() && !no_early; i++) {
+        if (moving[i] || runs[i] != 1 || last[i] + 1 != samples() || drawn[i] == samples() || size_t(drawn[i]) * 2 < samples()) continue;
+        for (size_t s = 0; s < samples() - drawn[i]; s++) bits[s * words + i / 64] |= 1ull << (i % 64);
+        early++;
+    }
+    if (print_flipbook && early) fprintf(stderr, "dome: sections drawn from some sample to the end, put in those before too: %zu\n", early);
     size_t filled = 0;   // flipbook samples filled (flipbook_holes)
     if (fill_flipbook_holes) {
         std::vector<std::vector<uint32_t>> at(sections.size());

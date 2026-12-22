@@ -125,7 +125,11 @@ camera times their matrices. Their textures are on **sheet layers 2-3**
 
 - **Still things**: the union of what BotE drew at the **12 recorded camera
   places nearest** PE's camera. The rolling start and the held gas drive
-  both games along nearly the same path.
+  both games along nearly the same path. A still thing drawn without a
+  break from some place to the recording's end counts for the places
+  before it too: BotE leaves the roof's 24 white panels out under its
+  rolling start's camera, and where a player's line came nearest to those
+  first places, the roof went bare in the corner after the waterfalls.
 - **Moving things**, worked out on load: a node with more than 20
   instances, each drawn on average for under 12 frames (60 bird nodes,
   about 21000 instances; a spinning thing, the same matrix again every 120
@@ -184,6 +188,7 @@ magick outdoor/f03000.png dome/f03000.png +append both.png
 ```
 
 ```text
+dome: sections drawn from some sample to the end, put in those before too: 24
 dome: flipbook hole 822-828 (period 16, 16 frames)
 dome: flipbook hole 2324-2330 (period 16, 16 frames)
 dome: flipbook holes filled: 14 samples

@@ -2568,6 +2568,21 @@ course, and what differs.
   pace (no `--unthrottled`): coin `22.6:5`, start `24.4:1`, `26.1-27.1:1`,
   `38.3-39.3:1`, gas `50.4-66:Up`.
 
+### The roof's panels (2026-12-22; `DomePack::find_moving`)
+
+- **Seen** (the maintainer, three dumps from the SER8, frames 14777-14859): in the corner after the
+  waterfalls the roof's white panels go out, bare trusses and sky, then come back.
+  The same headless: `--dome --drive 2900`, frames 4320-4440, lap time 7.5-9.4 s.
+  BotE itself draws them there.
+- **Why**: the panels are one node, 0xBE560, in 24 instances. BotE leaves them out
+  under its rolling start's camera (samples 0-187 of 4410) and draws all 24 in every sample after. Still
+  things are the 12 nearest samples' union; on a line nearest to those first samples
+  all 12 were of the rolling start.
+- **Fix**: a still section drawn without a break from some sample to the last, and in at least half of
+  them, is put in the samples before too. On load, so packs made before have it. The dome:
+  just those 24; Scud's five packs: none. `M3_NO_EARLY_FILL=1`: off; `M3_PRINT_FLIPBOOK=1` counts them.
+- Checked: frames 4350, 4395, 4425 with the panels, as BotE's; not yet by the maintainer on the SER8.
+
 ### A pack made twice (2026-12-17)
 
 - **Seen** (writing the guide's 10a): two dome packs made one after the
