@@ -3670,6 +3670,28 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     (That run had SB centred; with BD centred, 0 lights BD: "Our course
     select checked".)
 
+### A picked Scud course "starts BEGINNER": the stick let go
+
+  - **A picked Scud course "starts BEGINNER": the stick let go**
+    (2026-12-22; a player's report, 2026-12-21, no details given). In the
+    window at the arcade's pace (coin 300, START 350), the log's "our
+    course select: Scud Race's N" against "course: Scud Race's N": by keys
+    all five courses raced as picked, so did EXPERT at the timer's end and
+    MEDIUM with VIEW (F7) held, and MEDIUM picked in a separate folder
+    without its pack (made while the select waited). With a virtual Xbox pad (uinput,
+    045e:028e, the default controls: the left stick steers): the stick
+    held on EXPERT and A raced EXPERT; the D-pad to MEDIUM and A, MEDIUM;
+    **the stick pushed to EXPERT, let go, then A raced BEGINNER DAY**, and
+    so did the D-pad to MEDIUM, the stick nudged to 0.3 and let go, then
+    A. The card raced is always the one lit: the stick is read by its
+    place, and its rest is BEGINNER DAY's. The likely cause of the report
+    (the player has not confirmed it). **It is the arcade's way**: the
+    same pad on Daytona's own select (Courses off) lit MEDIUM at 0.4, MIX
+    at 0.95 and BEGINNER once let go; on Scud Race Plus's own, BEGINNER
+    NIGHT at 0.4, EXPERT at 0.95 and BEGINNER DAY once let go. Kept so (the
+    maintainer, 2026-12-22: the stick mirrors the arcade's wheel, steered
+    and held to select, the same in Daytona and Scud).
+
 ### Our course select checked
 
   - **Our course select checked** (2026-12-15, step 5 of

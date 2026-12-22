@@ -63,8 +63,9 @@ between the two games, and its third choice, **Daytona USA 2 + Scud**,
 lets you drive **Scud Race's five courses in Daytona USA 2**, with Scud's scenery, lighting, music,
 checkpoints, pit lanes and laps. They are picked on Daytona's own course
 select, Scud's five cards in place of its four, each with its photo behind:
-hold the wheel or stick at an angle as on Daytona's own, or Left / Right
-and Enter.
+hold the wheel or stick at an angle as on Daytona's own and keep it there
+while you press the accelerator (let go, and BEGINNER is lit again), or
+Left / Right (a pad's D-pad) and Enter (A).
 
 <table>
 <tr>

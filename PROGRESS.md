@@ -165,9 +165,13 @@ Open:
   **fixed 2026-12-22**, after v0.1.18 (not released yet): the main layer of
   the player's engine was read from the wrong half of the sample ROM
   (core TECHNICAL 6 "The sample ROM's upper half"); the
-  maintainer listened: better. (2) Open, not reproduced yet: on Daytona USA 2 + Scud Race,
-  picking a Scud course starts BEGINNER (day) instead (which course, and
-  whether VIEW was held, not said).
+  maintainer listened: better. (2) On Daytona USA 2 + Scud Race,
+  picking a Scud course starts BEGINNER (day) instead: **answered
+  2026-12-22, no change**: every course loads as picked by keys, D-pad or
+  a stick held; a pad's stick let go before the pick puts the light back
+  on BEGINNER DAY, as on both games' own selects, where the wheel is held
+  at the course (TECHNICAL 15 "A picked Scud course..."). The likely
+  cause; the player has not confirmed it.
 - **The checkpoint sign on MEDIUM** (issue #5, 2026-12-22): a player sees its
   lettering "glitched out" by the pirate ship. Not reproduced (the laptop's
   Intel GPU): 4:3 and wide, Smooth motion half way, the three texture
