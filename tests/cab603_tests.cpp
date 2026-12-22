@@ -2,7 +2,7 @@
 // core, checked with no ROM so CI can run them on every push (TECHNICAL 18
 // "The tests"); the core's are core603_tests.cpp.
 //   cab603_tests          every test (CTest runs this)
-//   cab603_tests NAME     one test: settings, arcade_look, link
+//   cab603_tests NAME     one test: settings, arcade_look, link, course_select
 #include "test_main.h"
 #include "net/link.h"
 #include "core/ui/settings.h"
@@ -11,6 +11,7 @@
 #include "core/ui/game_font.h"
 #include "core/ui/title_picture.h"
 #include "games/cab_prepare.h"
+#include "games/scud/course_select.h"
 #include <atomic>
 #include <cstring>
 #include <fstream>
@@ -118,10 +119,44 @@ static void test_arcade_look() {
     CHECK(!ui::title_plain("dayto2pe") && ui::title_plain("scudplus"));
 }
 
+// ---------------------------------------------------------------- our course select
+
+// a press carried over from the screen before picks nothing (the maintainer's
+// report, 2026-12-22): the cards up first, then a quiet moment
+static void test_course_select() {
+    cab::Options opt;
+    cab::Asks asks;
+    cab::CourseSelect cs(opt, asks);
+    float t = 0;
+    const float dt = 1.0f / 60;
+    auto frames = [&](int n, bool accept_each) {
+        for (int i = 0; i < n; i++) {
+            ui::Input in;
+            if (accept_each) in.nav.push_back(ui::Nav::Accept);
+            cs.update(in, t += dt, dt);
+        }
+        return cs.course_held;
+    };
+    cs.open(1e6f);
+    cs.select_anim.box = false;
+    CHECK(!frames(60, false));
+    CHECK(!frames(2, true));             // the cards not up
+    cs.select_anim.box = true;
+    CHECK(!frames(120, true));           // pressed over and over
+    CHECK(!frames(10, false));
+    CHECK(!frames(2, true));             // too soon after the last
+    CHECK(!frames(30, false));
+    CHECK(frames(2, true));              // a press of its own
+    CHECK(asks.take() == cab::Ask::CourseChosen);
+    cs.open(1.0f);                       // the time running out picks all the same
+    CHECK(frames(70, true));
+}
+
 int main(int argc, char** argv) {
     return run_tests(argc, argv, {
         {"settings", test_settings},
         {"arcade_look", test_arcade_look},
         {"link", test_link},
+        {"course_select", test_course_select},
     });
 }

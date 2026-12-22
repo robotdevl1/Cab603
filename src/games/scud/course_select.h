@@ -57,6 +57,10 @@ private:
     int course_pos = 1;
     float course_time = 20;
     float t_screen = 0;
+    // no pick by a press meant for the screen before (the name entry skipped, START
+    // tapped again): not before the cards are up, nor until no press came for a moment
+    static constexpr float QUIET_S = 0.4f;
+    float quiet_left = QUIET_S;
     float wheel_rest = 0;
     bool wheel_seen = false, wheel_on = false;
     int wheel_pos = -1;

@@ -167,7 +167,8 @@ Open:
   Live, Live high; Arcade by default, as before; the cars set down on the road; the old flat shadow
   under the player's car is gone), far cars no longer warp in smooth motion (core TECHNICAL 5b; shadows: TECHNICAL "The cars' live
   shadows"; open: cars on each other), **Ambient occlusion** in Settings (Off, Low,
-  Medium, High; off by default, as before; core TECHNICAL 5j), **3D resolution** (50-200% of the
+  Medium, High; off by default, as before; core TECHNICAL 5j), **HDR** (Settings, only where the screen is in HDR
+  mode; off by default; core TECHNICAL 5m; not yet seen on an HDR screen), **3D resolution** (50-200% of the
   picture; the HUD and the menus stay at full size; 100% as before; core
   TECHNICAL 5i), and before it core603 4617d2c (the renderer's
   groundwork for new effects, nothing to be seen; the game's fades to white and

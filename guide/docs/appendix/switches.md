@@ -204,6 +204,10 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_AO=N` | ambient occlusion's level (0 off, 1 low, 2 medium, 3 high), over the setting |
 | `M3_AO_SHOW=1` | the occlusion alone instead of the opaque polygons, white where open (with a level) |
 | `M3_AO_RADIUS=R`, `M3_AO_POWER=P` | how far it looks (world units, 2.5) and how dark it gets (2) |
+| `M3_HDR=1` | HDR's 16-bit picture on any screen, and Settings' HDR rows shown |
+| `M3_HDR_BOOST=B` | how much further than white self-lit things shine in HDR (0.35) |
+| `M3_HDR_SHOW=N` | (with `M3_HDR=1`) a picture taken shows N times white as white |
+| `M3_HDR_CHECK=1` | (headless, with `M3_HDR=1`) how much of the picture is past white, and the HDR10 pass against the same sum on the CPU |
 | `M3_PRINT_SHADOW_MAP=1` | the live shadows' map: how many models cast, its width, the sun |
 | `M3_SHADOW_STRENGTH=S` | how much of the light a live shadow takes (0-1, 0.5) |
 | `M3_SHADOW_CONTACT=C` | the same right under a car (0-1, 0.8; 0: no patch there) |

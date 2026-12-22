@@ -131,6 +131,15 @@ our board and against Supermodel's picture (read and run, never copied).
   fog fades it. Low and Medium work at half size, High at full
   (`core/src/core/video/ao.cpp`, `ao.frag`).
 
+- **HDR** (Settings, off by default, shown only when the screen is in HDR
+  mode): lamps, flames, bright clouds and glints go past the white of
+  the dials. The picture is kept in 16-bit floats, so light that used
+  to be cut off at white survives; self-lit polygons are raised a little
+  more by bloom's glow measure. A last pass turns the result into real
+  brightness: white at 200 nits (a setting), a soft bend up to 1000,
+  then HDR10's own curve. The HUD and the menus never pass white
+  (`core/src/core/video/hdr.cpp`, `hdr.frag`).
+
 - **Live car shadows** (Settings, Car shadow: Live, or Live, high; off by
   default): each car casts its own shape on the road. The cars are drawn
   once more as seen from the sun, keeping only their depth; then each lit
@@ -255,4 +264,4 @@ along a course", "MEDIUM's hall", "Supermodel's light rules we lack",
 "Step 1.5+ light, made real", "The spotlight", "The spotlight drawn",
 "The player's car shadow", "Light along the track", "Flame light", "Baked
 light on the scenery", "The head left out of the baked light", "Flame
-light's cost cut", "Bloom", "Cost now". The core's TECHNICAL.md 5j: "Ambient occlusion"; 5k: "Live shadows".
+light's cost cut", "Bloom", "Cost now". The core's TECHNICAL.md 5j: "Ambient occlusion"; 5k: "Live shadows"; 5m: "HDR output".

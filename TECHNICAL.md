@@ -3747,6 +3747,13 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     Seen in the window: BEGINNER NIGHT's map flew (its moon icon too) and
     sat in the car select's corner; SB's on the AT/MT select.
 
+### A press from the screen before picks nothing
+
+  - (2026-12-22; the maintainer: too easy to pick a course by accident, as after START skips the name entry.) Seen
+    in the window: Enter tapped every 0.25 s picked before the cards were up (the pad's START did not; A and the
+    accelerator go the same way as Enter). `CourseSelect::update` now takes a pick only once PE's intro has brought the
+    panel up and 0.4 s went by without a press. The timer's own pick is as before. Test: `cab603_tests course_select`.
+
 ### Daytona's voice at our select
 
   - **Daytona's voice at our select** (2026-12-15; the maintainer asked for
@@ -8108,6 +8115,11 @@ clock and load (a GPU half asleep takes longer). Tried on the laptop, stopped by
 a signal as Steam does; run on the SER8 in Gaming mode the same day (section 5d
 "Cost of today's picture on the SER8").
 
+### HDR (2026-12-22; Settings > HDR, HDR white)
+
+- The core's (core TECHNICAL 5m: how, what goes past white, who offers it, costs). Off by default. The menu's rows
+  seen in the window: hidden on the laptop's plain screen, shown with `M3_HDR=1`. To look at on the SER8 in Gaming mode.
+
 ### Ambient occlusion (2026-12-22; Settings > Ambient occlusion)
 
 - The core's (core TECHNICAL 5j: how, costs, faults met). Off by default. Checked
@@ -8201,6 +8213,7 @@ core603's live shadows (its TECHNICAL 5k) given Daytona's cars: `RaceExtras::liv
   eased, 8% of the way a picture, and held at 40 degrees up or more.
 - All of the full-width priority-0 viewports share one eye space, so one map does.
 - **SUPER BEGINNER's toys** keep the shadows recorded with them.
+- **Scud's BEGINNER NIGHT** had none (the maintainer, 2026-12-22): its road is self-lit; fixed in the core (its 5k "Self-lit roads").
 - Not done: a car's shadow on another car (casters take none). A `.pic` has no player's
   place, so there only the AI cars cast (`M3_PLAYER_CAR` gives it).
 - Looked at: PE BEGINNER (the grid, chase views, the bumper view, the attract's pack), BotE

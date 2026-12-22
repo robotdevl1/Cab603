@@ -28,12 +28,12 @@ void CourseSelect::open(float seconds) {
     course_start = course_start_shown = course_mirror = false;
     course_preparing = -1;
     preparing_other = false;
+    quiet_left = QUIET_S;
 }
 
 // left / right along Scud's order, accept (or the time running out) picks;
 // no way back (the cabinet's select has none)
 Request CourseSelect::update(const Input& in, float t, float dt) {
-    (void)dt;
     t_screen = t;
     if (picked) {   // picked last frame
         picked = false;
@@ -51,11 +51,18 @@ Request CourseSelect::update(const Input& in, float t, float dt) {
     for (const Hit& h : hits)
         if (in.mouse_x >= h.x && in.mouse_x < h.x + h.w && in.mouse_y >= h.y && in.mouse_y < h.y + h.h) over = h.index;
     if (in.mouse_moved && over >= 0) move_to(over);
-    if (in.mouse_click && over >= 0) { move_to(over); return pick(); }
+    bool take = quiet_left <= 0;
+    if (!take) {
+        bool pressed = in.mouse_click;
+        for (Nav n : in.nav) pressed |= n == Nav::Accept;
+        if (pressed || !select_anim.box) quiet_left = QUIET_S;
+        else quiet_left -= dt;
+    }
+    if (take && in.mouse_click && over >= 0) { move_to(over); return pick(); }
     for (Nav n : in.nav) {
         if (n == Nav::Left) move_to(course_pos - 1);
         else if (n == Nav::Right) move_to(course_pos + 1);
-        else if (n == Nav::Accept) return pick();
+        else if (n == Nav::Accept && take) return pick();
     }
     if (t_screen >= course_time) return pick();
     return Request::None;
