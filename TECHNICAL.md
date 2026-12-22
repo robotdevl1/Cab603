@@ -728,7 +728,7 @@ In `core/docs/TECHNICAL.md`, under the same headings.
 
 ## 6. The sound (stage 4; `core/src/core/sound/`)
 
-**Moved to core603** (`core/docs/TECHNICAL.md` 6, same number): "The sound board's glue"; "The sound on its own thread".
+**Moved to core603** (`core/docs/TECHNICAL.md` 6, same number): "The sound board's glue"; "The sample ROM's upper half" (the player's engine, 2026-12-22); "The sound on its own thread".
 
 ## 7. Speed: the poll-loop skip (`core/src/core/cpu/ppc.cpp`)
 

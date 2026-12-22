@@ -112,8 +112,8 @@ All under `core/src/core/sound/`; the glue is in `core/src/core/board/model3.cpp
 - **The sound board** (`sound_board.*`): the 68000's map (two RAMs, two
   SCSPs, a control word, the program, the samples), the serial bytes
   paced at one per 14 samples, and the bank of sample ROM above 8 MB
-  (bit 5 of the control word swaps the windows at `0xA00000` and
-  `0xE00000`). `scsp.*` is the chip: slots, envelopes, LFOs, the DSP, the
+  (bit 4 of the control word shows the upper half in the whole window at
+  `0x800000`). `scsp.*` is the chip: slots, envelopes, LFOs, the DSP, the
   timers, the MIDI FIFO.
 - **The DSB2** (`dsb2.*`): the 68000's map, its 8251, the FIFO parser and
   two MPEG players (4 and 5; the game alternates them, one fading out as
@@ -268,6 +268,18 @@ cross-correlation in numpy) puts the thread's exactly 767 samples late:
     (`Dsb2::MIX = 0.5`) for headroom: effects x2, music x0.5 of before,
     no sample at the limit.
 
+!!! example "The player's own engine, from the wrong half of the ROM"
+    A player heard the other cars but not the Hornet's own engine. A race
+    recorded with the effects alone was byte-equal to an older version's,
+    and MAME, replaying the same drive, wrote the same pitches and levels to
+    the engine's three SCSP slots: the program was run right. Those slots
+    alone were 7 dB quieter than the normal car's. Logging the control word
+    showed why: we had MAME's sample banks, switched by bit 5, which the
+    game keeps set all the time, while bit 4 goes up only for the engine's
+    main layer. Bit 4 is the real switch: the whole 8 MB window shows the
+    ROM's upper half. With it both cars' engines are about equally loud,
+    four times what the Hornet's was. A reference can share your bug.
+
 !!! example "A phone too slow for the sound"
     On a Pixel 3 the sound boards on the game thread took ~23% of a frame.
     On their own thread (every platform, the maintainer's choice) a PE race
@@ -278,7 +290,7 @@ cross-correlation in numpy) puts the thread's exactly 767 samples late:
 
 ## Where the detail is
 
-TECHNICAL.md 6: "The sound" (the DSB2, the MPEG data, against MAME, the
+TECHNICAL.md 6: "The sample ROM's upper half"; "The sound" (the DSB2, the MPEG data, against MAME, the
 FIFO, the music list, which the game plays, the mix) and "The sound on its
 own thread"; TECHNICAL 15 for Scud's music board and race tunes in
 Daytona 2. SegaBassNative's TECHNICAL.md for the SCSP and the sound

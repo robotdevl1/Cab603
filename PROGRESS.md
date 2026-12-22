@@ -160,13 +160,14 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in SegaBassNative.
-- **Two bugs reported by a player** (a YouTube comment, 2026-12-21; to
-  look into after the core split, not yet reproduced): (1) the Hornet's own
-  engine is not heard, only the cars passing by; the same with the
-  easy and normal cars' in-car view (which game, Daytona 2 + Scud or
-  Daytona alone, and whether the player's car or the CPU cars, not said);
-  (2) on Daytona USA 2 + Scud Race, picking a Scud course starts BEGINNER
-  (day) instead (which course, and whether VIEW was held, not said).
+- **Two bugs reported by a player** (a YouTube comment, 2026-12-21): (1) the
+  Hornet's own engine not heard, the same with the other cars' in-car view:
+  **fixed 2026-12-22**, after v0.1.18 (not released yet): the main layer of
+  the player's engine was read from the wrong half of the sample ROM
+  (core TECHNICAL 6 "The sample ROM's upper half"); to be heard by the
+  maintainer. (2) Open, not reproduced yet: on Daytona USA 2 + Scud Race,
+  picking a Scud course starts BEGINNER (day) instead (which course, and
+  whether VIEW was held, not said).
 - **The checkpoint sign on MEDIUM** (issue #5, 2026-12-22): a player sees its
   lettering "glitched out" by the pirate ship. Not reproduced (the laptop's
   Intel GPU): 4:3 and wide, Smooth motion half way, the three texture
