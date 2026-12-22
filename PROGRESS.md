@@ -166,7 +166,9 @@ Open:
   waterfalls, and the waterfalls run evenly on any line (TECHNICAL 12 "The roof's panels" and the two after it), **live car shadows** (Settings > Car shadow: Arcade,
   Live, Live high; Arcade by default, as before; the cars set down on the road; the old flat shadow
   under the player's car is gone), far cars no longer warp in smooth motion (core TECHNICAL 5b; shadows: TECHNICAL "The cars' live
-  shadows"; open: cars on each other), **Ambient occlusion** in Settings (Off, Low,
+  shadows"; open: cars on each other), **cars far away keep their full model** (no
+  change of colour or detail in sight; TECHNICAL 10b), **the start line takes the cars' shadows** (core TECHNICAL 5k), **the
+  player's car no longer floats down Scud's steep roads** (TECHNICAL 15), **Ambient occlusion** in Settings (Off, Low,
   Medium, High; off by default, as before; core TECHNICAL 5j), **HDR** (Settings, only where the screen is in HDR
   mode; off by default; core TECHNICAL 5m; seen on the maintainer's TV, works well), **3D resolution** (50-200% of the
   picture; the HUD and the menus stay at full size; 100% as before; core
@@ -440,7 +442,5 @@ Optional, for later (not planned):
 
 ## Open problems
 
-- **Cars lift over the bumps of Scud's BEGINNER courses** in Daytona (TECHNICAL 15 "The cars lift over
-  Scud's bumps").
 - (Fixed in SegaBassNative, 2026-12-15: its tile stencil's bit
   order and `shots.lua`'s presses, as found here; TECHNICAL.md 3, 5.)

@@ -5,6 +5,7 @@
 #include "core/board/model3.h"
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 
 namespace m3 {
 
@@ -37,6 +38,7 @@ bool D2Board::special_on() const { return special_sound && special_sound->alone(
 
 void D2Board::patch_program(const Config& cfg, std::vector<uint8_t>& crom) {
     d2_patch_vocal_any_country(cfg.set, crom);   // VOCAL in every country (d2_patches.h)
+    if (!getenv("M3_NO_FAR_CARS")) d2_patch_far_cars(cfg.set, crom);   // no car changes model in sight (d2_patches.h); debug: the program's own steps
 }
 
 bool D2Board::settings_written(const Eeprom93C46& e) { return d2ee::valid(e); }

@@ -310,6 +310,9 @@ Chapters [12b](../12-scud/12b-graft.md), [12e](../12-scud/12e-race.md),
 | `M3_DRIVE_OFFSET=D`, `M3_DRIVE_GAIN`, `M3_DRIVE_SIGN` | (headless) aim D units beside the line; the steering's gain and sign |
 | `M3_DRIVE_STATE`, `M3_CARS=N`, `M3_CAR_STRIDE` | (headless) wheel surfaces and the AI cars; how many, how far apart in RAM |
 | `M3_DRIVE_WHEELS=N`, `M3_DRIVE_FORCES=N`, `M3_DRIVE_SLIP` | (headless) a car's wheels and wall touch / its force terms / the player's slip |
+| `M3_DRIVE_SPRINGS=1` | (headless) the player's body over the road, its nose and roll off the road's plane, each spring's travel, force and flags |
+| `M3_NO_FAR_CARS=1` | Daytona's own models for far cars (four by distance, fewer in traffic), not the full one all the way |
+| `M3_BODY_HOLD_FROM=F` | the body held to Scud's roads only from frame F (a huge F: never) |
 | `M3_DRIVE_PUSH=F-G:V` | (headless) speed added each frame (a boost tried) |
 | `M3_DRIVE_VIA='x,z;x,z'`, `M3_DRIVE_VIA_FROM=F` | (headless) a detour through those points (a pit lane) |
 | `M3_DRIVE_LOG=FILE` | (headless) the steering timeline, for MAME's `drive_replay.lua` |

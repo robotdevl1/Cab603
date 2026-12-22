@@ -119,6 +119,15 @@ inline void drive(m3::Model3& b, bool report) {
         auto h = [&](uint32_t a) { const uint32_t v = drive_bus32(b, a & ~3u); return int(int16_t((a & 2) ? (v & 0xffff) : (v >> 16))); };
         printf("   slip +4 %08x steer %d front %d rear %d aim %d %d +34 %.3f\n", drive_bus32(b, car + 4), h(car + 0x8A), h(car + 0x18C), h(car + 0x18E), h(car + 0x2B0), h(car + 0x2B2), drive_busf(b, car + 0x34));
     }
+    if (report && getenv("M3_DRIVE_SPRINGS")) {   // debug: the player's springs (four wheel blocks from +0x368): the body's point +0xC08 and height +0x74 over the road's +0x20, its nose and roll off the road's plane in degrees (matrix +0xBE0, normal +0xCC0), each wheel's travel +0x44 (more = pressed in), force +0x60, flags
+        printf("   springs seg %u body %.3f %.3f", drive_bus32(b, car + 0x110) & 0xffff, drive_busf(b, car + 0xC08) - y, drive_busf(b, car + 0x74) - y);
+        float side = 0.f, nose = 0.f;
+        for (uint32_t i = 0; i < 3; i++) { const float n = drive_busf(b, car + 0xCC0 + 4 * i); side += n * drive_busf(b, car + 0xBE0 + 4 * i); nose -= n * drive_busf(b, car + 0xBF8 + 4 * i); }
+        printf(" nose %.1f roll %.1f", std::asin(std::clamp(nose, -1.f, 1.f)) * 57.29578f, std::asin(std::clamp(side, -1.f, 1.f)) * 57.29578f);
+        for (uint32_t w = 0; w < 4; w++) { const uint32_t o = car + 0x368 + w * 0x200u; const uint64_t f = uint64_t(drive_bus32(b, o + 0x60)) << 32 | drive_bus32(b, o + 0x64); double d; memcpy(&d, &f, 8);
+            printf(" | %.3f %.0f %x", drive_busf(b, o + 0x44), d, drive_bus32(b, o) & 0xff); }
+        printf("\n");
+    }
     if (report && getenv("M3_DRIVE_WHEELS")) {   // debug: car N's four wheels (x, y, z at +0x124 .. +0x150; y -0.1 = its road lookup failed)
         const uint32_t o = car + uint32_t(atoi(getenv("M3_DRIVE_WHEELS"))) * 0x1000u;
         printf("   wheels");

@@ -1031,6 +1031,28 @@ void scale_speed(Model3& b, uint32_t car, float to) {
 }
 }  // namespace
 
+// The player's body on a steep fall (TECHNICAL 15 "The cars lift over Scud's bumps"). The program
+// keeps the sprung body's point (car +0xC08) at most 0.5 over the road (0x27EF8..0x27F28; at rest
+// about 0.46), but against car +0x20 as the frame before left it: the wheels write the new height
+// after it (0x203E8). So the body floats by what the road falls in a frame: up to 0.1 on Daytona's
+// courses, 0.4 on BEGINNER DAY's fall (segments 125-145). The same limit again, against the road the
+// car is on now. The next frame starts the body from +0x74 (0x26C54), so that goes down with it.
+void hold_body(Model3& b) {
+    static const uint64_t from = getenv("M3_BODY_HOLD_FROM") ? strtoull(getenv("M3_BODY_HOLD_FROM"), nullptr, 0) : 0;   // debug: from that frame only (a huge one: never)
+    if (b.frame < from) return;
+    constexpr uint32_t BODY_LIMIT = 0xC0F80;   // 0.25: half the most the point may be over the road
+    const float most = 2.f * rd(b, BODY_LIMIT);
+    for (uint32_t k = 0; k < 40; k++) {
+        const uint32_t car = AI_CARS + k * 0x1000;
+        const uint8_t* c = b.ram.data() + car;
+        if (!(c[2] & 0x10) || (c[1] & 0x01)) continue;   // +0: 0x1000 a sprung body (never an AI car), 0x10000 in the pit
+        const float over = rd(b, car + 0xC08) - rd(b, car + 0x20) - most;
+        if (!(over > 0.f)) continue;
+        wr(b, car + 0xC08, rd(b, car + 0xC08) - over);
+        wr(b, car + 0x74, rd(b, car + 0x74) - over);
+    }
+}
+
 void Hook::specials(Model3& b) {
     const int kind = special_now(b);
     const uint8_t mode = b.ram[0x105005];
@@ -1248,6 +1270,7 @@ void Hook::frame(Model3& b, const std::function<bool(int, Graft&)>& make) {
     if (applied.on) rules(b, *this, applied);
     if (applied.on && b.ram[COURSE_NOW] == 1) scrape_hold(b);   // in a race on the grafted course
     if (applied.on && b.ram[COURSE_NOW] == 1) keep_ai_damage(b, *this);
+    if (applied.on && b.ram[COURSE_NOW] == 1) hold_body(b);
     if (applied.on && graft.pit && b.ram[COURSE_NOW] == 1) {
         // the exit path of the box a car is leaving (phases 4 and 5, car +0xF4D; its box +0xF4C), the
         // player's car first: the program reads the course's pointer each frame of phase 5 (0x8CF20).

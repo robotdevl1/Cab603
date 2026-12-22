@@ -363,6 +363,14 @@ picture of each pair: Scud's blink, naming the lap about to begin.
     car-to-car contact, made frequent by a crowded field. AI cars now keep
     25% of the points they gain.
 
+!!! example "The player's car floating down a hill"
+    Where BEGINNER DAY's road falls steeply the player's body hung far over
+    its wheels. Daytona keeps the sprung body within a limit of the road,
+    but takes the road's height from the frame before: harmless on its own
+    gentle courses, 0.4 units on Scud's fall. The graft applies the same
+    limit again after each frame, against the road the car is on now
+    (`hold_body`). `M3_DRIVE_SPRINGS=1` with `--drive` prints the springs.
+
 !!! example "EXPERT's blue block before the line"
     For ~20 frames a lap a band of flat blue crossed the street's far end:
     MEDIUM and EXPERT start standing past the line, and the pack run left
@@ -399,7 +407,8 @@ Scud's courses", "The START board", "The lap board follows Daytona's
 laps", "AI cars at EXPERT's last corner", "MEDIUM's AI cars slow",
 "EXPERT's second crash place", "EXPERT's blue block before the line",
 "MEDIUM's spin at the wall before the line", "AI cars smoking on EXPERT",
+"The cars lift over Scud's bumps",
 "The Hornet's body on Scud's courses", "The Hornet's handling is the
 game's own"; `src/games/scud/scud_graft.cpp` (`rules`, `pit_tables`,
-`complete_cells`, `levels`, `scrape_hold`, `keep_ai_damage`,
+`complete_cells`, `levels`, `scrape_hold`, `hold_body`, `keep_ai_damage`,
 `finish_in_lane`, `lap_board`), `src/games/daytona/drive.h`.

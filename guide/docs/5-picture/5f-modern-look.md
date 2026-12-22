@@ -155,10 +155,21 @@ our board and against Supermodel's picture (read and run, never copied).
   (`core/src/core/video/shadow.cpp`; which are cars,
   `src/games/daytona/race_extras.cpp`).
 
+  Paint on the road (the start line) is drawn as glowing glass laid over
+  it, as smoke is; what tells them apart is that paint lies flat.
+
+- **One model for a car at any distance** (always on). Daytona swaps each
+  computer car through four models as it nears, the farthest a box of 16
+  polygons in plain bright colours, and takes detail off the far cars when
+  many are near: right for the arcade board, but seen today as cars that
+  change colour in the distance. We change nine numbers in the program as it
+  is loaded, so that every car drawn has its best model
+  (`src/games/daytona/d2_patches.h`, `d2_patch_far_cars`).
+
 **Off draws the picture of before.** Bloom off and the car shadow off
 were checked against the build before them: 0 pixels different (`magick
 compare`). Away from Scud's packs the baked light's scales are exactly 1,
-the old arithmetic.
+the old arithmetic. (The far cars have no setting: `M3_NO_FAR_CARS=1`.)
 
 ## Try it
 

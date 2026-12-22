@@ -12,6 +12,7 @@
 #include "core/ui/title_picture.h"
 #include "games/cab_prepare.h"
 #include "games/scud/course_select.h"
+#include "games/daytona/d2_patches.h"
 #include <atomic>
 #include <cstring>
 #include <fstream>
@@ -125,6 +126,28 @@ static void test_arcade_look() {
 // report, 2026-12-22): the cards up first, then a quiet moment
 // Daytona's select timer: a leftover countdown is not taken for it (recorded
 // after a race: 405, 404 .. 404, 0, then the select's 570)
+static void test_far_cars() {   // the far cars' models (d2_patches.h): only the numbers expected are changed, once
+    auto put_f = [](std::vector<uint8_t>& r, uint32_t at, float v) { uint32_t u; memcpy(&u, &v, 4); m3::d2patch::put(r, 0x600000 + at, u); };
+    const std::pair<const char*, std::pair<uint32_t, uint32_t>> sets[] = {{"dayto2pe", {0xC50D8, 0xC5100}}, {"daytona2", {0xB378C, 0xB37A0}}};
+    for (const auto& [set, at] : sets) {
+        std::vector<uint8_t> rom(0x700000);
+        const float steps[4] = {40, 80, 160, 240};
+        for (uint32_t i = 0; i < 4; i++) put_f(rom, at.first + 4 * i, steps[i]);
+        for (uint32_t i = 0; i < 5; i++) m3::d2patch::put(rom, 0x600000 + at.second + 4 * i, 3000);
+        std::vector<uint8_t> other = rom;
+        CHECK(m3::d2_patch_far_cars(set, rom) == 9);
+        CHECK(m3::d2patch::word(rom, 0x600000 + at.first) == 0x43700000u);        // 240.0
+        CHECK(m3::d2patch::word(rom, 0x600000 + at.second + 16) == 30000u);
+        const std::vector<uint8_t> once = rom;
+        CHECK(m3::d2_patch_far_cars(set, rom) == 9 && rom == once);
+        put_f(other, at.first + 4, 81);   // another program: left alone
+        const std::vector<uint8_t> was = other;
+        CHECK(m3::d2_patch_far_cars(set, other) == 0 && other == was);
+    }
+    std::vector<uint8_t> scud(0x700000);
+    CHECK(m3::d2_patch_far_cars("scudplus", scud) == 0);
+}
+
 static void test_select_clock() {
     cab::SelectClock c;
     for (const uint32_t t : {405u, 404u, 404u, 404u, 0u, 0u, 570u}) CHECK(!c.step(t));
@@ -173,5 +196,6 @@ int main(int argc, char** argv) {
         {"link", test_link},
         {"course_select", test_course_select},
         {"select_clock", test_select_clock},
+        {"far_cars", test_far_cars},
     });
 }

@@ -2220,6 +2220,22 @@ columns); the layers above the 3D only their 496 middle columns.
   thread; the game thread is not held up).
 
 
+
+#### The far cars' models (2026-12-22)
+
+- **Report** (the maintainer, BEGINNER and the dome): cars far away change colour or brightness, or gain detail, in one step as
+  they come nearer.
+- **The program's own rule**, not a fault of ours (0x42760..0x42B28; Battle on the Edge 0x41E54..): an AI car has four models, taken by
+  distance (car +0x108): 4 to 40 units, 3 to 80, 2 to 160, 1 to 240, none beyond (floats at 0xC50D8, BotE 0xB378C). They cost about
+  606 / 320 / 149 / **16** polygons: the last is a box of plain colours, brighter than the car. Then levels are taken off the farthest
+  cars until all cost at most 3000 (0xC5100, BotE 0xB37A0, a word a course), so cars also changed with the traffic round them.
+- **Patch** (`d2_patch_far_cars`, both games, only where the nine numbers are the expected ones): level 4 all the way to 240, the
+  total 30000. The 240 is kept: a car of level 0 counts as out of sight in the program (0x55AB0); 400 was tried and showed more cars.
+  `M3_NO_FAR_CARS=1`: the program's own steps.
+- **Checked**: levels read from RAM (all 4 or 0), pictures before and after; BotE looked at. PE's race is the same as before to
+  frame 5100 at least and differs at 5400; the reason is not known (a guess: smoke and the like, asked of a car by its level, 0x6054C, and
+  the random numbers they use). HD 620 at 1080p wide with shadows: 28.4 to 29.0 ms a picture.
+
 ### The course map jumped during ROLLING START (bug 26, 2026-12-10)
 
 The maintainer (780M PC): on Scud's courses the map (bottom right) sometimes jumped
@@ -3803,19 +3819,29 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     331 (the select's second frame of its stream). Judged by levels, not
     by ear.
 
-### The cars lift over Scud's bumps (open; measured 2026-12-22)
+### The cars lift over Scud's bumps (2026-12-22)
 
   - **Report** (the maintainer, BEGINNER DAY and NIGHT): over the bumpy parts the cars leave the ground a lot. F10
     dumps `20261222-183432`, `-183453`, `-183526`: the player at segments 311, 76 and 300 of BEGINNER DAY.
-  - **Measured** (`M3_DRIVE_EVERY=1 M3_DRIVE_WHEELS=0 M3_DRIVE_STATE=1 --scud-course 0 --drive 3000`): the car's own
-    height is right, within ~0.1 of Scud's own game at the same places (`--data data/scudplus`, the same autopilot);
-    no wheel loses the road. **The four wheels have two modes**: on the road (each its own height, 0-0.3 over the
-    car's y) or all four at one height above it. PE's own BEGINNER does the same, 0.3-0.4 over; BEGINNER DAY reaches
-    0.5-0.8 where the road falls steeply (the flat height seems to lag the car's by a frame or two: a guess), and
-    changes mode from frame to frame at segments 125-145, 170-175, 355-10, 30-40; NIGHT at 135-145, 110. Frames
-    6310-6322 (segments 126-129): 20.87, 20.17-20.45, 20.04-20.33, 20.42 ...
-  - Car +0 bit 0x00100000 was set in the one flat frame looked at (6310) and clear in the next: perhaps "in the air".
-    **Not known**: who writes the flat height and sets the mode, and what the picture draws from it.
+  - **What it was**: the player's car is a sprung body over four wheels (blocks 0x200 apart from car +0x368: travel +0x44,
+    more = pressed in; force +0x60; flag 1 no road under it). Its point (car +0xC08) rests about 0.46 over the road, and the
+    program keeps it at most 0.5 over (0x27EF8..0x27F28: upward speed taken away from 0.25 on, 0xC0F80, held at twice
+    that). But "the road" there is car +0x20 **of the frame before**: the wheels write the new height after it (0x203E8). So
+    the body floats by what the road falls in a frame. Seen in one frame's writes (`M3_RAM_WATCH=501c88,28`): the body comes
+    to 14.54, is held at 14.5247 = the old 14.0247 + 0.5, and the road is then 13.64.
+  - **Measured** (`M3_DRIVE_SPRINGS=1 M3_DRIVE_EVERY=1 --drive 3000`; body over the road beyond its rest, the most in 2800-3300
+    frames over 150 km/h): PE's own courses 0.10, 0.11, 0.11; BEGINNER DAY **0.43** (segments 125-145, the road falling 0.385
+    a frame at 14 degrees), MEDIUM 0.42 (290-300), BEGINNER NIGHT 0.16 (130-135).
+  - **Fix** (`hold_body` in `scud_graft.cpp`, after each frame of a race on a Scud course): the program's own limit once more,
+    against the road the car is on now; +0x74 goes down with +0xC08, as the next frame starts the body from it (0x26C54). Only
+    cars with a sprung body (car +0 bit 0x1000), not in the pit; Daytona's own courses are left as they are. After: DAY 0.14,
+    MEDIUM 0.17, NIGHT 0.09, EXPERT 0.12, SUPER BEGINNER 0.05.
+  - **The nose is left alone**: on DAY's fall it stands 8.4 degrees off the road's plane at most, as on PE's own EXPERT (8.4);
+    before, with the body floating, 13-14, both front wheels hanging. They still hang through the fall.
+  - `M3_BODY_HOLD_FROM=F`: the fix only from frame F (a huge F: never), to compare one moment with and without it.
+  - **A wrong lead, put right**: "the four wheels at one height" (+0x128..+0x14C all 0.33 over the car) is no state of the
+    car. 0x306D8 looks for cars near each other, sets car +0 bit 0x00100000 and has 0x31740 write the corners of the contact
+    box over the wheels' places (AI cars too). The next frame's wheels overwrite them; the picture does not use them.
 
 ### The announcer calls the Scud course
 
