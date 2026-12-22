@@ -221,7 +221,7 @@ Chapter [5e](../5-picture/5e-smoothing.md).
 | `M3_SMOOTH_T=0.5` | (headless) every shot drawn that far between two scenes |
 | `M3_PRINT_SMOOTH`, `M3_PRINT_SMOOTH_T` | the instances matched / the window's fractions |
 | `M3_PRINT_SMOOTH_VP=N`, `M3_PRINT_SMOOTH_FAR` | one viewport's matches / pairs that move further than the camera |
-| `M3_SMOOTH_NO_REMATCH`, `M3_SMOOTH_IN_TURN`, `M3_SMOOTH_NO_PLACE`, `M3_SMOOTH_SLIDE=N` | the matching rule's older or other forms, kept to compare |
+| `M3_SMOOTH_NO_REMATCH`, `M3_SMOOTH_NO_BORROW`, `M3_SMOOTH_IN_TURN`, `M3_SMOOTH_NO_PLACE`, `M3_SMOOTH_SLIDE=N` | the matching rule's older or other forms, kept to compare |
 
 ## Widescreen and the HUD
 

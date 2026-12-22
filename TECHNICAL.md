@@ -559,7 +559,8 @@ found out what the games themselves do, on our board, against Supermodel.
   kept alike). Scud Race itself (step 1.5) left as it is.
   `M3_PRINT_SHADOW=1` prints the shadow nodes met (and every rigid car-like
   depth-2 node, `body dl`, with its place).
-  Since 2026-12-22 the setting has four values: "The cars' live shadows" below.
+  **Removed 2026-12-22** (the maintainer: "way too basic", a rectangle): the player's car gets a live shadow
+  or none ("The cars' live shadows" below). `--car-shadow` / `--no-car-shadow` are gone; the finding stands.
   **Bug 13 (2026-12-07): a see-through dark square with tyre smoke.** The
   tyre smoke's puffs are rigid depth-2 display-list nodes placed at the
   car (6-vertex camera-facing quads, models 0x398xxx in their own viewport,
@@ -785,6 +786,14 @@ In `core/docs/TECHNICAL.md`, under the same headings.
 - **HDR is offered there**: gamescope says its HDR output is on and exposed to
   the game, and `vulkaninfo` lists `HDR10_ST2084` (and extended linear sRGB).
   We still take the plain sRGB swapchain. Desktop mode not looked at.
+
+#### Live car shadows on the SER8
+
+- (2026-12-22, a third log there, build 3703345: 1920x1080, 4x MSAA, smooth, bloom, 800 MHz; steps in the
+  order asked for, PE BEGINNER.) GPU ms, 5 s means: Arcade 5.6-6.3, Live 6.2-6.7, Live, high 6.4-6.9,
+  Live with AO Medium 7.6-8.6. The map's own pass is 0.04-0.12 ms; the rest is the filtered read in the
+  opaque pass. 60 pictures a second in all of them in a race (slack 3.5, 3.0, 2.7, 1.0 ms). PE EXPERT with Live: 4.4-8.7 ms,
+  59 at its heaviest. No frame of the game's ran late but one.
 
 #### Ambient occlusion and 3D resolution on the SER8
 
@@ -8121,15 +8130,24 @@ names (no exactness checks then) beside `jit_exact.sh 3000` and the poll-loop pa
 
 core603's live shadows (its TECHNICAL 5k) given Daytona's cars: `RaceExtras::live_shadow_node`,
 `built` (`src/games/daytona/race_extras.cpp`). Settings > Car shadow (`car_shadow`): 0 Arcade
-(the default, as before), 1 All cars (the old "on"), 2 Live, 3 Live, high; headless `--live-shadows 1|2`.
+(the default, as before), 1 Live, 2 Live, high (an old "on" is Live now); headless `--live-shadows 1|2`.
 
 - **Which nodes are a car's**: depth-2 display-list nodes are scenery too (179 rigid
   ones in one PE frame, 5 AI cars near). The game's flattened shadow node stands at exactly
   its car's body's place (PE and BotE, every one looked at), so it says where an AI car
   is; `player_car` says where the player's is. Nodes within 2.5 units of one are its
   body and wheels; a model reaching over 5 units from its place is not taken.
-- **The game's own shadow** is left out up to 80 units from the eye, where the live one
-  stands for it; beyond, it stays. The live one fades out from 75 to 100.
+- **The game's own shadow** is left out up to 64 units from the eye, where the live one
+  stands for it; the live one fades out from 48 to 64. (At first 80 and 100; but the game
+  draws its own only to ~65-90 units, and with it stops saying where its cars are.)
+- **The cars are set down on the road** (`LIVE_DROP`; the maintainer: they looked like they
+  float). Measured: the game draws every car, tyres and all, **0.15 units above the road** (PE, BotE,
+  Scud's courses; medians 0.150-0.159, thousands of cars), its body's place 0.16. Its flat patch is
+  up there with the car and hides the gap; a true shadow falls on the road below and shows it. With live
+  shadows a car goes down 0.12 along its own up (0.03 left), in the picture only: nothing for a car
+  within 2 units of the eye, less from 34 to 64 units. The dark patches under the player's tyres
+  (72 translucent vertices at its place by a parent's matrix, no car part) go with it: left up,
+  they cut across the tyres.
 - **The sun**: the scenery's (the viewport with the most polygons and no car), not the
   cars', a few degrees off in PE. The course's stretches have suns of their own: it is
   eased, 8% of the way a picture, and held at 40 degrees up or more.
@@ -8139,4 +8157,4 @@ core603's live shadows (its TECHNICAL 5k) given Daytona's cars: `RaceExtras::liv
   place, so there only the AI cars cast (`M3_PLAYER_CAR` gives it).
 - Looked at: PE BEGINNER (the grid, chase views, the bumper view, the attract's pack), BotE
   BEGINNER, PE EXPERT (a snapshot), Scud MEDIUM plain and mirrored, SUPER BEGINNER, the row in the window's menu.
-  Off, the recorded races are as before. Not looked at: link play, a phone, the SER8.
+  Off, the recorded races are as before. Not looked at: link play, a phone.

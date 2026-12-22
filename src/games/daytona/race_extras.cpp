@@ -106,16 +106,13 @@ void RaceExtras::begin(uint32_t picture) const {
     else std::fill(std::begin(t.car_tops[1]), std::end(t.car_tops[1]), 0u);
     std::fill(std::begin(t.car_tops[0]), std::end(t.car_tops[0]), 0u);
     t.picture = t.last_picture = picture;
-    const int how = t.car_shadow;
-    t.shadow_on = how == 1;
-    t.live = how >= 2 ? how - 1 : 0;
+    t.live = t.car_shadow;
     t.car_places.clear();
     t.car_parts.clear();
     t.part_open = t.have_view = false;
     t.baked_on = t.baked_light;
     t.flames_on = t.flame_light;
     sky_x = -1;
-    t.player_shadow_done = false;
     static const bool print_toys = getenv("M3_PRINT_TOYS") != nullptr;   // debug: pictures apart in the toys' printout
     if (print_toys && !toy_cars.empty()) fprintf(stderr, "toys: picture %u\n", picture);
 }
@@ -242,39 +239,12 @@ void RaceExtras::viewport_begin(int pri, float eye[3]) const {
 SceneExtras::Car RaceExtras::at_car_node(const CarNode& cn, SceneDraw& d) const {
     RaceState& t = *st;
     const auto& own = cn.own;
-    t.shadow_pending = false;
     // a display-list node at the player's car: its viewport is the cars'
     if (pack && player_car.size() == 6 && cn.placed && !cn.moved_only && near_stretch(player_car.data(), own[3]))
         for (uint32_t& top : t.car_tops[0]) {
             if (top == cn.top) break;
             if (!top) { top = cn.top; break; }
         }
-    // the player's car shadow (TECHNICAL 5d "The player's car shadow"): the
-    // AI cars' shadow nodes teach the game's shadow node and flatness; the
-    // player's car body (a rigid node at car 0's place) gets the same, drawn
-    // after it at its matrix with the y row flattened (after_car_node)
-    static const bool print_shadow = getenv("M3_PRINT_SHADOW") != nullptr;   // debug: the shadows and rigid car bodies met
-    if (t.shadow_on && cn.placed && !cn.moved_only) {
-        auto dot = [&](int a, int b) { return own[a][0] * own[b][0] + own[a][1] * own[b][1] + own[a][2] * own[b][2]; };
-        const float l0 = dot(0, 0), l1 = dot(1, 1), l2 = dot(2, 2);
-        const bool sides = l0 > 0.8f && l0 < 1.25f && std::fabs(l2 / l0 - 1.0f) < 0.05f && std::fabs(dot(0, 2)) / l0 < 0.05f;
-        const bool mine = player_car.size() == 6 && near_stretch(player_car.data(), own[3]);
-        const uint32_t child = cn.child;
-        if (sides && l1 > 0.0025f * l0 && l1 < 0.04f * l0 && child && !(child >> 24)) {   // an arcade shadow (flattened to about a tenth)
-            t.shadow_child = child;
-            t.shadow_flat = std::sqrt(l1 / l0);
-            t.shadow_vrom = cn.vrom;
-            if (mine) t.player_shadow_done = true;
-            if (print_shadow) fprintf(stderr, "shadow dl %06x mat %u child %06x flat %.3f at %.1f %.1f %.1f%s\n", cn.addr, cn.matrix, child, t.shadow_flat, own[3][0], own[3][1], own[3][2], mine ? " (the player's)" : "");
-        } else if (sides && std::fabs(l1 / l0 - 1.0f) < 0.05f && print_shadow) {
-            fprintf(stderr, "body dl %06x mat %u child %06x at %.1f %.1f %.1f%s\n", cn.addr, cn.matrix, child, own[3][0], own[3][1], own[3][2], mine ? " (the player's)" : "");
-        }
-        if (sides && mine && std::fabs(l1 / l0 - 1.0f) < 0.05f && !t.player_shadow_done && t.shadow_child && t.shadow_vrom == cn.vrom) {
-            t.shadow_pending = true;
-            for (int r = 0; r < 4; r++)
-                for (int c = 0; c < 3; c++) t.shadow_own[r * 3 + c] = own[r][c];
-        }
-    }
     if (t.live && cn.placed && !cn.moved_only && live_shadow_node(cn, d)) return Car::Hide;
     if (toy_cars.empty() || !pack || pack->toy_first.empty()) return Car::Walk;
     // SUPER BEGINNER's toys (TECHNICAL 15): a node of one of Daytona's AI
@@ -356,6 +326,8 @@ bool RaceExtras::live_shadow_node(const CarNode& cn, SceneDraw& d) const {
     }
     float view[3];
     d.top_view(view);
+    const float up_k = l1 > 1e-9f ? 1.0f / std::sqrt(l1) : 0.0f;
+    const float up[3] = {own[1][0] * up_k, own[1][1] * up_k, own[1][2] * up_k};
     if (!t.have_view) {
         const auto c = d.coord();
         for (int r = 0; r < 4; r++)
@@ -365,11 +337,12 @@ bool RaceExtras::live_shadow_node(const CarNode& cn, SceneDraw& d) const {
     const bool sides = l0 > 0.8f && l0 < 1.25f && std::fabs(l2 / l0 - 1.0f) < 0.05f && std::fabs(dot(0, 2)) / l0 < 0.05f;
     if (sides && l1 > 0.0025f * l0 && l1 < 0.04f * l0 && cn.child && !(cn.child >> 24)) {
         t.have_view = true;
-        if (-view[2] > LIVE_HIDE) return false;   // (far off: the game's own stays)
-        t.car_places.push_back({{own[3][0], own[3][1], own[3][2]}});
+        static const bool print_shadow = getenv("M3_PRINT_SHADOW") != nullptr;   // debug: the game's shadow nodes met
+        if (print_shadow) fprintf(stderr, "shadow dl %06x mat %u child %06x at %.1f %.1f %.1f, %.1f deep\n", cn.addr, cn.matrix, cn.child, own[3][0], own[3][1], own[3][2], -view[2]);
+        t.car_places.push_back({{own[3][0], own[3][1], own[3][2]}, {up[0], up[1], up[2]}});
         return true;
     }
-    t.car_parts.push_back({{own[3][0], own[3][1], own[3][2]}, {view[0], view[1], view[2]}, uint32_t(d.scene().instances.size()), 0});
+    t.car_parts.push_back({{own[3][0], own[3][1], own[3][2]}, {view[0], view[1], view[2]}, {up[0], up[1], up[2]}, uint32_t(d.scene().instances.size()), 0});
     t.part_open = true;
     t.part_player = sides && std::fabs(l1 / l0 - 1.0f) < 0.05f && player_car.size() == 6 && near_stretch(player_car.data(), own[3]);
     return false;
@@ -382,14 +355,51 @@ void RaceExtras::built(Scene& s) const {
     if (!t.live || !t.have_view || t.car_places.empty()) return;
     auto main_view = [&](const SceneViewport& v) { return v.priority == 0 && v.x <= 1.0f && v.x + v.w >= 495.0f; };
     std::vector<uint8_t> has_cars(s.viewports.size(), 0);
+    // a car set down on the road (LIVE_DROP): not one the eye is in, and less and
+    // less towards LIVE_RANGE, beyond which the game says no more where its cars are
+    auto set_down = [&](const RaceState::CarPlace& c, float* down, float* at) {
+        float away = 0;
+        for (int j = 0; j < 3; j++) {
+            const float v = c.at[0] * t.world_view[0][j] + c.at[1] * t.world_view[1][j] + c.at[2] * t.world_view[2][j] + t.world_view[3][j];
+            if (at) at[j] = v;
+            away += v * v;
+        }
+        away = std::sqrt(away);
+        const float drop = LIVE_DROP * std::clamp(away - 2.0f, 0.0f, 1.0f) * std::clamp((LIVE_RANGE - away) / 30.0f, 0.0f, 1.0f);
+        for (int j = 0; j < 3; j++) down[j] = -drop * (c.up[0] * t.world_view[0][j] + c.up[1] * t.world_view[1][j] + c.up[2] * t.world_view[2][j]);
+    };
+    auto move = [&](SceneInstance& in, const float* down) {
+        for (int j = 0; j < 3; j++) {
+            in.m[3][j] += down[j];   // (the smoothing goes by it)
+            for (uint32_t k = in.first_opaque; k < in.first_opaque + in.opaque_count; k++) s.opaque[k].pos[j] += down[j];
+            for (uint32_t k = in.first_alpha; k < in.first_alpha + in.alpha_count; k++) s.alpha[k].pos[j] += down[j];
+        }
+    };
+    // the dark patches under the player's tyres: at its place, but by a parent's
+    // matrix (no car part of its own); left up there they cut through the tyres
+    if (!t.car_parts.empty())
+        for (const RaceState::CarPlace& c : t.car_places) {
+            float down[3], at[3];
+            set_down(c, down, at);
+            for (SceneInstance& in : s.instances) {
+                if (in.opaque_count || !in.alpha_count || in.viewport >= s.viewports.size() || !main_view(s.viewports[in.viewport])) continue;
+                if (std::fabs(in.m[3][0] - at[0]) > 0.05f || std::fabs(in.m[3][1] - at[1]) > 0.05f || std::fabs(in.m[3][2] - at[2]) > 0.05f) continue;
+                const uint32_t i = uint32_t(&in - s.instances.data());
+                bool part = false;
+                for (const RaceState::CarPart& p : t.car_parts) part = part || (i >= p.first && i < p.first + p.count);
+                if (!part) move(in, down);
+            }
+        }
     uint32_t models = 0;
     for (const RaceState::CarPart& p : t.car_parts) {
-        bool at_car = false;
+        const RaceState::CarPlace* car = nullptr;
         for (const RaceState::CarPlace& c : t.car_places) {   // (a wheel is ~1.6 from its car's place)
             const float x = p.at[0] - c.at[0], y = p.at[1] - c.at[1], z = p.at[2] - c.at[2];
-            at_car = at_car || (x * x + z * z < 2.5f * 2.5f && std::fabs(y) < 2.0f);
+            if (!car && x * x + z * z < 2.5f * 2.5f && std::fabs(y) < 2.0f) car = &c;
         }
-        if (!at_car) continue;
+        if (!car) continue;
+        float down[3];
+        set_down(*car, down, nullptr);
         for (uint32_t i = p.first; i < p.first + p.count && i < s.instances.size(); i++) {
             SceneInstance& in = s.instances[i];
             if (in.viewport >= s.viewports.size() || !main_view(s.viewports[in.viewport])) continue;
@@ -405,6 +415,7 @@ void RaceExtras::built(Scene& s) const {
             reach(s.alpha, in.first_alpha, in.alpha_count);
             if (!small) continue;
             s.mark_caster(in);
+            move(in, down);
             has_cars[in.viewport] = 1;
             models++;
         }
@@ -449,31 +460,17 @@ void RaceExtras::built(Scene& s) const {
     s.shadow.on = true;
 }
 
-void RaceExtras::after_car_node(const CarNode& cn, uint32_t vertices, SceneDraw& d) const {
+void RaceExtras::after_car_node(const CarNode&, uint32_t vertices, SceneDraw& d) const {
     RaceState& t = *st;
     if (t.part_open) {
         t.part_open = false;
         RaceState::CarPart& p = t.car_parts.back();
         p.count = uint32_t(d.scene().instances.size()) - p.first;
-        if (t.part_player && vertices >= 600) {   // (a body, not a puff of smoke: below)
-            t.car_places.push_back({{p.at[0], p.at[1], p.at[2]}});
+        if (t.part_player && vertices >= 600) {   // (a body, ~2000 in the chase view; a puff of tyre smoke, rigid and at the car's place too, has 6: bug 13)
+            t.car_places.push_back({{p.at[0], p.at[1], p.at[2]}, {p.up[0], p.up[1], p.up[2]}});
             t.have_view = true;
         }
     }
-    // a car body: hundreds of polygons (~2000 in PE's chase view); the tyre
-    // smoke's puffs are rigid nodes at the car's place too, 6 vertices each
-    // (bug 13: the shadow drawn at a puff's camera-facing matrix, a dark square)
-    if (!t.shadow_pending || vertices < 600) return;
-    t.shadow_pending = false;
-    // the player's: as the game draws an AI car's (its node at the car's
-    // matrix, the y row a tenth long), under this node's parent
-    t.player_shadow_done = true;
-    float m[12];
-    std::copy(std::begin(t.shadow_own), std::end(t.shadow_own), m);
-    for (int j = 0; j < 3; j++) m[3 + j] *= t.shadow_flat;
-    d.push(m, cn.parent);
-    d.draw(nullptr, t.shadow_child, nullptr, 0, false);
-    d.pop();
 }
 
 int RaceExtras::toy_car_at(const float* p) const {

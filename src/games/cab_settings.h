@@ -16,7 +16,7 @@ struct Options : ui::GameLines {
     bool scud_rolling = false; // Scud's courses: false each its own start (MEDIUM, EXPERT standing, as in Scud), true all rolling
     bool baked_light = true;   // light along the track on Scud's courses (RaceState::baked_light)
     bool flame_light = true;   // Scud's torches light what is near them (RaceState::flame_light)
-    int car_shadow = 0;        // 0 the arcade's, 1 the player's car has one too, 2 live, 3 live, high (RaceState::car_shadow)
+    int car_shadow = 0;        // 0 the arcade's, 1 live, 2 live, high (RaceState::car_shadow)
     int menu_music = 18;       // the music board's tune behind the menus (MENU_TUNES), 0 none; 18 by default (the maintainer's choice, 2026-12-04)
     int scud_menu_music = 1;   // Scud Race Plus's (its DSBZ80's music 1-9), 0 none
     int link_port = 9178;      // linked play: TCP (the beacon on link_port + 1, UDP)

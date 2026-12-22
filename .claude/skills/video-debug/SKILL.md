@@ -28,7 +28,7 @@ M3_PRINT_SIDES / M3_PRINT_FRUSTUM / M3_PRINT_SPREAD / M3_PRINT_VP=1  # debug pri
 M3_NO_SPREAD=1 ... --wide                                         # headless: the HUD left where the arcade draws it
 M3_SMOOTH_T=0.5 ... --shot F                                      # smoothing half way (M3_PRINT_SMOOTH)
 M3_SMOOTH_T=0.5 M3_PRINT_SMOOTH_VP=8 [M3_SMOOTH_NO_REMATCH=1] ... --shot F   # one viewport's instances: matched, turned (place only), camera motion; NO_REMATCH: repeated keys by screen place only (before 2026-12-14; TECHNICAL 5b "the player car's wheels swapped")
-M3_SMOOTH_T=0.5 M3_PRINT_SMOOTH_FAR=1 [M3_SMOOTH_IN_TURN=1] [M3_SMOOTH_SLIDE=12] ...   # pairs' move in the world beyond the camera's (>1; over SLIDE unpaired: flipbook flames); IN_TURN: one key matched in order, not nearest place
+M3_SMOOTH_T=0.5 M3_PRINT_SMOOTH_FAR=1 [M3_SMOOTH_IN_TURN=1] [M3_SMOOTH_SLIDE=12] ...   # pairs' move in the world beyond the camera's (>1; over SLIDE unpaired: flipbook flames); IN_TURN: one key matched in order, not nearest place; M3_SMOOTH_NO_BORROW=1: the cars' pairs unchecked (before 2026-12-22; far cars warp)
 M3_TRANS_LAYERS=0 ... --from-3d F.pic                            # translucency layer 1 (word 6 bit 17) blended whole as layer 0 (default: its nearest only, as the board; TECHNICAL 5 "Translucency layers")
 M3_LAYER0_ALL=1 / M3_LAYER0_ALPHA=0.75 ... --from-3d F.pic           # layer 0 blended whole (before 2026-12-14) / the least alpha of a layer-0 texel kept as its nearest (TECHNICAL 5 "Translucency layers: layer 0 too")
 M3_PRINT_OBJ_NODE=32de8 ... --scenery N --from-3d F.pic           # a pack's objects of that node chosen here (s still / m moving, places)
@@ -109,7 +109,7 @@ M3_PRINT_VPL=1 build/cab603_headless --make-scenery N 2> vpl.txt     # every vie
 M3_PRINT_BAKE=1|2|3 [M3_BAKE_SKY=16] build/cab603_headless --make-scenery N   # the light bake: summary (probes; scenery per vertex: polygons, rays, time, tenths) / probes every 500 / what covers them
 M3_PRINT_PROBE=1 [--no-baked-light] ... --scenery N --from-3d F.pic   # each car node's light along the track (misses: the nearest probe)
 [--no-flame-light] [M3_FLAME_R=40 M3_FLAME_I=2.5 M3_FLAME_MAX=8] ... --scenery 1   # flame light (Settings; MEDIUM's torches as point lights, a per-polygon light mask); M3_PRINT_FLAMES=1 lists them / each viewport's
-M3_PRINT_SHADOW=1 / --no-car-shadow build/cab603_headless ... --drive 2900   # the AI cars' shadow nodes and rigid bodies met / no shadow under the player's car
+M3_PRINT_SHADOW=1 build/cab603_headless ... --live-shadows 1 --drive 2900   # the AI cars' shadow nodes met, and how deep
 M3_PLAYER_CAR=x,y,z ... --from-3d F.pic                           # the player's car place for a .pic (it lacks car 0's: no shadow otherwise); take a `body dl` place
 --bloom [M3_BLOOM_STRENGTH=1 M3_BLOOM_SELF=0.75 M3_BLOOM_LIT=0.05] ... --from-3d F.pic   # bloom (on by default; TECHNICAL 5d "Bloom"): strength, self-lit luma threshold, lit light beyond white
 M3_NO_SPOT=1 ... --from-3d F.pic                                  # the Real3D spotlight not drawn (compare; sparks' light)

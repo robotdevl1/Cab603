@@ -145,6 +145,16 @@ drawn at.
     under 9 units a frame and the flames 32-60: pairs over 12 are now
     two things (`M3_SMOOTH_SLIDE=N` to try another limit).
 
+!!! example "Far cars warping"
+    Cars in a distant corner now and then jumped for one refresh. The game
+    itself leaves cars past about 120 units out of its list for a few frames;
+    with two cars of one model there, the one that stayed was paired with the
+    place of the one that left. The 12-unit limit above should have caught it,
+    but it needs the camera's motion, told by still scenery, and the cars'
+    viewports hold none. They now borrow the scenery's: a pair over 4 units
+    apart is paired again by its place in the world
+    (`M3_SMOOTH_NO_BORROW=1`: the old way).
+
 !!! example "The player car's wheels swapped"
     In the attract, just after the green flag, the player's car seen
     from the side had a second tyre by its front wheel, flickering. Its

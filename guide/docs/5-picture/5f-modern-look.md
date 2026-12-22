@@ -91,11 +91,9 @@ our board and against Supermodel's picture (read and run, never copied).
 - **The player car's shadow.** Daytona already draws a flat dark shape
   under every AI car (a model under the car's body, its matrix the body's
   with its height row times 0.1) and **none under the player's car**
-  (MAME shows none either). The walk learns the shadow from the AI cars
-  and draws it under the player's car too. **Off by default** (the
-  maintainer: its hard edge under the bumper looked wrong beside the
-  soft dark patch already there); Settings, Car shadow, All cars, or headless
-  `--car-shadow`.
+  (MAME shows none either). We once drew the same shape under the
+  player's car too; its hard edges looked wrong, and live shadows (below)
+  took its place.
 - **Light along the track** (Scud's courses only, chapter 12c). When a
   course's scenery pack is made on the player's machine
   (`src/games/daytona/light_bake.*`), its still triangles go into a box tree and
@@ -138,7 +136,10 @@ our board and against Supermodel's picture (read and run, never copied).
   once more as seen from the sun, keeping only their depth; then each lit
   pixel asks whether a car stands between it and the sun. The game never says
   "this is a car": its flat shadow model sits at exactly the car's place,
-  so it points the car out, and is then left undrawn. Only cars cast, because
+  so it points the car out, and is then left undrawn. That flat shape had also
+  been hiding something: the game draws its cars 0.15 units above the road. With
+  a true shadow on the road below they seemed to float, so with live shadows on
+  each car is set down first. Only cars cast, because
   the scene holds only what the camera sees: a building behind you
   could not cast, and its shadow would pop in and out
   (`core/src/core/video/shadow.cpp`; which are cars,

@@ -15,7 +15,7 @@ leaves out of a car's nodes or draws there comes through `SceneExtras`
 (`scene_extras.h`, `Scene::extras`, the game's object a scene; hooks that
 draw get a `SceneDraw`). Daytona's is `RaceExtras` (`race_extras.*`: the
 pack's questions to `DomePack::at_node` / `substitute`, SB's toys, the
-special cars' camera, the player's car shadow, the cars' live shadows (`built`; core TECHNICAL 5k); `RaceState` kept from
+special cars' camera, the cars' live shadows (`built`; core TECHNICAL 5k); `RaceState` kept from
 picture to picture; TECHNICAL 18 "step 3a", "step 3b", "step 3c"): also
 the pack's light (`viewport_light`, `car_light`, `lights`, `Substitute::scales`),
 the sky's scroll (`RaceExtras::sky_x`) and the pack itself (`RaceExtras::pack`,

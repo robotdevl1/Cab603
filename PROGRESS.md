@@ -161,7 +161,8 @@ Open:
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in SegaBassNative.
   Since v0.1.19 (2026-12-22): **live car shadows** (Settings > Car shadow: Arcade,
-  All cars, Live, Live high; Arcade by default, as before; TECHNICAL "The cars' live
+  Live, Live high; Arcade by default, as before; the cars set down on the road; the old flat shadow
+  under the player's car is gone), far cars no longer warp in smooth motion (core TECHNICAL 5b; shadows: TECHNICAL "The cars' live
   shadows"; open: cars on each other), **Ambient occlusion** in Settings (Off, Low,
   Medium, High; off by default, as before; core TECHNICAL 5j), **3D resolution** (50-200% of the
   picture; the HUD and the menus stay at full size; 100% as before; core
