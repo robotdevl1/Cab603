@@ -139,7 +139,8 @@ our board and against Supermodel's picture (read and run, never copied).
   so it points the car out, and is then left undrawn. That flat shape had also
   been hiding something: the game draws its cars 0.15 units above the road. With
   a true shadow on the road below they seemed to float, so with live shadows on
-  each car is set down first. Only cars cast, because
+  each car is set down first, and the road right under it gets a soft dark
+  patch, as a real car's shadow is darkest where it nearly touches. Only cars cast, because
   the scene holds only what the camera sees: a building behind you
   could not cast, and its shadow would pop in and out
   (`core/src/core/video/shadow.cpp`; which are cars,

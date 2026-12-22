@@ -328,6 +328,8 @@ bool RaceExtras::live_shadow_node(const CarNode& cn, SceneDraw& d) const {
     d.top_view(view);
     const float up_k = l1 > 1e-9f ? 1.0f / std::sqrt(l1) : 0.0f;
     const float up[3] = {own[1][0] * up_k, own[1][1] * up_k, own[1][2] * up_k};
+    const float al_k = l2 > 1e-9f ? 1.0f / std::sqrt(l2) : 0.0f;
+    const float al[3] = {own[2][0] * al_k, own[2][1] * al_k, own[2][2] * al_k};
     if (!t.have_view) {
         const auto c = d.coord();
         for (int r = 0; r < 4; r++)
@@ -339,10 +341,10 @@ bool RaceExtras::live_shadow_node(const CarNode& cn, SceneDraw& d) const {
         t.have_view = true;
         static const bool print_shadow = getenv("M3_PRINT_SHADOW") != nullptr;   // debug: the game's shadow nodes met
         if (print_shadow) fprintf(stderr, "shadow dl %06x mat %u child %06x at %.1f %.1f %.1f, %.1f deep\n", cn.addr, cn.matrix, cn.child, own[3][0], own[3][1], own[3][2], -view[2]);
-        t.car_places.push_back({{own[3][0], own[3][1], own[3][2]}, {up[0], up[1], up[2]}});
+        t.car_places.push_back({{own[3][0], own[3][1], own[3][2]}, {up[0], up[1], up[2]}, {al[0], al[1], al[2]}});
         return true;
     }
-    t.car_parts.push_back({{own[3][0], own[3][1], own[3][2]}, {view[0], view[1], view[2]}, {up[0], up[1], up[2]}, uint32_t(d.scene().instances.size()), 0});
+    t.car_parts.push_back({{own[3][0], own[3][1], own[3][2]}, {view[0], view[1], view[2]}, {up[0], up[1], up[2]}, {al[0], al[1], al[2]}, uint32_t(d.scene().instances.size()), 0});
     t.part_open = true;
     t.part_player = sides && std::fabs(l1 / l0 - 1.0f) < 0.05f && player_car.size() == 6 && near_stretch(player_car.data(), own[3]);
     return false;
@@ -456,6 +458,21 @@ void RaceExtras::built(Scene& s) const {
     std::copy(sun, sun + 3, s.shadow.sun);
     std::copy(&t.world_view[0][0], &t.world_view[0][0] + 12, &s.shadow.world[0][0]);
     s.shadow.strength = LIVE_STRENGTH;
+    s.shadow.contact = LIVE_CONTACT;
+    // where they stand, the nearest first: their place, on the road, and a car's size
+    std::vector<std::pair<float, SceneShadow::Foot>> feet;
+    for (const RaceState::CarPlace& c : t.car_places) {
+        float down[3], at[3];
+        set_down(c, down, at);
+        SceneShadow::Foot f;
+        for (int j = 0; j < 3; j++) { f.at[j] = c.at[j] - 0.15f * c.up[j]; f.along[j] = c.along[j]; }
+        for (int j = 0; j < 3; j++) f.side[j] = c.up[(j + 1) % 3] * c.along[(j + 2) % 3] - c.up[(j + 2) % 3] * c.along[(j + 1) % 3];
+        f.half[0] = CAR_HALF_WIDTH; f.half[1] = CAR_HALF_LENGTH;
+        feet.push_back({at[0] * at[0] + at[1] * at[1] + at[2] * at[2], f});
+    }
+    std::sort(feet.begin(), feet.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    s.shadow.feet.clear();
+    for (const auto& f : feet) s.shadow.feet.push_back(f.second);
     s.shadow.range = LIVE_RANGE;
     s.shadow.on = true;
 }
@@ -467,7 +484,7 @@ void RaceExtras::after_car_node(const CarNode&, uint32_t vertices, SceneDraw& d)
         RaceState::CarPart& p = t.car_parts.back();
         p.count = uint32_t(d.scene().instances.size()) - p.first;
         if (t.part_player && vertices >= 600) {   // (a body, ~2000 in the chase view; a puff of tyre smoke, rigid and at the car's place too, has 6: bug 13)
-            t.car_places.push_back({{p.at[0], p.at[1], p.at[2]}, {p.up[0], p.up[1], p.up[2]}});
+            t.car_places.push_back({{p.at[0], p.at[1], p.at[2]}, {p.up[0], p.up[1], p.up[2]}, {p.along[0], p.along[1], p.along[2]}});
             t.have_view = true;
         }
     }

@@ -794,6 +794,8 @@ In `core/docs/TECHNICAL.md`, under the same headings.
   Live with AO Medium 7.6-8.6. The map's own pass is 0.04-0.12 ms; the rest is the filtered read in the
   opaque pass. 60 pictures a second in all of them in a race (slack 3.5, 3.0, 2.7, 1.0 ms). PE EXPERT with Live: 4.4-8.7 ms,
   59 at its heaviest. No frame of the game's ran late but one.
+- (A fourth log, build 66f609c, PE BEGINNER, Live, high: 5.5-7.2 ms, 60 a second in the race. Before the dark under
+  each car, so its cost there is not measured.) The maintainer: the shadows look nice, no far cars seen warping.
 
 #### Ambient occlusion and 3D resolution on the SER8
 
@@ -8144,10 +8146,13 @@ core603's live shadows (its TECHNICAL 5k) given Daytona's cars: `RaceExtras::liv
   float). Measured: the game draws every car, tyres and all, **0.15 units above the road** (PE, BotE,
   Scud's courses; medians 0.150-0.159, thousands of cars), its body's place 0.16. Its flat patch is
   up there with the car and hides the gap; a true shadow falls on the road below and shows it. With live
-  shadows a car goes down 0.12 along its own up (0.03 left), in the picture only: nothing for a car
+  shadows a car goes down 0.14 along its own up (0.01 left; 0.12 at first), in the picture only: nothing for a car
   within 2 units of the eye, less from 34 to 64 units. The dark patches under the player's tyres
   (72 translucent vertices at its place by a parent's matrix, no car part) go with it: left up,
   they cut across the tyres.
+- **The dark under each car** (`LIVE_CONTACT` 0.8; core 5k "A soft patch under each caster"): from the maintainer's second
+  test (F10 dump 20261222-155011: the AI car beside looks lifted, pale grey under its sill). A foot 2.0 x 5.0 units
+  at each car's place; the bodies measure -0.95..0.95 across and -2.5..2.4 along.
 - **The sun**: the scenery's (the viewport with the most polygons and no car), not the
   cars', a few degrees off in PE. The course's stretches have suns of their own: it is
   eased, 8% of the way a picture, and held at 40 degrees up or more.

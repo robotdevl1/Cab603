@@ -51,8 +51,8 @@ struct RaceState {
     int live = 0;                     // car_shadow, this walk
     // live shadows, this walk: the places (world) of the cars, and the nodes that
     // may be theirs: what each made (Scene's instances), its place in the world and in view space
-    struct CarPlace { float at[3], up[3]; };   // up: the car's own, unit
-    struct CarPart { float at[3], view[3], up[3]; uint32_t first, count; };
+    struct CarPlace { float at[3], up[3], along[3]; };   // up, along: the car's own, unit
+    struct CarPart { float at[3], view[3], up[3], along[3]; uint32_t first, count; };
     std::vector<CarPlace> car_places;
     std::vector<CarPart> car_parts;
     bool part_open = false;           // the node being walked is one (its count at after_car_node)
@@ -114,10 +114,12 @@ struct RaceExtras final : SceneExtras {
 
 private:
     static constexpr float LIVE_STRENGTH = 0.5f;   // the light a live shadow takes
+    static constexpr float LIVE_CONTACT = 0.8f;   // the same right under a car
+    static constexpr float CAR_HALF_WIDTH = 1.0f, CAR_HALF_LENGTH = 2.5f;
     static constexpr float LIVE_RANGE = 64.0f;   // units from the eye: the game draws its own no further than ~65, and with it says no more where its cars are
     // the game draws its cars 0.15 above the road, tyres and all (its painted
     // patch, up there with them, hides it): with live shadows they are set down
-    static constexpr float LIVE_DROP = 0.12f;
+    static constexpr float LIVE_DROP = 0.14f;
     bool live_shadow_node(const CarNode&, SceneDraw&) const;
     int toy_car_at(const float* t) const;   // Daytona's car (toy_cars) at this world place, or -1
     void draw_toy(int car, SceneDraw&) const;

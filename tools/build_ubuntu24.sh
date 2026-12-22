@@ -73,6 +73,10 @@ if [ $WITH_DATA = 1 ]; then
         mkdir -p "$OUT/data/$set"; cp data/$set/* "$OUT/data/$set/"
         # the recompiler's list of blocks, so the first run compiles them ahead
         if [ -f cache/$set/blocks.bin ]; then mkdir -p "$OUT/cache/$set"; cp cache/$set/blocks.bin "$OUT/cache/$set/"; fi
+        # the dome and Scud's courses, if made here (an old version's is made again there)
+        for pack in cache/$set/dome.bin cache/$set/scenery*.bin; do
+            if [ -f "$pack" ]; then mkdir -p "$OUT/cache/$set"; cp "$pack" "$OUT/cache/$set/"; fi
+        done
     done
 fi
 cp tools/package/PLAY.txt tools/package/cab603.sh tools/package/cab603-log.sh core/assets/fonts/OFL-Outfit.txt "$OUT/"
