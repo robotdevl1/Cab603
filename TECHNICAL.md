@@ -8008,7 +8008,7 @@ Phase 2 is done; phase 3 (the fishing game on core603) is SegaBassNative's.
   black. `regress.sh`: five races and the exactness checks pass; `sb` and
   `scud_medium` differ in frame 3000 alone, inside that fade (now black);
   with `M3_NO_COLOUR_OFFSET=1` both equal their recordings to the pixel. The
-  new recordings wait for the maintainer. Not compared with Supermodel here.
+  new pictures accepted by the maintainer and recorded. Not compared with Supermodel here.
 - Checked too: `ctest`; a race and the main menu in the window; the
   Windows and Android builds made, a Windows race under Wine the same as
   Linux's. Not run: the Android app on a device, Windows's Vulkan on real
