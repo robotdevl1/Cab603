@@ -60,8 +60,8 @@ jobs:
           mkdir -p "$OUT/roms"
           cp build/cab603 "$OUT/"
           strip "$OUT/cab603"
-          cp tools/package/PLAY.txt tools/package/cab603.sh core/assets/fonts/OFL-Outfit.txt "$OUT/"
-          chmod +x "$OUT/cab603.sh" "$OUT/cab603"
+          cp tools/package/PLAY.txt tools/package/cab603.sh tools/package/cab603-log.sh core/assets/fonts/OFL-Outfit.txt "$OUT/"
+          chmod +x "$OUT/cab603.sh" "$OUT/cab603-log.sh" "$OUT/cab603"
           tar -C dist -czf dist/Cab603-linux-x64.tar.gz Cab603
           if tar tzf dist/Cab603-linux-x64.tar.gz | grep -E '/(data|cache)/|\.bin$'; then echo "error: game data in the package"; exit 1; fi
           echo "needs glibc $(objdump -T "$OUT/cab603" | grep -oE 'GLIBC_[0-9.]+' | sort -t. -k2,2n -k3,3n -u | tail -1 | cut -d_ -f2) or newer"

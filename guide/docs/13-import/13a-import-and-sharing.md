@@ -327,9 +327,10 @@ Cab603/OFL-Outfit.txt
 Cab603/cab603.sh
 Cab603/roms/
 Cab603/PLAY.txt
+Cab603/cab603-log.sh
 ```
 
-The program, its launcher, the player's notes, the font's licence and an
+The program, its launcher (and one that logs the picture's times), the player's notes, the font's licence and an
 empty `roms/`: 3.4 MB.
 
 ## What went wrong

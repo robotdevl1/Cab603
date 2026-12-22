@@ -5,7 +5,7 @@
 # newer than most). SDL3 and the C++ runtime go inside the program; the
 # window, sound, gamepads and the Vulkan driver are found at run time.
 #
-#   dist/Cab603/          the folder to copy (cab603, cab603.sh, PLAY.txt, roms/)
+#   dist/Cab603/          the folder to copy (cab603, cab603.sh, cab603-log.sh, PLAY.txt, roms/)
 #   dist/Cab603.tar.gz    the same in one file
 #
 # Usage: tools/build_ubuntu24.sh [--with-data [ZIP...]]
@@ -75,8 +75,8 @@ if [ $WITH_DATA = 1 ]; then
         if [ -f cache/$set/blocks.bin ]; then mkdir -p "$OUT/cache/$set"; cp cache/$set/blocks.bin "$OUT/cache/$set/"; fi
     done
 fi
-cp tools/package/PLAY.txt tools/package/cab603.sh core/assets/fonts/OFL-Outfit.txt "$OUT/"
-chmod +x "$OUT/cab603.sh" "$OUT/cab603"
+cp tools/package/PLAY.txt tools/package/cab603.sh tools/package/cab603-log.sh core/assets/fonts/OFL-Outfit.txt "$OUT/"
+chmod +x "$OUT/cab603.sh" "$OUT/cab603-log.sh" "$OUT/cab603"
 tar -C dist -czf dist/Cab603.tar.gz Cab603
 # shareable: nothing made from a game inside (TECHNICAL 16)
 if [ $WITH_DATA = 0 ]; then

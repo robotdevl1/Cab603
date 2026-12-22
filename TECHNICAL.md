@@ -7996,6 +7996,16 @@ release.yml built from the submodule without change (notes, linux,
 windows, android, release all green; the three packages published).
 Phase 2 is done; phase 3 (the fishing game on core603) is SegaBassNative's.
 
+### A log of the picture's times from the package (2026-12-22)
+
+`tools/package/cab603-log.sh`, in the Linux package beside `cab603.sh`: the game with
+`M3_LOG_GPU_TIME=1`, everything it prints in `logs/gpu-DATE.txt`, for Steam's
+Gaming mode, where no terminal is at hand. First the system, the desktop or
+gamescope, the screens' first modes, the colour spaces Vulkan offers (where
+`vulkaninfo` is) and the picture's settings; then every 5 s, on AMD, the GPU's
+clock and load (a GPU half asleep takes longer). Tried on the laptop, stopped by
+a signal as Steam does; the AMD lines and gamescope not tried there.
+
 ### The core brought up to core603 4617d2c: groundwork for effects, fades (2026-12-22)
 
 - The renderer's groundwork (core TECHNICAL 5h): no
