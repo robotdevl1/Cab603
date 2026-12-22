@@ -409,6 +409,27 @@ found out what the games themselves do, on our board, against Supermodel.
   one place), on BEGINNER NIGHT 0.6 throughout: **Scud does not darken its
   cars in tunnels or indoors**; darker cars there would be ours to add.
 
+#### Viewport light on the games' own courses
+
+- **The ambient differs much by course** (2026-12-22, `M3_PRINT_VPL=1`, the
+  autopilot from the start to frame 5400, about 40 s of racing, every
+  frame; the rest of each lap not read). The commonest values; sun intensity
+  1.0 unless said; the viewports of priority 0 at full size:
+
+  | Course | Scenery's ambient | Cars' ambient | Dark stretches |
+  |---|---|---|---|
+  | PE BEGINNER (also in the dome) | 0.922 | 0.600 | none |
+  | PE ADVANCED | 0.902 | 0.400 | 0.098, sun 0.70 (both) |
+  | PE EXPERT | 0.800 | 0.502 | cars only: 0.200, sun 0.4-0.5 |
+  | BotE BEGINNER | 0.90-0.95, moving | 0.502 | none |
+  | BotE ADVANCED | 0.851 | 0.502 | 0.20-0.25, sun 0.53-0.60 (both) |
+  | BotE EXPERT | 0.502 | 0.600 | cars only: 0.200, sun 0.45 |
+
+  A viewport's address does not say which it is: some change between the
+  scenery's light and the cars' in one race. On the five Scud grafts
+  the game still sends PE BEGINNER's values; the packs' own light is put in
+  when drawn.
+
 #### MEDIUM's hall
 
 - **MEDIUM's hall** (the round carved hall; pack samples ~2880-3200):
@@ -721,6 +742,27 @@ In `core/docs/TECHNICAL.md`, under the same headings.
   (`M3_DOME_ALL=1 M3_PRINT_VP=1`): BEGINNER DAY 2.9 M triangles, MEDIUM
   1.3 M, BEGINNER NIGHT 6.7 M, EXPERT 1.9 M, SB 2.6 M (lower-detail copies
   likely counted): small enough to bake on the CPU when a pack is made.
+
+#### Cost of today's picture, by setting
+
+- (2026-12-22, HD 620, Mesa 26.3.2, 1920x1080 wide, the GPU's own time:
+  `M3_LOG_GPU_TIME=1 M3_DRAW_REPEAT=25 M3_DRAW_NO_READ=1`, frame 4200 of three
+  races from `tools/dev/regress.sh`'s inputs; a quiet laptop, two passes within
+  3%, the first shown.) Milliseconds:
+
+  | Settings | PE BEGINNER | BotE BEGINNER | Scud MEDIUM's pack |
+  |---|---|---|---|
+  | default (4x MSAA, smooth, bloom) | 23.2 | 27.6 | 26.3 |
+  | no bloom | 19.7 | 23.8 | 22.6 |
+  | no bloom, no MSAA | 15.5 | 18.7 | 18.3 |
+  | no bloom, no MSAA, arcade filter | 9.3 | 11.0 | 10.8 |
+  | no bloom, no MSAA, 1280x720 | 8.2 | 10.2 | 10.3 |
+
+  720p has 44% of the pixels and takes 53-56% of the time. Timed with
+  other work running, the same picture read 34-50 ms: check `uptime` first.
+
+#### Debug switches added
+
 - Debug added: `M3_PRINT_VPL`, `M3_VP_LIGHT_FROM=ADDR`, `M3_SM_LIGHT`,
   `M3_REC_KEEP_ANIMATED` (the pack keeps an animated light),
   `M3_PACK_DUMP_AT=F,G,..` (a list), `M3_PICK` prints the vertex light and
