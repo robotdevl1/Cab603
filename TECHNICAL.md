@@ -786,6 +786,31 @@ In `core/docs/TECHNICAL.md`, under the same headings.
   the game, and `vulkaninfo` lists `HDR10_ST2084` (and extended linear sRGB).
   We still take the plain sRGB swapchain. Desktop mode not looked at.
 
+#### Ambient occlusion and 3D resolution on the SER8
+
+- (2026-12-22, a second log there, build 7dacc3a, before the live shadows: 1920x1080,
+  4x MSAA, smooth, bloom, the clock nearly always at 800 MHz.) The log does not name the settings;
+  which step is which level is **read from the times** (the pass's own time, the pixels'
+  ratio). GPU ms in a race, 5 s means; slack: the wait for a swapchain image ("acquire"):
+
+  | Step | Whole | Its own pass | Pictures a second | Slack |
+  |---|---|---|---|---|
+  | AO Low | 6.8-7.4 | 1.3 | 60 | 2.4-4.4 |
+  | AO Medium | 7.4-8.1 | 1.7 | 60 | 1.6-2.2 |
+  | AO High | 9.6-10.1 | 3.8-3.9 | 57-58 | 0.1 |
+  | 3D at 125% | 8.2-8.8 | 0.7 (and opaque 3.9 to 5.5) | 60 | 0.7-2.2 |
+  | 3D at 150% | 10.4-11.3 | 0.7 (opaque 7) | 54-57 | 0.1 |
+  | 3D at 200% | 16.1-17.2 | 0.7 (opaque 11-12) | 39-42 | 0.1 |
+  | 125% and AO Low | 9.8-10.6 | 2.0 | 56-58 | 0.1 |
+  | 125% and AO Medium | 11.0-11.5 | 2.7 | 53-56 | 0.1-0.4 |
+
+- **60 pictures a second are lost from about 9.5 ms of GPU time, not 16.7**: the renderer
+  has one frame in work (`present` waits for the picture's fence, then the next one is
+  made), so the CPU's part of a picture (about 6 ms, from the sum) and the GPU's add up. The game itself ran on
+  time (0 frames late): what is dropped are smooth motion's pictures.
+- So the 4 ms budget for all new effects is about right as things are; two frames in work
+  should give up to about 6 ms more, for up to a picture's more delay (not tried).
+
 #### Debug switches added
 
 - Debug added: `M3_PRINT_VPL`, `M3_VP_LIGHT_FROM=ADDR`, `M3_SM_LIGHT`,
@@ -8034,8 +8059,9 @@ a signal as Steam does; run on the SER8 in Gaming mode the same day (section 5d
 - The core's (core TECHNICAL 5j: how, costs, faults met). Off by default. Checked
   here: `regress.sh` clean with it off (seven races and the exactness checks),
   `ctest`; in the window a PE race at Medium, and the row changed and saved
-  from the menu; Windows and Android built, not run. Not timed or looked at on the
-  SER8: `cab603-log.sh` gives its time ("ambient occlusion" in the by-pass line).
+  from the menu; Windows and Android built, not run.
+- On the SER8 at 1080p: Low 1.3 ms, Medium 1.7, High 3.8 (High alone drops under 60 pictures a
+  second; 5d "Ambient occlusion and 3D resolution on the SER8").
 - On the laptop at 1080p: Low 6-7 ms, Medium 8-9, High 18-20, on top of 24-28.
 
 ### The 3D's own resolution (2026-12-22; Settings > 3D resolution)
