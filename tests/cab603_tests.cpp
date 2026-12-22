@@ -6,6 +6,7 @@
 #include "test_main.h"
 #include "net/link.h"
 #include "core/ui/settings.h"
+#include "games/cab_rows.h"
 #include "games/cab_settings.h"
 #include "core/ui/logo.h"
 #include "core/ui/game_font.h"
@@ -39,6 +40,15 @@ static void test_settings() {
     CHECK_EQ(b.volume, 33); CHECK(b.game_set == "scudplus");
     CHECK(bo.game_known); CHECK_EQ(bo.game.difficulty, 3); CHECK_EQ(bo.game.laps[1], 7); CHECK(bo.game.free_play());
     CHECK(bo.scud_known); CHECK_EQ(bo.scud.country, 2); CHECK_EQ(bo.scud.laps[m3::ScudSettings::SB], 9);
+    {   // Quality: Cab603's defaults are Medium's; a level set stands at it; Custom put back
+        cab::Options q; cab::Asks asks; cab::Rows r(q, asks);
+        CHECK(r.quality_is(2));
+        q.car_shadow = 1; q.flame_light = false;
+        r.keep_quality();
+        for (int l = 0; l < ui::Settings::QUALITY_COUNT; l++) { r.set_quality(l); CHECK(r.quality_is(l)); }
+        r.restore_quality();
+        CHECK_EQ(q.car_shadow, 1); CHECK(q.baked_light); CHECK(!q.flame_light);
+    }
     // without the game's lines the core skips them and keeps its own
     ui::Settings e;
     CHECK(e.load(path)); CHECK_EQ(e.volume, 33);

@@ -84,7 +84,7 @@ game played last, which the next start opens.
 
 The main menu: **Play** (left and right on it pick Daytona USA 2, Scud
 Race Plus, or Daytona USA 2 + Scud's courses), **Link play**, **Settings**
-(display and sound), **Game options** (the arcade's own settings, kept in
+(display and sound; its first row, Quality, sets the picture for your graphics card in one go), **Game options** (the arcade's own settings, kept in
 its EEPROM), **Controls**, **ROMs** (the same screen as the first start's:
 add games later), **Credits**, **Quit**. Holding Start (Esc on a keyboard)
 in a race opens the pause menu. Chapter 8a is the menus' own chapter.

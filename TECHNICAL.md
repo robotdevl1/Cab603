@@ -1324,6 +1324,11 @@ logo, the modes in `main.cpp`.
   Game, their hint and the key hints fit at 16:9 and 4:3 (the logo above
   the list had pushed Credits / Quit off at 16:9). The title screen's logo
   moves to that corner. Constants `MENU_LOGO_W`, `MENU_LIST_Y`.
+- **Quality** (2026-12-22, the maintainer's wish; core TECHNICAL 5o has the levels, Custom, Back to the title): Cab603's
+  rows with it (`QUALITIES` in `src/games/cab_rows.cpp`): Car shadow Arcade up to Medium, Live at High, Live high at
+  Highest; Baked light and Flame light on but at Lowest. Bloom off by default since the same day.
+  Checked in the window by script (each step, Custom and back, the quit question, PREPARE with nine rows) and a PE race at Lowest and Highest;
+  the phone's key line only built, not seen.
 - **Page tabs** (2026-12-04, the maintainer's wish): a page opened straight
   from the main menu (Link play, Settings, Game options, Controls, ROMs,
   Credits; Link play not for Scud) or the pause menu (Settings, Game
@@ -7609,6 +7614,7 @@ course select and the link pages.
   and app builds.
 - **Seen, not from this step**: with eight rows PREPARE's list draws the
   first rows small and the top one is cut off (the old build the same).
+  Fixed 2026-12-22 (core TECHNICAL 5o).
 
 ### The core split, step 5c1: the arcade look's parameters (2026-12-21, branch `core-split`)
 

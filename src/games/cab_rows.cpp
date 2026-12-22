@@ -252,6 +252,21 @@ Request Rows::activate(const std::string& set, int id, int action, int dir, ui::
     }
 }
 
+// Medium: Options' own defaults
+static const Rows::Quality QUALITIES[ui::Settings::QUALITY_COUNT] = {
+    {0, false, false}, {0, true, true}, {0, true, true}, {1, true, true}, {2, true, true}};
+
+void Rows::set_quality(int level) {
+    const Quality& q = QUALITIES[std::clamp(level, 0, ui::Settings::QUALITY_COUNT - 1)];
+    opt.car_shadow = q.car_shadow; opt.baked_light = q.baked_light; opt.flame_light = q.flame_light;
+}
+
+bool Rows::quality_is(int level) const {
+    if (level < 0 || level >= ui::Settings::QUALITY_COUNT) return false;
+    const Quality& q = QUALITIES[level];
+    return opt.car_shadow == q.car_shadow && opt.baked_light == q.baked_light && opt.flame_light == q.flame_light;
+}
+
 bool Rows::free_play(const std::string& set) const {
     return scud(set) ? opt.scud.free_play() : opt.game.free_play();
 }

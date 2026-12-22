@@ -113,7 +113,7 @@ our board and against Supermodel's picture (read and run, never copied).
   each flickering on its own; a car lights up as it passes a torch. Each
   polygon carries a mask of the lights that can reach it, so the shader
   walks only those.
-- **Bloom** (on by default, the maintainer's choice on the 780M PC): a
+- **Bloom** (Settings, off by default since 2026-12-22): a
   glow round the brightest things. The shader writes a glow mask as a
   second output: self-lit polygons by their brightness, lit ones by the
   light *beyond white* (the uncapped Step 1.5 sun, sparks, flames,

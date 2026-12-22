@@ -102,6 +102,14 @@ options pages, and the entries of the main menu's Game.
   menu's pages as tabs; L1 / R1, Q / E or PgUp / PgDn step through them
   (`FrontEnd::pages`, `step_page`). Back returns to the menu on the row of
   the page last shown.
+- **Back, all the way out.** Back on the main menu goes to the title; Back
+  there asks "Quit?", with Cancel chosen first. Quit in the menu asks
+  nothing.
+- **Quality.** The first row of Settings sets every row that costs the
+  graphics card at once: Lowest, Low, Medium (the PC's defaults), High or
+  Highest (`Settings::QUALITIES`; the game's own rows by
+  `GameRows::set_quality`). The level is not saved: it is read back from
+  the rows, and reads Custom when they fit none.
 - **The Play row.** With more than one game made, Play is one row whose
   value is the game: left and right pick Daytona USA 2, Scud Race Plus or
   Daytona USA 2 + Scud (Scud's courses in Daytona's engine, chapter

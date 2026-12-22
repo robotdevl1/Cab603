@@ -156,7 +156,8 @@ by hand: the script is changed and run again.
 **The menus on a phone** (`core/src/core/ui/frontend.cpp`, `#ifdef __ANDROID__`): no
 Fullscreen row; Quit says "Close the app."; the help names the pad's Back
 and Start and "this phone"; the ROMs page names the app's folder. Touch
-arrives as mouse clicks. Link play's address row opens the on-screen
+arrives as mouse clicks, and without a pad the keys' line speaks of tapping
+and the phone's own back. Link play's address row opens the on-screen
 keyboard. On a pad: the D-pad or left stick moves, A chooses, B or Back
 returns, Start held opens the pause menu, and both sticks pressed in for a
 second make a state dump.

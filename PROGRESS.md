@@ -166,7 +166,9 @@ Open:
   waterfalls, and the waterfalls run evenly on any line (TECHNICAL 12 "The roof's panels" and the two after it), **live car shadows** (Settings > Car shadow: Arcade,
   Live, Live high; Arcade by default, as before; the cars set down on the road; the old flat shadow
   under the player's car is gone), far cars no longer warp in smooth motion (core TECHNICAL 5b; shadows: TECHNICAL "The cars' live
-  shadows"; open: cars on each other), **cars far away keep their full model** (no
+  shadows"; open: cars on each other), **one Quality choice** at the top of Settings (Lowest to
+  Highest, or Custom), **Bloom off by default** (a saved setting is kept), **Back on the main menu goes to the title** and there
+  asks before quitting, PREPARE's long list fits its panel (core TECHNICAL 5o), **cars far away keep their full model** (no
   change of colour or detail in sight) **and are drawn all the way** (no more appearing half way round
   BEGINNER's banked corner; TECHNICAL 10b), **the start line takes the cars' shadows** (core TECHNICAL 5k), **the
   player's car no longer floats down Scud's steep roads** (TECHNICAL 15), **Ambient occlusion** in Settings (Off, Low,
@@ -190,14 +192,6 @@ Open:
   on BEGINNER DAY, as on both games' own selects, where the wheel is held
   at the course (TECHNICAL 15 "A picked Scud course..."). The likely
   cause; the player has not confirmed it.
-- **Bloom off by default** (the maintainer, 2026-12-22; to do later): it is on by default now.
-- **One quality choice for the picture** (the maintainer, 2026-12-22; to do later): at the top of
-  the Display settings, Lowest, Low, Medium, High, Highest or Custom. Each of the five sets all the
-  Display settings to sensible values, so that players can pick what suits their system;
-  it shows Custom whenever a setting changed by hand leaves those groups.
-- **Back in the main menu** (the maintainer, 2026-12-22; to do later): Back on the main menu
-  (not QUIT) should close the menu and go to the "press start" screen; Back on that screen
-  should ask before quitting; QUIT in the menu still quits at once.
 - **The win animation on Scud's courses** (the maintainer, 2026-12-22; to look at later):
   after a finish in the top three, the animation of the car driving the course (Daytona's,
   it seems) has shots that draw wrong: the track missing, the car not to be seen, or both.

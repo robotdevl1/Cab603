@@ -31,6 +31,10 @@ public:
     std::string value_text(const std::string& set, int id, int action) const override;
     bool toggle(const std::string& set, int id) const override;
     ui::Request activate(const std::string& set, int id, int action, int dir, ui::PageMove& move) override;
+    void set_quality(int level) override;
+    bool quality_is(int level) const override;
+    void keep_quality() override { kept = {opt.car_shadow, opt.baked_light, opt.flame_light}; }
+    void restore_quality() override { opt.car_shadow = kept.car_shadow; opt.baked_light = kept.baked_light; opt.flame_light = kept.flame_light; }
     bool free_play(const std::string& set) const override;
     std::vector<ui::GameChoice> choices(const ui::GameList& games) const override;
     int chosen(const std::string& set, const ui::GameList& games) const override;
@@ -57,7 +61,11 @@ public:
     std::string join_address;
     int join_port = 0;
 
+    // Settings' Quality: Cab603's rows at each level (ui::Settings::QUALITIES, Lowest .. Highest)
+    struct Quality { int car_shadow; bool baked_light, flame_light; };
+
 private:
+    Quality kept{};                 // a player's Custom, to step back to
     ui::Request link_activate(int id, int action, ui::PageMove& move);
     Options& opt;
     Asks& asks;
