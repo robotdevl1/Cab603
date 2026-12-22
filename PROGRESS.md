@@ -167,7 +167,8 @@ Open:
   Live, Live high; Arcade by default, as before; the cars set down on the road; the old flat shadow
   under the player's car is gone), far cars no longer warp in smooth motion (core TECHNICAL 5b; shadows: TECHNICAL "The cars' live
   shadows"; open: cars on each other), **cars far away keep their full model** (no
-  change of colour or detail in sight; TECHNICAL 10b), **the start line takes the cars' shadows** (core TECHNICAL 5k), **the
+  change of colour or detail in sight) **and are drawn all the way** (no more appearing half way round
+  BEGINNER's banked corner; TECHNICAL 10b), **the start line takes the cars' shadows** (core TECHNICAL 5k), **the
   player's car no longer floats down Scud's steep roads** (TECHNICAL 15), **Ambient occlusion** in Settings (Off, Low,
   Medium, High; off by default, as before; core TECHNICAL 5j), **HDR** (Settings, only where the screen is in HDR
   mode; off by default; core TECHNICAL 5m; seen on the maintainer's TV, works well), **3D resolution** (50-200% of the
@@ -189,11 +190,12 @@ Open:
   on BEGINNER DAY, as on both games' own selects, where the wheel is held
   at the course (TECHNICAL 15 "A picked Scud course..."). The likely
   cause; the player has not confirmed it.
-- **Far cars appear out of nothing** (the maintainer, 2026-12-22; to look at later):
-  most seen on PE BEGINNER and in the dome: after the long straight, the cars far
-  ahead are not drawn on it and appear half way round the banked corner.
-  Wanted: drawn from further away. Likely the program's own limit of 240 units
-  (TECHNICAL 10b "The far cars' models").
+- **Back in the main menu** (the maintainer, 2026-12-22; to do later): Back on the main menu
+  (not QUIT) should close the menu and go to the "press start" screen; Back on that screen
+  should ask before quitting; QUIT in the menu still quits at once.
+- **The win animation on Scud's courses** (the maintainer, 2026-12-22; to look at later):
+  after a finish in the top three, the animation of the car driving the course (Daytona's,
+  it seems) has shots that draw wrong: the track missing, the car not to be seen, or both.
 - **The checkpoint sign on MEDIUM** (issue #5, 2026-12-22): a player sees its
   lettering "glitched out" by the pirate ship. Not reproduced (the laptop's
   Intel GPU): 4:3 and wide, Smooth motion half way, the three texture

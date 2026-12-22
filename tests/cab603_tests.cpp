@@ -126,23 +126,36 @@ static void test_arcade_look() {
 // report, 2026-12-22): the cards up first, then a quiet moment
 // Daytona's select timer: a leftover countdown is not taken for it (recorded
 // after a race: 405, 404 .. 404, 0, then the select's 570)
-static void test_far_cars() {   // the far cars' models (d2_patches.h): only the numbers expected are changed, once
+static void test_far_cars() {   // the far cars (d2_patches.h): only the words expected are changed, once, and all or none
     auto put_f = [](std::vector<uint8_t>& r, uint32_t at, float v) { uint32_t u; memcpy(&u, &v, 4); m3::d2patch::put(r, 0x600000 + at, u); };
-    const std::pair<const char*, std::pair<uint32_t, uint32_t>> sets[] = {{"dayto2pe", {0xC50D8, 0xC5100}}, {"daytona2", {0xB378C, 0xB37A0}}};
-    for (const auto& [set, at] : sets) {
+    const struct { const char* set; uint32_t first, second, draw, draw2, sight, level; } sets[] = {
+        {"dayto2pe", 0xC50D8, 0xC5100, 0x41CFC, 0x42288, 0x55AB4, 0x429A8}, {"daytona2", 0xB378C, 0xB37A0, 0x415A4, 0x41A30, 0x5CABC, 0x41F84}};
+    for (const auto& at : sets) {
+        const char* set = at.set;
         std::vector<uint8_t> rom(0x700000);
         const float steps[4] = {40, 80, 160, 240};
         for (uint32_t i = 0; i < 4; i++) put_f(rom, at.first + 4 * i, steps[i]);
         for (uint32_t i = 0; i < 5; i++) m3::d2patch::put(rom, 0x600000 + at.second + 4 * i, 3000);
-        std::vector<uint8_t> other = rom;
-        CHECK(m3::d2_patch_far_cars(set, rom) == 9);
-        CHECK(m3::d2patch::word(rom, 0x600000 + at.first) == 0x43700000u);        // 240.0
+        const std::pair<uint32_t, uint32_t> code[] = {{at.draw, 0x2E120004}, {at.draw + 4, 0x2D920003}, {at.draw + 8, 0x2D120002},
+                                                      {at.draw2, 0x8A5F0108}, {at.sight, 0x2C080000},
+                                                      {at.level, 0x41820048}, {at.level + 0x24, 0xFC127000}, {at.level + 0x28, 0x40800020},
+                                                      {at.level + 0x2C, 0x3AD60001}, {at.level + 0x30, 0xFC127800}, {at.level + 0x34, 0x40800014}};
+        for (const auto& [a, w] : code) m3::d2patch::put(rom, 0x600000 + a, w);
+        std::vector<uint8_t> other = rom, moved = rom;
+        CHECK(m3::d2_patch_far_cars(set, rom) == m3::FAR_CARS_WORDS);
+        CHECK(m3::d2patch::word(rom, 0x600000 + at.first + 8) == 0x43700000u);    // 240.0
         CHECK(m3::d2patch::word(rom, 0x600000 + at.second + 16) == 30000u);
+        CHECK(m3::d2patch::word(rom, 0x600000 + at.first + 12) == 0x44480000u);   // 800.0
+        CHECK(m3::d2patch::word(rom, 0x600000 + at.draw) == 0x3A400004u);         // every car drawn: level 4
+        CHECK(m3::d2patch::word(rom, 0x600000 + at.sight) == 0x2C080001u);        // level 1 is out of sight too
         const std::vector<uint8_t> once = rom;
-        CHECK(m3::d2_patch_far_cars(set, rom) == 9 && rom == once);
-        put_f(other, at.first + 4, 81);   // another program: left alone
+        CHECK(m3::d2_patch_far_cars(set, rom) == m3::FAR_CARS_WORDS && rom == once);
+        put_f(other, at.first + 8, 161);   // another program: left alone
         const std::vector<uint8_t> was = other;
         CHECK(m3::d2_patch_far_cars(set, other) == 0 && other == was);
+        m3::d2patch::put(moved, 0x600000 + at.sight, 0x2C080002);
+        const std::vector<uint8_t> before = moved;
+        CHECK(m3::d2_patch_far_cars(set, moved) == 0 && moved == before);
     }
     std::vector<uint8_t> scud(0x700000);
     CHECK(m3::d2_patch_far_cars("scudplus", scud) == 0);

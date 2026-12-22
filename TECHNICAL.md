@@ -2229,12 +2229,25 @@ columns); the layers above the 3D only their 496 middle columns.
   distance (car +0x108): 4 to 40 units, 3 to 80, 2 to 160, 1 to 240, none beyond (floats at 0xC50D8, BotE 0xB378C). They cost about
   606 / 320 / 149 / **16** polygons: the last is a box of plain colours, brighter than the car. Then levels are taken off the farthest
   cars until all cost at most 3000 (0xC5100, BotE 0xB37A0, a word a course), so cars also changed with the traffic round them.
-- **Patch** (`d2_patch_far_cars`, both games, only where the nine numbers are the expected ones): level 4 all the way to 240, the
-  total 30000. The 240 is kept: a car of level 0 counts as out of sight in the program (0x55AB0); 400 was tried and showed more cars.
-  `M3_NO_FAR_CARS=1`: the program's own steps.
-- **Checked**: levels read from RAM (all 4 or 0), pictures before and after; BotE looked at. PE's race is the same as before to
-  frame 5100 at least and differs at 5400; the reason is not known (a guess: smoke and the like, asked of a car by its level, 0x6054C, and
-  the random numbers they use). HD 620 at 1080p wide with shadows: 28.4 to 29.0 ms a picture.
+- **Second report** (the maintainer, 2026-12-22): cars far ahead are not there on BEGINNER's long straight and appear half way round
+  the banked corner. **Two causes**, counted from RAM over frames 3560-6100 of a BEGINNER race (4120 times a car ahead): 1037 were
+  beyond the 240 limit (it is divided by the view's width: about 200 units in the driving view), 1644 were hidden by the course's
+  **visibility table** (0x21A28, e11: "The AI cars blinking" in 15), most of these at segments 100-140, before the corner and in it.
+- **Patch** (`d2_patch_far_cars`, both games, 18 words, only where all are the expected ones): the level is 4 to 240 where the table
+  shows the car, **1 for any other car ahead up to 800**; the polygon total is 30000 (never met). The two drawing routines
+  (0x41CD4, 0x4222C) take any level as 4. The room for it: the two nearer distance steps, and a comparison nobody reads.
+  **To the program the same cars are out of sight as before**: its one reader of level 0 as "out of sight" (0x55AB0) now takes 1 too,
+  and the readers for smoke and damage want 2 or 3. (0x55AB0 did not run once in a 6000-frame single race.) Two effect
+  routines (0x616DC, 0x62070) want only "not 0" and now run for these cars too.
+  `M3_FAR_CARS=N`: another reach in place of 800. `M3_NO_FAR_CARS=1`: the program's own steps.
+- **The race is not the same, frame for frame**: a drawn car's body matrix is kept (0x2194C, car +0x50, flag 0x800 in +0) and the
+  driving code uses it a frame later, so a drawn car differs from one not drawn by rounding (under 0.0001 units at first), which grows. The
+  program does this itself with every car that comes into view. No lean seen: six races each with the old and the new build
+  (`M3_DRIVE_OFFSET` -3..3, frame 6100): mean place 33.2 both; segments done 375 and 368, the AI cars 410 and 406 (spread 340-406).
+- **Checked**: every car ahead drawn on BEGINNER (4091 of 4091); pictures of BEGINNER, the dome, BotE and Scud's MEDIUM: cars in the
+  corner from the end of the straight, none in the air. HD 620, 1080p wide with shadows, the frame at the straight's end: 36 ms of GPU,
+  38 before (two like frames, not one: within the noise). Two linked cabinets (headless, loopback,
+  frames 3600-5400): the players and the first two AI cars at the same places on both, to a frame's way. Not checked: Scud's other courses.
 
 ### The course map jumped during ROLLING START (bug 26, 2026-12-10)
 

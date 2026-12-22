@@ -158,12 +158,15 @@ our board and against Supermodel's picture (read and run, never copied).
   Paint on the road (the start line) is drawn as glowing glass laid over
   it, as smoke is; what tells them apart is that paint lies flat.
 
-- **One model for a car at any distance** (always on). Daytona swaps each
+- **Cars drawn at any distance, with one model** (always on). Daytona swaps each
   computer car through four models as it nears, the farthest a box of 16
   polygons in plain bright colours, and takes detail off the far cars when
   many are near: right for the arcade board, but seen today as cars that
-  change colour in the distance. We change nine numbers in the program as it
-  is loaded, so that every car drawn has its best model
+  change colour in the distance. Past a limit, or where a table of the course
+  says the camera cannot see them, it leaves cars out: they appeared half way
+  round BEGINNER's banked corner. We change 18 words of the program as it is
+  loaded, so that every car ahead is drawn with its best model, while to the
+  program's own rules the same cars are out of sight as before
   (`src/games/daytona/d2_patches.h`, `d2_patch_far_cars`).
 
 **Off draws the picture of before.** Bloom off and the car shadow off
