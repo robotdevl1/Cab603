@@ -439,6 +439,9 @@ Optional, for later (not planned):
   against recordings kept there (`tools/dev/regress.sh`), before a release
   and after CPU, board or renderer changes, not on every commit. Few fine
   tests of the look, which would break with every change made on purpose.
+- **MSAA stays; no SMAA** (2026-12-22): measured, 4x costs 5-7.5 ms on the laptop and
+  0.8 ms on the 780M PC; a filter over the finished picture would save little and lose
+  fence posts, thin bars and far cars (core TECHNICAL 5n).
 
 ## Open problems
 
