@@ -1328,7 +1328,7 @@ logo, the modes in `main.cpp`.
   rows with it (`QUALITIES` in `src/games/cab_rows.cpp`): Car shadow Arcade up to Medium, Live at High, Live high at
   Highest; Baked light and Flame light on but at Lowest. Bloom off by default since the same day.
   Checked in the window by script (each step, Custom and back, the quit question, PREPARE with nine rows) and a PE race at Lowest and Highest;
-  the phone's key line only built, not seen.
+  on the Pixel 3 the menus by touch and Back, every level, a race.
 - **Page tabs** (2026-12-04, the maintainer's wish): a page opened straight
   from the main menu (Link play, Settings, Game options, Controls, ROMs,
   Credits; Link play not for Scud) or the pause menu (Settings, Game
