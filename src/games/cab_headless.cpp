@@ -2,6 +2,7 @@
 // TECHNICAL 18). Our code (MIT).
 #include "cab_headless.h"
 #include "cab_prepare.h"
+#include "daytona/hud_spread.h"
 #include "daytona/d2_board.h"
 #include "daytona/d2_eeprom.h"
 #include "daytona/drive.h"
@@ -406,6 +407,7 @@ void Headless::from_3d(m3::Model3& board, m3::Scene& scene) {
 
 void Headless::below(m3::Model3&, const m3::Scene& scene, uint32_t* px, int width) {
     if (const m3::RaceExtras* rs = m3::race_extras(scene); rs && rs->pack) m3::draw_sky(*rs->pack, rs->sky_x, scene, px, width);   // SB's sky (the pack's)
+    m3::film_bar_sides(scene, px, width);   // the staff roll, wide
 }
 
 const uint32_t* Headless::overlay(m3::Model3& board, int width) {

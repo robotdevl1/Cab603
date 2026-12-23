@@ -56,6 +56,23 @@ bool hud_race(const Scene& s) {
     return false;
 }
 
+void film_bar_sides(const Scene& s, uint32_t* below, int layer_w) {
+    if (layer_w <= 496) return;
+    const SceneViewport* film = nullptr;   // the one with the most drawn
+    for (const SceneViewport& v : s.viewports) if (!film || v.opaque_count > film->opaque_count) film = &v;
+    if (!film || !full_screen(*film)) return;
+    const int y0 = std::clamp(int(std::lround(film->y)), 0, 384), y1 = std::clamp(int(std::lround(film->y + film->h)), y0, 384);
+    const int xoff = (layer_w - 496) / 2;
+    auto black = [](uint32_t p) { return (p >> 24) && !(p & 0xF8F8F8); };
+    for (int y = 0; y < 384; y++) {
+        if (y >= y0 && y < y1) continue;
+        uint32_t* row = below + size_t(y) * size_t(layer_w);
+        if (!black(row[xoff]) || !black(row[xoff + 495])) continue;
+        std::fill(row, row + xoff, row[xoff]);
+        std::fill(row + xoff + 496, row + layer_w, row[xoff + 495]);
+    }
+}
+
 void hud_viewport_shifts(const Scene& s, float side, std::vector<float>& shift) {
     shift.assign(s.viewports.size(), 0.0f);
     for (size_t i = 0; i < s.viewports.size(); i++) {

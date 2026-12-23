@@ -8,6 +8,7 @@
 #include "core/board/model3.h"
 #include "core/video/scene.h"
 #include "core/video/tilegen.h"
+#include "daytona/hud_spread.h"
 #include "daytona/d2_board.h"
 #include "daytona/drive.h"
 #include <algorithm>
@@ -367,6 +368,7 @@ int Module::layers_key(int mode) {
 
 void Module::below(const app::FrameExtra*, const m3::Scene* sc, uint32_t* px, int layer_w, int mode) {
     if (const m3::RaceExtras* rs = sc ? m3::race_extras(*sc) : nullptr; rs && rs->pack) m3::draw_sky(*rs->pack, rs->sky_x, *sc, px, layer_w);   // SB's sky (the pack's)
+    if (sc) m3::film_bar_sides(*sc, px, layer_w);   // the staff roll, wide
     const int photo = layers_key(mode);
     if (photo >= 0) {   // where the layers leave it clear; wide: scaled to the width, cropped top and bottom
         const uint32_t* ph = course_photo[photo].data();

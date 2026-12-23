@@ -979,7 +979,7 @@ static void rules(Model3& b, const Hook& h, Applied& a) {
 // places the camera from the car's recorded place, its y over the road *there* (0xB7A80): on Scud's
 // slopes a camera 10-26 units along is then under the road. Once the race is over (the samples are
 // known) each key is raised by what the road between needs; nothing changes on a flat road.
-static void staff_heights(Model3& b, Applied& a) {
+static void staff_heights(Model3& b, Applied& a, int course) {
     auto u32 = [&](uint32_t at) -> uint32_t {
         const uint8_t* p = at + 4 <= b.ram.size() ? &b.ram[at] : at >= BASE && at - BASE + 4 <= b.crom.size() ? &b.crom[at - BASE] : nullptr;
         return p ? uint32_t(p[0]) << 24 | p[1] << 16 | p[2] << 8 | p[3] : 0;
@@ -1025,12 +1025,15 @@ static void staff_heights(Model3& b, Applied& a) {
     // a shot's road: from 40 segments before its first (the first shot starts at the line) to a third of the lap on (MEDIUM's road passes over itself: the level of the shot)
     int from = 0;
     const int span = count / 3 + 40;
+    auto sample = [&](uint32_t block, uint32_t s) {   // sample s of the shot whose first block is `block`: 16 bytes a car (x, z, heading)
+        for (uint32_t n = s / 57; n && block < 28; n--) block = r[4 + block];
+        return 0x3800B4 + (std::min(block, 27u) * 57 + s % 57) * 0x288;
+    };
     // the camera of a key of type `ty` for offset (ox, oy, oz) from sample s of the shot whose first block
     // is `block`: types 1 and 2 in the car's axes (its +z is behind it), 3 along the road (+z ahead)
     auto place = [&](uint8_t ty, uint32_t block, uint32_t s, float ox, float oy, float oz) {
         if (ty == 3) { ox = -ox; oz = -oz; }
-        for (uint32_t n = s / 57; n && block < 28; n--) block = r[4 + block];
-        const uint32_t at = 0x3800B4 + (std::min(block, 27u) * 57 + s % 57) * 0x288;
+        const uint32_t at = sample(block, s);
         const float cx = f32(at), cz = f32(at + 4), h = float(u16(at + 8)) * 6.2831853f / 65536.0f;
         const float x = cx + ox * std::cos(h) + oz * std::sin(h), z = cz + oz * std::cos(h) - ox * std::sin(h);
         const int i = nearest(cx, cz, from, span);
@@ -1038,6 +1041,12 @@ static void staff_heights(Model3& b, Applied& a) {
         const float road = height(x, z, nearest(x, z, i - 30, 61), in), wx = x + in[0] - cx, wz = z + in[1] - cz;
         return Place{x, height(cx, cz, i, nullptr) + oy, z, road, wx * std::cos(h) - wz * std::sin(h), wx * std::sin(h) + wz * std::cos(h)};   // (near the car along the line: never the other level of a crossing)
     };
+    static const bool print = getenv("M3_PRINT_STAFF") != nullptr;   // debug: what is changed here
+    // the rivals near a cut's camera: where it is in the car's axes, by the film's shot and car
+    struct Near { int shot, car; uint32_t at; float x, z; };
+    std::vector<Near> near;
+    const bool toys = b.ram[COURSE_NOW] == 1 && course == 4;
+    const float wide = toys ? 1.9f : 1.25f, along_car = toys ? 5.2f : 3.0f, tall = toys ? 3.5f : 1.6f;   // a car (SUPER BEGINNER's toys: the bus) and a little room
     int shot = 0, left = b.ram[STAFF_SHOT_LIST + 3];
     for (uint32_t c = 0; c < STAFF_CUT_N; c++) {
         while (left == 0 && ++shot < int(STAFF_SHOT_N)) left = b.ram[STAFF_SHOT_LIST + 4 * shot + 3];
@@ -1067,6 +1076,43 @@ static void staff_heights(Model3& b, Applied& a) {
                 putf(keys + 0x14 * k + 8, p.ox);
                 putf(keys + 0x14 * k + 16, p.oz);
             }
+        // a camera far ahead of or behind the car, going with it: in a bend it leaves the road (BEGINNER
+        // NIGHT: through a wall). Moved across, by as little as keeps it inside, eased from end to end
+        for (int k = 0, e = 0; k + 1 < 32 && time(k) != 0x160B; k = std::max(e, k + 1)) {
+            for (e = k; e + 1 < 32 && time(e + 1) != 0x160B && type(e + 1) == type(k); e++) {}
+            if ((type(k) != 1 && type(k) != 3) || e == k || std::hypot(off(k, 0), off(k, 2)) < 4) continue;
+            constexpr int STEPS = 24, MOVES = 33;   // moves of -4 .. 4
+            static float out[STEPS + 1][MOVES];
+            const float t0 = float(time(k)), t1 = float(time(e));
+            float worst = 0;
+            for (int i = 0; i <= STEPS; i++) {
+                const float t = t0 + (t1 - t0) * float(i) / STEPS;
+                int j = k;
+                while (j + 1 < e && float(time(j + 1)) <= t) j++;
+                const float f = std::clamp((t - float(time(j))) / std::max(1.0f, float(time(j + 1)) - float(time(j))), 0.0f, 1.0f);
+                auto mix = [&](int n) { return off(j, n) + (off(j + 1, n) - off(j, n)) * f; };
+                for (int m = 0; m < MOVES; m++) {
+                    const float ox = mix(0) + float(m - MOVES / 2) * 0.25f, oz = mix(2);
+                    const Place q = place(type(k), block, uint32_t(t), ox, 0, oz);
+                    const float sx = type(k) == 3 ? -ox : ox, sz = type(k) == 3 ? -oz : oz;
+                    out[i][m] = std::hypot(q.ox - sx, q.oz - sz);
+                }
+                worst = std::max(worst, out[i][MOVES / 2]);
+            }
+            if (worst < 1) continue;   // `place` asks for 1 unit inside: less than that is still on the road
+            int b0 = MOVES / 2, b1 = MOVES / 2; float best = 1e30f;
+            for (int m0 = 0; m0 < MOVES; m0++)
+                for (int m1 = 0; m1 < MOVES; m1++) {
+                    float cost = 0.02f * float(std::abs(m0 - MOVES / 2) + std::abs(m1 - MOVES / 2));
+                    for (int i = 0; i <= STEPS; i++) cost += out[i][m0 + (m1 - m0) * i / STEPS];
+                    if (cost < best) { best = cost; b0 = m0; b1 = m1; }
+                }
+            for (int j = k; j <= e; j++) {
+                const float f = (float(time(j)) - t0) / std::max(1.0f, t1 - t0);
+                putf(keys + 0x14 * j + 8, off(j, 0) + 0.25f * (float(b0 - MOVES / 2) + float(b1 - b0) * f));
+            }
+            if (print) printf("staff roll: cut %u keys %d-%d %.1f outside, across %.2f .. %.2f\n", c, k, e, worst - 1, 0.25f * float(b0 - MOVES / 2), 0.25f * float(b1 - MOVES / 2));
+        }
         float up[32] = {};
         for (int k = 0; k + 1 < 32 && time(k) != 0x160B && time(k + 1) != 0x160B; k++) {
             const uint8_t t0 = type(k), t1 = type(k + 1);
@@ -1099,10 +1145,65 @@ static void staff_heights(Model3& b, Applied& a) {
             const uint32_t at = keys + 0x14 * k + 12;
             const float y = f32(at) + up[k];
             putf(at, y);
-            static const bool print = getenv("M3_PRINT_STAFF") != nullptr;   // debug: the staff roll's keys raised over the road
             if (print) printf("staff roll: cut %u key %d up %.2f\n", c, k, up[k]);
         }
+        for (int k = 0; k + 1 < 32 && time(k) != 0x160B && time(k + 1) != 0x160B; k++) {
+            const uint8_t t0 = type(k), t1 = type(k + 1);
+            if (t0 < 1 || t0 > 3 || t1 < 1 || t1 > 3) continue;
+            const Place p = place(t0, block, u16(keys + 0x14 * k + 2), off(k, 0), off(k, 1), off(k, 2));
+            const Place q = place(t1, block, u16(keys + 0x14 * (k + 1) + 2), off(k + 1, 0), off(k + 1, 1), off(k + 1, 2));
+            for (uint32_t t = time(k); t < time(k + 1); t++) {
+                const float f = float(t - time(k)) / float(time(k + 1) - time(k));
+                auto mix = [&](float m, float n) { return m + (n - m) * f; };
+                const float oy = mix(off(k, 1), off(k + 1, 1));
+                if (oy > tall) continue;
+                Place cam{mix(p.x, q.x), 0, mix(p.z, q.z), 0, 0, 0};
+                if (t0 == t1 && t0 != 2) cam = place(t0, block, t, mix(off(k, 0), off(k + 1, 0)), oy, mix(off(k, 2), off(k + 1, 2)));
+                const uint32_t at = sample(block, t);
+                for (int n = 1; n < 40; n++) {
+                    const uint32_t rec = at + 16 * uint32_t(n);
+                    const float dx = cam.x - f32(rec), dz = cam.z - f32(rec + 4), h = float(u16(rec + 8)) * 6.2831853f / 65536.0f;
+                    const float z = dx * std::sin(h) + dz * std::cos(h), x = dx * std::cos(h) - dz * std::sin(h);
+                    if (std::fabs(z) < along_car && std::fabs(x) < 8) near.push_back({shot, n, rec, x, z});
+                }
+            }
+        }
     }
+    // a rival that would drive through a camera goes past it instead: its places in that shot moved
+    // across by the least that clears every cut's camera, towards the inside of the road if it can
+    for (int sh = 0; sh < int(STAFF_SHOT_N); sh++)
+        for (int n = 1; n < 40; n++) {
+            auto clear = [&](float d) {
+                for (const Near& v : near) if (v.shot == sh && v.car == n && std::fabs(v.x - d) < wide) return false;
+                return true;
+            };
+            if (clear(0)) continue;
+            from = int(u16(STAFF_SHOT_LIST + 4 * uint32_t(sh))) - 40;
+            float best = 0, cost = 1e30f;
+            for (int m = -24; m <= 24; m++) {
+                const float d = float(m) * 0.25f;
+                if (!clear(d)) continue;
+                float outside = 0;
+                for (const Near& v : near)
+                    if (v.shot == sh && v.car == n) {
+                        const float h = float(u16(v.at + 8)) * 6.2831853f / 65536.0f, x = f32(v.at) + d * std::cos(h), z = f32(v.at + 4) - d * std::sin(h);
+                        float in[2];
+                        height(x, z, nearest(x, z, from, span), in);
+                        outside = std::max(outside, std::hypot(in[0], in[1]));
+                    }
+                const float now = std::fabs(d) + 4 * outside;
+                if (now < cost) { cost = now; best = d; }
+            }
+            if (cost > 1e29f) { if (print) printf("staff roll: shot %d car %d: no way past\n", sh, n); continue; }
+            const uint32_t blocks = b.ram[STAFF_SHOT_LIST + 4 * uint32_t(sh) + 2];
+            for (uint32_t t = 0; t < blocks * 57; t++) {
+                const uint32_t rec = sample(r[0x24 + sh], t) + 16 * uint32_t(n);
+                const float h = float(u16(rec + 8)) * 6.2831853f / 65536.0f, x = f32(rec) + best * std::cos(h), z = f32(rec + 4) - best * std::sin(h);
+                auto store = [&](uint32_t to, float f) { uint32_t v; memcpy(&v, &f, 4); for (int i = 0; i < 4; i++) b.ram[to + uint32_t(i)] = uint8_t(v >> (24 - 8 * i)); };
+                store(rec, x); store(rec + 4, z);
+            }
+            if (print) printf("staff roll: shot %d car %d across %.2f\n", sh, n, best);
+        }
 }
 
 // The race's recorder for the staff roll (0xB6F40, mode 0x11): it starts shot n when the car is in
@@ -1113,7 +1214,7 @@ static void staff_recorder(Model3& b, Hook& h) {
     uint8_t* r = b.ram.data() + 0x380000;
     const uint8_t mode = b.ram[0x105005];
     if (mode != 0x11) {
-        if (h.staff_taping && mode > 0x11) staff_heights(b, h.applied);
+        if (h.staff_taping && mode > 0x11) staff_heights(b, h.applied, h.graft.course);
         h.staff_taping = false; h.staff_shot = 0;
         return;
     }

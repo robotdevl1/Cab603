@@ -92,7 +92,7 @@ M3_BOWLING_KNOCK=1 ...   # every pin kicked over as it lands (a strike: the mess
 M3_PRINT_OBJECTS=1 build/cab603_headless --make-scenery N             # Scud's objects outside the ranges: counts, by node, moving / still, each node's x/y/z range + frames + near cars ("where"; M3_OBJ_CARS=N car blocks)
 M3_PRINT_TOYS=1 [M3_PRINT_TOYS_WHY=1] build/cab603_headless --make-scenery 4   # SB's toys recorded: each kind's parts (why: cars near the camera, their parts); in a race: each toy drawn
 M3_PRINT_PATH=4a000 ... --from-3d F.pic                           # display-list nodes above static nodes 4a000-4c000; depth-2 nodes' own (world) matrices; lists' entries
-M3_PRINT_STAFF=1 M3_RAM_POKE=3700,105016,2,501118,1,50111a,1,106232,1 ... --scud-course N --drive 2900   # a won two-lap race: the staff roll; its camera keys raised (TECHNICAL 15 "The win animation on a Scud course")
+M3_PRINT_STAFF=1 M3_RAM_POKE=3700,105016,2,501118,1,50111a,1,106232,1 ... --scud-course N --drive 2900   # a won two-lap race: the staff roll (the window too, with M3_SCUD_COURSE=N); its camera keys raised or moved, rivals moved aside (TECHNICAL 15 "The win animation on a Scud course")
 M3_PRINT_TOY_SIZE=1 build/cab603_headless --scud-course 4 --drive 3000 --gpu 124x96 --shot-every 50 ...   # each toy kind's extents in its car's axes
 M3_PRINT_CLOSE=1 build/cab603_headless --scud-course 4 --drive 3000 ... | grep ^close   # pairs of cars within 2.5 of each other, by frame (AI cars overlap in Daytona too)
 M3_NO_TOYS=1 build/cab603_headless --scud-course 4 ...                # SB with Daytona's own AI cars (headless)

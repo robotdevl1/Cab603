@@ -19,6 +19,10 @@ struct Scene;
 // course map (priority 3, 160x160 at 336,192) is there
 bool hud_race(const Scene& s);
 
+// a film between black bars (the staff roll): the tile map repeats every 512, so in a wide picture the
+// bars' logos came again at the sides; the sides of a bar's lines (black at both ends) are made black
+void film_bar_sides(const Scene& s, uint32_t* below, int layer_w);
+
 // the 3D: per viewport, the shift in arcade pixels (0 for all but the HUD's)
 void hud_viewport_shifts(const Scene& s, float side, std::vector<float>& shift);
 

@@ -5386,9 +5386,32 @@ is painted into): `draw_sky` keeps to the main viewport's rows; the bowling scor
 **Checked** (headless, `--gpu`, shots 30-100 frames apart): all five courses won in a two-lap race.
 To win: `M3_RAM_POKE=3700,105016,2,501118,1,50111a,1,106232,1` (two laps, one of them done; 0x106232 is
 the player's own lap count). `M3_PRINT_STAFF=1` prints the keys raised.
-**Not checked**: the window, a race of the full laps, wide, linked play, the mirrored courses, a special
-car. **Seen, open**: a few frames of plain grey or brown (BEGINNER NIGHT, BEGINNER DAY), by the look of
-it a camera inside a rival's car or a barrier (not traced).
+The plain grey and brown frames: the next heading.
+
+### The win animation: rivals through the camera, walls, the logos wide (2026-12-23)
+
+- **A sample** is 40 cars of 16 bytes (x, z, heading, ...), car 0 the player's. A cut plays samples in step
+  with its keys' times, so with the RAM dumped after the race (`M3_RAM_AT`) the camera's place against
+  every car can be worked out without the game; it matched the plain frames.
+- **Brown**: a rival's body round the camera: 76 frames of BEGINNER NIGHT's last cut, 3-6 frames where
+  a car drives through a standing camera (all courses). Now, after the race, such a rival's places in
+  that shot are moved across by the least that clears every cut's camera, inside the road by preference
+  (1.25 units from its middle; SUPER BEGINNER's toys 1.9, for the bus).
+- **Grey**: a camera 14.6 units ahead of the car, off the road in a bend and through a wall. A camera 4
+  units or more from its car and going with it is moved across (up to 4 units, eased from one end of
+  the cut to the other) where it would be over 1 unit too far out.
+- **Wide**: the bars and logos are tile map, below the 3D, which repeats every 512: pieces of the logos came
+  again at the sides, on Daytona's courses too. `film_bar_sides` (`hud_spread.cpp`) makes the sides of
+  the bars' lines black.
+- `M3_RAM_POKE` works in the window too (core603 `app/ram_poke.h`), so a race can be won there quickly.
+
+**Checked**, two-lap wins: BEGINNER DAY, NIGHT and EXPERT (4:3), MEDIUM wide, SUPER BEGINNER with the cat
+and the rocket, Daytona's BEGINNER wide, BEGINNER NIGHT in the window
+(960x540, to near the film's end).
+**Not checked**: a race of the full laps, linked play, the mirrored courses, 21:9 and 32:9.
+**Open**: SUPER BEGINNER with the rocket: black for some 40 frames twice (7300-7340, 7540-7580 of
+`out/win2/run.sh rk 4 ff ...`) and a grey sheet passing at 6350-6360. No rival is there by the samples; a
+guess: the camera inside a piece of the room. Two toys had no way past ("no way past", `M3_PRINT_STAFF`).
 
 ### The goal's orbit round a special car (2026-12-16)
 - **The maintainer's report**: SB with a special car, after the finish the
