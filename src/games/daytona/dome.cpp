@@ -573,10 +573,13 @@ void DomePack::board_now(std::vector<uint32_t>& out, int done, int total, uint64
     }
 }
 
-bool draw_sky(const DomePack& pack, int sky_x, uint32_t* below, int width) {
+bool draw_sky(const DomePack& pack, int sky_x, const Scene& scene, uint32_t* below, int width) {
     if (pack.sky_art.size() != 512 * 384 || sky_x < 0) return false;
     const int xoff = (width - 496) / 2;   // screen column 0 of the arcade's picture
-    for (int y = 0; y < 384; y++) {
+    const SceneViewport* main = nullptr;   // the one with the most drawn
+    for (const SceneViewport& v : scene.viewports) if (!main || v.opaque_count > main->opaque_count) main = &v;
+    const int y0 = main ? std::clamp(int(std::lround(main->y)), 0, 384) : 0, y1 = main ? std::clamp(int(std::lround(main->y + main->h)), y0, 384) : 384;
+    for (int y = y0; y < y1; y++) {
         const uint32_t* src = &pack.sky_art[size_t(y) * 512];
         uint32_t* dst = below + size_t(y) * width;
         for (int x = 0; x < width; x++) dst[x] = src[(sky_x + x - xoff) & 511];

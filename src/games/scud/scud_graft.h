@@ -79,6 +79,7 @@ struct Applied {
     uint8_t rec[8] = {};
     std::vector<int8_t> level;   // per Graft::levels, the order written (-1 none yet, 0 low, 1 high)
     std::vector<std::pair<uint32_t, std::vector<uint8_t>>> rules;   // program RAM the race rules replaced (Hook::frame)
+    std::vector<std::pair<uint32_t, std::vector<uint8_t>>> staff;   // the staff roll's camera keys changed for the race's road
     bool on = false;
 };
 void apply(Model3& b, const Graft& g, Applied& a);
@@ -117,6 +118,10 @@ struct Hook {
     // damage seen and its remainder, in hundredths
     uint16_t ai_damage[40] = {};
     uint16_t ai_damage_rest[40] = {};
+    // the staff roll, the results and the name entry (PE's modes from 0x15)
+    static bool staff_roll(const Model3& b);
+    bool staff_taping = false;   // the race is on and recorded for the staff roll
+    int staff_shot = 0;     // the staff roll's recorder: its shot last frame (TECHNICAL 15 "The win animation on a Scud course")
     // the special's START actions in an SB race (Scud's, TECHNICAL 15 "The
     // specials' START actions"; plan step 5): the rocket's three boosts of 171
     // frames, the tank's shell, the bus's horn and the cat's meow. Run by

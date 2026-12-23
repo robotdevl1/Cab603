@@ -234,3 +234,8 @@ dayto2pe,code,0x42a74,car_model_budget,checked,"takes a level off the farthest c
 dayto2pe,code,0x55ab0,car_out_of_sight_pick,seen,"looks through the cars for ones with +0x108 = 0 (not drawn); not run in a 6000-frame single race; daytona2 0x5cab8"
 dayto2pe,code,0x41cd4,car_draw,checked,"draws the car r31 by its level +0x108 (index of the model); its second half 0x4222c; daytona2: the level read at 0x41598, 0x41a30"
 dayto2pe,code,0x2194c,car_body_matrix,checked,"the car's body matrix from +0x28..0x2c, kept at +0x50 with flag 0x800 in +0; asked by the drawing and, a frame later, by the driving code"
+dayto2pe,ram,0x106232,player_laps_done,checked,"halfword: the player's laps counted at the line (0x36c28), then copied to car +0x98; the race ends when it reaches 0x105016"
+dayto2pe,code,0xb6f40,staff_recorder,checked,"mode 0x11: the cars' places recorded for the staff roll, blocks of 57 samples (0x288 bytes) at 0x3800b4, state at 0x380000; course 1 takes its shots out of order (0xb7254)"
+dayto2pe,data,0xf165c,staff_shots,checked,"per course a pointer (0xf1670 in reverse): 4 bytes a shot: first segment, blocks, cuts; 0x270f ends"
+dayto2pe,data,0xf1798,staff_cuts,checked,"per course a pointer (0xf17ac in reverse) to the cuts' key lists, counts at 0xf1780; keys of 0x14 bytes: time, sample, angle, type, x, y, z; 0x160b ends"
+dayto2pe,code,0xb7a34,staff_key_place,checked,"a key's camera place by its type (TECHNICAL 15 The win animation on a Scud course)"

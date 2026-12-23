@@ -352,7 +352,7 @@ void Module::publish(m3::Model3& board, m3::TileMem& tiles, app::FrameExtra* fx)
             }
         if (up) w.map_badge = scud_hook.racing() * 2 + (scud_hook.mirror ? 1 : 0);
     }
-    w.bowling = scud_hook.racing() == m3::bowling::COURSE ? bowling.hud() : m3::bowling::Hud{};
+    w.bowling = scud_hook.racing() == m3::bowling::COURSE && !scud_hook.staff_roll(board) ? bowling.hud() : m3::bowling::Hud{};
     w.bowling.mirror = scud_hook.mirrored(board);
     w.bowling.hits_on = scud_hook.racing() == m3::bowling::COURSE && scud_hook.special_now(board) == 2 && scud_hook.race_shown(board);   // the tank's hit counters
     if (w.bowling.hits_on) { std::copy(scud_hook.sp.hits, scud_hook.sp.hits + 3, w.bowling.hits); w.bowling.hit_art = hit_art; }
@@ -366,7 +366,7 @@ int Module::layers_key(int mode) {
 }
 
 void Module::below(const app::FrameExtra*, const m3::Scene* sc, uint32_t* px, int layer_w, int mode) {
-    if (const m3::RaceExtras* rs = sc ? m3::race_extras(*sc) : nullptr; rs && rs->pack) m3::draw_sky(*rs->pack, rs->sky_x, px, layer_w);   // SB's sky (the pack's)
+    if (const m3::RaceExtras* rs = sc ? m3::race_extras(*sc) : nullptr; rs && rs->pack) m3::draw_sky(*rs->pack, rs->sky_x, *sc, px, layer_w);   // SB's sky (the pack's)
     const int photo = layers_key(mode);
     if (photo >= 0) {   // where the layers leave it clear; wide: scaled to the width, cropped top and bottom
         const uint32_t* ph = course_photo[photo].data();

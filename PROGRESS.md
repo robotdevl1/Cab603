@@ -192,9 +192,8 @@ Open:
   on BEGINNER DAY, as on both games' own selects, where the wheel is held
   at the course (TECHNICAL 15 "A picked Scud course..."). The likely
   cause; the player has not confirmed it.
-- **The win animation on Scud's courses** (the maintainer, 2026-12-22; to look at later):
-  after a finish in the top three, the animation of the car driving the course (Daytona's,
-  it seems) has shots that draw wrong: the track missing, the car not to be seen, or both.
+- **The win animation on Scud's courses**: done 2026-12-23 (TECHNICAL 15); not yet seen in the
+  window or after a full-length race.
 - **The checkpoint sign on MEDIUM** (issue #5, 2026-12-22): a player sees its
   lettering "glitched out" by the pirate ship. Not reproduced (the laptop's
   Intel GPU): 4:3 and wide, Smooth motion half way, the three texture

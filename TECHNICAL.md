@@ -5339,6 +5339,42 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   3000`, 5200 frames, 960x540 unthrottled): 26074 toys drawn, no jumps.
   Not checked: by eye in a real race on the 780M PC.
 
+### The win animation on a Scud course (2026-12-23)
+
+A finish in the top three plays the **staff roll** (mode 0x15) over a film of the player's own race;
+on a Scud course shots lacked the car, the road, or both. How PE makes it (`dayto2pe`, `fn.py`):
+
+- **The recorder** (0xB6F40, mode 0x11 only) writes the cars' places, a sample of 0x288 bytes a frame,
+  into blocks of 57 at 0x3800B4. State at 0x380000: free blocks, +4 each block's next, +0x24 each
+  shot's first block (0xFF none), +0x54 the lap it waits for, +0x59 blocks still to record, +0x5F the shot.
+- **Shots** per course (pointers 0xF165C; driving in reverse 0xF1670): first segment, blocks, cuts.
+  **Cuts** (pointers 0xF1798 / 0xF17AC, count 0xF1780): keys of 0x14 bytes: time, sample, angle, type,
+  x, y, z. Types 1 and 2: an offset in the car's axes at that sample (+z behind it), going with it /
+  standing; 3: along the road (+z ahead); 4: beside the road; 5: coasting straight on; 6: **a fixed
+  place in the world**; 0: the last held.
+
+What went wrong with Scud's road in BEGINNER's slot:
+- BEGINNER's type 6 cameras stood at places of its own course, up to 80 units off Scud's road.
+- For course 1 the program records its shots out of order over three laps (0 2 3, 4 5 6, then 1); in a
+  shorter race shot 1 is never taken, and its cut puts the car at NaN.
+- A key's height is over the road *at the car*: on Scud's slopes a camera 10-26 units on was under the road.
+
+The fix (`scud_graft.cpp`: `rules`, `staff_recorder`, `staff_heights`; all program RAM, put back after):
+MEDIUM's shots and cuts in BEGINNER's place, first segments scaled to the road; its cuts 2, 6 and 11 (beside
+the road, a fixed place) replaced by car-relative ones as long; the shots recorded in order, one with no
+room left in the next lap. After the race each key is raised by what the road between needs (quads at
+[0x105FE0], searched near the shot: MEDIUM's road passes over itself), standing cameras kept 1 unit
+inside the edges, and the two coasting ends follow the road.
+SUPER BEGINNER besides: our sky covered the staff roll's bars and logos (they are in the tile layer it
+is painted into): `draw_sky` keeps to the main viewport's rows; the bowling score is hidden from mode 0x15.
+
+**Checked** (headless, `--gpu`, shots 30-100 frames apart): all five courses won in a two-lap race.
+To win: `M3_RAM_POKE=3700,105016,2,501118,1,50111a,1,106232,1` (two laps, one of them done; 0x106232 is
+the player's own lap count). `M3_PRINT_STAFF=1` prints the keys raised.
+**Not checked**: the window, a race of the full laps, wide, linked play, the mirrored courses, a special
+car. **Seen, open**: a few frames of plain grey or brown (BEGINNER NIGHT, BEGINNER DAY), by the look of
+it a camera inside a rival's car or a barrier (not traced).
+
 ### The goal's orbit round a special car (2026-12-16)
 - **The maintainer's report**: SB with a special car, after the finish the
   camera circling the car went inside it and the car vanished at times.

@@ -266,8 +266,10 @@ struct ScenerySource {
 };
 // the pack's sky layer (sky_art) at x scroll sky_x into the layers below the
 // 3D (width x 384, the arcade's 496 centred), in place of what is there;
-// false (nothing done) when the pack has none or sky_x < 0
-bool draw_sky(const DomePack& pack, int sky_x, uint32_t* below, int width);
+// false (nothing done) when the pack has none or sky_x < 0. Only in the rows of
+// the scene's main viewport: the staff roll's is a window (rows 52-329), its
+// bars and logos in that same layer
+bool draw_sky(const DomePack& pack, int sky_x, const Scene& scene, uint32_t* below, int width);
 
 ScenerySource bote_dome_source();      // BotE's BEGINNER: the dome
 ScenerySource scud_course_source(int course);   // Scud Race Plus, its course index (0 BEGINNER DAY .. 4 SUPER BEGINNER)

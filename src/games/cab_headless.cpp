@@ -405,11 +405,11 @@ void Headless::from_3d(m3::Model3& board, m3::Scene& scene) {
 }
 
 void Headless::below(m3::Model3&, const m3::Scene& scene, uint32_t* px, int width) {
-    if (const m3::RaceExtras* rs = m3::race_extras(scene); rs && rs->pack) m3::draw_sky(*rs->pack, rs->sky_x, px, width);   // SB's sky (the pack's)
+    if (const m3::RaceExtras* rs = m3::race_extras(scene); rs && rs->pack) m3::draw_sky(*rs->pack, rs->sky_x, scene, px, width);   // SB's sky (the pack's)
 }
 
 const uint32_t* Headless::overlay(m3::Model3& board, int width) {
-    m3::bowling::Hud hud = bowling.hud();
+    m3::bowling::Hud hud = scud_hook.staff_roll(board) ? m3::bowling::Hud{} : bowling.hud();
     hud.hits_on = bowling_on && scud_hook.special_now(board) == 2 && scud_hook.race_shown(board);   // the tank's hit counters
     if (hud.hits_on) { std::copy(scud_hook.sp.hits, scud_hook.sp.hits + 3, hud.hits); hud.hit_art = hit_art; }
     if (!bowling_on || !hud.shown()) return nullptr;
