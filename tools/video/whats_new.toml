@@ -1,0 +1,675 @@
+# The video "what is new since v0.1.0": core/tools/video/make_video.py's list
+# (core/docs/TECHNICAL.md 5, "A video from a clip list"). Text and frame numbers only.
+[video]
+size = "3840x2160"
+crf = 12
+out = "out/video/new"
+
+[look.best]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3 }
+args = "--wide --live-shadows 2 --bloom --music-volume 0"
+[look.arcade]
+env = { M3_LIGHTING = 0, M3_TEX_FILTER = 0, M3_MSAA = 1 }
+args = "--no-bloom --music-volume 0"
+
+[take.pe_beginner]
+volume = 0.5
+look = "best"
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--drive 2900"
+[take.pe_medium]
+like = "pe_beginner"
+press = "1300:coin,1400:start,1500-1900:a0=a0,1800-1810:gas,2200-2260:start,2900-12000:gas"
+[take.pe_expert]
+like = "pe_beginner"
+press = "1300:coin,1400:start,1500-1900:a0=f0,1800-1810:gas,2200-2260:start,2900-12000:gas"
+[take.dome]
+like = "pe_beginner"
+args = "--drive 2900 --dome"
+[take.scud0]
+like = "pe_beginner"
+args = "--drive 2900 --scud-course 0"
+[take.scud1]
+like = "pe_beginner"
+args = "--drive 2900 --scud-course 1"
+[take.scud2]
+like = "pe_beginner"
+args = "--drive 2900 --scud-course 2"
+[take.scud3]
+like = "pe_beginner"
+args = "--drive 2900 --scud-course 3"
+[take.scud4]
+like = "pe_beginner"
+args = "--drive 2900 --scud-course 4"
+[take.time_attack]
+like = "pe_beginner"
+press = "1300:coin,1400:start,1500-1560:start,2200-2900:start,2600-2620:gas,2900-12000:gas"
+[take.win]
+like = "scud2"
+env = { M3_RAM_POKE = "3700,105016,2,501118,1,50111a,1,106232,1" }
+
+[look.reel]
+env = { M3_MSAA = 8 }
+args = "--wide --bloom --water enhanced"
+[look.siren]
+env = { M3_MSAA = 8 }
+args = "--wide --no-bloom --live-shadows 2 --hold-health 16390,25160"
+[take.reel]
+volume = 1.3
+game = "../Reel603"
+program = "out/video/build-Reel603/reel603_headless"
+eeprom = "ref/nv/getbassur-english.bin"
+look = "reel"
+press = "2000:coin,2100:cast,2400:cast,2700:cast,3600-3630:cast,4000-4030:cast,4500-4540:reel,4500-4512:up,4580-4620:reel,4580-4592:up,4660-4700:reel,4660-4672:up,4740-4780:reel,4740-4752:up,4820-4860:reel,4820-4832:up,4900-4940:reel,4900-4912:up,4980-5020:reel,4980-4992:up,5060-5100:reel,5060-5072:up,5140-5180:reel,5140-5152:up,5220-5260:reel,5220-5232:up,5300-5340:reel,5300-5312:up,5380-5420:reel,5380-5392:up,5460-5500:reel,5460-5472:up,5540-5580:reel,5540-5552:up,5620-5660:reel,5620-5632:up,5700-5740:reel,5700-5712:up,5780-5820:reel,5780-5792:up,5860-5900:reel,5860-5872:up,5940-5980:reel,5940-5952:up"
+[take.siren]
+volume = 1.3
+game = "../Siren603"
+program = "out/video/build-Siren603/siren603_headless"
+look = "siren"
+press = "700:coin,1000-1010:gas,2790-2829:a0=80,2790-2829:gas,2830-2869:a0=80,2830-2869:gas,2870-2909:a0=80,2870-2909:gas,2910-2949:a0=80,2910-2949:gas,2950-2989:a0=80,2950-2989:gas,2990-3029:a0=80,2990-3029:gas,3030-3069:a0=80,3030-3069:gas,3070-3109:a0=80,3070-3109:gas,3110-3149:a0=80,3110-3149:gas,3150-3189:a0=80,3150-3189:gas,3190-3229:a0=80,3190-3229:gas,3230-3269:a0=80,3230-3269:gas,3270-3309:a0=80,3270-3309:gas,3310-3349:a0=80,3310-3349:gas,3350-3389:a0=80,3350-3389:gas,3390-3429:a0=80,3390-3429:gas,3430-3469:a0=80,3430-3469:gas,3470-3509:a0=80,3470-3509:gas,3510-3549:a0=80,3510-3549:gas,3550-3589:a0=80,3550-3589:gas,3590-3629:a0=94,3590-3629:gas,3630-3669:a0=94,3630-3669:gas,3670-3709:a0=ff,3670-3709:gas,3710-3749:a0=80,3710-3749:gas,3750-3789:a0=80,3750-3789:gas,3790-3829:a0=6c,3790-3829:gas,3830-3869:a0=6c,3830-3869:gas,3870-3909:a0=00,3870-3909:gas,3910-3949:a0=6c,3910-3949:gas,3950-3989:a0=6c,3950-3989:gas,3990-4029:a0=50,3990-4029:gas,4030-4069:a0=6c,4030-4069:gas,4070-4109:a0=94,4070-4109:gas,4110-4149:a0=80,4110-4149:gas,4150-4189:a0=6c,4150-4189:gas,4190-4229:a0=6c,4190-4229:gas,4230-4269:a0=6c,4230-4269:gas,4270-4309:a0=00,4270-4309:gas,4310-4349:a0=80,4310-4349:gas,4350-4389:a0=94,4350-4389:gas,4390-4429:a0=00,4390-4429:gas,4430-4469:a0=d0,4430-4469:gas,4470-4509:a0=b0,4470-4509:gas,4510-4549:a0=80,4510-4549:gas,4550-4589:a0=80,4550-4589:gas,4590-4629:a0=50,4590-4629:gas,4630-4669:a0=30,4630-4669:gas,4670-4709:a0=6c,4670-4709:gas,4710-4749:a0=6c,4710-4749:gas,4750-4789:a0=80,4750-4789:gas,4790-4829:a0=80,4790-4829:gas,4830-4869:a0=6c,4830-4869:gas,4870-4909:a0=80,4870-4909:gas,4910-4949:a0=94,4910-4949:gas,4950-4989:a0=80,4950-4989:gas,4990-5029:a0=80,4990-5029:gas,5030-5069:a0=94,5030-5069:gas,5070-5109:a0=94,5070-5109:gas,5110-5149:a0=80,5110-5149:gas,5150-5189:a0=ff,5150-5189:gas,5190-5229:a0=b0,5190-5229:gas,5230-5269:a0=80,5230-5269:gas,5270-5309:a0=80,5270-5309:gas,5310-5349:a0=6c,5310-5349:gas,5350-5389:a0=80,5350-5389:gas,5390-5429:a0=80,5390-5429:gas,5430-5469:a0=80,5430-5469:gas,5470-5509:a0=94,5470-5509:gas,5510-5549:a0=80,5510-5549:gas,5550-5589:a0=6c,5550-5589:gas,5590-5629:a0=b0,5590-5629:gas,5630-5669:a0=ff,5630-5669:brake,5670-5709:a0=94,5670-5709:gas,5710-5749:a0=80,5710-5749:gas,5750-5789:a0=80,5750-5789:gas,5790-5829:a0=6c,5790-5829:gas,5830-5869:a0=80,5830-5869:gas,5870-5909:a0=80,5870-5909:gas,5910-5949:a0=80,5910-5949:gas,5950-5989:a0=80,5950-5989:gas,5990-6029:a0=94,5990-6029:gas,6030-6069:a0=6c,6030-6069:gas,6070-6109:a0=94,6070-6109:gas,6110-6149:a0=00,6110-6149:brake,6150-6189:a0=50,6150-6189:gas,6190-6229:a0=6c,6190-6229:gas,6230-6269:a0=6c,6230-6269:gas,6270-6309:a0=94,6270-6309:gas,6310-6349:a0=6c,6310-6349:gas,6350-6389:a0=6c,6350-6389:gas,6390-6429:a0=6c,6390-6429:gas,6430-6469:a0=94,6430-6469:gas,6470-6509:a0=94,6470-6509:gas,6510-6549:a0=b0,6510-6549:gas,6550-6589:a0=94,6550-6589:gas,6590-6629:a0=80,6590-6629:gas,6630-6669:a0=80,6630-6669:gas,6670-6709:a0=6c,6670-6709:gas,6710-6749:a0=80,6710-6749:gas,6750-6789:a0=94,6750-6789:gas,6790-6829:a0=6c,6790-6829:gas,6830-6869:a0=80,6830-6869:gas,6870-6909:a0=80,6870-6909:gas,6910-6949:a0=80,6910-6949:gas,6950-6989:a0=80,6950-6989:gas,6990-7029:a0=94,6990-7029:gas,7030-7069:a0=80,7030-7069:gas,7070-7109:a0=ff,7070-7109:brake,7110-7149:a0=b0,7110-7149:gas,7150-7189:a0=80,7150-7189:gas,7190-7229:a0=6c,7190-7229:gas,7230-7269:a0=80,7230-7269:gas,7270-7309:a0=80,7270-7309:gas,7310-7349:a0=80,7310-7349:gas,7350-7389:a0=80,7350-7389:gas,7390-7429:a0=80,7390-7429:gas,7430-7469:a0=80,7430-7469:gas,7470-7509:a0=80,7470-7509:gas,7510-7549:a0=80,7510-7549:gas,7550-7589:a0=80,7550-7589:gas,7590-7629:a0=80,7590-7629:gas,2900:view1"
+
+[look.arcade_shadow]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3 }
+args = "--wide --bloom --music-volume 0"
+[look.no_ao]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 0 }
+args = "--wide --live-shadows 2 --bloom --music-volume 0"
+
+[look.crt1]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3, M3_CRT = 1, M3_CRT_SCREEN = "3840x2160" }
+args = "--wide --live-shadows 2 --bloom --music-volume 0"
+[take.crt1]
+like = "pe_medium"
+look = "crt1"
+size = "682x384"
+
+[look.crt3]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3, M3_CRT = 3, M3_CRT_SCREEN = "3840x2160", M3_CRT_LINES = 240, M3_CRT_CURVE = 1 }
+args = "--wide --live-shadows 2 --bloom --music-volume 0"
+[take.crt3]
+like = "pe_medium"
+look = "crt3"
+size = "682x384"
+
+[look.crt4]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3, M3_CRT = 4, M3_CRT_SCREEN = "3840x2160", M3_CRT_CURVE = 2 }
+args = "--wide --live-shadows 2 --bloom --music-volume 0"
+[take.crt4]
+like = "pe_medium"
+look = "crt4"
+size = "682x384"
+
+[take.pe_medium_arcade]
+like = "pe_medium"
+look = "arcade"
+size = "496x384"
+scale = "neighbor"
+
+[take.pe_expert_arcade]
+like = "pe_expert"
+look = "arcade"
+size = "496x384"
+scale = "neighbor"
+
+[take.scud1_arcade]
+like = "scud1"
+look = "arcade"
+size = "496x384"
+scale = "neighbor"
+
+[take.pe_beginner_flat]
+like = "pe_beginner"
+look = "arcade_shadow"
+
+[take.scud0_flat]
+like = "scud0"
+look = "arcade_shadow"
+
+[take.pe_expert_no_ao]
+like = "pe_expert"
+look = "no_ao"
+
+[take.scud3_no_ao]
+like = "scud3"
+look = "no_ao"
+
+[take.ultrawide]
+like = "pe_medium"
+size = "3840x1080"
+
+[music.attract]
+track = 5
+seconds = 110
+volume = 1.4
+
+[music.select]
+track = 10
+seconds = 110
+volume = 1.4
+
+[music.race1]
+track = 6
+seconds = 110
+volume = 1.5
+
+[music.race2]
+track = 7
+seconds = 110
+volume = 1.6
+
+[music.race3]
+track = 8
+seconds = 110
+volume = 1.6
+
+[music.menu]
+track = 18
+seconds = 110
+volume = 2.6
+
+[music.scud1]
+track = 1
+seconds = 110
+volume = 3.4
+set = "scudplus"
+
+[music.scud2]
+track = 2
+seconds = 110
+volume = 3.4
+set = "scudplus"
+
+[music.scud3]
+track = 3
+seconds = 110
+volume = 3.6
+set = "scudplus"
+
+[music.scud5]
+track = 5
+seconds = 110
+volume = 3.4
+set = "scudplus"
+
+[take.scud2_flat]
+like = "scud2"
+look = "arcade_shadow"
+
+[take.scud0_no_ao]
+like = "scud0"
+look = "no_ao"
+
+# --- the clips, in order
+[[clip]]
+name = "open_title"
+file = "out/video/menus/4k/title.png"
+seconds = 3.5
+fade = [0.6, 0]
+music = "attract"
+
+[[clip]]
+name = "open0"
+take = "pe_medium"
+from = 4700
+until = 4850
+
+[[clip]]
+name = "open1"
+take = "scud0"
+from = 4860
+until = 5010
+
+[[clip]]
+name = "open2"
+take = "pe_expert"
+from = 8150
+until = 8300
+
+[[clip]]
+name = "open3"
+take = "scud1"
+from = 5620
+until = 5740
+
+[[clip]]
+name = "open4"
+take = "pe_medium"
+from = 5800
+until = 5950
+
+[[clip]]
+name = "open5"
+take = "scud3"
+from = 4570
+until = 4720
+
+[[clip]]
+name = "open6"
+take = "dome"
+from = 4215
+until = 4315
+
+[[clip]]
+name = "open7"
+take = "scud2"
+from = 4870
+until = 5020
+
+[[clip]]
+name = "open8"
+take = "pe_medium"
+from = 6560
+until = 6710
+
+[[clip]]
+name = "open9"
+take = "win"
+from = 6790
+until = 6900
+
+[[clip]]
+name = "c_new"
+card = ["CAB603", "WHAT IS NEW SINCE V0.1.0"]
+seconds = 3.5
+
+[[clip]]
+name = "c_look"
+card = ["THE ARCADE, AND NOW", "SAME RACE, SAME FRAMES"]
+seconds = 3
+music = "race2"
+
+[[clip]]
+name = "look1"
+take = "pe_medium"
+from = 3560
+until = 4110
+against = "pe_medium_arcade"
+text = ["1998 / 2026", "ARCADE PICTURE, THEN HIGHEST"]
+
+[[clip]]
+name = "look2"
+take = "pe_expert"
+from = 7580
+until = 8100
+against = "pe_expert_arcade"
+
+[[clip]]
+name = "look3"
+take = "scud1"
+from = 5500
+until = 5780
+against = "scud1_arcade"
+
+[[clip]]
+name = "c_daytona"
+card = ["DAYTONA USA 2", "POWER EDITION"]
+seconds = 3
+music = "race1"
+
+[[clip]]
+name = "d_beg"
+take = "pe_beginner"
+from = 3420
+until = 4440
+text = "BEGINNER"
+
+[[clip]]
+name = "d_med1"
+take = "pe_medium"
+from = 4440
+until = 5520
+text = "ADVANCED"
+
+[[clip]]
+name = "d_med2"
+take = "pe_medium"
+from = 5700
+until = 6980
+
+[[clip]]
+name = "d_exp1"
+take = "pe_expert"
+from = 4280
+until = 5560
+text = "EXPERT"
+
+[[clip]]
+name = "d_exp2"
+take = "pe_expert"
+from = 7540
+until = 8700
+
+[[clip]]
+name = "c_scud"
+card = ["SCUD RACE'S COURSES", "IN DAYTONA USA 2"]
+seconds = 3.5
+music = "select"
+
+[[clip]]
+name = "s_sel1"
+file = "out/video/menus/4k/sel1.png"
+seconds = 3.6
+text_at = "top"
+
+[[clip]]
+name = "s_sel2"
+file = "out/video/menus/4k/sel2.png"
+seconds = 2.6
+
+[[clip]]
+name = "s_sel3"
+file = "out/video/menus/4k/sel3.png"
+seconds = 2.6
+
+[[clip]]
+name = "s_sel4"
+file = "out/video/menus/4k/sel4.png"
+seconds = 2.6
+
+[[clip]]
+name = "s_day"
+take = "scud0"
+from = 3480
+until = 5060
+music = "scud1"
+text = ["BEGINNER DAY", "SCUD RACE"]
+
+[[clip]]
+name = "s_med1"
+take = "scud1"
+from = 3280
+until = 4380
+music = "scud3"
+text = ["MEDIUM", "THE TORCHES LIGHT THE WALLS"]
+
+[[clip]]
+name = "s_med2"
+take = "scud1"
+from = 5260
+until = 5780
+
+[[clip]]
+name = "s_night1"
+take = "scud2"
+from = 3480
+until = 4170
+music = "scud2"
+text = ["BEGINNER NIGHT", "SCUD RACE"]
+
+[[clip]]
+name = "s_night2"
+take = "scud2"
+from = 4640
+until = 5060
+
+[[clip]]
+name = "s_night3"
+take = "scud2"
+from = 5480
+until = 5960
+
+[[clip]]
+name = "s_exp1"
+take = "scud3"
+from = 3280
+until = 4060
+music = "scud5"
+text = ["EXPERT", "SCUD RACE"]
+
+[[clip]]
+name = "s_exp2"
+take = "scud3"
+from = 4320
+until = 4830
+
+[[clip]]
+name = "s_exp3"
+take = "scud3"
+from = 5260
+until = 5760
+
+[[clip]]
+name = "c_secret"
+card = ["AND A FEW SECRETS"]
+seconds = 2.5
+music = "menu"
+
+[[clip]]
+name = "x_dome"
+take = "dome"
+fade = [0.3, 0.3]
+from = 5270
+until = 5410
+
+[[clip]]
+name = "x_toys"
+take = "scud4"
+from = 4330
+until = 4460
+fade = [0.3, 0.3]
+
+[[clip]]
+name = "c_find"
+card = ["HOLD THINGS DOWN.", "TRY THINGS ON THE SELECT SCREENS."]
+seconds = 3
+
+[[clip]]
+name = "c_shadow"
+card = ["LIVE SHADOWS", "EVERY CAR CASTS ITS OWN SHAPE"]
+seconds = 3
+music = "race3"
+
+[[clip]]
+name = "l_shadow1"
+text = ["LIVE SHADOWS", "THE ARCADE'S, THEN LIVE"]
+take = "scud0"
+against = "scud0_flat"
+from = 3920
+until = 4180
+crop = [0.2, 0.44, 0.5]
+
+[[clip]]
+name = "l_shadow2"
+take = "scud2"
+against = "scud2_flat"
+from = 5170
+until = 5420
+crop = [0.25, 0.44, 0.55]
+
+[[clip]]
+name = "c_ao"
+card = ["AMBIENT OCCLUSION", "SOFT SHADE UNDER CARS AND IN CORNERS"]
+seconds = 3
+
+[[clip]]
+name = "l_ao1"
+take = "pe_expert"
+against = "pe_expert_no_ao"
+text = ["AMBIENT OCCLUSION", "OFF, THEN HIGH"]
+from = 7860
+until = 8120
+crop = [0.3, 0.44, 0.5]
+
+[[clip]]
+name = "l_ao2"
+take = "scud0"
+against = "scud0_no_ao"
+from = 5520
+until = 5760
+crop = [0.3, 0.44, 0.5]
+
+[[clip]]
+name = "c_more"
+seconds = 4.5
+card = ["ALSO NEW", "BLOOM AND HDR OUTPUT", "3D RESOLUTION, 50 TO 200 PERCENT", "AN ENGINE VOLUME OF ITS OWN"]
+
+[[clip]]
+name = "c_crt"
+card = ["THE CRT LOOK", "FOUR TUBES TO CHOOSE FROM"]
+seconds = 3
+music = "race2"
+
+[[clip]]
+name = "crt_a"
+take = "crt3"
+from = 3560
+until = 4000
+text = ["LIKE A TRINITRON", "240 LINES, SLIGHTLY CURVED"]
+
+[[clip]]
+name = "crt_b"
+take = "crt4"
+from = 4500
+until = 4900
+text = ["LIKE A JVC", "CURVED GLASS"]
+
+[[clip]]
+name = "crt_c"
+take = "crt1"
+from = 5760
+until = 6160
+text = "SCANLINES"
+
+[[clip]]
+name = "c_wide"
+card = ["TRUE WIDESCREEN", "FROM 4:3 TO 32:9"]
+seconds = 3
+music = "race1"
+
+[[clip]]
+name = "w_ultra"
+take = "ultrawide"
+from = 5040
+until = 5500
+text = ["32:9", "THE HUD SPREADS TOO"]
+
+[[clip]]
+name = "w_ta"
+take = "time_attack"
+from = 3880
+until = 4460
+text = ["TIME ATTACK", "WIDE AS WELL"]
+
+[[clip]]
+name = "c_menu"
+card = ["MENUS IN THE ARCADE'S LOOK", "MADE FROM YOUR OWN ROMS"]
+seconds = 3
+music = "menu"
+
+[[clip]]
+name = "m0"
+file = "out/video/menus/4k/title.png"
+seconds = 4
+
+[[clip]]
+name = "m1"
+file = "out/video/menus/4k/main.png"
+seconds = 4
+text = "THREE WAYS TO PLAY"
+text_at = "top"
+
+[[clip]]
+name = "m2"
+file = "out/video/menus/4k/set1.png"
+seconds = 4
+text = "SETTINGS IN SECTIONS"
+text_at = "top"
+
+[[clip]]
+name = "m3"
+file = "out/video/menus/4k/set2.png"
+seconds = 4
+
+[[clip]]
+name = "m4"
+file = "out/video/menus/4k/set3.png"
+seconds = 4
+
+[[clip]]
+name = "m5"
+file = "out/video/menus/4k/link.png"
+seconds = 4
+text = "LINK PLAY OVER YOUR NETWORK"
+text_at = "top"
+
+[[clip]]
+name = "c_plat"
+card = ["LINUX, WINDOWS, ANDROID", "ANDROID IS EARLY: BRING A GAME PAD"]
+seconds = 4
+
+[[clip]]
+name = "c_win"
+card = ["WIN ON A SCUD COURSE", "AND THE REPLAY PLAYS THERE TOO"]
+seconds = 3
+music = "attract"
+
+[[clip]]
+name = "win1"
+take = "win"
+from = 5880
+until = 6560
+
+[[clip]]
+name = "win2"
+take = "win"
+from = 6780
+until = 7080
+
+[[clip]]
+name = "c_sis"
+card = ["SISTER PROJECTS", "THE SAME CORE, OTHER CABINETS"]
+seconds = 3
+music = "none"
+
+[[clip]]
+name = "c_siren"
+card = ["SIREN603", "EMERGENCY CALL AMBULANCE"]
+seconds = 2.5
+
+[[clip]]
+name = "siren1"
+take = "siren"
+from = 1400
+until = 1700
+
+[[clip]]
+name = "siren2"
+take = "siren"
+from = 5560
+until = 5990
+
+[[clip]]
+name = "siren3"
+take = "siren"
+from = 7560
+until = 7780
+
+[[clip]]
+name = "c_reel"
+card = ["REEL603", "GET BASS"]
+seconds = 2.5
+
+[[clip]]
+name = "reel1"
+take = "reel"
+from = 4660
+until = 4880
+
+[[clip]]
+name = "reel2"
+take = "reel"
+from = 5060
+until = 5200
+
+[[clip]]
+name = "reel3"
+take = "reel"
+from = 5540
+until = 5990
+
+[[clip]]
+name = "c_end"
+card = ["CAB603", "FREE AND OPEN SOURCE. BRING YOUR OWN ROMS.", "GITHUB.COM/ROBOTDEVL1/CAB603"]
+seconds = 9
+music = "select"
+fade = [0.5, 1.5]

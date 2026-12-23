@@ -142,6 +142,11 @@ and our own note.
 **Sound.** `--wav FILE` writes the mixed sound (44.1 kHz stereo; leave out
 `--no-sound`).
 
+**A clip.** `--pipe FROM-UNTIL "COMMAND"` sends those frames' pictures, raw,
+into a command (`{size}`, `{rate}` and `{from}` filled in), so ffmpeg makes a
+clip with no pictures on the disk between.
+`core/tools/video/make_video.py` builds a whole video from a list of such clips.
+
 ## What went wrong
 
 !!! example "A summary that counted the frames asked for"

@@ -62,6 +62,7 @@ its folder (they read its `core603.conf`); `tools/dev/` holds Cab603's own.
 | `core/tools/dev/crom_touch.py` | which banked ROM pages a run first reads in a range of frames (from `M3_CROM_LOG`) |
 | `core/tools/dev/pic_tilemap.py` | the rows of each tile layer's map in a saved scene (`.pic`) that hold something |
 | `core/tools/dev/pic_font.py` | the game's 8x16 font as the tile generator holds it, from a `.pic` |
+| `core/tools/video/make_video.py LIST.toml list\|look\|make\|join` | a video from a list of clips: headless runs piped into ffmpeg, title cards in the game's font, captions, music |
 | `scud_course.py` | a Scud Race course written into a test copy of Daytona 2's program (the graft's first form, kept to compare with the program's own graft) |
 
 **Checks** (chapters [4a](../4-recompiler/4a-blocks-to-mir.md),
