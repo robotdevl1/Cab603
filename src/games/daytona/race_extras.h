@@ -112,6 +112,7 @@ struct RaceExtras final : SceneExtras {
     Car at_car_node(const CarNode&, SceneDraw&) const override;
     void after_car_node(const CarNode&, uint32_t vertices, SceneDraw&) const override;
     void built(Scene&) const override;
+    bool keep_hidden() const override { return st && st->live > 0; }   // whole cars cast, not only the sides the eye sees
 
 private:
     static constexpr float LIVE_STRENGTH = 0.5f;   // the light a live shadow takes

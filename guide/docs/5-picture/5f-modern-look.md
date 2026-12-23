@@ -149,7 +149,9 @@ our board and against Supermodel's picture (read and run, never copied).
   been hiding something: the game draws its cars 0.15 units above the road. With
   a true shadow on the road below they seemed to float, so with live shadows on
   each car is set down first, and the road right under it gets a soft dark
-  patch, as a real car's shadow is darkest where it nearly touches. Only cars cast, because
+  patch, as a real car's shadow is darkest where it nearly touches. The
+  picture leaves out a car's far sides, which the eye cannot see, but the sun can:
+  they are kept for the shadow alone, or it would lack a piece. Only cars cast, because
   the scene holds only what the camera sees: a building behind you
   could not cast, and its shadow would pop in and out
   (`core/src/core/video/shadow.cpp`; which are cars,

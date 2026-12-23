@@ -8388,6 +8388,12 @@ core603's live shadows (its TECHNICAL 5k) given Daytona's cars: `RaceExtras::liv
   only (`RaceState::player_placed`): the body (6200-10200 vertices) is listed first in every picture that has it (PE's attract,
   garage, race and pit stop, BotE's race: 4522 pictures; four at a cut have only a person). The crew still
   cast their own shapes. Off, nothing changes; on, the garage, a race and the pit stop looked at.
+- **Whole cars cast** (2026-12-23; `RaceExtras::keep_hidden`, on only at Live; core 5k "The sides the eye does not see").
+  Only the sides of a car the eye sees were in the shadow map, so a part of its shadow could be missing (the maintainer saw it on
+  Siren603's ambulance). Here, in PE's garage and a race at 960x720, the map lacked 23-43% of the casters' vertices; with them 5 of
+  11 pictures change, only darker, by 5 to 2408 pixels (right of the player's car, the garage's floor by the crew).
+  Looked at with it (960x720, frames 3300, 3900, 4200): PE, BotE and SUPER BEGINNER at `M3_SMOOTH_T=0.5`, BotE, SUPER BEGINNER and
+  Scud MEDIUM plain. `scudplus` by itself draws no live shadows (no Daytona car places), with or without it. Its cost is not measured.
 - Not done: a car's shadow on another car (casters take none). A `.pic` has no player's
   place, so there only the AI cars cast (`M3_PLAYER_CAR` gives it).
 - Looked at: PE BEGINNER (the grid, chase views, the bumper view, the attract's pack), BotE
