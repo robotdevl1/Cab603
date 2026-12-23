@@ -167,6 +167,9 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
+  Since v0.2.0 (2026-12-23; released as **v0.3.0**, `release-notes/v0.3.0.md`): **the CRT look** (core TECHNICAL 5p),
+  Resolution 384p and 240p, HDR white to 800 nits, **Settings in sections**, the replay after a win on Scud's courses,
+  TIME ATTACK's HUD wide, no stray dark patches from the pit crew and the driver with live shadows (TECHNICAL "The cars' live shadows").
   Since v0.1.19 (2026-12-22; released as **v0.2.0**, `release-notes/v0.2.0.md`): **two frames in work** (the CPU makes a picture while the
   GPU draws the one before: core TECHNICAL 5l; the laptop's race 44 to 55-68 pictures a second;
   the SER8 holds 60 with ambient occlusion High), the dome's roof no longer goes out or pops in in the corner after the
