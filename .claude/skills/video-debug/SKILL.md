@@ -20,7 +20,7 @@ M3_LOG_GPU_TIME=1 build/cab603 ... (app: --env M3_LOG_GPU_TIME=1)   # the window
 M3_SCALE_3D=67 ...                                                # the 3D at 67% (25-200), HUD full size (core TECHNICAL 5i); M3_PRINT_HUD_LOTS=1: the HUD 3D's boxes
 M3_AO=0..3 [M3_AO_SHOW=1] [M3_AO_RADIUS=2.5] [M3_AO_POWER=2] ...    # ambient occlusion's level over the setting (core TECHNICAL 5j); SHOW: it alone, white where open
 M3_HDR=1 M3_HDR_CHECK=1 [M3_HDR_BOOST=0.35] [M3_HDR_SHOW=2.5] ...     # HDR's 16-bit picture (core TECHNICAL 5m): how much is past white, the HDR10 pass checked; SHOW: N times white shown as white
-M3_CRT=1|2 ...     # the CRT look in headless pictures, and over the window's setting (core TECHNICAL 5p)
+M3_CRT=1..4 [M3_CRT_LINES=240 M3_CRT_GAPS=0..2 M3_CRT_CURVE=0..2] [M3_CRT_SCREEN=3840x2160 ... --gpu 682x384 --wide]     # the CRT look in headless pictures (a low picture on a 4K screen), and over the window's settings (core TECHNICAL 5p)
 --live-shadows 1|2 [M3_PRINT_SHADOW_MAP=1] [M3_SHADOW_STRENGTH=0.5] [M3_SHADOW_CONTACT=0.8] ...   # the cars' live shadows (core TECHNICAL 5k); a .pic lacks the player's place (M3_PLAYER_CAR=X,Y,Z)
 M3_SPLIT_3D=1 ...                                                 # the 3D's pass broken at "opaque done" (depth readable, then back): must change no byte (core TECHNICAL 5h)
 M3_VK11=1 ...                                                     # the Vulkan 1.1 path (render passes) on a 1.3 GPU (TECHNICAL 17)

@@ -400,8 +400,8 @@ Optional, for later (not planned):
   each other; seen most with SUPER BEGINNER's toys). New behaviour: plan
   first.
 - A tone curve for the lighting (looked at; no need shown).
-- The CRT look (Settings, off by default; built 2026-12-23, core TECHNICAL 5p): perhaps curvature, the menus
-  kept clean of it, a "Retro" preset with the 3D near the arcade's 496x384.
+- The CRT look (Settings, off by default; core TECHNICAL 5p; Trinitron, JVC, line count, gaps, curve and 384p / 240p since
+  2026-12-23): perhaps the menus kept clean of it.
 
 ## Decisions and why
 

@@ -210,7 +210,9 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_HDR_BOOST=B` | how much further than white self-lit things shine in HDR (0.35) |
 | `M3_HDR_SHOW=N` | (with `M3_HDR=1`) a picture taken shows N times white as white |
 | `M3_HDR_CHECK=1` | (headless, with `M3_HDR=1`) how much of the picture is past white, and the HDR10 pass against the same sum on the CPU |
-| `M3_CRT=N` | the CRT look (0 off, 1 scanlines, 2 full), over the setting; headless pictures show it too |
+| `M3_CRT=N` | the CRT look (0 off, 1 scanlines, 2 colour stripes, 3 Trinitron, 4 JVC), over the setting; headless pictures show it too |
+| `M3_CRT_LINES=N`, `M3_CRT_GAPS=N`, `M3_CRT_CURVE=N` | its lines (0 by itself), gaps (0 thin, 1 normal, 2 thick) and curve (0 off, 1 slight, 2 full), over the settings |
+| `M3_CRT_SCREEN=WxH` | (headless, with `M3_CRT`) the `--gpu` picture shown with the look on a screen of that size |
 | `M3_PRINT_SHADOW_MAP=1` | the live shadows' map: how many models cast, its width, the sun |
 | `M3_SHADOW_STRENGTH=S` | how much of the light a live shadow takes (0-1, 0.5) |
 | `M3_SHADOW_CONTACT=C` | the same right under a car (0-1, 0.8; 0: no patch there) |
