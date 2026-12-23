@@ -36,7 +36,9 @@ layers (lap, times, the speed digits, POSITION, CONDITION, messages) and
 3D in small **priority-3 viewports**: the position counter (about 110 by
 57 at x 375), the condition car (80 by 80 at 398,118), and three
 full-screen viewports for the rev counter's dial, its needle and the
-course map.
+course map. A time attack has no position counter: a chronograph, one
+more full-screen viewport, stands in its place, so either of the two is
+the sign that a race is on.
 
 Does the game hide what is outside its 4:3 view? A model left out of the
 next scene is "gone"; counted by how far out its origin was, the gone

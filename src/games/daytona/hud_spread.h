@@ -15,7 +15,8 @@ namespace m3 {
 struct Scene;
 
 // a race on screen: Daytona 2's position counter (priority 3, ~110x57, top
-// right) or Scud Race's course map (priority 3, 160x160 at 336,192) is there
+// right), its TIME ATTACK's chronograph in the same place, or Scud Race's
+// course map (priority 3, 160x160 at 336,192) is there
 bool hud_race(const Scene& s);
 
 // the 3D: per viewport, the shift in arcade pixels (0 for all but the HUD's)

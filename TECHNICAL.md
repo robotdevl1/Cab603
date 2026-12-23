@@ -1938,7 +1938,8 @@ columns); the layers above the 3D only their 496 middle columns.
 - **The spread** (`hud_spread.*`, `HudSpread`: the core's `WideLayout`
   hook, `core/src/core/video/wide_layout.h`, since the core split's step 4):
   only when the position counter's
-  viewport is there (`hud_race`: a race, the attract's too). Each piece
+  viewport is there (`hud_race`: a race, the attract's too; or TIME
+  ATTACK's chronograph, "TIME ATTACK's HUD, wide" below). Each piece
   wholly in the left third (ends before x 169 of 496) moves left, wholly
   in the right third (starts after 327) moves right, by the width the
   window adds on that side; the rest stays (the rev counter's digits
@@ -2032,6 +2033,20 @@ columns); the layers above the 3D only their 496 middle columns.
   from 3360: headless draws the tile layers only on frames it shoots, and
   the tracker needs them all): -5 every frame to 3683, still 3684-3722 with
   the banner centred, gone at 3723.
+- **TIME ATTACK's HUD, wide** (2026-12-23, the maintainer: ROLLING START!!
+  not wide in a time attack). TIME ATTACK has no position counter, so
+  `hud_race` took it for no race: the above layers were cut to the 4:3
+  middle (the banner with them) and nothing spread. In the counter's place
+  is a chronograph (SEGA SPORTS): a full-screen priority-3 viewport, 1082
+  triangles, always at x 384-480, y 8-104. `hud_race` now takes that as a
+  race too (at least 800 triangles, inside 376-488 by 0-112). The play
+  demo's full-screen wheel and pedals have 228. Looked for in 115 older
+  snapshots (one to three of each `out/` folder): in none. Checked wide
+  (672x288, headless): PE BEGINNER (every frame 3270-3730), Scud's course 1
+  on PE, Battle on the Edge BEGINNER: banner across the window, lap left,
+  chronograph right; eight snapshots of selects, attract and a race
+  identical to before. To get there: START held through the AT/MT select
+  and gas (`--press ...,2200-2900:start,2600-2620:gas`).
 - **Screens that cover the picture** (`cover_sides`, the core's
   `wide_layout.cpp`: plain widescreen, used when no game layout spreads
   the frame): an above layer

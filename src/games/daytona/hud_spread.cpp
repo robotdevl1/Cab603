@@ -19,6 +19,23 @@ float side_of(float x0, float x1) { return x1 <= LEFT_END ? -1.0f : x0 >= RIGHT_
 constexpr float FULL_LEFT_END = 496 * 0.42f, FULL_RIGHT_START = 496 * 0.58f;
 float full_side_of(float x0, float x1) { return x1 <= FULL_LEFT_END ? -1.0f : x0 >= FULL_RIGHT_START ? 1.0f : 0.0f; }
 bool full_screen(const SceneViewport& v) { return v.x <= 1.0f && v.x + v.w >= 495.0f; }
+// where a viewport's polygons land on the 496x384 picture (as the vertex shader projects them)
+bool viewport_box(const Scene& s, const SceneViewport& v, float& x0, float& x1, float& y0, float& y1) {
+    x0 = y0 = 1e9f; x1 = y1 = -1e9f;
+    auto take = [&](const std::vector<SceneVertex>& vs, uint32_t first, uint32_t n) {
+        for (uint32_t k = first; k < first + n && k < vs.size(); k++) {
+            float w = -vs[k].pos[2];
+            if (w <= 1e-6f) continue;
+            float x = v.x + (vs[k].pos[0] * v.sx * 0.5f / w + v.cx + 1.0f) * 0.5f * v.w;
+            float y = v.y + (vs[k].pos[1] * v.sy * 0.5f / w + 1.0f) * 0.5f * v.h;
+            x0 = std::min(x0, x); x1 = std::max(x1, x);
+            y0 = std::min(y0, y); y1 = std::max(y1, y);
+        }
+    };
+    take(s.opaque, v.first_opaque, v.opaque_count);
+    take(s.alpha, v.first_alpha, v.alpha_count);
+    return x0 <= x1;
+}
 }
 
 bool hud_race(const Scene& s) {
@@ -28,6 +45,13 @@ bool hud_race(const Scene& s) {
         if (v.w > 95 && v.w < 125 && v.h > 45 && v.h < 70 && v.x > 300 && v.y < 60) return true;
         // Scud Race: the course map (160x160 at 336,192, bottom right)
         if (v.w > 150 && v.w < 170 && v.h > 150 && v.h < 170 && v.x > 320 && v.y > 170) return true;
+        // Daytona 2's TIME ATTACK: no position counter; its chronograph is in
+        // that place, in a full-screen viewport (1082 triangles at 384-480,
+        // 8-104, still; the play demo's wheel and pedals have 228)
+        if (full_screen(v) && v.opaque_count >= 2400) {   // (vertices)
+            float x0, x1, y0, y1;
+            if (viewport_box(s, v, x0, x1, y0, y1) && x0 > 376 && x1 < 488 && y0 >= 0 && y1 < 112) return true;
+        }
     }
     return false;
 }
@@ -167,26 +191,6 @@ bool hud_select(const Scene& s) {
 }
 
 float select_spread_factor(float side) { return 1.0f + 0.75f * std::max(0.0f, side) / 248.0f; }
-
-namespace {
-// where a viewport's polygons land on the 496x384 picture (as the vertex shader projects them)
-bool viewport_box(const Scene& s, const SceneViewport& v, float& x0, float& x1, float& y0, float& y1) {
-    x0 = y0 = 1e9f; x1 = y1 = -1e9f;
-    auto take = [&](const std::vector<SceneVertex>& vs, uint32_t first, uint32_t n) {
-        for (uint32_t k = first; k < first + n && k < vs.size(); k++) {
-            float w = -vs[k].pos[2];
-            if (w <= 1e-6f) continue;
-            float x = v.x + (vs[k].pos[0] * v.sx * 0.5f / w + v.cx + 1.0f) * 0.5f * v.w;
-            float y = v.y + (vs[k].pos[1] * v.sy * 0.5f / w + 1.0f) * 0.5f * v.h;
-            x0 = std::min(x0, x); x1 = std::max(x1, x);
-            y0 = std::min(y0, y); y1 = std::max(y1, y);
-        }
-    };
-    take(s.opaque, v.first_opaque, v.opaque_count);
-    take(s.alpha, v.first_alpha, v.alpha_count);
-    return x0 <= x1;
-}
-}
 
 void select_spread(const Scene& s, float k, const std::vector<SpreadPiece>& pieces,
                    std::vector<float>& vp_shift, std::vector<int>* piece_move) {
