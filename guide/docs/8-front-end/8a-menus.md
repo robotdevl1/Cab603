@@ -105,6 +105,10 @@ options pages, and the entries of the main menu's Game.
 - **Back, all the way out.** Back on the main menu goes to the title; Back
   there asks "Quit?", with Cancel chosen first. Quit in the menu asks
   nothing.
+- **Settings' sections.** Graphics, Light and shadow, Display, CRT screen
+  and Sound (`settings_items` in `frontend.cpp`; the game's own picture
+  rows go under Light and shadow). HDR white shows with HDR on, and the CRT look's
+  own rows with a look on.
 - **Quality.** The first row of Settings sets every row that costs the
   graphics card at once: Lowest, Low, Medium (the PC's defaults), High or
   Highest (`Settings::QUALITIES`; the game's own rows by

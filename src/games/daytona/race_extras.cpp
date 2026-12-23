@@ -108,6 +108,7 @@ void RaceExtras::begin(uint32_t picture) const {
     t.picture = t.last_picture = picture;
     t.live = t.car_shadow;
     t.car_places.clear();
+    t.player_placed = false;
     t.car_parts.clear();
     t.part_open = t.have_view = false;
     t.baked_on = t.baked_light;
@@ -483,7 +484,10 @@ void RaceExtras::after_car_node(const CarNode&, uint32_t vertices, SceneDraw& d)
         t.part_open = false;
         RaceState::CarPart& p = t.car_parts.back();
         p.count = uint32_t(d.scene().instances.size()) - p.first;
-        if (t.part_player && vertices >= 600) {   // (a body, ~2000 in the chase view; a puff of tyre smoke, rigid and at the car's place too, has 6: bug 13)
+        // (the first only: in the attract's garage each of the crew is a node at the car's
+        // place too, 600-2900 vertices, listed after the body; each laid a car's dark patch)
+        if (t.part_player && vertices >= 600 && !t.player_placed) {
+            t.player_placed = true;   // (a body, ~2000 in the chase view; a puff of tyre smoke, rigid and at the car's place too, has 6: bug 13)
             t.car_places.push_back({{p.at[0], p.at[1], p.at[2]}, {p.up[0], p.up[1], p.up[2]}, {p.along[0], p.along[1], p.along[2]}});
             t.have_view = true;
         }

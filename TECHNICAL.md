@@ -8380,6 +8380,14 @@ core603's live shadows (its TECHNICAL 5k) given Daytona's cars: `RaceExtras::liv
 - All of the full-width priority-0 viewports share one eye space, so one map does.
 - **SUPER BEGINNER's toys** keep the shadows recorded with them.
 - **Scud's BEGINNER NIGHT** had none (the maintainer, 2026-12-22): its road is self-lit; fixed in the core (its 5k "Self-lit roads").
+- **One place for the player's car** (2026-12-23; the maintainer: the pit crew's shadows in the attract's garage move a
+  lot). A rigid node at the player's place with 600 vertices or more was taken as its body, and each laid a car-sized
+  dark patch. In the garage (PE frames 330-560) the crew are such nodes too: 5 to 8 people, 1600-1750 vertices each, at the
+  car's place (one 0.10 aside), turned a right angle from it, dropped one by one as they leave the view. In a race
+  the driver is one (about 2800 vertices, some 0.5 aside, 0.66 up): a second patch beside the car. Now the first
+  only (`RaceState::player_placed`): the body (6200-10200 vertices) is listed first in every picture that has it (PE's attract,
+  garage, race and pit stop, BotE's race: 4522 pictures; four at a cut have only a person). The crew still
+  cast their own shapes. Off, nothing changes; on, the garage, a race and the pit stop looked at.
 - Not done: a car's shadow on another car (casters take none). A `.pic` has no player's
   place, so there only the AI cars cast (`M3_PLAYER_CAR` gives it).
 - Looked at: PE BEGINNER (the grid, chase views, the bumper view, the attract's pack), BotE

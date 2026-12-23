@@ -54,6 +54,7 @@ struct RaceState {
     struct CarPlace { float at[3], up[3], along[3]; };   // up, along: the car's own, unit
     struct CarPart { float at[3], view[3], up[3], along[3]; uint32_t first, count; };
     std::vector<CarPlace> car_places;
+    bool player_placed = false;   // the player's car is among them
     std::vector<CarPart> car_parts;
     bool part_open = false;           // the node being walked is one (its count at after_car_node)
     bool part_player = false;         // rigid, at the player's place: its car if it is a whole body
