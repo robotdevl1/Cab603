@@ -62,7 +62,7 @@ flowchart LR
 
 ## How we found it out
 
-The sound board is SegaBassNative's (our own earlier port of Sega Bass
+The sound board is Reel603's (our own earlier port of Sega Bass
 Fishing, the same board), written from MAME's description of it. The DSB2
 is new here, written from MAME's `sega/dsb2.cpp`, which knows only four
 FIFO commands (start, end, play, stop) and guesses the 68000's clock (8
@@ -302,5 +302,5 @@ cross-correlation in numpy) puts the thread's exactly 767 samples late:
 TECHNICAL.md 6: "The sample ROM's upper half"; "The sound" (the DSB2, the MPEG data, against MAME, the
 FIFO, the music list, which the game plays, the mix) and "The sound on its
 own thread"; TECHNICAL 15 for Scud's music board and race tunes in
-Daytona 2. SegaBassNative's TECHNICAL.md for the SCSP and the sound
+Daytona 2. Reel603's TECHNICAL.md for the SCSP and the sound
 program's commands.

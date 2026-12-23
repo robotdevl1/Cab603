@@ -40,7 +40,7 @@ video of one may be looked at as a picture of the target. Which local
 folders this covers, and the reference paths: `CLAUDE.local.md` (not in git):
 @CLAUDE.local.md
 
-**`../SegaBassNative` is ours** (MIT, clean-room): our starting point; its
+**`../Reel603` is ours** (MIT, clean-room): our starting point; its
 TECHNICAL.md has Model 3 findings.
 
 References (read, run, compare; never committed):

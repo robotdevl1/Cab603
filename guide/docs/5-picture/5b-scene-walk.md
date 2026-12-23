@@ -171,5 +171,5 @@ clipped, and the car's roof shows from inside as a black shape.
 
 TECHNICAL.md 5 "The picture" (step-dependent formats, the near plane,
 the frustum, off-centre frustums, back faces, the culling node bits,
-level-of-detail tables), and SegaBassNative's TECHNICAL 8 for the
+level-of-detail tables), and Reel603's TECHNICAL 8 for the
 formats word by word.

@@ -40,7 +40,7 @@ is used), plus our own:
   UDP/TCP; HOST / JOIN in the menu, the host found automatically on the
   network (or typed); 2 to 8 PCs; the joining PCs use the host's race
   settings; `--link host|auto|ADDRESS`, `--link-port`.
-- **Menu** in SegaBassNative's style: PLAY / OPTIONS / QUIT, pause menu on
+- **Menu** in Reel603's style: PLAY / OPTIONS / QUIT, pause menu on
   Esc (RESUME, SETTINGS, MAIN MENU), the boot screens running unseen behind
   it, as fast as the PC goes (to the attract: Scud ~3 s, not 11). The **game's own logo** drawn from the player's ROM (the attract's
   title screen, at high resolution) with a thin **white outline**; our own
@@ -71,7 +71,7 @@ is used), plus our own:
    `scudplus` + `scud`; lay out `data/<set>/` as the board sees it (CROM
    fixed, CROM0-3 banked, VROM interleaved, sound program and samples, DSB2
    program and MPEG ROMs, drive board).
-2. **Board, Step 2.1** (headless): copy SegaBassNative's CPU and board in;
+2. **Board, Step 2.1** (headless): copy Reel603's CPU and board in;
    add the 603ev at 166 MHz, the Step 2.x memory map and MPC106, the
    `0xC3000000` banked ROM window, the 315-5881 security chip (key from
    MAME's driver), the comm board's memories, the I/O board inputs; boot to
@@ -112,6 +112,13 @@ is used), plus our own:
     bytes in the program or the repo), a neutral public name.
 
 ## Status and next
+
+- **From Reel603 (2026-12-23)**: its folder is `../Reel603` now (was `../SegaBassNative`).
+  **core603 to take at the next bump**: its `main` 6848e15 (pushed 2026-12-23) draws
+  a cut-out card's solid texels before any glass's depth ("solid texels under glass",
+  its TECHNICAL 5: b46f9cc had taken the trees' reflections off Get Bass's lake), and a game
+  may ask for bloom by default (`GameModule::bloom_by_default`; off unless asked).
+  Tried with this project's seven races: RAM the same, at most 0.08% of a picture changed.
 
 All twelve stages are done, and the Scud extras on top of them (Scud's
 courses raced in Daytona 2 with their pits, the reverse courses, the special
@@ -159,7 +166,7 @@ Open:
   numbers kept), and its CI builds a small test app for Windows and
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
-  the core: phase 3 (the fishing game on it) in SegaBassNative.
+  the core: phase 3 (the fishing game on it) in Reel603.
   Since v0.1.19 (2026-12-22; released as **v0.2.0**, `release-notes/v0.2.0.md`): **two frames in work** (the CPU makes a picture while the
   GPU draws the one before: core TECHNICAL 5l; the laptop's race 44 to 55-68 pictures a second;
   the SER8 holds 60 with ambient occlusion High), the dome's roof no longer goes out or pops in in the corner after the
@@ -430,7 +437,7 @@ Optional, for later (not planned):
   only that filter's code. Same pictures everywhere; on the Pixel 3 the
   arcade filter's picture went from ~35 ms of GPU time to ~12 ms (race
   pictures 20 -> 32-34 a second). Changing the filter remakes the pipelines.
-- **SegaBassNative's code copied in** (our own earlier Model 3 project, MIT),
+- **Reel603's code copied in** (our own earlier Model 3 project, MIT),
   not a shared library yet; a shared Model 3 core can be split out later.
 - **Scud Race Plus**: (A) the game itself first, (B) its courses in
   Daytona 2 studied after the dome.
@@ -454,5 +461,5 @@ Optional, for later (not planned):
 
 ## Open problems
 
-- (Fixed in SegaBassNative, 2026-12-15: its tile stencil's bit
+- (Fixed in Reel603, 2026-12-15: its tile stencil's bit
   order and `shots.lua`'s presses, as found here; TECHNICAL.md 3, 5.)

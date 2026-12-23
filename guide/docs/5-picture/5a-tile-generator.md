@@ -52,7 +52,7 @@ little-endian 32-bit words, though the CPU is big-endian (chapter 3a).
 
 ## How we found it out
 
-- **Our own Sega Bass Fishing port** (`../SegaBassNative`, on Step 1.0)
+- **Our own Sega Bass Fishing port** (`../Reel603`, on Step 1.0)
   had the tile generator already: we started from it. Its formats came
   from MAME's description of the chip, read and written again in our own
   code.

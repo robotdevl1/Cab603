@@ -2,7 +2,7 @@
 
 Every finding with where it came from. Our own words; MAME 0.289 source
 (`ref/mame-src`) unless said otherwise. Model 3 findings shared with Step
-1.0 are in `../SegaBassNative/TECHNICAL.md` (ours); here, what is new or
+1.0 are in `../Reel603/TECHNICAL.md` (ours); here, what is new or
 different for Daytona USA 2 and Scud Race Plus.
 
 **The core's findings are core603's** (2026-12-21, the core split, phase 2
@@ -122,7 +122,7 @@ both games; **Daytona 2** then uses the MPC106's configuration ports
   known-good EEPROM image made on the player's machine; stage 7).
 - The headless counter of 3D frames counts display-list ends (transfers to
   `0x88......`), ~1.8 per video frame: the game ends several DMA batches per
-  frame (as Bass does, SegaBassNative's notes); the scene is built once per
+  frame (as Bass does, Reel603's notes); the scene is built once per
   video frame. Not a fault.
 
 ### The boot run fast (2026-12-16, `src/main.cpp`)
@@ -222,7 +222,7 @@ In `core/docs/TECHNICAL.md`, under the same headings.
   `link_single.lua`: `screen:pixel(x, y)`), not for fixed frames.
 - `ioport field:set_value()` holds until changed. Several presses of the
   same input must be OR-ed before one `set_value` per frame (fixed in
-  `shots.lua`; SegaBassNative's copy had the bug, fixed there 2026-12-15:
+  `shots.lua`; Reel603's copy had the bug, fixed there 2026-12-15:
   each idle press undid an active one, so only the last press of an input
   worked).
 - **The attract** (`ref/mame-snap/pe2`, SINGLE NVRAM, a snapshot every 300
@@ -1291,7 +1291,7 @@ ignored). The game's commands: 0xCB, 0xC1 at boot, 0xC2 / 0xC4 at the coin,
 
 ## 10. The front end (stage 7; `core/src/core/ui/`, `src/main.cpp`)
 
-From SegaBassNative's (ours): `canvas.*` (text in Outfit packed with
+From Reel603's (ours): `canvas.*` (text in Outfit packed with
 stb_truetype, rounded panels, the logo from the atlas; a `UiFrame` the
 renderer draws with `ui.vert`/`ui.frag`), `frontend.*` (screens, items,
 animation; keyboard, pad and mouse), `settings.*`, `bindings.*`. Ours for
@@ -8248,7 +8248,7 @@ Before the tag: `ctest` (both programs pass), `tools/dev/regress.sh`
 issues: the two reported bugs). `core-split` fast-forwarded into `main`;
 release.yml built from the submodule without change (notes, linux,
 windows, android, release all green; the three packages published).
-Phase 2 is done; phase 3 (the fishing game on core603) is SegaBassNative's.
+Phase 2 is done; phase 3 (the fishing game on core603) is Reel603's.
 
 ### A log of the picture's times from the package (2026-12-22)
 
