@@ -3073,6 +3073,29 @@ course, and what differs.
   (PE 0x001206, 0x01D7DC; BotE 0x039BB8 up, 0x7D7CF2-0x7EB858), the tyres.
   Scud's F40 and Viper were not tried.
 
+### The tile chip's slow writes: tried, left off (2026-12-23)
+
+The core can make writes to the tile chip take time as on the board (core
+TECHNICAL 5 "The tile generator's slow writes"). `M3_TILE_WAIT=1` turns it on
+in `cab603_headless`. Scud Race Plus, the regress script's race, every
+frame round each change of screen, off against on:
+
+- **Settled screens are the same**, pixel for pixel: the first pictures, course
+  select, mission select, "decided like this". On the car select only the turning
+  car differs (another angle). No broken palette with it off.
+- **The changes between screens get worse with it on.** Off: one frame to the
+  next, clean. On: a spoilt frame of the old screen (tiles of the new one under
+  the old map), then 2-4 black or half-filled ones, at the car select (2442-2446),
+  mission select (3074-3078) and "decided" (3705-3709); a frame of sky before
+  the course select (1309); 9 black frames before the race against 4.
+- Both ways: a garbled title logo for one frame as the attract ends, and one
+  bright frame of the course select before its fade in.
+- Supermodel models this timing, and its notes say the spoilt frames are what the
+  real board shows on these screens. So on is faithful, off is clean. Left off;
+  the maintainer may choose otherwise.
+- Not checked: Supermodel's own frames beside ours, the race's speed with it on
+  (`real3d_pingpong` is Step 2.x only), Scud's other screens.
+
 ## 15. Scud courses in Daytona 2: the study (stage 11 B)
 
 Goal (PROGRESS): could a Scud course be raced in Daytona 2's program? First

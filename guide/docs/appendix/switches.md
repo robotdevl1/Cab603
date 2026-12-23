@@ -121,6 +121,7 @@ Chapters [2a](../2-board/2a-board-map.md), [2b](../2-board/2b-boot.md),
 | `M3_EEPROM_POKE="I=V,.."` | (headless) bytes of the game's settings record (its check made again) |
 | `M3_GAME_SETTINGS="D,M,C"` | (headless) difficulty, game mode and coins written into the EEPROM before power on |
 | `M3_NEW_EEPROM` | (headless) a new EEPROM left as the game makes it (link MASTER), not made SINGLE |
+| `M3_TILE_WAIT` | (headless) writes to the tile chip take time, as on the real board (off in our games; Scud Race Plus then shows spoilt frames between its screens) |
 | `M3_PRINT_MODE` | the game's mode and submode each time they change (Try it above) |
 
 ## Sound

@@ -215,6 +215,7 @@ bool Headless::start_link(m3::Model3& b) {
 }
 
 bool Headless::before_power(m3::Model3& board) {
+    if (getenv("M3_TILE_WAIT")) board.tile_wait = true;   // debug: the tile chip's slow writes (core TECHNICAL 5)
     if (const char* g = getenv("M3_GAME_SETTINGS")) {   // debug: "difficulty,game_mode,coin" into the EEPROM before power on
         m3::D2Settings ds;
         if (m3::d2_get_settings(board.eeprom, ds)) {
