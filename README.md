@@ -18,7 +18,7 @@ in true widescreen, through a modern Vulkan renderer.
 ![SDL3](https://img.shields.io/badge/SDL-3-1d4f91)
 ![License](https://img.shields.io/badge/license-MIT-3da639)
 
-<img src="https://github.com/robotdevl1/Cab603/raw/media/hero-scud-beginner-day.gif" alt="Racing through Scud Race's BEGINNER DAY in Cab603" width="820">
+<img src="https://github.com/robotdevl1/Cab603/raw/media/hero-v030.gif" alt="Racing through a glass tunnel, a gilded hall, an airport at night, past waterfalls and down a red canyon in Cab603" width="820">
 
 </div>
 
@@ -33,28 +33,62 @@ later starts load it in about a second. The picture comes from a new Vulkan rend
 Real3D chip. You get the arcade's own game logic, physics and sound, drawn
 the way a PC game is drawn:
 
+<p align="center">
+<img src="https://github.com/robotdevl1/Cab603/raw/media/arcade-and-now.jpg" alt="The same moment in the arcade look, and at the highest settings" width="100%"><br>
+<sub>The same moment of the same race: Cab603 set to the arcade's own 496x384 look, and with everything turned up.</sub>
+</p>
+
 <table>
 <tr>
-<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/daytona-beginner.gif" alt="Daytona USA 2, BEGINNER"></td>
-<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/scud-beginner-night.gif" alt="Scud Race, BEGINNER NIGHT"></td>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/daytona-medium-canyon.gif" alt="Daytona USA 2, MEDIUM: the canyon"></td>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/daytona-medium-moon.gif" alt="Daytona USA 2, MEDIUM: under the full moon"></td>
 </tr>
 <tr>
-<td align="center"><sub><b>Daytona USA 2: Power Edition</b>, BEGINNER</sub></td>
-<td align="center"><sub><b>Scud Race</b>, BEGINNER NIGHT, with bloom on the airport's lights</sub></td>
+<td align="center"><sub><b>Daytona USA 2: Power Edition</b>, MEDIUM: the canyon and its derailed train</sub></td>
+<td align="center"><sub>The same lap, a little earlier: under the full moon</sub></td>
 </tr>
 </table>
 
 - 🖥️ **Any resolution, any shape.** From 4:3 up to 32:9, with the race HUD moved out to the edges.
-- ✨ **Smooth motion** at your monitor's refresh rate, MSAA, per-pixel lighting, bloom, optional ambient occlusion, live car shadows and HDR, an optional CRT look (scanlines, Trinitron or JVC style, a curved screen, down to the arcade's 384 lines), and textures that no longer shimmer. The 3D's resolution (50-200%) is its own setting: the HUD and menus stay sharp. One **Quality** setting, Lowest to Highest, picks the rest for your machine.
+- ✨ **Smooth motion** at your monitor's refresh rate, up to 8x MSAA, per-pixel lighting, and textures that no longer shimmer.
+- 🌤️ **Live car shadows, ambient occlusion, bloom and HDR.** All optional; one **Quality** setting, Lowest to Highest, picks the picture for your machine.
+- 🔍 **3D resolution** from 50% to 200%, its own setting: the HUD and menus stay sharp.
+- 📺 **A CRT look**: scanlines, Trinitron or JVC style, a curved screen, down to the arcade's 384 lines.
 - 🔊 **The real sound hardware.** The sound board and the music board run as they do in the arcade.
 - 🎮 **Pads, keyboard and wheels.** Force feedback comes from the cabinet's own drive board program, and gamepads rumble too.
 - 🌐 **Linked play over your network.** Each PC is a cabinet, as in the arcade's linked setup. Every PC needs the same Cab603 version (Linux, Windows and Android builds of one release link together); the Link play screen shows yours and marks races it can't join.
 - 🎨 **A proper front end**, with the game's logo drawn from your own ROM.
 
 <p align="center">
-<img src="https://github.com/robotdevl1/Cab603/raw/media/ultrawide-32x9.jpg" alt="32:9 super-ultrawide" width="100%"><br>
+<img src="https://github.com/robotdevl1/Cab603/raw/media/ultrawide-canyon.jpg" alt="32:9 super-ultrawide" width="100%"><br>
 <sub>32:9 with no stretching: you simply see more of the world.</sub>
 </p>
+
+## New since the first release
+
+<table>
+<tr>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/v030-crt.gif" alt="A race with the Trinitron look"></td>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/v020-shadows.jpg" alt="The same moment before, and with live shadows"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>The CRT look</b>: here Trinitron, 240 lines, slightly curved</sub></td>
+<td align="center"><sub><b>Live shadows</b>: every car casts its own shape on the road</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/v020-ao.jpg" alt="The same moment without and with ambient occlusion"></td>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/v030-win.gif" alt="The replay after a win on one of Scud Race's courses"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Ambient occlusion</b>: soft shade under the cars and in the corners</sub></td>
+<td align="center"><sub><b>Win on a Scud course</b> and Daytona's replay and staff roll play there too</sub></td>
+</tr>
+</table>
+
+Also new: menus in the arcade's own look, Settings in sections, Scud's
+courses on Daytona's own course select, HDR, an engine volume of its own,
+games started straight from Steam or LaunchBox, and an early Android app.
+The [releases](https://github.com/robotdevl1/Cab603/releases) have the whole list.
 
 ## Two games, one cabinet
 
@@ -70,24 +104,24 @@ Left / Right (a pad's D-pad) and Enter (A).
 <table>
 <tr>
 <td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/scud-medium.gif" alt="Scud Race, MEDIUM"></td>
-<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/scud-expert.gif" alt="Scud Race, EXPERT"></td>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/scud-expert-v030.gif" alt="Scud Race, EXPERT"></td>
 </tr>
 <tr>
 <td align="center"><sub><b>MEDIUM</b>: the torches light the walls around them</sub></td>
-<td align="center"><sub><b>EXPERT</b>: a standing start, then the old town</sub></td>
+<td align="center"><sub><b>EXPERT</b>: from the old town into the gilded hall</sub></td>
 </tr>
 </table>
 
 <p align="center">
 <img src="https://github.com/robotdevl1/Cab603/raw/media/scud-beginner-day.jpg" width="32%" alt="BEGINNER DAY's glass tunnel">
 <img src="https://github.com/robotdevl1/Cab603/raw/media/scud-medium.jpg" width="32%" alt="MEDIUM's temple">
-<img src="https://github.com/robotdevl1/Cab603/raw/media/scud-beginner-night.jpg" width="32%" alt="BEGINNER NIGHT's airport">
+<img src="https://github.com/robotdevl1/Cab603/raw/media/scud-beginner-night-v030.gif" width="32%" alt="BEGINNER NIGHT's airport">
 </p>
 
 ## The dome
 
 <p align="center">
-<img src="https://github.com/robotdevl1/Cab603/raw/media/dome.gif" width="640" alt="The indoor dome"><br>
+<img src="https://github.com/robotdevl1/Cab603/raw/media/dome-v030.gif" width="640" alt="The indoor dome"><br>
 <sub>Waterfalls, a glass roof, and a track the Power Edition was never meant to race on.</sub>
 </p>
 
@@ -255,7 +289,8 @@ very welcome:
 - **Wheels:** force feedback has only been tested with a virtual wheel.
 - **Windows:** tested under Wine, where it gives the same races, pictures
   and saves as the Linux build, but not yet on a real Windows PC.
-- **Link play:** tested with two windows on one PC, not yet across two PCs.
+- **Link play:** tested with two windows on one PC, and between a PC and a
+  phone, not yet across two PCs.
   It needs TCP 9178 and UDP 9179 open.
 
 **If play slows down**, the program logs it to `save/slow.log`. Press **F10**
@@ -333,6 +368,13 @@ Odin 2), and a force-feedback racing wheel to tune the wheel support with.
 
 Free ways to help count too: a ⭐ on the repo, a bug report, or a clip of
 your best lap.
+
+## Sister projects
+
+The same engine, [core603](https://github.com/robotdevl1/core603), runs two more Model 3 games:
+
+- 🚑 **[Siren603](https://github.com/robotdevl1/Siren603)**: *Emergency Call Ambulance*
+- 🎣 **[Reel603](https://github.com/robotdevl1/Reel603)**: *Get Bass: Sega Bass Fishing*
 
 ## Credits and legal
 
