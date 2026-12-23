@@ -3091,8 +3091,8 @@ frame round each change of screen, off against on:
 - Both ways: a garbled title logo for one frame as the attract ends, and one
   bright frame of the course select before its fade in.
 - Supermodel models this timing, and its notes say the spoilt frames are what the
-  real board shows on these screens. So on is faithful, off is clean. Left off;
-  the maintainer may choose otherwise.
+  real board shows on these screens. So on is faithful, off is clean. **Off**:
+  the maintainer's decision (2026-12-23).
 - Not checked: Supermodel's own frames beside ours, the race's speed with it on
   (`real3d_pingpong` is Step 2.x only), Scud's other screens.
 
