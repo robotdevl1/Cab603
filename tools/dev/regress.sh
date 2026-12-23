@@ -47,6 +47,19 @@ done
 B=${REGRESS_BUILD:-build}   # the build to check (default build/)
 [ -x $B/cab603_headless ] || { echo "$B/cab603_headless missing: ninja -C $B"; exit 2; }
 
+# one check at a time in this folder (out/check.lock; a second waits: it would
+# clear the first's runs). As core603's tools/dev/check_lock.sh
+if [ "${CHECK_LOCK_HELD:-}" != "$PWD" ]; then
+  mkdir -p out
+  exec 9>>out/check.lock
+  if ! flock -n 9; then
+    echo "another check runs in this folder, waiting for it: $(cat out/check.lock)" >&2
+    flock -w 3600 9 || { echo "still running after an hour: given up" >&2; exit 3; }
+  fi
+  echo "$0 $*, pid $$, since $(date '+%F %T')" > out/check.lock
+  export CHECK_LOCK_HELD=$PWD
+fi
+
 OUT=out/regress
 mkdir -p "$OUT"
 start=$(date +%s)
