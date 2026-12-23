@@ -400,10 +400,8 @@ Optional, for later (not planned):
   each other; seen most with SUPER BEGINNER's toys). New behaviour: plan
   first.
 - A tone curve for the lighting (looked at; no need shown).
-- A CRT look (asked for by a player, 2026-12-22): scanlines and a mask as one
-  last pass over the picture, off by default, curvature optional; perhaps a
-  "Retro" preset with the 3D near the arcade's 496x384. From a public-domain
-  shader (Timothy Lottes's) or our own; many of the well-known ones are GPL.
+- The CRT look (Settings, off by default; built 2026-12-23, core TECHNICAL 5p): perhaps curvature, the menus
+  kept clean of it, a "Retro" preset with the 3D near the arcade's 496x384.
 
 ## Decisions and why
 

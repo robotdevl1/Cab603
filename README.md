@@ -45,7 +45,7 @@ the way a PC game is drawn:
 </table>
 
 - 🖥️ **Any resolution, any shape.** From 4:3 up to 32:9, with the race HUD moved out to the edges.
-- ✨ **Smooth motion** at your monitor's refresh rate, MSAA, per-pixel lighting, bloom, optional ambient occlusion, live car shadows and HDR, and textures that no longer shimmer. The 3D's resolution (50-200%) is its own setting: the HUD and menus stay sharp. One **Quality** setting, Lowest to Highest, picks the rest for your machine.
+- ✨ **Smooth motion** at your monitor's refresh rate, MSAA, per-pixel lighting, bloom, optional ambient occlusion, live car shadows and HDR, an optional CRT look, and textures that no longer shimmer. The 3D's resolution (50-200%) is its own setting: the HUD and menus stay sharp. One **Quality** setting, Lowest to Highest, picks the rest for your machine.
 - 🔊 **The real sound hardware.** The sound board and the music board run as they do in the arcade.
 - 🎮 **Pads, keyboard and wheels.** Force feedback comes from the cabinet's own drive board program, and gamepads rumble too.
 - 🌐 **Linked play over your network.** Each PC is a cabinet, as in the arcade's linked setup. Every PC needs the same Cab603 version (Linux, Windows and Android builds of one release link together); the Link play screen shows yours and marks races it can't join.
