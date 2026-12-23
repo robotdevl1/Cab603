@@ -7284,6 +7284,11 @@ notice: `NO_MKDOCS_2_WARNING=1`.
   (`--data data/daytona2`), `scudplus`; two at a time. Then the exactness
   checks (skill `check-exact`): `jit_exact.sh 3000` and the poll-loop skip
   against none. ~4 min on the laptop (85 s without the exactness checks).
+- **One at a time in a folder** (2026-12-23): the script holds `flock` on
+  `out/check.lock` while it runs; a second one, from another session too,
+  waits for it and says whose it is. Two at once had cleared each other's
+  runs in `out/regress/`. The file stays after a run: it holds nothing back
+  by itself, never delete it to get in.
 - **Recordings**: `ref/regress/<name>/` (the RAM's SHA-256 and the
   pictures; from the ROMs, so never committed), made by
   `tools/dev/regress.sh --accept [NAME...]`. Without `ref/` (a player's

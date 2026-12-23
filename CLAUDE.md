@@ -106,7 +106,7 @@ build/cab603_headless --frames 3600 --shot-every 300 --out out/r --save out/s --
   --press 1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-3600:gas   # to a BEGINNER race
 core/tools/dev/fn.py ADDR [--set daytona2]        # one routine and its callers (never whole listings)
 ctest --test-dir build                       # the tests without a game: core603_tests (the core's, built from core/), cab603_tests (tests/; CI on every push)
-tools/dev/regress.sh [NAME...] [--accept]    # game-level runs against ref/regress/ (before a release; TECHNICAL 18)
+tools/dev/regress.sh [NAME...] [--accept]    # game-level runs against ref/regress/ (before a release; TECHNICAL 18); one at a time: a second waits (out/check.lock)
 tools/build_ubuntu24.sh [--with-data]        # the package: shareable (no game data); --with-data: the maintainer's own
 core/tools/build_windows.sh [--package]           # Windows, cross-compiled (MinGW-w64) -> build-win/, dist/Cab603-win64.zip
 core/tools/dev/win_check.sh [import|race|jit|kept|window]   # the Windows build under Wine against Linux's
