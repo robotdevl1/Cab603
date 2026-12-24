@@ -388,8 +388,6 @@ name = "s_car"
 take = "pe_beginner"
 from = 2070
 until = 2270
-text = "PICK A CAR"
-text_at = "top"
 
 [[clip]]
 name = "s_atmt"
