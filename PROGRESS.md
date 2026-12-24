@@ -167,7 +167,8 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
-  Since v0.3.0 (2026-12-23): **whole live shadows** (the sides of a car the eye does not see cast too; TECHNICAL "The cars' live shadows").
+  Since v0.3.0 (2026-12-24; released as **v0.3.1**, `release-notes/v0.3.1.md`): the replay after a win on Scud's courses without rivals or walls in the camera,
+  the staff roll's logos once in a wide window, a racing driver for tests and videos (`--race`), **whole live shadows** (the sides of a car the eye does not see cast too; TECHNICAL "The cars' live shadows").
   Since v0.2.0 (2026-12-23; released as **v0.3.0**, `release-notes/v0.3.0.md`): **the CRT look** (core TECHNICAL 5p),
   Resolution 384p and 240p, HDR white to 800 nits, **Settings in sections**, the replay after a win on Scud's courses,
   TIME ATTACK's HUD wide, no stray dark patches from the pit crew and the driver with live shadows (TECHNICAL "The cars' live shadows").

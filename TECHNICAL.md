@@ -6803,6 +6803,13 @@ guess: the camera inside a piece of the room. Two toys had no way past ("no way 
 - Actions > Release > Run workflow (no tag) builds only: the packages stay
   as the run's artifacts, version 0.1 / from `git describe`.
 
+### v0.3.1 (2026-12-24)
+
+Whole live shadows and the win replay's cameras; `--race` and the video tools.
+Before the tag: `ctest`, `tools/dev/regress.sh` PASSED (309 s, seven races and
+exactness), `check_sharing.py` clean, core603 pushed first with its CI green.
+Not run by hand: the Windows build under Wine.
+
 ### v0.1.19 (2026-12-22)
 
 The player's engine (core TECHNICAL 6 "The sample ROM's upper half").
