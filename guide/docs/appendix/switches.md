@@ -312,6 +312,11 @@ Chapters [12b](../12-scud/12b-graft.md), [12e](../12-scud/12e-race.md),
 | `M3_PRINT_TOY_SIZE`, `M3_PRINT_TOY_YAW`, `M3_PRINT_TOY_BODY` | each special's size / its turn and place / which node is its body |
 | `M3_PRINT_CLOSE` | (headless) pairs of cars close together, by frame |
 | `M3_DRIVE_EVERY=N` | (headless) the autopilot's report every N frames |
+| `M3_RACE_GRIP=G`, `M3_RACE_BANK=B`, `M3_RACE_BRAKE=A`, `M3_RACE_MARGIN=U` | the racing driver's (`--race`) limits: grip on the flat, what a banked road adds, braking, how far from the road's edges |
+| `M3_RACE_AHEAD`, `M3_RACE_AHEAD_V`, `M3_RACE_GAIN`, `M3_RACE_FORCE`, `M3_RACE_LOCK`, `M3_RACE_ROOM`, `M3_RACE_BESIDE` | its steering and the room it leaves other cars (`racer.h`) |
+| `M3_RACE_LOG=FILE` | (headless) the player's race, a line a frame, for `tools/dev/race_report.py` |
+| `M3_RACE_DUMP=FILE` | (headless) the course's AI lines and road edges as text |
+| `M3_SCUD_COUNTRY=N` | (headless, `--course-pictures`) Scud's cards from a cabinet of that country (2: export, in English) |
 | `M3_DRIVE_OFFSET=D`, `M3_DRIVE_GAIN`, `M3_DRIVE_SIGN` | (headless) aim D units beside the line; the steering's gain and sign |
 | `M3_DRIVE_STATE`, `M3_CARS=N`, `M3_CAR_STRIDE` | (headless) wheel surfaces and the AI cars; how many, how far apart in RAM |
 | `M3_DRIVE_WHEELS=N`, `M3_DRIVE_FORCES=N`, `M3_DRIVE_SLIP` | (headless) a car's wheels and wall touch / its force terms / the player's slip |

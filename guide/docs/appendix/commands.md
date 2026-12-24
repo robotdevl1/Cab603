@@ -55,6 +55,7 @@ build/cab603_headless ... --gpu 960x540 [--wide]                  # the whole pi
 build/cab603_headless ... --dump-3d                               # with each shot its scene, fNNNNN.pic
 build/cab603_headless --from-3d o/f02600.pic --gpu 960x540 --out o2   # that scene drawn again, no game run
 build/cab603_headless ... --drive 2900                            # the autopilot steers from frame 2900 (hold gas)
+M3_RACE_LOG=race.txt build/cab603_headless ... --race 2900       # the racing driver: wheel, gas and brake; then tools/dev/race_report.py race.txt --clean 6
 build/cab603_headless ... --break ADDR                            # stop where the game's CPU reaches ADDR
 build/cab603_headless ... --mem-every 1000                        # memory lines (4b)
 ```

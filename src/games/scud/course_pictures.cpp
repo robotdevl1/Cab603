@@ -85,6 +85,7 @@ bool make_course_pictures(const std::string& data, CoursePicture out[5], std::st
     for (int i = 0; i < 400; i++) board->run_frame();
     if (!m3::d2ee::valid(board->eeprom)) { err = data + ": its settings were not written"; return false; }
     m3::d2ee::set_link_id(board->eeprom, 0);
+    if (const char* c = getenv("M3_SCUD_COUNTRY")) m3::d2ee::set(board->eeprom, m3::d2ee::COUNTRY, uint8_t(atoi(c)));   // debug: 2 export, the cards in English
     board->power_on();
     std::vector<uint32_t> l0(size_t(W) * H), l2(size_t(W) * H);
     for (int k = 0; k < 5; k++) {

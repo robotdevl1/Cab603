@@ -116,6 +116,7 @@ private:
     CourseSelect course_select{opts, asks};   // our course select over Daytona's (scud/course_select.h)
     m3::RaceState race_state;       // Daytona's additions to the scene walk, kept from picture to picture (race_extras.h)
     uint64_t drive_from = 0;        // --drive F (tests): m3::drive steers player 1 from frame F
+    uint64_t race_from = 0;         // --race F: the racing driver (racer.h) from frame F: wheel, gas and brake
     Headless headless_part;         // its part of cab603_headless (cab_headless.h)
 
     // ---- made from the ROMs (TECHNICAL 16, "One preparing step")

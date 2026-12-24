@@ -13,34 +13,51 @@ env = { M3_LIGHTING = 0, M3_TEX_FILTER = 0, M3_MSAA = 1 }
 args = "--no-bloom --music-volume 0"
 
 [take.pe_beginner]
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
 volume = 0.5
 look = "best"
 press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
-args = "--drive 2900"
+args = "--race 2900"
 [take.pe_medium]
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
 like = "pe_beginner"
 press = "1300:coin,1400:start,1500-1900:a0=a0,1800-1810:gas,2200-2260:start,2900-12000:gas"
 [take.pe_expert]
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0125", M3_RACE_BRAKE = "0.006", M3_RACE_MARGIN = "4.5" }
 like = "pe_beginner"
 press = "1300:coin,1400:start,1500-1900:a0=f0,1800-1810:gas,2200-2260:start,2900-12000:gas"
 [take.dome]
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
 like = "pe_beginner"
-args = "--drive 2900 --dome"
+args = "--race 2900 --dome"
 [take.scud0]
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "5" }
 like = "pe_beginner"
-args = "--drive 2900 --scud-course 0"
+args = "--race 2900 --scud-course 0"
 [take.scud1]
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
 like = "pe_beginner"
-args = "--drive 2900 --scud-course 1"
+args = "--race 2900 --scud-course 1"
 [take.scud2]
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
 like = "pe_beginner"
-args = "--drive 2900 --scud-course 2"
+args = "--race 2900 --scud-course 2"
 [take.scud3]
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.011", M3_RACE_BRAKE = "0.008", M3_RACE_MARGIN = "5" }
 like = "pe_beginner"
-args = "--drive 2900 --scud-course 3"
+args = "--race 2900 --scud-course 3"
 [take.scud4]
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0105", M3_RACE_BRAKE = "0.006", M3_RACE_MARGIN = "5" }
 like = "pe_beginner"
-args = "--drive 2900 --scud-course 4"
+args = "--race 2900 --scud-course 4"
+[take.cat]
+note = "SUPER BEGINNER as the cat: START held through the car select, the HARD car under the cursor"
+like = "scud4"
+press = "1300:coin,1400:start,1500-2100:a0=b0,1500-2100:start,1900-1910:gas,2900-12000:gas"
+env = { M3_RACE_GRIP = "0.0075" }
+[take.mirror0]
+like = "scud0"
+args = "--race 2900 --scud-course 0 --mirror"
 [take.time_attack]
 like = "pe_beginner"
 press = "1300:coin,1400:start,1500-1560:start,2200-2900:start,2600-2620:gas,2900-12000:gas"
@@ -264,8 +281,8 @@ until = 6710
 [[clip]]
 name = "open9"
 take = "win"
-from = 6790
-until = 6900
+from = 6660
+until = 6770
 
 [[clip]]
 name = "c_new"
@@ -329,8 +346,8 @@ until = 6980
 [[clip]]
 name = "d_exp1"
 take = "pe_expert"
-from = 4280
-until = 5560
+from = 4140
+until = 5420
 text = "EXPERT"
 
 [[clip]]
@@ -347,24 +364,38 @@ music = "select"
 
 [[clip]]
 name = "s_sel1"
-file = "out/video/menus/4k/sel1.png"
+file = "out/video/menus/4k/en1.png"
 seconds = 3.6
 text_at = "top"
 
 [[clip]]
 name = "s_sel2"
-file = "out/video/menus/4k/sel2.png"
+file = "out/video/menus/4k/en2.png"
 seconds = 2.6
 
 [[clip]]
 name = "s_sel3"
-file = "out/video/menus/4k/sel3.png"
+file = "out/video/menus/4k/en3.png"
 seconds = 2.6
 
 [[clip]]
 name = "s_sel4"
-file = "out/video/menus/4k/sel4.png"
+file = "out/video/menus/4k/en4.png"
 seconds = 2.6
+
+[[clip]]
+name = "s_car"
+take = "pe_beginner"
+from = 2070
+until = 2270
+text = "PICK A CAR"
+text_at = "top"
+
+[[clip]]
+name = "s_atmt"
+take = "pe_beginner"
+from = 2745
+until = 2915
 
 [[clip]]
 name = "s_day"
@@ -385,8 +416,8 @@ text = ["MEDIUM", "THE TORCHES LIGHT THE WALLS"]
 [[clip]]
 name = "s_med2"
 take = "scud1"
-from = 5260
-until = 5780
+from = 5480
+until = 6000
 
 [[clip]]
 name = "s_night1"
@@ -429,6 +460,36 @@ from = 5260
 until = 5760
 
 [[clip]]
+name = "c_mirror"
+card = ["MIRROR COURSES", "HOLD START ON THE COURSE SELECT"]
+seconds = 3
+music = "scud1"
+
+[[clip]]
+name = "mir_sel1"
+file = "out/video/menus/4k/en1.png"
+seconds = 1.8
+
+[[clip]]
+name = "mir_sel2"
+file = "out/video/menus/4k/en_mirror.png"
+seconds = 3.4
+
+[[clip]]
+name = "mir_race1"
+take = "mirror0"
+against = "scud0"
+from = 3480
+until = 4080
+text = ["BEGINNER DAY", "AS IT WAS, THEN MIRRORED"]
+
+[[clip]]
+name = "mir_race2"
+take = "mirror0"
+from = 4300
+until = 4720
+
+[[clip]]
 name = "c_secret"
 card = ["AND A FEW SECRETS"]
 seconds = 2.5
@@ -438,14 +499,22 @@ music = "menu"
 name = "x_dome"
 take = "dome"
 fade = [0.3, 0.3]
-from = 5270
-until = 5410
+from = 5190
+until = 5340
 
 [[clip]]
 name = "x_toys"
-take = "scud4"
-from = 4330
-until = 4460
+take = "cat"
+from = 4060
+until = 4480
+fade = [0.3, 0.3]
+text = "ANY CAR YOU LIKE. OR THE CAT."
+
+[[clip]]
+name = "x_cat2"
+take = "cat"
+from = 5560
+until = 5800
 fade = [0.3, 0.3]
 
 [[clip]]
@@ -593,6 +662,17 @@ text = "LINK PLAY OVER YOUR NETWORK"
 text_at = "top"
 
 [[clip]]
+name = "c_link"
+card = ["ONE RACE, TWO MACHINES", "A LAPTOP, AND AN ANDROID PHONE IN THE CORNER"]
+seconds = 3.5
+
+[[clip]]
+name = "l_link"
+file = "out/video/link/link_pip.mov"
+seconds = 13.3
+volume = 0.5
+
+[[clip]]
 name = "c_plat"
 card = ["LINUX, WINDOWS, ANDROID", "ANDROID IS EARLY: BRING A GAME PAD"]
 seconds = 4
@@ -606,14 +686,20 @@ music = "attract"
 [[clip]]
 name = "win1"
 take = "win"
-from = 5880
-until = 6560
+from = 5420
+until = 5780
+
+[[clip]]
+name = "win1b"
+take = "win"
+from = 5950
+until = 6060
 
 [[clip]]
 name = "win2"
 take = "win"
-from = 6780
-until = 7080
+from = 6660
+until = 6990
 
 [[clip]]
 name = "c_sis"
@@ -672,4 +758,11 @@ name = "c_end"
 card = ["CAB603", "FREE AND OPEN SOURCE. BRING YOUR OWN ROMS.", "GITHUB.COM/ROBOTDEVL1/CAB603"]
 seconds = 9
 music = "select"
-fade = [0.5, 1.5]
+fade = [0.5, 0.8]
+
+[[clip]]
+name = "c_christmas"
+card = ["MERRY CHRISTMAS", "AND THANK YOU FOR WATCHING"]
+seconds = 7.5
+fade = [0.8, 3.2]
+

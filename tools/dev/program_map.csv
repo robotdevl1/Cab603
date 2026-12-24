@@ -239,3 +239,5 @@ dayto2pe,code,0xb6f40,staff_recorder,checked,"mode 0x11: the cars' places record
 dayto2pe,data,0xf165c,staff_shots,checked,"per course a pointer (0xf1670 in reverse): 4 bytes a shot: first segment, blocks, cuts; 0x270f ends"
 dayto2pe,data,0xf1798,staff_cuts,checked,"per course a pointer (0xf17ac in reverse) to the cuts' key lists, counts at 0xf1780; keys of 0x14 bytes: time, sample, angle, type, x, y, z; 0x160b ends"
 dayto2pe,code,0xb7a34,staff_key_place,checked,"a key's camera place by its type (TECHNICAL 15 The win animation on a Scud course)"
+dayto2pe,ram,0x5013b2,player_wall_rub,checked,"player car +0x332 (halfword): not 0 on each frame the car rubs a wall (its side then 0.9-1.3 units from the segment's edge); TECHNICAL 15 A racing driver"
+dayto2pe,ram,0x5011ec,player_wall_drag,checked,"player car +0x16c (float): the drag while rubbing a wall (0 when clear)"

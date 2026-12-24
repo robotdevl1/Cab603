@@ -30,6 +30,7 @@ Built with the window by `./build.sh` ([1a](../1-use/1a-build.md)).
 | `cab_headless.cpp` (in `src/games/`) | Cab603's part of the headless tool: the dome, Scud's courses, the pack makers, `--link`, `--drive`. Chapter [1c](../1-use/1c-headless.md) |
 | `press.h` | the `--press` scripts both programs take: `FRAME:button` or `FROM-TO:button`, comma separated. Chapter [1c](../1-use/1c-headless.md) |
 | `drive.h` | the test autopilot, `--drive F`: steers player 1 along an AI line from frame F, on any course. Chapter [12e](../12-scud/12e-race.md) |
+| `racer.h`, `race_log.h` | the racing driver, `--race F`: a line of its own between the road's edges, braking, passing; the race logged a line a frame |
 | `image.h` | PNG writing for the shots |
 
 ## Building and packaging: `tools/`
@@ -112,6 +113,7 @@ know Daytona 2's menus and RAM and are Cab603's (`tools/mame/`).
 | `link_single.lua` | sets the game's LINK ID to SINGLE and saves the EEPROM (a new one waits forever for a link) |
 | `trace.lua` | a main CPU trace (needs MAME's debugger on) |
 | `drive_replay.lua` | replays our autopilot's steering (`M3_DRIVE_LOG`) and logs the player's car: MAME's physics against ours |
+| `race_report.py` (`tools/dev/`) | how a logged race was driven: walls, crashes, contacts, places gained, fault-free stretches |
 | `region_samples.lua` | sampled bytes of every memory region, for `check_regions.py` |
 | `uart_main.lua` | the main CPU's writes to its serial port, with the time |
 | `scsp_keys.lua` | the sound chip's key-ons, to compare with `M3_SCSP_LOG` |

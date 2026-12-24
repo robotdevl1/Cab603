@@ -88,6 +88,7 @@ std::string Module::usage() const {
 
 bool Module::arg(const std::string& a, const std::function<std::string()>& next) {
     if (a == "--drive") { drive_from = strtoull(next().c_str(), nullptr, 0); return true; }
+    if (a == "--race") { race_from = strtoull(next().c_str(), nullptr, 0); return true; }
     return false;
 }
 

@@ -40,6 +40,7 @@ private:
     bool scud_rolling = false;             // --scud-rolling: every Scud course starts rolling (the window's Scud start setting)
     long scud_off = -1;                    // --scud-course-off F: our select turned off from frame F (the Courses row off mid-session)
     uint64_t drive_from = 0;               // --drive F: our autopilot steers player 1 from frame F (0: off)
+    uint64_t race_from = 0;                // --race F: the racing driver (racer.h) from frame F
     bool scud_mirror = false;              // --mirror: the --scud-course race mirrored (Scud's "reverse", START held at the pick)
     int scud_course = -1;                  // --scud-course N: Scud's course N grafted in at PE's course select (as the window does), its scenery drawn
     int graft_n = -1;                      // --scud-graft N FILE: PE's program ROM with Scud's course N, written (a check against scud_course.py)

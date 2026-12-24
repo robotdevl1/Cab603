@@ -11,6 +11,7 @@
 #include "daytona/hud_spread.h"
 #include "daytona/d2_board.h"
 #include "daytona/drive.h"
+#include "daytona/racer.h"
 #include <algorithm>
 #include <cstring>
 #include <utility>
@@ -119,6 +120,7 @@ void Module::inputs(m3::Model3& board) {
     scud_hook.ask = board.cfg.set == "dayto2pe" && (scud_course_dev >= 0 || scud_courses) && link_phase == 0;
     scud_hook.inputs(board);
     if (drive_from && board.frame >= drive_from && !scud_hook.asking && !scud_hook.passing) m3::drive(board, false);   // (not over the hook's wheel at Daytona's select)
+    if (race_from && board.frame >= race_from && !scud_hook.asking && !scud_hook.passing) m3::race(board);
 }
 
 void Module::after_frame(m3::Model3& board) {

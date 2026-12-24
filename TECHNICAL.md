@@ -4158,6 +4158,40 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
       An older pack is not loaded: the window makes it again (`made()`
       checks the version).
 
+### A racing driver (`--race F`)
+
+- **Why** (2026-12-24): the maintainer, on the first video: the test autopilot
+  (`--drive`) scrapes the walls and drives into other cars. It aims at a far
+  point of AI line 0 with the gas always down; on BEGINNER it was on the wall
+  162 of 1701 frames. `src/games/daytona/racer.h` is a driver to be watched, and
+  it races to win; `--drive` stays as it was (the recorded races use it).
+- **Seeing a wall touch**: the player's car +0x332 (halfword) is set on every
+  frame the car rubs a wall, +0x16c (float) the drag it costs; the car is then
+  0.9-1.3 units from its segment's side (+0x1C0 / +0x1C4). Found by comparing
+  RAM on clean and scraping frames; the flags of the wall reactions (+0
+  bits, +0x8c) belong to AI cars and crash clips. `M3_RACE_LOG=FILE` writes a line
+  a frame, `tools/dev/race_report.py FILE... [--clean S]` counts walls, crashes,
+  contacts, places gained, and lists fault-free stretches.
+- **The road**: the segment quads (`*0x105FE0`, 0x40 each) give both edges on
+  Daytona's courses and the grafted ones. The line is the one of least bending
+  between them, `M3_RACE_MARGIN` units off the edges.
+- **What the car can do** (measured from ~20 logs): sideways force =
+  speed^2 x curvature goes with the wheel up to about 50 of 127, then no more:
+  about 0.0125 on the flat (units a frame), more where the road leans in. So the
+  wheel for a bend is 3400 x speed^2 x curvature; steering only toward a point
+  ahead asked for about half of it at 300 km/h and ran wide.
+- **Traffic**: every frame it weighs lanes beside the line against the cars it
+  will catch within 150 frames, keeps 4.5 units from a car alongside, and lifts
+  only behind one it cannot pass.
+- **It takes the wheel only in phase 9 of 0x500337** (the race): turned during
+  the AT / MT select it picks MANUAL, and the car stays in first.
+- **Limits that suit each course** (GRIP, BRAKE, MARGIN; frames 3700-9000, Region
+  Export): BEGINNER, ADVANCED, MEDIUM, BN .0165 .01 4 (82 s without a fault on
+  BEGINNER, +12 places; +48 on ADVANCED); BD .0165 .01 5 (no fault at all);
+  EXPERT .0125 .006 4.5; Scud EXPERT .011 .008 5; SB .0105 .006 5, its cat
+  .0075 .006 5. The defaults are EXPERT's. Not perfect on SB and Scud EXPERT: a
+  few wall touches a lap when pushed harder.
+
 ### Laps, with a test autopilot
 
   - **Laps, with a test autopilot** (2026-12-04): `cab603_headless --drive F`
@@ -7095,6 +7129,16 @@ In `core/docs/TECHNICAL.md`, under the same headings.
   - **Scripting note**: in Scud's linked start the AT/MT choice lasts to
     about frame 3700; `--drive` from earlier steers it onto MANUAL (the car
     then sits in neutral): start the autopilot at 3800.
+- **A linked race filmed from both sides** (2026-12-24, both 0.3.1-test, `--race`
+  on both): the phone's screen by `adb shell screenrecord --size 2160x1080`, the
+  laptop hosting without pictures; then the same race again with two headless
+  programs on the laptop (`--link host` and `--link 127.0.0.1`, the same presses
+  and limits, `M3_LINK_VERSION` as the phone's), the host drawing at 4K. The
+  replay's race log equals the real one for 3454 frames (to frame 4023), then drifts:
+  0.05 units at 4200, 1.2 at 4560 (guess: a rounding difference between
+  ARM64 and x86-64 in the floats; the linked boards stay in step, each car's place being sent).
+  The phone ran at about 0.8-0.9 of real time while recording; its pictures were
+  matched to the laptop's by the lap clock's digits.
 - `M3_LOG_BEACON=1`: every packet on the beacon's port, and whether the port
   was bound. A failed bind is now logged once (`Lobby::search` tries again
   every frame).

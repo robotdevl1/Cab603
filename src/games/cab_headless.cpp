@@ -6,6 +6,8 @@
 #include "daytona/d2_board.h"
 #include "daytona/d2_eeprom.h"
 #include "daytona/drive.h"
+#include "daytona/race_log.h"
+#include "daytona/racer.h"
 #include "scud/course_pictures.h"
 #include "core/board/model3.h"
 #include "core/tools/picture_file.h"
@@ -46,6 +48,7 @@ std::string Headless::usage() const {
 
 bool Headless::arg(const std::string& a, const std::function<std::string()>& next) {
     if (a == "--drive") drive_from = strtoull(next().c_str(), nullptr, 0);   // steer the player along AI line 0 from that frame (laps in tests)
+    else if (a == "--race") race_from = strtoull(next().c_str(), nullptr, 0);   // the racing driver from that frame (racer.h): wheel, gas and brake
     else if (a == "--no-baked-light") race_state.baked_light = false;   // Scud courses' cars without the light along the track (TECHNICAL 5d)
     else if (a == "--no-flame-light") race_state.flame_light = false;   // Scud's torches not lighting what is near (TECHNICAL 5d "Flame light")
     else if (a == "--live-shadows") race_state.car_shadow = std::clamp(atoi(next().c_str()), 1, 2);   // every car casts its own (1 on, 2 high; TECHNICAL 5d)
@@ -262,6 +265,7 @@ bool Headless::start(m3::Model3&, m3::VkRenderer& gpu, m3::Scene& scene, m3::Sce
 void Headless::inputs(m3::Model3& board) {
     scud_hook.inputs(board);
     if (drive_from && board.frame >= drive_from && !scud_hook.asking && !scud_hook.passing) m3::drive(board, board.frame % (getenv("M3_DRIVE_EVERY") ? atoi(getenv("M3_DRIVE_EVERY")) : 300) == 0);
+    if (race_from && board.frame >= race_from && !scud_hook.asking && !scud_hook.passing) m3::race(board);
     if (const char* bl = getenv("M3_PRINT_BLINK")) {   // debug, PE: cars within 80 units drawn, then not for 1-5 frames, then drawn (LOD byte +0x108; TECHNICAL 15)
         static uint32_t shown[40], gone[40], blinks, near_frames, from = uint32_t(atoi(bl));
         static uint64_t last = 0;
@@ -293,6 +297,7 @@ void Headless::inputs(m3::Model3& board) {
 }
 
 void Headless::after_frame(m3::Model3& board) {
+    if (board.cfg.set == "dayto2pe") m3::race_log(board);
     dome_choice.frame(board.ram.data(), board.inputs.in2);
     static const bool print_mode = getenv("M3_PRINT_MODE") != nullptr;   // debug: PE's game mode / submode (0x105005 / 0x105006) when they change
     if (print_mode) {
