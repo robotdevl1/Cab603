@@ -71,7 +71,7 @@ run_one() {   # name eeprom args...
   [ -f "$nv" ] || { echo "$name: no EEPROM $nv" > "$d/error"; return; }
   cp "$nv" "$d/save/eeprom.bin"
   # shellcheck disable=SC2086
-  $B/cab603_headless --frames 4200 --shot $SHOTS --gpu 496x384 --dump-ram "$d/ram.bin" \
+  $B/cab603_headless --frames 4200 --shot $SHOTS --gpu 496x384 --bloom --dump-ram "$d/ram.bin" \
     --out "$d" --save "$d/save" --no-sound --drive 2900 "$@" > "$d/log.txt" 2>&1 \
     || echo "$name: cab603_headless failed (exit $?), see $d/log.txt" > "$d/error"
 }

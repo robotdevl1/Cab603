@@ -118,7 +118,7 @@ M3_PRINT_PROBE=1 [--no-baked-light] ... --scenery N --from-3d F.pic   # each car
 [--no-flame-light] [M3_FLAME_R=40 M3_FLAME_I=2.5 M3_FLAME_MAX=8] ... --scenery 1   # flame light (Settings; MEDIUM's torches as point lights, a per-polygon light mask); M3_PRINT_FLAMES=1 lists them / each viewport's
 M3_PRINT_SHADOW=1 build/cab603_headless ... --live-shadows 1 --drive 2900   # the AI cars' shadow nodes met, and how deep
 M3_PLAYER_CAR=x,y,z ... --from-3d F.pic                           # the player's car place for a .pic (it lacks car 0's: no shadow otherwise); take a `body dl` place
---bloom [M3_BLOOM_STRENGTH=1 M3_BLOOM_SELF=0.75 M3_BLOOM_LIT=0.05] ... --from-3d F.pic   # bloom (on by default; TECHNICAL 5d "Bloom"): strength, self-lit luma threshold, lit light beyond white
+--bloom [M3_BLOOM_STRENGTH=1 M3_BLOOM_SELF=0.75 M3_BLOOM_LIT=0.05] ... --from-3d F.pic   # bloom (off by default since 2026-12-24; TECHNICAL 5d "Bloom"): strength, self-lit luma threshold, lit light beyond white
 M3_NO_SPOT=1 ... --from-3d F.pic                                  # the Real3D spotlight not drawn (compare; sparks' light)
 M3_VP_LIGHT_FROM=80032c ... --from-3d F.pic                        # every viewport lit as that one (the graft's one-light, on Scud's own frame)
 M3_SM_LIGHT=0|2 --data data/scudplus ... --from-3d F.pic           # Step 1.5+ light (default on for Step 1.5: Scud, packs): 0 off, 2 Daytona's 2.1 too

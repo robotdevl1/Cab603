@@ -186,7 +186,7 @@ and today's:
 ../build/cab603_headless --frames 1850 --shot 1850 --gpu 992x768 --dump-3d --out look \
   --save s --no-sound
 P=look/f01850.pic
-../build/cab603_headless --from-3d $P --gpu 992x768 --out l_now
+../build/cab603_headless --from-3d $P --gpu 992x768 --bloom --out l_now
 M3_LIGHTING=0 M3_TEX_FILTER=0 M3_MSAA=1 ../build/cab603_headless --from-3d $P --gpu 992x768 \
   --no-bloom --out l_arc
 magick l_arc/f00000.png l_now/f00000.png +append -resize 70% look_sheet.png
@@ -204,7 +204,7 @@ prints the mean:
 M3_LIGHTING=0 M3_TEX_FILTER=0 M3_MSAA=1 M3_DRAW_REPEAT=40 ../build/cab603_headless \
   --from-3d $P --gpu 1920x1080 --no-bloom --out rep
 M3_DRAW_REPEAT=40 ../build/cab603_headless --from-3d $P --gpu 1920x1080 --no-bloom --out rep
-M3_DRAW_REPEAT=40 ../build/cab603_headless --from-3d $P --gpu 1920x1080 --out rep
+M3_DRAW_REPEAT=40 ../build/cab603_headless --from-3d $P --gpu 1920x1080 --bloom --out rep
 ```
 
 On our laptop's HD 620 at 1080p: 12.1 ms a picture the arcade's way, 20.3
