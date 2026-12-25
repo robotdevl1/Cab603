@@ -1483,8 +1483,8 @@ while `font.png` or `title.scene` is missing; a failure leaves
   bloom), reads it back and keeps the top, across centred at 0.568 of the
   width: the maintainer's crop. 960x540 in ~60-115 ms on the laptop's HD 620,
   1920x1080 in ~145 ms; drawn again only when the window's size changes,
-  on a menu. It goes into the canvas's atlas (2048 wide): wider windows get
-  it scaled down (a texture of its own is open).
+  on a menu. It goes into the canvas's atlas (2048 wide, 4096 where 2048 has no room
+  for the menus' pieces: core TECHNICAL 2t): wider windows get it scaled down.
 - `cab603_headless --arcade-pieces DIR --gpu WxH` makes `font.png` and
   `title.scene` in DIR the same way and draws `title.png` from the file
   (`M3_LOG_TITLE=1`: the frame taken).
@@ -5462,9 +5462,26 @@ The plain grey and brown frames: the next heading.
 and the rocket, Daytona's BEGINNER wide, BEGINNER NIGHT in the window
 (960x540, to near the film's end).
 **Not checked**: a race of the full laps, linked play, the mirrored courses, 21:9 and 32:9.
-**Open**: SUPER BEGINNER with the rocket: black for some 40 frames twice (7300-7340, 7540-7580 of
-`out/win2/run.sh rk 4 ff ...`) and a grey sheet passing at 6350-6360. No rival is there by the samples; a
-guess: the camera inside a piece of the room. Two toys had no way past ("no way past", `M3_PRINT_STAFF`).
+The black stretches SUPER BEGINNER had with the rocket: the next heading.
+The grey sheet at 6350-6360 there is a wall of the room some 480 units off, seen from in front of the car
+(`M3_PICK=455,120`): Scud's own, left.
+
+### The win animation: a shot never recorded was black (2026-12-25)
+
+SUPER BEGINNER with the rocket: 7300-7355 and 7527-7582 of `out/win2/run.sh rk 4 ff ...` had the credits but no
+picture. Not a camera inside something (the guess before): the first 57 samples of the film's last two cuts,
+both of shot 5, whose first block (0x380024 + 5) was 0xFF, none: the view's matrix there is the identity.
+- The recorder starts a shot when the car passes its segment and nothing is being recorded. The rocket is at
+  shot 5's segment (140 of 180) while shot 4's 285 samples still run; it starts late and the flag comes
+  first. A shot is listed only when whole (0xB71DC), so one cut short reads as none too.
+- With another lap to go the shot is taken in that one: only a short race and a fast car lose it.
+- Now (`staff_heights`) such a shot shows another's recording, at least as many blocks long, the furthest
+  from it in the film (here shot 0's, by the start), seen by its own cuts' cameras; heights and rivals are worked
+  out for that place. The program empties the list before the next race (0xB6EA8).
+
+**Checked** (headless, two-lap wins): the rocket's film without a black frame in the shots taken; the cat and
+MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 5 not recorded, in its place 0".
+**Not checked**: a race of the full laps, linked play.
 
 ### The goal's orbit round a special car (2026-12-16)
 - **The maintainer's report**: SB with a special car, after the finish the

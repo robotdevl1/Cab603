@@ -1021,7 +1021,25 @@ static void staff_heights(Model3& b, Applied& a, int course) {
         return l[1] + w[1] * std::clamp(u, 0.0f, 1.0f);
     };
     struct Place { float x, y, z, road, ox, oz; };   // the camera, the road's height there; the offset that keeps it 1 unit inside the road
-    const uint8_t* r = b.ram.data() + 0x380000;
+    uint8_t* r = b.ram.data() + 0x380000;
+    static const bool print = getenv("M3_PRINT_STAFF") != nullptr;   // debug: what is changed here
+    // a shot the race had no lap left for (a fast car is past its segment while the shot before it is
+    // still recorded; one not finished at the flag is not listed either) shows nothing, its block 0xFF:
+    // another's recording in its place, long enough, the furthest from it in the film. The program
+    // empties the list before the next race (0xB6EA8)
+    int taped[STAFF_SHOT_N];   // whose recording a shot shows
+    {
+        auto blocks = [&](int s) { return int(b.ram[STAFF_SHOT_LIST + 4 * uint32_t(s) + 2]); };
+        const auto listed = [&](int s) { return r[0x24 + s] < 28; };
+        for (int s = 0; s < int(STAFF_SHOT_N); s++) {
+            taped[s] = s;
+            if (listed(s)) continue;
+            for (int k = 0; k < int(STAFF_SHOT_N); k++)
+                if (listed(k) && blocks(k) >= blocks(s) && (taped[s] == s || std::abs(k - s) > std::abs(taped[s] - s))) taped[s] = k;
+            if (print) printf("staff roll: shot %d not recorded, %s %d\n", s, taped[s] == s ? "none to stand in for" : "in its place", taped[s]);
+        }
+        for (int s = 0; s < int(STAFF_SHOT_N); s++) if (taped[s] != s) r[0x24 + s] = r[0x24 + taped[s]];
+    }
     // a shot's road: from 40 segments before its first (the first shot starts at the line) to a third of the lap on (MEDIUM's road passes over itself: the level of the shot)
     int from = 0;
     const int span = count / 3 + 40;
@@ -1041,7 +1059,6 @@ static void staff_heights(Model3& b, Applied& a, int course) {
         const float road = height(x, z, nearest(x, z, i - 30, 61), in), wx = x + in[0] - cx, wz = z + in[1] - cz;
         return Place{x, height(cx, cz, i, nullptr) + oy, z, road, wx * std::cos(h) - wz * std::sin(h), wx * std::sin(h) + wz * std::cos(h)};   // (near the car along the line: never the other level of a crossing)
     };
-    static const bool print = getenv("M3_PRINT_STAFF") != nullptr;   // debug: what is changed here
     // the rivals near a cut's camera: where it is in the car's axes, by the film's shot and car
     struct Near { int shot, car; uint32_t at; float x, z; };
     std::vector<Near> near;
@@ -1051,7 +1068,7 @@ static void staff_heights(Model3& b, Applied& a, int course) {
     for (uint32_t c = 0; c < STAFF_CUT_N; c++) {
         while (left == 0 && ++shot < int(STAFF_SHOT_N)) left = b.ram[STAFF_SHOT_LIST + 4 * shot + 3];
         left--;
-        from = int(u16(STAFF_SHOT_LIST + 4 * shot)) - 40;
+        from = int(u16(STAFF_SHOT_LIST + 4 * taped[shot])) - 40;
         const uint32_t block = r[0x24 + shot], keys = u32(STAFF_CUT_LIST + 4 * c);
         if (block >= 28) continue;   // not recorded
         auto type = [&](int k) { return b.ram[keys + 0x14 * k + 6]; };
@@ -1164,7 +1181,7 @@ static void staff_heights(Model3& b, Applied& a, int course) {
                     const uint32_t rec = at + 16 * uint32_t(n);
                     const float dx = cam.x - f32(rec), dz = cam.z - f32(rec + 4), h = float(u16(rec + 8)) * 6.2831853f / 65536.0f;
                     const float z = dx * std::sin(h) + dz * std::cos(h), x = dx * std::cos(h) - dz * std::sin(h);
-                    if (std::fabs(z) < along_car && std::fabs(x) < 8) near.push_back({shot, n, rec, x, z});
+                    if (std::fabs(z) < along_car && std::fabs(x) < 8) near.push_back({taped[shot], n, rec, x, z});
                 }
             }
         }

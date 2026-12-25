@@ -303,7 +303,7 @@ Chapters [12b](../12-scud/12b-graft.md), [12e](../12-scud/12e-race.md),
 | `M3_AI_TOP`, `M3_AI_SCALE`, `M3_AI_GAIN`, `M3_AI_HOLD`, `M3_AI_TAIL` | the AI speed rule's numbers, tried in place of its table (tuning) |
 | `M3_PRINT_BOARD` | the lap board: its pieces and Daytona's count |
 | `M3_PRINT_SPECIAL` | the car select every 10 frames: cursor, START, the special chosen |
-| `M3_PRINT_STAFF=1` | the staff roll on a Scud course: its camera keys raised over the road or moved across it, rivals moved out of a camera's way |
+| `M3_PRINT_STAFF=1` | the staff roll on a Scud course: its camera keys raised over the road or moved across it, rivals moved out of a camera's way, a shot never recorded and the one shown in its place |
 | `M3_PRINT_SHELL`, `M3_HIT_FLAT` | the specials' boosts, shells and hits / one reach for every car |
 | `M3_PRINT_LANE` | a Scud course's pit lane (its middle, ground quads, walls) when grafted; after GOAL!, when the car is taken into the lane or held off a wall |
 | `M3_PRINT_BOWLING=1\|N`, `M3_NO_BOWLING`, `M3_BOWLING_KNOCK` | the bowling pins: each ball / off / every pin knocked over |
