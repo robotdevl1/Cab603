@@ -402,6 +402,8 @@ Open:
   v0.1.12); a whole Scud race not yet driven (our autopilot can't).
 
 Optional, for later (not planned):
+- A Mac version (Apple Silicon; looks possible with MoltenVK, nothing built
+  yet): waits for a Mac to test on, after a current Android handheld.
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through
   each other; seen most with SUPER BEGINNER's toys). New behaviour: plan
   first.
