@@ -26,9 +26,8 @@ opponents). The drive board is the core's (`drive_board.*`; TECHNICAL 9c2-9c3).
 - Code: `core/tools/dev/fn.py ADDR [--set daytona2|scudplus] [--frame N]` (one routine +
   callers). Never dump or read whole listings. Record findings in
   `tools/dev/program_map.csv`.
-- A core change: committed and pushed in `core/` (or `../core603`) first,
-  then the submodule bumped here; after one, `check-exact` and
-  `tools/dev/regress.sh`.
+- A core change: CLAUDE.md "Keeping core603 in sync"; after one,
+  `check-exact` and `tools/dev/regress.sh`.
 
 ```
 M3_RAM_AT=4000,5000 build/cab603_headless ...                  # car blocks at 0x501080 + k x 0x1000 in the ramFFFFF.bin

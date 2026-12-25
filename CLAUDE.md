@@ -84,7 +84,7 @@ The full table, file by file: `docs/LAYOUT.md` (grep it for a name; never read i
 
 | Path | What |
 |---|---|
-| `core/` | core603, its own public repository, a git submodule: a core change is committed there first, then the submodule bumped (its CLAUDE.md). `src/core/`: `cpu/`, `recomp/`, `board/`, `video/`, `sound/`, `platform/`, `app/` (the window's shell), `ui/` (menus), `tools/` (headless). It names no game |
+| `core/` | core603, its own public repository, a git submodule: a core change goes there first ("Keeping core603 in sync"). `src/core/`: `cpu/`, `recomp/`, `board/`, `video/`, `sound/`, `platform/`, `app/` (the window's shell), `ui/` (menus), `tools/` (headless). It names no game |
 | `src/games/daytona/`, `src/games/scud/` | the games: board hooks, patches, dome, HUD spread, lighting; Scud's graft, bowling, packs, course select |
 | `src/games/cab_*` | Cab603's side of the core's interfaces: `cab_module.*` (`app::GameModule`), `cab_race.cpp`, `cab_link.cpp`, `cab_settings.*`, `cab_prepare.*`, `cab_rows.*`, `cab_link_pages.cpp`, `cab_headless.*` |
 | `src/main.cpp`, `src/headless_main.cpp`, `src/net/` | the two programs `build/cab603`, `build/cab603_headless`; linked play |
@@ -95,6 +95,19 @@ The full table, file by file: `docs/LAYOUT.md` (grep it for a name; never read i
 | `roms/`, `ref/`, `data/`, `cache/`, `build*/`, `out/`, `save/`, `dist/` | made or kept on this machine; not in git |
 | `local/`, `CLAUDE.local.md` | the maintainer's notes, not in git: `HANDOVER.md`, `plans/` |
 | `.claude/rules/`, `.claude/skills/` | area notes; skills `study-routine`, `check-exact`, `mame-reference`, `video-debug`, `token-check` |
+
+## Keeping core603 in sync
+
+(The maintainer, 2026-12-25; in full: `core/CLAUDE.md`, the section of that name.)
+- **At the start of a task that changes code**: `git -C core status -sb; git -C core fetch -q; git -C core log --format='%h %s%n%b' HEAD..origin/main | grep -v '^$' | head -40`.
+  Behind: bump first (`git -C core checkout main && git -C core merge --ff-only origin/main`),
+  do what its `Games:` lines ask, build, run ctest, `check-exact` and `tools/dev/regress.sh`, commit the bump alone.
+  Checks fail and it is no quick fix: go back to the old pin, say so in the hand-over, go on.
+  Not for a docs-only task, not in the middle of a task, not just before a release.
+- **A core change**: from `origin/main`, checked, committed and **pushed to core603 in
+  the same session without asking**; then the bump here. Never leave a core commit only on this machine.
+- **Pushing this repository** stays the maintainer's call, core603 always first: its pin must be on
+  GitHub. `git config push.recurseSubmodules check` (set here; set it in a new clone) refuses otherwise.
 
 ## Core commands
 
