@@ -105,6 +105,7 @@ always over priority 0 (the world), whatever the depths.
 | The frustum: viewport words 12-19 are the side planes' normals; their ratio is each side's tangent at unit depth | MAME's half-angle reading drew the 40-degree views 15% too wide, 9% too tall | the course select's corners frame their cards; the attract's 3D wheel sits in its 2D frame |
 | Off-centre frustums: left and right tangents differ in the selects' small viewports | every viewport drawn centred; AT/MT's plate beside its label ("AUTOMATIC TIC") | the picture's centre where word 11 puts it |
 | Culling node word 0 bit 0x80: back to the viewport's rotation, keeping place and scale | hint panels and cockpit cameras turned | as MAME's pictures (Supermodel's reading; MAME lacks it) |
+| A list entry with bit 24 set is an empty slot, even the last (bit 25) | a sheet of car textures over Battle on the Edge's CAR SELECT | gone (Supermodel's reading; MAME shows it too) |
 | Back faces culled on opaque polygons only | the windscreen, seen from inside, missing | there |
 | A level-of-detail table holds models only when the child pointer has bit 24; else nodes | Scud's MEDIUM lost whole subtrees | walked (chapter 12) |
 
