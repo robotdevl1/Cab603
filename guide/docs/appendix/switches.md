@@ -196,7 +196,7 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_PRINT_REACH` | (headless) how far beyond 4:3 models are still drawn |
 | `M3_SECTIONS=FILE`, `M3_SECTIONS_FROM=F` | (headless) the static nodes reached each frame |
 | `M3_PRINT_VPL` | every viewport's light and spotlight words each frame |
-| `M3_PRINT_SHADOW` | the AI cars' shadow nodes met |
+| `M3_PRINT_SHADOW` | the AI cars' shadow nodes met, and every body's place (one for `M3_PLAYER_CAR`) |
 | `M3_PLAYER_CAR=X,Y,Z` | (headless) the player car's place for a saved scene (its shadow) |
 | `M3_DRAW_REPEAT=N`, `M3_DRAW_NO_READ`, `M3_DRAW_GAP_MS=N` | (headless) one picture drawn N times, timed; without reading it back; idle between |
 | `M3_LOG_GPU_TIME` | the GPU's own time by timestamps, whole and by pass (the window: three lines every 5 s, with how long a picture took from begun to done) |

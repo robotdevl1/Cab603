@@ -338,9 +338,10 @@ bool RaceExtras::live_shadow_node(const CarNode& cn, SceneDraw& d) const {
                 t.world_view[r][j] = cn.parent[r][0] * c[0][j] + cn.parent[r][1] * c[1][j] + cn.parent[r][2] * c[2][j] + (r == 3 ? c[3][j] : 0.0f);
     }
     const bool sides = l0 > 0.8f && l0 < 1.25f && std::fabs(l2 / l0 - 1.0f) < 0.05f && std::fabs(dot(0, 2)) / l0 < 0.05f;
+    static const bool print_shadow = getenv("M3_PRINT_SHADOW") != nullptr;   // debug: the game's shadow nodes met, and the bodies (a place for M3_PLAYER_CAR)
+    if (print_shadow && sides && std::fabs(l1 / l0 - 1.0f) < 0.05f) fprintf(stderr, "body dl %06x mat %u at %.2f %.2f %.2f, %.1f deep\n", cn.addr, cn.matrix, own[3][0], own[3][1], own[3][2], -view[2]);
     if (sides && l1 > 0.0025f * l0 && l1 < 0.04f * l0 && cn.child && !(cn.child >> 24)) {
         t.have_view = true;
-        static const bool print_shadow = getenv("M3_PRINT_SHADOW") != nullptr;   // debug: the game's shadow nodes met
         if (print_shadow) fprintf(stderr, "shadow dl %06x mat %u child %06x at %.1f %.1f %.1f, %.1f deep\n", cn.addr, cn.matrix, cn.child, own[3][0], own[3][1], own[3][2], -view[2]);
         t.car_places.push_back({{own[3][0], own[3][1], own[3][2]}, {up[0], up[1], up[2]}, {al[0], al[1], al[2]}});
         return true;
