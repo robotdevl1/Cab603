@@ -27,7 +27,7 @@ static void test_settings() {
     ui::Settings a;
     a.volume = 33; a.game_set = "scudplus";
     cab::Options ao;
-    ao.car_shadow = 2; ao.beginner = 1; ao.scud_courses = true; ao.scud_rolling = true; ao.menu_music = 5;
+    ao.car_shadow = 2; ao.reflections = true; ao.beginner = 1; ao.scud_courses = true; ao.scud_rolling = true; ao.menu_music = 5;
     ao.link_port = 9300; ao.link_address = "192.168.1.20";
     ao.game_known = true; ao.game.difficulty = 3; ao.game.laps[1] = 7; ao.game.coin_setting = 27;
     ao.scud_known = true; ao.scud.country = 2; ao.scud.laps[m3::ScudSettings::SB] = 9;
@@ -35,7 +35,7 @@ static void test_settings() {
     ui::Settings b;
     cab::Options bo;
     CHECK(b.load(path, &bo));
-    CHECK_EQ(bo.car_shadow, 2); CHECK_EQ(bo.beginner, 1); CHECK(bo.scud_courses); CHECK(bo.scud_rolling);
+    CHECK_EQ(bo.car_shadow, 2); CHECK(bo.reflections); CHECK(!cab::Options().reflections); CHECK_EQ(bo.beginner, 1); CHECK(bo.scud_courses); CHECK(bo.scud_rolling);
     CHECK_EQ(bo.menu_music, 5); CHECK_EQ(bo.link_port, 9300); CHECK(bo.link_address == "192.168.1.20");
     CHECK_EQ(b.volume, 33); CHECK(b.game_set == "scudplus");
     CHECK(bo.game_known); CHECK_EQ(bo.game.difficulty, 3); CHECK_EQ(bo.game.laps[1], 7); CHECK(bo.game.free_play());
@@ -43,6 +43,13 @@ static void test_settings() {
     {   // Quality: Cab603's defaults are Medium's; a level set stands at it; Custom put back
         cab::Options q; cab::Asks asks; cab::Rows r(q, asks);
         CHECK(r.quality_is(2));
+        q.reflections = true; CHECK(r.quality_is(2)); q.reflections = false;   // (in no level)
+        for (const char* set : {"dayto2pe", "scudplus"}) {   // Reflections: a row where there are Daytona's cars
+            std::vector<ui::GameRow> rows; int n = 0;
+            r.rows(ui::GameRows::Slot::Display, set, {}, rows);
+            for (const ui::GameRow& row : rows) n += row.label == std::string("Reflections");
+            CHECK_EQ(n, strcmp(set, "scudplus") ? 1 : 0);
+        }
         q.car_shadow = 1; q.flame_light = false;
         r.keep_quality();
         for (int l = 0; l < ui::Settings::QUALITY_COUNT; l++) { r.set_quality(l); CHECK(r.quality_is(l)); }

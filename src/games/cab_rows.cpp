@@ -10,7 +10,7 @@ using ui::GameRow;
 using ui::Request;
 
 // (the link pages' ids: cab_link_pages.cpp, from LINK_IDS on)
-enum Id { CAR_SHADOW, BAKED_LIGHT, FLAME_LIGHT, MENU_MUSIC, BEGINNER, SCUD_START,
+enum Id { CAR_SHADOW, REFLECTIONS, BAKED_LIGHT, FLAME_LIGHT, MENU_MUSIC, BEGINNER, SCUD_START,
           GAME_MODE, LAPS, DIFFICULTY, FREE_PLAY, VOCAL, COUNTRY, ATTRACT_SOUND, SCUD_COUNTRY, SCUD_LAPS };
 const int BACK = -1;   // the page's Back (ui::GameRow)
 const int LINK_IDS = 100, LINK_PLAY = LINK_IDS;   // the main menu's Link play (cab_link_pages.cpp)
@@ -42,6 +42,7 @@ const char* const GAME_HELP_BOTH = "Scud Race's courses in Daytona USA 2's arcad
 
 const std::vector<GameRow> display_rows = {
     {"Car shadow", "Arcade: a flat patch under the other cars, none under yours. Live: every car casts its own shape on the road, from the sun. Live, high: finer edges, more work for the GPU.", GameRow::CHOICE, CAR_SHADOW},
+    {"Reflections", "The sky, the road and the walls mirrored in the cars' paint and windows. A little more work for the GPU. Off: the arcade's picture.", GameRow::TOGGLE, REFLECTIONS},
     {"Baked light", "On Scud Race's courses the cars and the scenery darken in tunnels, halls and under bridges, and buildings cast shadows, from light worked out when the course is made. Off: the same light everywhere, as in the arcade.", GameRow::TOGGLE, BAKED_LIGHT},
     {"Flame light", "On Scud Race's courses the torches and braziers light the cars and the walls round them, flickering. Off: the arcade's light.", GameRow::TOGGLE, FLAME_LIGHT},
 };
@@ -87,7 +88,11 @@ const std::vector<GameRow> scud_arcade_rows = {
 
 void Rows::rows(Slot slot, const std::string& set, const ui::GameList& games, std::vector<GameRow>& out) const {
     switch (slot) {
-    case Slot::Display: out = display_rows; return;
+    case Slot::Display:
+        out.clear();
+        for (const GameRow& r : display_rows)
+            if (r.id != REFLECTIONS || !scud(set)) out.push_back(r);   // (Scud Race Plus's own cars are not known to the walk)
+        return;
     case Slot::Sound: out = sound_rows; return;
     case Slot::Main: out = main_rows; return;
     case Slot::Arcade:
@@ -169,6 +174,7 @@ std::string Rows::value_text(const std::string& set, int id, int action) const {
 
 bool Rows::toggle(const std::string& set, int id) const {
     switch (id) {
+    case REFLECTIONS: return opt.reflections;
     case BAKED_LIGHT: return opt.baked_light;
     case FLAME_LIGHT: return opt.flame_light;
     case FREE_PLAY: return free_play(set);
@@ -184,6 +190,7 @@ Request Rows::activate(const std::string& set, int id, int action, int dir, ui::
     m3::ScudSettings& sc = opt.scud;
     switch (id) {
     case CAR_SHADOW: step(opt.car_shadow, 0, 2); return Request::SettingsChanged;
+    case REFLECTIONS: opt.reflections = !opt.reflections; return Request::SettingsChanged;
     case BAKED_LIGHT: opt.baked_light = !opt.baked_light; return Request::SettingsChanged;
     case FLAME_LIGHT: opt.flame_light = !opt.flame_light; return Request::SettingsChanged;
     case BEGINNER: opt.beginner = !opt.beginner; return Request::SettingsChanged;

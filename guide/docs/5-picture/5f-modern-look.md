@@ -140,6 +140,15 @@ our board and against Supermodel's picture (read and run, never copied).
   then HDR10's own curve. The HUD and the menus never pass white
   (`core/src/core/video/hdr.cpp`, `hdr.frag`).
 
+- **Reflections** (Settings; off by default): the course mirrored in the cars'
+  paint and windows, without ray tracing. The world is drawn once more, small
+  (320 by 180) and without the cars, and each pixel of paint looks up the way
+  its mirrored view goes, as if everything were far away. That is cheap and
+  holds up on a curved body at speed, but a car never sees another car, and
+  what was never drawn has to be made up: above the picture's top edge a plain
+  blue sky stands in, which is wrong under a roof
+  (`core/src/core/video/reflect.cpp`).
+
 - **Live car shadows** (Settings, Car shadow: Live, or Live, high; off by
   default): each car casts its own shape on the road. The cars are drawn
   once more as seen from the sun, keeping only their depth; then each lit

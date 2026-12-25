@@ -107,6 +107,7 @@ void RaceExtras::begin(uint32_t picture) const {
     std::fill(std::begin(t.car_tops[0]), std::end(t.car_tops[0]), 0u);
     t.picture = t.last_picture = picture;
     t.live = t.car_shadow;
+    t.reflect = t.reflections;
     t.car_places.clear();
     t.player_placed = false;
     t.car_parts.clear();
@@ -246,7 +247,7 @@ SceneExtras::Car RaceExtras::at_car_node(const CarNode& cn, SceneDraw& d) const 
             if (top == cn.top) break;
             if (!top) { top = cn.top; break; }
         }
-    if (t.live && cn.placed && !cn.moved_only && live_shadow_node(cn, d)) return Car::Hide;
+    if ((t.live || t.reflect) && cn.placed && !cn.moved_only && live_shadow_node(cn, d) && t.live) return Car::Hide;
     if (toy_cars.empty() || !pack || pack->toy_first.empty()) return Car::Walk;
     // SUPER BEGINNER's toys (TECHNICAL 15): a node of one of Daytona's AI
     // cars (its own matrix puts it at the car's place: body, shadow,
@@ -312,7 +313,8 @@ SceneExtras::Car RaceExtras::at_car_node(const CarNode& cn, SceneDraw& d) const 
 // depth-2 display-list nodes, as much of the scenery is: the game's own shadow
 // node (flattened, at exactly the body's place) says where an AI car is, the
 // board where the player's is. Every node is noted here, and built() takes
-// those at a car. True: the game's shadow, left out (the live one stands for it)
+// those at a car (reflections go by the same places). True: the game's shadow,
+// left out with live shadows (the live one stands for it)
 bool RaceExtras::live_shadow_node(const CarNode& cn, SceneDraw& d) const {
     RaceState& t = *st;
     const auto& own = cn.own;
@@ -352,11 +354,12 @@ bool RaceExtras::live_shadow_node(const CarNode& cn, SceneDraw& d) const {
     return false;
 }
 
-// the walk done: the cars' models marked as casters, the sun chosen
+// the walk done: the cars' models marked (casters, reflecting), the sun chosen
 void RaceExtras::built(Scene& s) const {
     RaceState& t = *st;
     s.shadow.level = t.live;
-    if (!t.live || !t.have_view || t.car_places.empty()) return;
+    s.reflections = t.reflect;
+    if (!(t.live || t.reflect) || !t.have_view || t.car_places.empty()) return;
     auto main_view = [&](const SceneViewport& v) { return v.priority == 0 && v.x <= 1.0f && v.x + v.w >= 495.0f; };
     std::vector<uint8_t> has_cars(s.viewports.size(), 0);
     // a car set down on the road (LIVE_DROP): not one the eye is in, and less and
@@ -381,7 +384,7 @@ void RaceExtras::built(Scene& s) const {
     };
     // the dark patches under the player's tyres: at its place, but by a parent's
     // matrix (no car part of its own); left up there they cut through the tyres
-    if (!t.car_parts.empty())
+    if (t.live && !t.car_parts.empty())
         for (const RaceState::CarPlace& c : t.car_places) {
             float down[3], at[3];
             set_down(c, down, at);
@@ -418,6 +421,8 @@ void RaceExtras::built(Scene& s) const {
             reach(s.opaque, in.first_opaque, in.opaque_count);
             reach(s.alpha, in.first_alpha, in.alpha_count);
             if (!small) continue;
+            if (t.reflect) s.mark_reflects(in);
+            if (!t.live) continue;
             s.mark_caster(in);
             move(in, down);
             has_cars[in.viewport] = 1;

@@ -78,7 +78,7 @@ link play, the arcade's own settings) are `cab::Options` in
 game too: the core's lists hold places (`SLOT` rows) that a
 `ui::GameRows` fills, and the front end asks it for their values and what
 a press does. Cab603's is `cab::Rows` in `src/games/cab_rows.*`: Settings'
-Car shadow, Baked light, Flame light and Menu music, both games' Game
+Car shadow, Reflections, Baked light, Flame light and Menu music, both games' Game
 options pages, and the entries of the main menu's Game.
 
 - **Screens and rows.** `FrontEnd` has a screen (`TITLE`, `MAIN`,

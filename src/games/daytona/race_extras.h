@@ -22,6 +22,8 @@ struct RaceState {
     // once a walk): 0 the arcade's (a flat patch under the AI cars, none under the
     // player's), 1 and 2 live shadows under every car (2: high) in its place
     std::atomic<int> car_shadow{0};
+    // the setting "Reflections" (the same way): the course in the cars' paint and glass
+    std::atomic<bool> reflections{false};
     // a Scud pack's light (TECHNICAL 5d): the settings "Baked light" (cars
     // and scenery take the light baked in the pack) and "Flame light" (the
     // flames light what is near them); set by the window's thread, read once a walk
@@ -49,7 +51,8 @@ struct RaceState {
     float travelled = 0;
     uint32_t counted = ~0u;
     int live = 0;                     // car_shadow, this walk
-    // live shadows, this walk: the places (world) of the cars, and the nodes that
+    bool reflect = false;             // reflections, this walk
+    // live shadows and reflections, this walk: the places (world) of the cars, and the nodes that
     // may be theirs: what each made (Scene's instances), its place in the world and in view space
     struct CarPlace { float at[3], up[3], along[3]; };   // up, along: the car's own, unit
     struct CarPart { float at[3], view[3], up[3], along[3]; uint32_t first, count; };

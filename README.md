@@ -53,6 +53,7 @@ the way a PC game is drawn:
 - ✨ **Smooth motion** at your monitor's refresh rate, up to 8x MSAA, per-pixel lighting, and textures that no longer shimmer.
 - 🌤️ **Live car shadows, ambient occlusion, bloom and HDR.** All optional; one **Quality** setting, Lowest to Highest, picks the picture for your machine.
 - 🔍 **3D resolution** from 50% to 200%, its own setting: the HUD and menus stay sharp.
+- 🪞 **Reflections**: the sky, the road and the walls in the cars' paint and windows (off by default).
 - 📺 **A CRT look**: scanlines, Trinitron or JVC style, a curved screen, down to the arcade's 384 lines.
 - 🔊 **The real sound hardware.** The sound board and the music board run as they do in the arcade.
 - 🎮 **Pads, keyboard and wheels.** Force feedback comes from the cabinet's own drive board program, and gamepads rumble too.

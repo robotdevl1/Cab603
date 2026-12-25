@@ -98,6 +98,7 @@ std::unique_ptr<m3::WideLayout> Module::wide_layout() { return std::make_unique<
 
 void Module::render_flags() {
     race_state.car_shadow = opts.car_shadow;   // read by the scene thread's next walk
+    race_state.reflections = opts.reflections;   // (as car_shadow)
     race_state.baked_light = opts.baked_light;   // (as car_shadow)
     race_state.flame_light = opts.flame_light;
 }

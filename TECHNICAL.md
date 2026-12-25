@@ -8509,3 +8509,18 @@ core603's live shadows (its TECHNICAL 5k) given Daytona's cars: `RaceExtras::liv
 - Looked at: PE BEGINNER (the grid, chase views, the bumper view, the attract's pack), BotE
   BEGINNER, PE EXPERT (a snapshot), Scud MEDIUM plain and mirrored, SUPER BEGINNER, the row in the window's menu.
   Off, the recorded races are as before. Not looked at: link play, a phone.
+
+### Reflections in the cars' paint (2026-12-25; Settings > Reflections)
+
+core603's (its TECHNICAL 5s) given Daytona's cars. Settings > Light and shadow > Reflections (`reflections` in settings.ini, off by default,
+in no Quality level); headless `--reflections`. The cars are found as for the live shadows (above: `live_shadow_node`, `built`),
+now with either setting; without live shadows the game's flat shadow stays and no car is set down.
+
+- **Where**: PE outdoor and the dome, BotE, Daytona's cars on Scud's courses. SUPER BEGINNER's toys and special cars are not
+  marked (they are not Daytona's nodes). **Not `scudplus`** by itself: its cars are not known to the walk (nor to live shadows), so its Settings have no such row.
+- **Indoors** (SB's hall, the dome) the blue sky standing in over the picture's top edge makes the paint a little pale.
+- **Checked** (HD 620, 1280 x 720, 4x MSAA): off, two saved frames byte-equal with the build before, with and without live shadows;
+  on against off, seven races (PE, dome, SB, MEDIUM, BN, BotE, `scudplus`: no change there): the board's RAM the same, 0.02 to 2.8% of the picture different;
+  the Vulkan 1.1 path the same picture, the validation layer clean but for the unused glow output known before; the row toggled in the
+  pause menu, a race in the window with smooth motion and live shadows; the Windows build under Wine byte-equal (one frame);
+  a Pixel 3 (the headless program, one frame). Cost: core 5s. Not checked: the SER8, the app on the phone, linked play, 21:9 and wider.

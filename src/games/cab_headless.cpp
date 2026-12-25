@@ -43,7 +43,8 @@ std::string Headless::usage() const {
            "            [--scud-graft N FILE]  (Scud's courses in Daytona, TECHNICAL 15)\n"
            "            [--drive F]  (our autopilot steers player 1 along AI line 0 from frame F)\n"
            "            [--no-baked-light] [--no-flame-light]  (Scud packs' light along the track, torches)\n"
-           "            [--live-shadows 1|2]  (every car casts its own shadow; 2: high)\n";
+           "            [--live-shadows 1|2]  (every car casts its own shadow; 2: high)\n"
+           "            [--reflections]  (the course mirrored in the cars' paint and glass)\n";
 }
 
 bool Headless::arg(const std::string& a, const std::function<std::string()>& next) {
@@ -52,6 +53,7 @@ bool Headless::arg(const std::string& a, const std::function<std::string()>& nex
     else if (a == "--no-baked-light") race_state.baked_light = false;   // Scud courses' cars without the light along the track (TECHNICAL 5d)
     else if (a == "--no-flame-light") race_state.flame_light = false;   // Scud's torches not lighting what is near (TECHNICAL 5d "Flame light")
     else if (a == "--live-shadows") race_state.car_shadow = std::clamp(atoi(next().c_str()), 1, 2);   // every car casts its own (1 on, 2 high; TECHNICAL 5d)
+    else if (a == "--reflections") race_state.reflections = true;   // (core TECHNICAL 5s)
     else if (a == "--link") link_to = next();
     else if (a == "--link-port") link_port = atoi(next().c_str());
     else if (a == "--link-count") link_count = atoi(next().c_str());
