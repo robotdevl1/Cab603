@@ -16,6 +16,7 @@ dayto2pe,culling,0x60000-0x80000,beginner_fences,checked,"BEGINNER's fences (own
 dayto2pe,culling,0x30000-0x60000,shared,checked,"cars, speedometer needle, course map"
 daytona2,culling,0x80000-0xb7d5e,shared,checked,"loaded at boot: cars and other shared things"
 daytona2,culling,0xb7d5e-0xd09a8,beginner_course,checked,"the two blocks loaded with the course (from banked ROM 0x4e9da8, 0x608a0c)"
+daytona2,culling,0xb9e02-0xbe560,dome_roof_closing,checked,"63 nodes 0x122 words apart, the roof closing under the rolling start (24 panels each, 3 frames a node); 0xbe560 the roof closed, from then on (TECHNICAL 12)"
 dayto2pe,ram,0x105005,game_mode,checked,"0-1 the boot's screens (boot ROM, system screen, GAME ASSIGNMENTS, the WARNING; 2 at frame 259, daytona2 539), 2-0x0b attract, 0x0c start, 0x0d selects, 0x0e-0x11 race, 0x16-0x19 after the race"
 scudplus,ram,0x104005,game_mode,checked,"0-1 the boot's screens (boot ROM, system screen, GAME ASSIGNMENTS, WARNING; 2 at frame 630), 2-4 title, 5 attract, 0x11 coin in / START / selects (course, car, AT/MT), 0x12 loading, 0x13 countdown, 0x15 race, 0x1b-0x1c after a time-out (headless samples, 2026-12-10; 0x14 and 0x16-0x1a not seen)"
 dayto2pe,ram,0x105006,mode_step,checked,"in mode 0x0d: 0x0a course select, 0x0b course chosen, 0x0c car select, 0x0d-0x0e picked; in mode 0x0f: 0-5 the GENTLEMEN screen, 6 on the race (bug 25)"

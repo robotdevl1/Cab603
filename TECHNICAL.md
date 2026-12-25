@@ -2649,6 +2649,25 @@ course, and what differs.
 - Checked: a lap at offset -7, every 12th frame 3400-5080: 26 of 141 differ, by 53 pixels of 57600 at
   most, those looked at all roof. `M3_DOME_REACH=N`: that reach, 0 the 12 alone.
 
+### The roof closing over the closed roof (2026-12-25; `DomePack::find_moving`, `REACH` 200)
+
+- **Seen** (the maintainer, 2026-12-23, the README's dome GIF): the glass ceiling still popped in after the two fixes above.
+  Headless: `--dome --drive 2900`, frames 4220-4460, 640x360 wide.
+- **Why**: BotE closes its roof under the rolling start: 63 nodes (0xB9E02 to 0xBE43E, 0x122 words apart) of 24 panels, one
+  after the other, 3 samples each (samples 0-187); 0xBE560, from sample 188 on, is the roof closed. Each is
+  drawn in few samples, so it counts as moving and follows the playhead. Near the end of the corner (frame 4406) the playhead goes from
+  the end of a lap to the rolling start's samples, the nearest there, and the half open roof was drawn, closing, over the closed one
+  (which "The roof's panels" put in those samples).
+- **Fix**: where a whole node is put in the samples before its first, moving nodes of as many copies drawn only
+  before that sample are left out. The dome: those 63 (1512 sections); on load, so packs made before have it.
+  `M3_NO_EARLY_FILL=1` turns this off too. So our rolling start has the roof closed all through.
+- **And the reach** ("Pieces that pop in on another line") 60 to 200: a roof beam at the top left came in late at frames 4288-4292 (20 pixels).
+  Over a lap (every 12th frame, 3400-5080) reach 60 differed from 200 in 30 of 141 frames, 115 pixels of 230400 at
+  most, 120 in 11; every still piece (99999) from 200 in one frame, one pixel.
+- **Cost**: 866 still sections a picture against 669 (mean); the GPU 0.1-0.35 ms more of 12-14 ms (HD 620, two frames, 960x540).
+- Checked: before the fix 620-1478 pixels of roof differed in frames 4408-4460 from a run with those nodes hidden (`M3_SEC_HIDE`), after it none.
+  Not checked: the SER8, and Scud's packs (their reach is still 0).
+
 ### The waterfalls by their own clock (2026-12-22; `DomePack::rings`)
 
 - **Seen** (the maintainer): on the inside line the waterfall did not move properly.

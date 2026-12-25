@@ -197,7 +197,7 @@ struct DomePack {
     bool fill_flipbook_holes = false;
     // choose(): still sections from every sample this much further than the nearest, beside
     // the 12 nearest (0: those alone). The dome's: REACH; Scud's packs: 0
-    static constexpr float REACH = 60.0f;
+    static constexpr float REACH = 200.0f;
     float reach = 0;
     // flipbooks that are whole rings (the dome's waterfalls, 5 of 16 frames): instances in
     // the order drawn; moving[] is 2 for them (find_moving, with fill_flipbook_holes)

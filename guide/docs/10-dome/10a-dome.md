@@ -130,7 +130,10 @@ camera times their matrices. Their textures are on **sheet layers 2-3**
   before it too: BotE leaves the roof's 24 white panels out under its
   rolling start's camera, and where a player's line came nearest to those
   first places, the roof went bare in the corner after the waterfalls.
-  And all samples up to 60 units further than the nearest count too: BotE
+  In those first places BotE's roof is still closing, 63 nodes of 24 panels
+  one after the other; they are left out, or the roof closed again over the
+  closed one whenever the playhead (below) came there.
+  And all samples up to 200 units further than the nearest count too: BotE
   switches pieces on where its own car first sees them, and from another
   line, in widescreen, they were seen popping in.
 - **The waterfalls**: five rings of 16 frames, one drawn a picture, by a

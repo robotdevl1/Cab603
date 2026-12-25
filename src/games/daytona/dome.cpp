@@ -409,11 +409,29 @@ void DomePack::find_moving() {
     // the waterfalls (the maintainer's dumps, 2026-12-22; TECHNICAL 12 "The roof's panels")
     static const bool no_early = getenv("M3_NO_EARLY_FILL") != nullptr;   // debug: left out (compare)
     size_t early = 0;
+    std::map<std::pair<uint32_t, size_t>, uint32_t> early_from;   // copies of the node, first sample -> sections
     for (size_t i = 0; i < sections.size() && !no_early; i++) {
         if (moving[i] || runs[i] != 1 || last[i] + 1 != samples() || drawn[i] == samples() || size_t(drawn[i]) * 2 < samples()) continue;
         for (size_t s = 0; s < samples() - drawn[i]; s++) bits[s * words + i / 64] |= 1ull << (i % 64);
         early++;
+        early_from[{by_node[sections[i]].first, samples() - drawn[i]}]++;
     }
+    // Those 24 panels are the roof closed: under the rolling start BotE closes it, 63 nodes
+    // of 24 panels one after the other, 3 samples each, up to the sample the closed ones begin at.
+    // With the closed roof put in there they are left out: the playhead, come among
+    // those samples in the same corner, closed the roof again over the closed one
+    // (TECHNICAL 12 "The roof closing over the closed roof")
+    size_t closing = 0;
+    for (const auto& [e, n] : early_from) {
+        const auto& [copies, from] = e;
+        if (n != copies || copies <= 20) continue;   // the whole node, and as many copies as moving nodes have (runs: 0 when drawn from sample 0)
+        for (size_t i = 0; i < sections.size(); i++) {
+            if (moving[i] != 1 || runs[i] > 1 || last[i] >= from || by_node[sections[i]].first != copies) continue;
+            for (size_t s = 0; s < from; s++) bits[s * words + i / 64] &= ~(1ull << (i % 64));
+            closing++;
+        }
+    }
+    if (print_flipbook && closing) fprintf(stderr, "dome: moving sections before those, left out: %zu\n", closing);
     if (print_flipbook && early) fprintf(stderr, "dome: sections drawn from some sample to the end, put in those before too: %zu\n", early);
     size_t filled = 0;   // flipbook samples filled (flipbook_holes)
     if (fill_flipbook_holes) {
