@@ -6820,7 +6820,13 @@ MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 
   **Fix**: Scud's packs have the dome's reach (200). In the worst frames looked at it only filled holes, nothing was drawn that should not be.
   A reach of 60 filled all of them but MEDIUM's sky (4468-4516), which 120 left open too: so 200.
 - **Cost**: still sections a picture (mean) BD 715 to 1538, MEDIUM 850 to 2227, BN 836 to 1729, EXPERT 580 to 1363, SB 247 to 400. MEDIUM, frames
-  3400-4000: the GPU 8.10 ms at reach 0, 8.43 at 60, 8.87 at 200 (HD 620, 640x360, `M3_LOG_GPU_TIME`). Not measured: a phone, the CPU's part.
+  3400-4000: the GPU 8.10 ms at reach 0, 8.43 at 60, 8.87 at 200 (HD 620, 640x360, `M3_LOG_GPU_TIME`).
+- **Cost on a phone** (2026-12-26): the Pixel 3 (Adreno 630, its own driver), headless, MEDIUM at the app's level Low (1440x720, no MSAA), 7 pictures from
+  3400 to 4600, each drawn 15 times; reach 0, 200, 200, 0, the pairs within 0.1 ms on the GPU, the phone cool throughout. Means, reach 0 to 200: the GPU
+  12.5 to 14.1 ms (worst: 3400, the start, 16.6 to 19.3; 3600, 11.8 to 16.4), the renderer's CPU part 7.3 to 9.3, choosing the pieces 0.09 to 0.29 ms, a whole
+  picture 15.3 to 16.3. The run took 61 s and 67 s: about 3.7 ms more a scene, by subtraction, for building it (in the app a thread of its own).
+  So 200 stays on Android too: 60 left MEDIUM's hole in the sky. Not measured: the app itself (its frame counter), a hot phone, the other courses.
+  A `.pic` does not hold the pack's pieces: `--from-3d` cannot measure them, the race must run.
 - **Skipping, found**: in those races the playhead stood still or jumped in 75 to 254 of 1800 pictures, and everything that moves with it.
 - **Scud's rings**: its water (9 poses, each a unit lower), flags (64) and turning things (128, 256) are drawn by the arcade's
   frame counter: pose k is in just the samples s with s % period == k, on every recorded lap and after any
