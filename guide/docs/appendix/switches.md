@@ -206,6 +206,9 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_AO=N` | ambient occlusion's level (0 off, 1 low, 2 medium, 3 high), over the setting |
 | `M3_AO_SHOW=1` | the occlusion alone instead of the opaque polygons, white where open (with a level) |
 | `M3_AO_RADIUS=R`, `M3_AO_POWER=P` | how far it looks (world units, 2.5) and how dark it gets (2) |
+| `M3_MBLUR=N` | motion blur (0 off, 1 low, 2 high), over the setting |
+| `M3_MBLUR_SHUTTER=F` | the part of a picture's time it covers (0.5 low, 1 high) |
+| `M3_MBLUR_SHOW=1` | each pixel's motion as a colour, grey where still (with a level) |
 | `M3_HDR=1` | HDR's 16-bit picture on any screen, and Settings' HDR rows shown |
 | `M3_HDR_BOOST=B` | how much further than white self-lit things shine in HDR (0.35) |
 | `M3_HDR_SHOW=N` | (with `M3_HDR=1`) a picture taken shows N times white as white |
@@ -234,7 +237,7 @@ Chapter [5e](../5-picture/5e-smoothing.md).
 | `M3_SMOOTH_T=0.5` | (headless) every shot drawn that far between two scenes |
 | `M3_PRINT_SMOOTH`, `M3_PRINT_SMOOTH_T` | the instances matched / the window's fractions |
 | `M3_PRINT_SMOOTH_VP=N`, `M3_PRINT_SMOOTH_FAR` | one viewport's matches / pairs that move further than the camera |
-| `M3_SMOOTH_NO_REMATCH`, `M3_SMOOTH_NO_BORROW`, `M3_SMOOTH_IN_TURN`, `M3_SMOOTH_NO_PLACE`, `M3_SMOOTH_SLIDE=N` | the matching rule's older or other forms, kept to compare |
+| `M3_SMOOTH_NO_REMATCH`, `M3_SMOOTH_NO_BORROW`, `M3_SMOOTH_IN_TURN`, `M3_SMOOTH_NO_NEAR`, `M3_SMOOTH_NO_PLACE`, `M3_SMOOTH_SLIDE=N` | the matching rule's older or other forms, kept to compare |
 
 ## Widescreen and the HUD
 

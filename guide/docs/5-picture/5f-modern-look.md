@@ -149,6 +149,16 @@ our board and against Supermodel's picture (read and run, never copied).
   blue sky stands in, which is wrong under a roof
   (`core/src/core/video/reflect.cpp`).
 
+- **Motion blur** (Settings; off by default): the road and the scenery streak
+  past with speed. Smooth motion already pairs each model with itself in the
+  picture before, so the camera's motion and each car's own are known. The
+  depth tells where each pixel of still scenery was a picture ago; the cars'
+  polygons are drawn over that with their own motion; then the picture is
+  averaged along each pixel's way. What is in front may smear over what is
+  behind, never the other way about, so your car keeps a clean edge against a
+  streaking road. The HUD is drawn afterwards, and stays sharp
+  (`core/src/core/video/mblur.cpp`, `mblur.frag`).
+
 - **Live car shadows** (Settings, Car shadow: Live, or Live, high; off by
   default): each car casts its own shape on the road. The cars are drawn
   once more as seen from the sun, keeping only their depth; then each lit
@@ -289,4 +299,4 @@ along a course", "MEDIUM's hall", "Supermodel's light rules we lack",
 "Step 1.5+ light, made real", "The spotlight", "The spotlight drawn",
 "The player's car shadow", "Light along the track", "Flame light", "Baked
 light on the scenery", "The head left out of the baked light", "Flame
-light's cost cut", "Bloom", "Cost now". The core's TECHNICAL.md 5j: "Ambient occlusion"; 5k: "Live shadows"; 5m: "HDR output".
+light's cost cut", "Bloom", "Cost now". The core's TECHNICAL.md 5j: "Ambient occlusion"; 5k: "Live shadows"; 5m: "HDR output"; 5t: "Motion blur".

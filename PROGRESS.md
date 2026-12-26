@@ -167,7 +167,9 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
-  Since v0.3.1 (2026-12-24): **reflections in the cars' paint and glass** (Settings > Reflections, off by default; any GPU; TECHNICAL "Reflections in the cars' paint";
+  Since v0.3.1 (2026-12-24): **motion blur** (Settings > Motion blur: Off, Low, High; off by default; core TECHNICAL 5t; not yet timed on the 780M PC), smooth motion keeps a car's
+  wheels on it as it sweeps past the camera, and the rivals no longer stand still for a frame (core TECHNICAL 5b);
+  **reflections in the cars' paint and glass** (Settings > Reflections, off by default; any GPU; TECHNICAL "Reflections in the cars' paint";
   open: a blue sky stands in for a roof indoors, SUPER BEGINNER's toys have none), the dome's glass roof no longer pops in after the waterfalls (TECHNICAL 12 "The roof closing over the closed roof");
   the menus keep the game's font at 4K (core TECHNICAL 2t); SUPER BEGINNER's win replay with the rocket is no longer black twice
   (TECHNICAL 15 "The win animation: a shot never recorded was black"); Scud's courses have no holes in the sky or
@@ -406,7 +408,12 @@ Open:
   Android app after ~3.5 minutes (a MIR ARM64 bug, fixed 2026-12-16, released in
   v0.1.12); a whole Scud race not yet driven (our autopilot can't).
 
+Next for the picture (the maintainer, 2026-12-26): a prototype of each, and a setting, off by default, for those that look good:
+a wet road, headlights and tail lights, soft smoke and spray, sun shafts and lens glare.
+
 Optional, for later (not planned):
+- A sound test in the menus, as the 16-bit games had: a Music line and an SFX line to step through, playing
+  all the music and effects found in the player's games (asked for by the maintainer, 2026-12-26).
 - A Mac version (Apple Silicon; looks possible with MoltenVK, nothing built
   yet): waits for a Mac to test on, after a current Android handheld.
 - AI cars that overlap pushed apart (Daytona's own AI cars pass through
