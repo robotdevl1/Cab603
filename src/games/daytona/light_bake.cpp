@@ -424,6 +424,9 @@ void pack_flames(const DomePack& pack, std::vector<float>& out) {
             for (const SceneVertex& x : *v) { for (int j = 0; j < 3; j++) c[j] += x.pos[j]; n++; }
         if (!n) continue;
         for (float& x : c) x /= float(n);
+        // the braziers between the columns on the left where the temple begins: no light of their own (the maintainer, 2026-12-26; TECHNICAL
+        // "Flame light"). The same nodes burn in the start hall, which keeps its lights, so by place
+        if (pack.sections[i] >= 0x35008 && c[0] < -350.0f && c[1] > 84.0f && c[1] < 88.0f) continue;
         bool seen = false;   // one light a place (a flame steps through its nodes where it stands)
         for (size_t k = 0; k < out.size() && !seen; k += 3)
             seen = (out[k] - c[0]) * (out[k] - c[0]) + (out[k + 1] - c[1]) * (out[k + 1] - c[1]) + (out[k + 2] - c[2]) * (out[k + 2] - c[2]) < 4.0f;

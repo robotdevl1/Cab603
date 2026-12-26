@@ -665,6 +665,13 @@ found out what the games themselves do, on our board, against Supermodel.
   temple frame, 1920x1080): 20.5 ms off, 46 ms with all 25 lights, **26.6
   ms with the 8 nearest** (`M3_FLAME_MAX`, default 8; picture 3.9% RMSE
   from 25), 24.7 with 4. Arcade and Enhanced lighting both take it.
+  **The temple's left braziers have none** (the maintainer, 2026-12-26): the
+  five between the columns by the water where the temple begins (nodes
+  0x35008-0x3512A at y 85.8, x -383 to -498). Their flames lean as they burn, so
+  each was found as three places over 2 apart and lit three times over; now
+  skipped by place in `pack_flames` (the start hall burns the same nodes and
+  keeps its lights): 46 places before, 31 after (the 41 above was an earlier
+  count). The 8 nearest are then the wall's torches.
   Not done: lights for other courses (only MEDIUM has flames), the
   darkening by place rather than the camera's one probe (2b), smoke.
 
