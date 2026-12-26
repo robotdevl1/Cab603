@@ -69,6 +69,8 @@ void car_places(const Model3& b, std::vector<float>& out, std::vector<float>& la
 // the lift of Daytona's crash clip over each car's place (car +0x90 while its
 // frames +0x8C run, else 0; TECHNICAL 15 "Daytona's crash flip"): 2 floats a
 // car, now and at the last call (`last` kept by the caller)
+// each car's place and its way ahead (from its pitch and yaw, car +0x28, +0x2A): 6 floats a car, by car number (its headlights)
+void car_ways(const Model3& b, std::vector<float>& out, uint32_t cars = 40);
 void car_lifts(const Model3& b, std::vector<float>& out, std::vector<float>& last, uint32_t cars = 40);
 
 class Game {

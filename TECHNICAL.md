@@ -8552,3 +8552,26 @@ now with either setting; without live shadows the game's flat shadow stays and n
   the Vulkan 1.1 path the same picture, the validation layer clean but for the unused glow output known before; the row toggled in the
   pause menu, a race in the window with smooth motion and live shadows; the Windows build under Wine byte-equal (one frame);
   a Pixel 3 (the headless program, one frame). Cost: core 5s. Not checked: the SER8, the app on the phone, linked play, 21:9 and wider.
+
+### The wet road (2026-12-26; Settings > Wet road)
+
+core603's (its TECHNICAL 5u) for Daytona's cars on every outdoor course. Settings > Light and shadow > Wet road (`wet_road` in settings.ini, off by
+default, in no Quality level); headless `--wet-road`. The world matrix and the cars come from the same walk as the live shadows' (`live_shadow_node`,
+`built`): the cars are marked dry, the rest is core's. The driving does not change.
+
+- **Dry**: SUPER BEGINNER (a house). MEDIUM's tunnels and temple stay dry by themselves: their ground is brown.
+- **Not `scudplus`** by itself (no row): its cars are not known to the walk.
+- **Seen**: PE BEGINNER (chase, bumper and far views; also with no other car in sight), the dome, BotE BEGINNER, Scud's BEGINNER, MEDIUM and EXPERT (the night
+  course gains the most). Not seen: PE ADVANCED and EXPERT, linked play, a mirrored course outdoors, the SER8.
+
+### Headlights (2026-12-26; Settings > Headlights)
+
+The cars' lamps on Scud's courses (`headlights` in settings.ini, off by default, in no Quality level; headless `--headlights`; core TECHNICAL 5v).
+`RaceExtras::add_lamps`: the player's car and the 4 nearest within 90, each a white cone ahead (reach 70) and a red light behind (6), as strong as it is dark
+where the car is: by the sky its probes see (`probe_at`), so they come on by themselves in tunnels and in MEDIUM's hall, and never in daylight.
+
+- **Where a car points**: its pitch is the halfword at car +0x28, its yaw at +0x2A (65536 a turn); ahead is (-sin yaw cos pitch, sin pitch, -cos yaw cos pitch).
+  Found by printing both beside the places: a slope of -0.118 with pitch -1287 (-0.123). A drawn car's own third axis points back.
+- **From the board's RAM, not from what is drawn**, so the bumper view, which draws no car of one's own, has them too.
+- **Needs Baked light** (`viewport_light` lights only such a viewport). Daytona's own courses are in daylight and have no probes; SUPER BEGINNER has none either.
+  EXPERT's night road is self-lit and takes no light: no lamps there but in its dark places.

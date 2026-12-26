@@ -221,6 +221,8 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_SHADOW_CONTACT=C` | the same right under a car (0-1, 0.8; 0: no patch there) |
 | `M3_REFLECT_SHOW=1` | the cars' reflections alone, in place of their paint (headless: with `--reflections`) |
 | `M3_REFLECT_AMOUNT=A` | how strong the reflections are (1) |
+| `M3_WET_SHOW=N` | (headless: with `--wet-road`) 1 what the wet road mirrors, alone; 2 what counts as road |
+| `M3_WET_AMOUNT=A` | how wet the road is (0-1, 1) |
 | `M3_SPLIT_3D=1` | the 3D's pass ended and taken up again after the opaque polygons, as an effect that reads the depth would (the picture must stay the same) |
 | `M3_VK11` | the Vulkan 1.1 path on a 1.3 GPU |
 | `M3_VK_DRIVER=lib.so` | (headless) that Vulkan driver opened directly, no loader (a desktop ICD, or an Android HAL driver such as Turnip): a custom driver timed from adb's shell |

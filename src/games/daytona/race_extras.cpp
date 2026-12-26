@@ -108,6 +108,8 @@ void RaceExtras::begin(uint32_t picture) const {
     t.picture = t.last_picture = picture;
     t.live = t.car_shadow;
     t.reflect = t.reflections;
+    t.wet = t.wet_road;
+    t.lamps = t.headlights;
     t.car_places.clear();
     t.player_placed = false;
     t.car_parts.clear();
@@ -172,10 +174,43 @@ bool RaceExtras::car_light(const CarNode& cn, float& sun_k, float& amb_k) const 
     return false;
 }
 
+// the cars' headlights and tail lights (the setting "Headlights"; TECHNICAL
+// 15): the nearest cars', as bright as it is dark where each is, by the sky
+// its probes see (only a viewport lit by a pack's baked light asks: Scud's tunnels, MEDIUM's hall)
+void RaceExtras::add_lamps(const float wv[4][4], std::vector<float>& out) const {
+    struct Car { float d, dark; const float* at; };
+    std::vector<Car> near;
+    for (size_t i = 0; i * 6 + 5 < lamp_cars.size(); i++) {
+        const float* p = &lamp_cars[i * 6];
+        float d = 0, sun, sky;
+        for (int j = 0; j < 3; j++) { const float v = p[0] * wv[0][j] + p[1] * wv[1][j] + p[2] * wv[2][j] + wv[3][j]; d += v * v; }
+        if (d > LAMPS_WITHIN * LAMPS_WITHIN || !pack->probe_at(p, sun, sky)) continue;
+        const float dark = 1.0f - std::clamp((std::max(sky, 0.5f * sun) - 0.08f) / 0.25f, 0.0f, 1.0f);
+        if (dark > 0.01f) near.push_back({i ? d : -1.0f, dark, p});   // (car 0, the player's, always)
+    }
+    std::sort(near.begin(), near.end(), [](const Car& a, const Car& b) { return a.d < b.d; });
+    if (near.size() > LAMPS_MOST) near.resize(LAMPS_MOST);
+    for (const Car& c : near) {
+        const float *p = c.at, *f = c.at + 3;
+        auto put = [&](float along, float up, float radius, float r, float g, float b, bool cone) {
+            float at[3], way[3];
+            const float down = cone ? -0.05f : 0.0f;   // (dipped)
+            for (int j = 0; j < 3; j++) {
+                at[j] = (p[0] + f[0] * along) * wv[0][j] + (p[1] + f[1] * along + up) * wv[1][j] + (p[2] + f[2] * along) * wv[2][j] + wv[3][j];
+                way[j] = f[0] * wv[0][j] + (f[1] + down) * wv[1][j] + f[2] * wv[2][j];
+            }
+            out.insert(out.end(), {at[0], at[1], at[2], radius, r * c.dark, g * c.dark, b * c.dark, cone ? spot_way(way) : 0.0f});
+        };
+        put(1.8f, 0.7f, 70.0f, 2.0f, 1.87f, 1.55f, true);
+        put(-3.2f, 0.6f, 6.0f, 0.65f, 0.05f, 0.03f, false);
+    }
+}
+
 // flame light (proof of concept, TECHNICAL 5d "Flame light"): the pack's
 // flames as point lights, the nearest to the eye first, at most M3_FLAME_MAX
 // (8) within 150, each flickering on the pictures' clock
 void RaceExtras::lights(const float wv[4][4], int pri, std::vector<float>& out) const {
+    if (st->lamps) add_lamps(wv, out);
     if (!st->flames_on || pack->flames.empty()) return;
     static const float radius = getenv("M3_FLAME_R") ? float(atof(getenv("M3_FLAME_R"))) : 40.0f;
     static const float power = getenv("M3_FLAME_I") ? float(atof(getenv("M3_FLAME_I"))) : 2.5f;
@@ -247,7 +282,7 @@ SceneExtras::Car RaceExtras::at_car_node(const CarNode& cn, SceneDraw& d) const 
             if (top == cn.top) break;
             if (!top) { top = cn.top; break; }
         }
-    if ((t.live || t.reflect) && cn.placed && !cn.moved_only && live_shadow_node(cn, d) && t.live) return Car::Hide;
+    if ((t.live || t.reflect || t.wet) && cn.placed && !cn.moved_only && live_shadow_node(cn, d) && t.live) return Car::Hide;
     if (toy_cars.empty() || !pack || pack->toy_first.empty()) return Car::Walk;
     // SUPER BEGINNER's toys (TECHNICAL 15): a node of one of Daytona's AI
     // cars (its own matrix puts it at the car's place: body, shadow,
@@ -359,7 +394,7 @@ void RaceExtras::built(Scene& s) const {
     RaceState& t = *st;
     s.shadow.level = t.live;
     s.reflections = t.reflect;
-    if (!(t.live || t.reflect) || !t.have_view || t.car_places.empty()) return;
+    if (!(t.live || t.reflect || t.wet) || !t.have_view || t.car_places.empty()) return;
     auto main_view = [&](const SceneViewport& v) { return v.priority == 0 && v.x <= 1.0f && v.x + v.w >= 495.0f; };
     std::vector<uint8_t> has_cars(s.viewports.size(), 0);
     // a car set down on the road (LIVE_DROP): not one the eye is in, and less and
@@ -421,6 +456,7 @@ void RaceExtras::built(Scene& s) const {
             reach(s.opaque, in.first_opaque, in.opaque_count);
             reach(s.alpha, in.first_alpha, in.alpha_count);
             if (!small) continue;
+            in.dry = true;
             if (t.reflect) s.mark_reflects(in);
             if (!t.live) continue;
             s.mark_caster(in);
@@ -428,6 +464,11 @@ void RaceExtras::built(Scene& s) const {
             has_cars[in.viewport] = 1;
             models++;
         }
+    }
+    if (t.wet && !(pack && !pack->toy_first.empty())) {   // (SUPER BEGINNER is indoors: dry)
+        s.wet.on = true;
+        std::copy(&t.world_view[0][0], &t.world_view[0][0] + 12, &s.wet.world[0][0]);
+        s.mark_wet();
     }
     if (!models) return;
     // the scenery's sun: of the viewport with the most polygons that holds no

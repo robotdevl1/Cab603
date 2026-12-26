@@ -23,6 +23,8 @@ M3_HDR=1 M3_HDR_CHECK=1 [M3_HDR_BOOST=0.35] [M3_HDR_SHOW=2.5] ...     # HDR's 16
 M3_CRT=1..4 [M3_CRT_LINES=240 M3_CRT_GAPS=0..2 M3_CRT_CURVE=0..2] [M3_CRT_SCREEN=3840x2160 ... --gpu 682x384 --wide]     # the CRT look in headless pictures (a low picture on a 4K screen), and over the window's settings (core TECHNICAL 5p)
 --live-shadows 1|2 [M3_PRINT_SHADOW_MAP=1] [M3_SHADOW_STRENGTH=0.5] [M3_SHADOW_CONTACT=0.8] ...   # the cars' live shadows (core TECHNICAL 5k); a .pic lacks the player's place (M3_PLAYER_CAR=X,Y,Z)
 --reflections [M3_REFLECT_SHOW=1] [M3_REFLECT_AMOUNT=1] ...          # the cars' reflections (core TECHNICAL 5s); SHOW: they alone; a .pic needs M3_PLAYER_CAR for the player's
+--headlights ...                                                  # the cars' lamps in the dark of a Scud course (core TECHNICAL 5v); needs a run (the cars' places come from RAM)
+--wet-road [M3_WET_SHOW=1|2] [M3_WET_AMOUNT=1] ...                  # the wet road (core TECHNICAL 5u); SHOW: 1 the reflection alone, 2 the ground; a .pic needs M3_PLAYER_CAR for the player's
 --motion-blur 1|2 [M3_MBLUR_SHOW=1] [M3_MBLUR_SHUTTER=F] ...       # motion blur (core TECHNICAL 5t); SHOW: the motion as colours; needs a run, not a .pic (the picture before)
 M3_SPLIT_3D=1 ...                                                 # the 3D's pass broken at "opaque done" (depth readable, then back): must change no byte (core TECHNICAL 5h)
 M3_VK11=1 ...                                                     # the Vulkan 1.1 path (render passes) on a 1.3 GPU (TECHNICAL 17)

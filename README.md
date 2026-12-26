@@ -54,6 +54,8 @@ the way a PC game is drawn:
 - 🌤️ **Live car shadows, ambient occlusion, bloom and HDR.** All optional; one **Quality** setting, Lowest to Highest, picks the picture for your machine.
 - 🔍 **3D resolution** from 50% to 200%, its own setting: the HUD and menus stay sharp.
 - 🪞 **Reflections**: the sky, the road and the walls in the cars' paint and windows (off by default).
+- 🌧️ **Wet road**: the track after the rain mirrors the cars, the walls and the sky (off by default).
+- 🔦 **Headlights**: on Scud Race's courses the cars light their way through tunnels and the temple (off by default).
 - 💨 **Motion blur**: the road and the scenery streak past; your car and the dials stay sharp (off by default).
 - 📺 **A CRT look**: scanlines, Trinitron or JVC style, a curved screen, down to the arcade's 384 lines.
 - 🔊 **The real sound hardware.** The sound board and the music board run as they do in the arcade.

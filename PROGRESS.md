@@ -167,7 +167,7 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
-  Since v0.3.1 (2026-12-24): **motion blur** (Settings > Motion blur: Off, Low, High; off by default; core TECHNICAL 5t; not yet timed on the 780M PC), smooth motion keeps a car's
+  Since v0.3.1 (2026-12-24): **a wet road** (Settings > Wet road, off by default; TECHNICAL "The wet road"; not yet seen on the 780M PC); **headlights** in the dark parts of Scud's courses (Settings > Headlights, off by default; TECHNICAL "Headlights"); **motion blur** (Settings > Motion blur: Off, Low, High; off by default; core TECHNICAL 5t; not yet timed on the 780M PC), smooth motion keeps a car's
   wheels on it as it sweeps past the camera, and the rivals no longer stand still for a frame (core TECHNICAL 5b);
   **reflections in the cars' paint and glass** (Settings > Reflections, off by default; any GPU; TECHNICAL "Reflections in the cars' paint";
   open: a blue sky stands in for a roof indoors, SUPER BEGINNER's toys have none), the dome's glass roof no longer pops in after the waterfalls (TECHNICAL 12 "The roof closing over the closed roof");

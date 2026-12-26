@@ -24,6 +24,10 @@ struct RaceState {
     std::atomic<int> car_shadow{0};
     // the setting "Reflections" (the same way): the course in the cars' paint and glass
     std::atomic<bool> reflections{false};
+    // the setting "Wet road" (the same way): the ground mirrors what stands over it (core TECHNICAL 5u)
+    std::atomic<bool> wet_road{false};
+    // the setting "Headlights" (the same way): the cars' lamps light their way where a Scud course is dark (core TECHNICAL 5v)
+    std::atomic<bool> headlights{false};
     // a Scud pack's light (TECHNICAL 5d): the settings "Baked light" (cars
     // and scenery take the light baked in the pack) and "Flame light" (the
     // flames light what is near them); set by the window's thread, read once a walk
@@ -52,6 +56,8 @@ struct RaceState {
     uint32_t counted = ~0u;
     int live = 0;                     // car_shadow, this walk
     bool reflect = false;             // reflections, this walk
+    bool wet = false;                 // wet_road, this walk
+    bool lamps = false;               // headlights, this walk
     // live shadows and reflections, this walk: the places (world) of the cars, and the nodes that
     // may be theirs: what each made (Scene's instances), its place in the world and in view space
     struct CarPlace { float at[3], up[3], along[3]; };   // up, along: the car's own, unit
@@ -103,6 +109,8 @@ struct RaceExtras final : SceneExtras {
     // shadows"): x, y, z now and a picture ago (bowling::car_places, 1 car);
     // empty: not known (Scud Race itself, .pic snapshots)
     std::vector<float> player_car;
+    // with the setting "Headlights": 6 floats a car, by car number (0 the player's): its place, its way ahead (bowling::car_ways)
+    std::vector<float> lamp_cars;
 
     void begin(uint32_t picture) const override;
     At at_node(NodeAsk&) const override;
@@ -120,6 +128,9 @@ struct RaceExtras final : SceneExtras {
 private:
     static constexpr float LIVE_STRENGTH = 0.5f;   // the light a live shadow takes
     static constexpr float LIVE_CONTACT = 0.8f;   // the same right under a car
+    static constexpr float LAMPS_WITHIN = 90.0f;   // lamps of cars further off are not seen on the road
+    static constexpr size_t LAMPS_MOST = 5;        // cars
+    void add_lamps(const float wv[4][4], std::vector<float>& out) const;
     static constexpr float CAR_HALF_WIDTH = 1.0f, CAR_HALF_LENGTH = 2.5f;
     static constexpr float LIVE_RANGE = 64.0f;   // units from the eye: the game draws its own no further than ~65, and with it says no more where its cars are
     // the game draws its cars 0.15 above the road, tyres and all (its painted

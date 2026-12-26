@@ -44,7 +44,8 @@ std::string Headless::usage() const {
            "            [--drive F]  (our autopilot steers player 1 along AI line 0 from frame F)\n"
            "            [--no-baked-light] [--no-flame-light]  (Scud packs' light along the track, torches)\n"
            "            [--live-shadows 1|2]  (every car casts its own shadow; 2: high)\n"
-           "            [--reflections]  (the course mirrored in the cars' paint and glass)\n";
+           "            [--reflections]  (the course mirrored in the cars' paint and glass)\n"
+           "            [--wet-road]  (the ground wet: it mirrors what stands over it)  [--headlights]  (the cars' lamps, where a Scud course is dark)\n";
 }
 
 bool Headless::arg(const std::string& a, const std::function<std::string()>& next) {
@@ -54,6 +55,8 @@ bool Headless::arg(const std::string& a, const std::function<std::string()>& nex
     else if (a == "--no-flame-light") race_state.flame_light = false;   // Scud's torches not lighting what is near (TECHNICAL 5d "Flame light")
     else if (a == "--live-shadows") race_state.car_shadow = std::clamp(atoi(next().c_str()), 1, 2);   // every car casts its own (1 on, 2 high; TECHNICAL 5d)
     else if (a == "--reflections") race_state.reflections = true;   // (core TECHNICAL 5s)
+    else if (a == "--headlights") race_state.headlights = true;   // (core TECHNICAL 5v)
+    else if (a == "--wet-road") race_state.wet_road = true;   // (core TECHNICAL 5u)
     else if (a == "--link") link_to = next();
     else if (a == "--link-port") link_port = atoi(next().c_str());
     else if (a == "--link-count") link_count = atoi(next().c_str());
@@ -378,6 +381,8 @@ void Headless::scene(m3::Model3& board, m3::Scene& scene) {
     static std::vector<float> player_last;   // the player's car's place at the last picture (its shadow)
     if (board.cfg.step >= 0x20) m3::bowling::car_places(board, rx.player_car, player_last, 1);
     else { rx.player_car.clear(); player_last.clear(); }
+    if (race_state.headlights && board.cfg.step >= 0x20 && rx.pack) m3::bowling::car_ways(board, rx.lamp_cars);
+    else rx.lamp_cars.clear();
     scene.mirror = scud_hook.mirrored(board);
     scene.map_node = m3::PE_MAP_NODE;   // PE's HUD map: flipped about its own middle in a mirrored race
     rx.player_toy = no_toys ? -1 : scud_hook.special_drawn(board);

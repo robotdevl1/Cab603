@@ -18,6 +18,8 @@ struct Options : ui::GameLines {
     bool flame_light = true;   // Scud's torches light what is near them (RaceState::flame_light)
     int car_shadow = 0;        // 0 the arcade's, 1 live, 2 live, high (RaceState::car_shadow)
     bool reflections = false;  // the course in the cars' paint and glass (RaceState::reflections); in no Quality level
+    bool headlights = false;   // the cars' lamps on Scud's courses, where it is dark (RaceState::headlights); in no Quality level
+    bool wet_road = false;     // the road mirrors what stands over it (RaceState::wet_road); in no Quality level
     int menu_music = 18;       // the music board's tune behind the menus (MENU_TUNES), 0 none; 18 by default (the maintainer's choice, 2026-12-04)
     int scud_menu_music = 1;   // Scud Race Plus's (its DSBZ80's music 1-9), 0 none
     int link_port = 9178;      // linked play: TCP (the beacon on link_port + 1, UDP)

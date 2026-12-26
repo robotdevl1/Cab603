@@ -364,6 +364,18 @@ void car_places(const Model3& b, std::vector<float>& out, std::vector<float>& la
     last = now;
 }
 
+void car_ways(const Model3& b, std::vector<float>& out, uint32_t cars) {
+    out.clear();
+    cars = std::min(cars, CARS);
+    for (uint32_t n = 0; n < cars; n++) {
+        const uint32_t a = CAR + n * CAR_STRIDE;
+        for (int j = 0; j < 3; j++) out.push_back(busf(b, a + 0x1C + 4 * j));
+        auto angle = [&](uint32_t at) { return float(int16_t(b.ram[at] << 8 | b.ram[at + 1])) * (3.14159265f / 32768.0f); };
+        const float pitch = angle(a + 0x28), yaw = angle(a + 0x2A);
+        out.insert(out.end(), {-std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch)});
+    }
+}
+
 void car_lifts(const Model3& b, std::vector<float>& out, std::vector<float>& last, uint32_t cars) {
     out.clear();
     cars = std::min(cars, CARS);

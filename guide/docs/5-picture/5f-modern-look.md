@@ -149,6 +149,25 @@ our board and against Supermodel's picture (read and run, never copied).
   blue sky stands in, which is wrong under a roof
   (`core/src/core/video/reflect.cpp`).
 
+- **Wet road** (Settings; off by default): the track mirrors what stands over
+  it. The game never says which polygons are road, so they are found: nearly
+  level, seen from above, not part of a car, and grey or blue rather than green
+  or brown. Each such pixel's mirrored view is then followed across the picture
+  that is already drawn, by its depth, until it meets something. So it needs no
+  second drawing of the world, and it can only mirror what is on the screen:
+  past the edge a sky colour takes over. Real water reflects far less at the
+  chase camera's angle, so it is exaggerated on purpose
+  (`core/src/core/video/wet.cpp`, `wet.frag`).
+
+- **Headlights** (Settings; off by default; Scud Race's courses): the torches
+  were already lights that reach the polygons near them, so a headlight is one
+  more, with a direction. Each car's heading comes from the game's own memory,
+  and how dark it is from the light baked along the track, so the lamps come on
+  by themselves in a tunnel. The first try drew the light over the finished
+  picture, and failed: a floor drawn nearly black has no colour left to
+  brighten. Light has to go in before the texture
+  (`core/src/core/video/shaders/model.frag`, `point_lights`).
+
 - **Motion blur** (Settings; off by default): the road and the scenery streak
   past with speed. Smooth motion already pairs each model with itself in the
   picture before, so the camera's motion and each car's own are known. The
