@@ -248,7 +248,6 @@ bool Headless::start(m3::Model3&, m3::VkRenderer& gpu, m3::Scene& scene, m3::Sce
     if (!use_dome) return true;
     std::string e;
     const bool scud = scenery >= 0;
-    dome.reach = scud ? 0.0f : m3::DomePack::REACH;
     dome.fill_flipbook_holes = !scud;   // (as the window: the dome's pack only)
     const std::string pack = getenv("M3_PACK_IN") ? getenv("M3_PACK_IN") : scud ? m3::scud_scenery_path(scenery) : m3::dome_pack_path();   // debug: another pack
     if (!dome.load(pack, scud ? "data/scudplus/vrom.bin" : "data/daytona2/vrom.bin", e)) {

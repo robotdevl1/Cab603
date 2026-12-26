@@ -170,7 +170,8 @@ Open:
   Since v0.3.1 (2026-12-24): **reflections in the cars' paint and glass** (Settings > Reflections, off by default; any GPU; TECHNICAL "Reflections in the cars' paint";
   open: a blue sky stands in for a roof indoors, SUPER BEGINNER's toys have none), the dome's glass roof no longer pops in after the waterfalls (TECHNICAL 12 "The roof closing over the closed roof");
   the menus keep the game's font at 4K (core TECHNICAL 2t); SUPER BEGINNER's win replay with the rocket is no longer black twice
-  (TECHNICAL 15 "The win animation: a shot never recorded was black").
+  (TECHNICAL 15 "The win animation: a shot never recorded was black"); Scud's courses have no holes in the sky or
+  beside the road off the racing line, and their water and flags no longer skip there (TECHNICAL 15 "Holes and skipping water off the line").
   Since v0.3.0 (2026-12-24; released as **v0.3.1**, `release-notes/v0.3.1.md`): the replay after a win on Scud's courses without rivals or walls in the camera,
   the staff roll's logos once in a wide window, a racing driver for tests and videos (`--race`), **whole live shadows** (the sides of a car the eye does not see cast too; TECHNICAL "The cars' live shadows").
   Since v0.2.0 (2026-12-23; released as **v0.3.0**, `release-notes/v0.3.0.md`): **the CRT look** (core TECHNICAL 5p),

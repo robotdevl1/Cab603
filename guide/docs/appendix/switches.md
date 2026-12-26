@@ -276,8 +276,8 @@ Chapters [10a](../10-dome/10a-dome.md),
 | `M3_PRINT_SAMPLES=F-G:N` | each sample's camera and objects on load |
 | `M3_PRINT_REC_LIGHT`, `M3_REC_KEEP_ANIMATED` | each viewport's recorded sun / an animated light not passed over |
 | `M3_PRINT_FLIPBOOK`, `M3_NO_FLIPBOOK`, `M3_NO_FLIPBOOK_FILL` | flipbook objects (one frame drawn at a time) counted / the rule off / holes left |
-| `M3_DOME_REACH=N` | the dome's still pieces from the places up to N units further than the nearest (200; 0: the 12 nearest alone) |
-| `M3_NO_RINGS=1` | the dome's waterfalls by the playhead, not by their own clock |
+| `M3_DOME_REACH=N` | the dome's and Scud's courses' still pieces from the places up to N units further than the nearest (200; 0: the 12 nearest alone) |
+| `M3_NO_RINGS=1` | the dome's waterfalls, and Scud's water, flags and turning signs, by the playhead, not by their own clock |
 | `M3_NO_EARLY_FILL=1` | the dome's roof as recorded: its closed panels left out, and the roof closing, where the recording's rolling start has it so |
 | `M3_NO_BLINK` | blinking nodes' rule off |
 | `M3_PRINT_TILE=L,C,R,W,H` | pack run: frames where that block of a tile map changes |

@@ -177,6 +177,8 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
             if (!moving[i]) out.push_back(i);
         }
     const bool objs = obj_first.size() == n + 1;
+    thread_local std::vector<uint8_t> ring_seen;   // rings with an instance in the union
+    ring_seen.assign(rings.size(), 0);
     if (objs) {   // still objects of the nearest samples, each once
         thread_local std::vector<uint8_t> mark;
         mark.assign(sections.size() - course_sections, 0);
@@ -185,6 +187,7 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
             for (uint32_t j = obj_first[s]; j < obj_first[s + 1]; j++) {
                 const uint32_t i = uint32_t(course_sections) + obj_ids[j];
                 if (!moving[i] && !mark[obj_ids[j]] && !hidden(i)) { mark[obj_ids[j]] = 1; out.push_back(i); }
+                else if (moving[i] == 2) ring_seen[ring_of[i]] = 1;
             }
         }
     }
@@ -241,15 +244,17 @@ void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {
     if (objs)
         for (uint32_t j = obj_first[size_t(play)]; j < obj_first[size_t(play) + 1]; j++) {
             const uint32_t i = uint32_t(course_sections) + obj_ids[j];
-            if (moving[i] && !hidden(i)) out.push_back(i);
+            if (moving[i] == 1 && !hidden(i)) out.push_back(i);
         }
     // the waterfalls' rings: seen where the union has one of their frames, one
     // frame on a picture by our own clock (the playhead goes at our car's speed,
     // by jumps on a line far from the recorded: the water skipped and stood)
     ring_clock++;
-    for (const auto& r : rings) {
-        bool seen = false;
-        for (uint32_t i : r) seen = seen || (u[i / 64] >> (i % 64) & 1);
+    for (size_t k = 0; k < rings.size(); k++) {
+        const auto& r = rings[k];
+        bool seen = ring_seen[k];
+        if (r[0] < course_sections)
+            for (uint32_t i : r) seen = seen || (u[i / 64] >> (i % 64) & 1);
         const uint32_t i = r[ring_clock % r.size()];
         if (seen && !hidden(i)) out.push_back(i);
         if (print && seen) fprintf(stderr, "dome: ring %06x frame %zu\n", sections[r[0]], size_t(ring_clock % r.size()));
@@ -338,6 +343,54 @@ static std::vector<std::vector<uint32_t>> flipbook_groups(const std::vector<uint
         if (!put) groups.push_back({i});
     }
     return groups;
+}
+
+// Rings by the recording's own clock: Scud's water (9 poses), flags (64) and turning
+// signs (128, 256) are poses at one place, pose k drawn in the samples s with
+// s % period == k, on every lap of the recording and after every time out of view.
+// at: each instance's samples; place(i): its translation. Instances of one place and
+// period whose samples keep to one phase each, with every phase there: a ring, in
+// the order of the phases (so rings keep step with one another as recorded).
+// Others (MEDIUM's flames, a toy's poses) keep no phase: not rings.
+std::vector<std::vector<uint32_t>> clock_rings(const std::vector<std::vector<uint32_t>>& at, const std::function<const float*(uint32_t)>& place) {
+    constexpr size_t RING_SAMPLES = 8;       // an instance seen in fewer says too little
+    constexpr uint32_t RING_MIN = 4, RING_MAX = 512;
+    constexpr float RING_NEAR = 0.5f;
+    struct Group { uint32_t period; std::vector<std::pair<uint32_t, uint32_t>> poses; };   // (phase, instance)
+    std::vector<Group> groups;
+    for (uint32_t i = 0; i < at.size(); i++) {
+        const auto& v = at[i];
+        if (v.size() < RING_SAMPLES) continue;
+        std::unordered_map<uint32_t, uint32_t> gaps, phases;
+        uint32_t period = 0, best = 0, phase = 0, kept = 0;
+        for (size_t k = 1; k < v.size(); k++) {
+            const uint32_t g = v[k] - v[k - 1], c = ++gaps[g];
+            if (c > best || (c == best && g < period)) { best = c; period = g; }
+        }
+        if (period < RING_MIN || period > RING_MAX) continue;
+        for (uint32_t s : v) if (const uint32_t c = ++phases[s % period]; c > kept) { kept = c; phase = s % period; }
+        if (size_t(kept) * 20 < v.size() * 19) continue;
+        const float* p = place(i);
+        Group* to = nullptr;
+        for (auto& g : groups) {
+            const float* q = place(g.poses[0].second);
+            const float dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2];
+            if (g.period == period && dx * dx + dy * dy + dz * dz < RING_NEAR * RING_NEAR) { to = &g; break; }
+        }
+        if (!to) { groups.push_back({period, {}}); to = &groups.back(); }
+        to->poses.push_back({phase, i});
+    }
+    std::vector<std::vector<uint32_t>> out;
+    for (auto& g : groups) {
+        std::sort(g.poses.begin(), g.poses.end());
+        bool whole = g.poses.size() == g.period;   // each phase once
+        for (uint32_t k = 0; whole && k < g.period; k++) whole = g.poses[k].first == k;
+        if (!whole) continue;
+        std::vector<uint32_t> r;
+        for (const auto& [phase, i] : g.poses) r.push_back(i);
+        out.push_back(std::move(r));
+    }
+    return out;
 }
 
 // Blinking nodes: Scud's LED boards (BEGINNER NIGHT's START board: an unlit
@@ -531,6 +584,25 @@ void DomePack::find_moving() {
             fprintf(stderr, "pin obj %zu moving %d: %.3f %.3f %.3f | %.3f %.3f %.3f | %.3f %.3f %.3f | %.2f %.2f %.2f\n", i, obj_moving[i],
                     m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11]);
         }
+    }
+    static const bool no_rings = getenv("M3_NO_RINGS") != nullptr;   // debug: by the playhead, as before (compare)
+    if (!fill_flipbook_holes && !no_rings) {   // Scud's packs (the dome's rings: above)
+        std::vector<std::vector<uint32_t>> at(sections.size());
+        for (size_t s = 0; s < samples(); s++) {
+            for (uint32_t w = 0; w < words; w++)
+                for (uint64_t m = bits[s * words + w]; m; m &= m - 1) {
+                    const uint32_t i = w * 64 + uint32_t(__builtin_ctzll(m));
+                    if (i < course_sections && flipbook(drawn[i], runs[i])) at[i].push_back(uint32_t(s));
+                }
+            if (obj_first.size() != samples() + 1) continue;
+            for (uint32_t j = obj_first[s]; j < obj_first[s + 1]; j++)
+                if (const uint32_t o = obj_ids[j]; o < obj_nodes.size() && flipbook(obj_drawn[o], obj_runs[o])) at[course_sections + o].push_back(uint32_t(s));
+        }
+        rings = clock_rings(at, [&](uint32_t i) { return &mats[size_t(i) * 12 + 9]; });
+        ring_of.assign(sections.size(), 0);
+        for (size_t k = 0; k < rings.size(); k++)
+            for (uint32_t i : rings[k]) { moving[i] = 2; ring_of[i] = uint32_t(k); }
+        if (print_flipbook) fprintf(stderr, "dome: rings by the recording's clock: %zu\n", rings.size());
     }
     obj_mats.clear(); obj_mats.shrink_to_fit();
     play = -1;

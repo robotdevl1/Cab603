@@ -90,7 +90,7 @@ flowchart LR
     R --> P["cache/scudplus/sceneryN.bin:<br/>memories at 3000,<br/>instances, samples, light, sky"]
   end
   subgraph race["Daytona's race on the grafted course"]
-    W["Daytona's walk"] --> D["the pack's substitute:<br/>12 nearest samples<br/>+ the playhead"]
+    W["Daytona's walk"] --> D["the pack's substitute:<br/>nearest samples<br/>+ the playhead"]
   end
   P --> D
 ```
@@ -118,8 +118,9 @@ record and keep the memories; `bote_dome_source()` and
 - **Still or moving**, decided at the making: an object seen in under 8
   samples, or one whose neighbours of the same node are never drawn with
   it (a rocking toy's poses), is **moving** and drawn from the playhead's
-  sample; still ones from the 12 nearest samples. Flipbooks (waterfalls,
-  flames) are moving too, worked out on load.
+  sample; still ones from the 12 nearest samples (the course's own sections
+  from up to 200 units further too). Flipbooks (waterfalls, flames) are
+  moving too, worked out on load.
 - **One light**: each viewport's sun is followed through the run; one
   that moves more than 0.05 a frame is **animated** and passed over; of
   the steady ones, the one with the most sections lights the pack.
@@ -248,6 +249,14 @@ the toy bus with a bowling score on the tile layer (FRAME 1, SCORE 7:
     dome's fill for holes in a flipbook's recording is not used for Scud's
     packs: some of Scud's own flipbooks blink every other frame in the
     arcade.)
+
+!!! example "The water skipped off the racing line"
+    The playhead keeps up with our car by jumping when we drive on another
+    line than the recording's, and MEDIUM's water and flags jumped with it.
+    Scud draws them by its frame counter: pose 3 of 9 is in samples 3, 12,
+    21 and so on, for the whole recording. Poses at one place that keep such
+    a phase, with none missing, are now a ring that steps once a picture.
+    The flames keep no phase, so they stay with the playhead.
 
 !!! example "Scud's pit crew in Daytona's pit"
     In EXPERT's pit, four of Scud's wheels moved towards Daytona's car

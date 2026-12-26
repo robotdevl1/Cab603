@@ -2,7 +2,7 @@
 // core, checked with no ROM so CI can run them on every push (TECHNICAL 18
 // "The tests"); the core's are core603_tests.cpp.
 //   cab603_tests          every test (CTest runs this)
-//   cab603_tests NAME     one test: settings, arcade_look, link, course_select
+//   cab603_tests NAME     one test: settings, arcade_look, link, course_select, select_clock, far_cars, clock_rings
 #include "test_main.h"
 #include "net/link.h"
 #include "core/ui/settings.h"
@@ -14,6 +14,8 @@
 #include "games/cab_prepare.h"
 #include "games/scud/course_select.h"
 #include "games/daytona/d2_patches.h"
+#include "games/daytona/dome.h"
+#include <array>
 #include <atomic>
 #include <cstring>
 #include <fstream>
@@ -178,6 +180,31 @@ static void test_far_cars() {   // the far cars (d2_patches.h): only the words e
     CHECK(m3::d2_patch_far_cars("scudplus", scud) == 0);
 }
 
+static void test_clock_rings() {   // a Scud pack's rings of poses (dome.h): by phase and place, whole ones only
+    std::vector<std::vector<uint32_t>> at;
+    std::vector<std::array<float, 3>> places;
+    // `period` poses at x, pose k in the samples s with s % period == k, in view for two stretches
+    auto ring = [&](uint32_t period, float x, uint32_t from, uint32_t skip = UINT32_MAX) {
+        const uint32_t first = uint32_t(at.size());
+        for (uint32_t k = 0; k < period; k++) {
+            std::vector<uint32_t> v;
+            for (uint32_t s = from; s < from + 12 * period; s++) if (s % period == k && k != skip) v.push_back(s);
+            for (uint32_t s = from + 5000; s < from + 5000 + 12 * period; s++) if (s % period == k && k != skip) v.push_back(s);
+            at.push_back(v); places.push_back({x, 0, 0});
+        }
+        return first;
+    };
+    const uint32_t water = ring(9, 0, 100), below = ring(9, 1, 100), flag = ring(64, 0.1f, 333);
+    ring(16, 50, 100, 3);   // a pose never seen: not whole
+    at.push_back({10, 42, 74, 107, 140, 173, 207, 239, 272}); places.push_back({90, 0, 0});   // no steady phase
+    const auto rings = m3::clock_rings(at, [&](uint32_t i) { return places[i].data(); });
+    CHECK(rings.size() == 3);
+    if (rings.size() != 3) return;
+    CHECK(rings[0].size() == 9 && rings[1].size() == 9 && rings[2].size() == 64);
+    for (uint32_t k = 0; k < 9; k++) CHECK(rings[0][k] == water + k && rings[1][k] == below + k);   // in step as recorded
+    for (uint32_t k = 0; k < 64; k++) CHECK(rings[2][k] == flag + k);
+}
+
 static void test_select_clock() {
     cab::SelectClock c;
     for (const uint32_t t : {405u, 404u, 404u, 404u, 0u, 0u, 570u}) CHECK(!c.step(t));
@@ -227,5 +254,6 @@ int main(int argc, char** argv) {
         {"course_select", test_course_select},
         {"select_clock", test_select_clock},
         {"far_cars", test_far_cars},
+        {"clock_rings", test_clock_rings},
     });
 }

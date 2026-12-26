@@ -192,16 +192,18 @@ struct DomePack {
     void find_moving();
     // the recording's short holes in its course sections' flipbooks filled at
     // load (the dome's waterfall going out as we drive past: dome.cpp
-    // flipbook_holes). Set by the dome's loads only: Scud's packs' flipbooks
-    // (some blink every other frame in the arcade) were not looked at
+    // flipbook_holes). Set by the dome's loads only: some of Scud's flipbooks
+    // blink every other frame in the arcade; its rings are clock_rings'
     bool fill_flipbook_holes = false;
     // choose(): still sections from every sample this much further than the nearest, beside
-    // the 12 nearest (0: those alone). The dome's: REACH; Scud's packs: 0
+    // the 12 nearest (0: those alone); the dome and Scud's packs alike
     static constexpr float REACH = 200.0f;
-    float reach = 0;
+    float reach = REACH;
     // flipbooks that are whole rings (the dome's waterfalls, 5 of 16 frames): instances in
     // the order drawn; moving[] is 2 for them (find_moving, with fill_flipbook_holes)
+    // Scud's packs: by the recording's clock (clock_rings), objects among them
     std::vector<std::vector<uint32_t>> rings;
+    std::vector<uint32_t> ring_of;   // per instance with moving[] 2: its ring (Scud's packs)
     mutable uint64_t ring_clock = 0;
     bool save(const std::string& path) const;
     bool load(const std::string& path, const std::string& vrom_path, std::string& err);
@@ -313,6 +315,10 @@ struct DomeChoice {
     }
     bool dome(bool default_dome) const { return default_dome != flip; }
 };
+
+// the rings of poses that keep to the recording's clock (dome.cpp; Scud's water, flags, signs):
+// at: each instance's samples, in order; place: its translation (3 floats)
+std::vector<std::vector<uint32_t>> clock_rings(const std::vector<std::vector<uint32_t>>& at, const std::function<const float*(uint32_t)>& place);
 
 // where the pack lives (made from the player's daytona2 ROMs)
 inline std::string dome_pack_path() { return "cache/daytona2/dome.bin"; }

@@ -2644,7 +2644,7 @@ course, and what differs.
   gap shows. There the 12 also change from laps 2 and 3 to the rolling start's samples, which
   have the roof's 0xCA094 and 0xCA210 already.
 - **Fix**: still sections from every sample up to 60 units further than the nearest one, too (the dome
-  only: `reach`; Scud's packs 0, not looked at). 30 still popped (frames 4360-4375); 120 changed one pixel more.
+  only then: `reach`; Scud's packs since 2026-12-26, 15). 30 still popped (frames 4360-4375); 120 changed one pixel more.
 - **Cost**: 630 sections a picture against 540 (median); GPU time the same within the noise (HD 620, two frames, 960x540).
 - Checked: a lap at offset -7, every 12th frame 3400-5080: 26 of 141 differ, by 53 pixels of 57600 at
   most, those looked at all roof. `M3_DOME_REACH=N`: that reach, 0 the 12 alone.
@@ -2666,7 +2666,7 @@ course, and what differs.
   most, 120 in 11; every still piece (99999) from 200 in one frame, one pixel.
 - **Cost**: 866 still sections a picture against 669 (mean); the GPU 0.1-0.35 ms more of 12-14 ms (HD 620, two frames, 960x540).
 - Checked: before the fix 620-1478 pixels of roof differed in frames 4408-4460 from a run with those nodes hidden (`M3_SEC_HIDE`), after it none.
-  Not checked: the SER8, and Scud's packs (their reach is still 0).
+  Not checked: the SER8. Scud's packs: 15 "Holes and skipping water off the line".
 
 ### The waterfalls by their own clock (2026-12-22; `DomePack::rings`)
 
@@ -2676,8 +2676,8 @@ course, and what differs.
   the car: at offset -14 it stepped 1 (148 times), 2 (141), 0 (17), 3-6 (23). The water skipped and stood.
 - **Fix**: on load, a group whose frames follow one another once round is a ring (the spinning wheel
   is not); it is seen where any sample of the union has one of its frames, and steps one frame a picture.
-  Checked: 199 steps of 199 are 1. `M3_NO_RINGS=1`: as before. Scud's packs: still by the
-  playhead, so the same fault may be there off the line (not looked at).
+  Checked: 199 steps of 199 are 1. `M3_NO_RINGS=1`: as before. Scud's packs: 15
+  "Holes and skipping water off the line".
 
 ### A pack made twice (2026-12-17)
 
@@ -6808,6 +6808,28 @@ MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 
   surfaces do not add to it.
 - **Decision**: left as the game's; no gentler Hornet option (the
   maintainer, 2026-12-10).
+
+### Holes and skipping water off the line (2026-12-26; `DomePack::reach`, `clock_rings`)
+
+- **Looked for** after the dome's "Pieces that pop in on another line" and "The waterfalls by their own clock" (12): the
+  same two faults in Scud's packs. `--scud-course N --drive 2900 M3_DRIVE_OFFSET=-7` and `7`, 640x360 wide, every 12th
+  frame 3400-5200, `M3_DOME_REACH=0` against 200.
+- **Holes, found**: still sections came from the 12 nearest samples alone. MEDIUM: a blue piece in the sky by the big waterfall, frames
+  4468-4576 (591 pixels), and beside the road at 5200 (1385); BEGINNER NIGHT: the sky open round a car that flips,
+  3844-3916 (up to 12856 pixels); SUPER BEGINNER: a strip at the ceiling, 4708, 4804. BEGINNER DAY and EXPERT: 70 pixels at most.
+  **Fix**: Scud's packs have the dome's reach (200). In the worst frames looked at it only filled holes, nothing was drawn that should not be.
+  A reach of 60 filled all of them but MEDIUM's sky (4468-4516), which 120 left open too: so 200.
+- **Cost**: still sections a picture (mean) BD 715 to 1538, MEDIUM 850 to 2227, BN 836 to 1729, EXPERT 580 to 1363, SB 247 to 400. MEDIUM, frames
+  3400-4000: the GPU 8.10 ms at reach 0, 8.43 at 60, 8.87 at 200 (HD 620, 640x360, `M3_LOG_GPU_TIME`). Not measured: a phone, the CPU's part.
+- **Skipping, found**: in those races the playhead stood still or jumped in 75 to 254 of 1800 pictures, and everything that moves with it.
+- **Scud's rings**: its water (9 poses, each a unit lower), flags (64) and turning things (128, 256) are drawn by the arcade's
+  frame counter: pose k is in just the samples s with s % period == k, on every recorded lap and after any
+  time out of view (gaps of 4480 = 70 x 64, 4473 = 497 x 9). BD 2 such rings, MEDIUM 31, BN 1, EXPERT 8, SB 1; most are objects.
+- **Fix**: on load, flipbook instances at one place (0.5 units) with one period and each a steady phase, every phase there, are a ring:
+  seen where one of the 12 nearest samples has any of its poses (a section's ring: the reach too), one pose on a picture. MEDIUM's flames (period 32, but
+  they keep no phase) and SB's toys do not pass and stay with the playhead. The dome's own rings are found as before.
+- Checked: every step of the rings is 1 (MEDIUM 5483, EXPERT 5348); MEDIUM's water one see-through layer as before. `M3_NO_RINGS=1`, `M3_DOME_REACH=0`: as before.
+  Test `clock_rings`. Not checked: the pit lanes, mirrored courses, the window, the SER8, Windows, Android.
 
 ## 16. The import (stage 12; `core/src/core/board/romset_import.*`)
 
