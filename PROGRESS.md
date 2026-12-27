@@ -170,7 +170,7 @@ Open:
   Since v0.3.1 (2026-12-24): **a wet road** (Settings > Wet road, off by default; TECHNICAL "The wet road"; not yet seen on the 780M PC); **headlights** in the dark parts of Scud's courses (Settings > Headlights, off by default; TECHNICAL "Headlights"); a **sound test** (Settings > Sound test: every tune, 608 effects of Daytona 2 and 157 of Scud); **motion blur** (Settings > Motion blur: Off, Low, High; off by default; core TECHNICAL 5t; not yet timed on the 780M PC), smooth motion keeps a car's
   wheels on it as it sweeps past the camera, and the rivals no longer stand still for a frame (core TECHNICAL 5b);
   **reflections in the cars' paint and glass** (Settings > Reflections, off by default; any GPU; TECHNICAL "Reflections in the cars' paint";
-  open: a blue sky stands in for a roof indoors, SUPER BEGINNER's toys have none), the dome's glass roof no longer pops in after the waterfalls (TECHNICAL 12 "The roof closing over the closed roof");
+  under a roof they show the roof, not a blue sky; open: SUPER BEGINNER's toys have none), the dome's glass roof no longer pops in after the waterfalls (TECHNICAL 12 "The roof closing over the closed roof");
   the menus keep the game's font at 4K (core TECHNICAL 2t); SUPER BEGINNER's win replay with the rocket is no longer black twice
   (TECHNICAL 15 "The win animation: a shot never recorded was black"); Scud's courses have no holes in the sky or
   beside the road off the racing line, and their water and flags no longer skip there (TECHNICAL 15 "Holes and skipping water off the line").
