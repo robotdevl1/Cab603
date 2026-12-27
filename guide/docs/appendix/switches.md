@@ -294,7 +294,7 @@ Chapters [10a](../10-dome/10a-dome.md),
 | `M3_PE_LIGHT` | a Scud pack drawn with Daytona's lighting (compare) |
 | `M3_PRINT_BAKE=1\|2\|3`, `M3_BAKE_SKY=N`, `M3_BAKE_UP` | the light bake: summary / probes / what covers them; sky rays; which way is up |
 | `M3_PRINT_PROBE`, `M3_PROBE_FLOOR`, `M3_PROBE_FILL` | each car's light along the track; the bake's floor and fill (tuning) |
-| `M3_PRINT_FLAMES`, `M3_FLAME_R`, `M3_FLAME_I`, `M3_FLAME_MAX` | the torches as point lights: listed; reach, strength, most at once |
+| `M3_PRINT_FLAMES`, `M3_FLAME_R`, `M3_FLAME_I`, `M3_FLAME_MAX`, `M3_FLAME_AHEAD` | the torches as point lights: listed; reach, strength, most at once, how far ahead of the eye "nearest" is measured from |
 
 ## The Scud graft, special cars and the autopilot
 

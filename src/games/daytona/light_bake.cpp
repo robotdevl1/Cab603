@@ -413,7 +413,7 @@ void pack_polys(const DomePack& pack, size_t i, std::vector<float>& polys) {
 
 void pack_flames(const DomePack& pack, std::vector<float>& out) {
     out.clear();
-    auto flame = [](uint32_t n) { return (n >= 0x34C3E && n < 0x34D75) || (n >= 0x35008 && n < 0x3512B); };
+    auto flame = [](uint32_t n) { return n >= 0x34C3E && n < 0x3512B; };   // three runs: the walls' torches, the start hall's statues (0x34D75-), the braziers (0x35008-)
     Scene s;
     for (size_t i = 0; i < pack.sections.size(); i++) {
         if (!flame(pack.sections[i])) continue;
@@ -424,13 +424,12 @@ void pack_flames(const DomePack& pack, std::vector<float>& out) {
             for (const SceneVertex& x : *v) { for (int j = 0; j < 3; j++) c[j] += x.pos[j]; n++; }
         if (!n) continue;
         for (float& x : c) x /= float(n);
-        // the braziers between the columns on the left where the temple begins: no light of their own (the maintainer, 2026-12-26; TECHNICAL
-        // "Flame light"). The same nodes burn in the start hall, which keeps its lights, so by place
-        if (pack.sections[i] >= 0x35008 && c[0] < -350.0f && c[1] > 84.0f && c[1] < 88.0f) continue;
-        bool seen = false;   // one light a place (a flame steps through its nodes where it stands)
+        bool seen = false;   // one light a place (a flame steps through its nodes where it stands, and leans up to ~4.5 as it burns; two flames are 14 apart or more)
         for (size_t k = 0; k < out.size() && !seen; k += 3)
-            seen = (out[k] - c[0]) * (out[k] - c[0]) + (out[k + 1] - c[1]) * (out[k + 1] - c[1]) + (out[k + 2] - c[2]) * (out[k + 2] - c[2]) < 4.0f;
-        if (!seen) out.insert(out.end(), c, c + 3);
+            seen = (out[k] - c[0]) * (out[k] - c[0]) + (out[k + 1] - c[1]) * (out[k + 1] - c[1]) + (out[k + 2] - c[2]) * (out[k + 2] - c[2]) < 36.0f;
+        if (seen) continue;
+        out.insert(out.end(), c, c + 3);
+        if (getenv("M3_PRINT_FLAMES")) fprintf(stderr, "flame node %06x\n", pack.sections[i]);
     }
     if (getenv("M3_PRINT_FLAMES")) {   // debug: the flames found
         fprintf(stderr, "flames: %zu places\n", out.size() / 3);

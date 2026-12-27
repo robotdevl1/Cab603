@@ -120,7 +120,7 @@ M3_PE_LIGHT=1 ... --scenery N --from-3d F.pic                     # a Scud pack 
 M3_PRINT_VPL=1 build/cab603_headless --make-scenery N 2> vpl.txt     # every viewport's light + spotlight words each frame, `frame N` lines between (TECHNICAL 5d)
 M3_PRINT_BAKE=1|2|3 [M3_BAKE_SKY=16] build/cab603_headless --make-scenery N   # the light bake: summary (probes; scenery per vertex: polygons, rays, time, tenths) / probes every 500 / what covers them
 M3_PRINT_PROBE=1 [--no-baked-light] ... --scenery N --from-3d F.pic   # each car node's light along the track (misses: the nearest probe)
-[--no-flame-light] [M3_FLAME_R=40 M3_FLAME_I=2.5 M3_FLAME_MAX=8] ... --scenery 1   # flame light (Settings; MEDIUM's torches as point lights, a per-polygon light mask); M3_PRINT_FLAMES=1 lists them / each viewport's
+[--no-flame-light] [M3_FLAME_R=40 M3_FLAME_I=2.5 M3_FLAME_MAX=8 M3_FLAME_AHEAD=30] ... --scenery 1   # flame light (Settings; MEDIUM's torches as point lights, a per-polygon light mask); M3_PRINT_FLAMES=1 lists them / each viewport's
 M3_PRINT_SHADOW=1 build/cab603_headless ... --live-shadows 1 --drive 2900   # the AI cars' shadow nodes met, and how deep
 M3_PLAYER_CAR=x,y,z ... --from-3d F.pic                           # the player's car place for a .pic (it lacks car 0's: no shadow otherwise); take a `body dl` place
 --bloom [M3_BLOOM_STRENGTH=1 M3_BLOOM_SELF=0.75 M3_BLOOM_LIT=0.05] ... --from-3d F.pic   # bloom (off by default since 2026-12-24; TECHNICAL 5d "Bloom"): strength, self-lit luma threshold, lit light beyond white

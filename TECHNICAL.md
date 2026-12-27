@@ -665,13 +665,19 @@ found out what the games themselves do, on our board, against Supermodel.
   temple frame, 1920x1080): 20.5 ms off, 46 ms with all 25 lights, **26.6
   ms with the 8 nearest** (`M3_FLAME_MAX`, default 8; picture 3.9% RMSE
   from 25), 24.7 with 4. Arcade and Enhanced lighting both take it.
-  **The temple's left braziers have none** (the maintainer, 2026-12-26): the
-  five between the columns by the water where the temple begins (nodes
-  0x35008-0x3512A at y 85.8, x -383 to -498). Their flames lean as they burn, so
-  each was found as three places over 2 apart and lit three times over; now
-  skipped by place in `pack_flames` (the start hall burns the same nodes and
-  keeps its lights): 46 places before, 31 after (the 41 above was an earlier
-  count). The 8 nearest are then the wall's torches.
+  **The start hall's statues** (the maintainer, 2026-12-27: the flames over the
+  animal statues on the left lit nothing, opposite torches that do): theirs is
+  a third run of nodes, 0x34D75-0x35007, between the two above and missed till
+  now (`M3_PICK` / `M3_PRINT_MODELS` on a dumped frame: nodes 0x34DF6,
+  0x34EFA); five, at x -89, y 32, z 180-308, 32 apart. `pack_flames` now takes
+  0x34C3E-0x3512A whole. **One light a flame**: the braziers by the water
+  (0x35008-) lean as they burn and were found as three places each, lit three
+  times over; places under 6 apart (was 2) are now one: **38 places** (the 41
+  above was an earlier count). (On 2026-12-26 those braziers were wrongly given
+  no light, a misreading of the report; undone.) **Which 8**: the nearest to a
+  point 30 ahead of the eye (`M3_FLAME_AHEAD`), none more than a light's reach
+  behind it: nearest to the eye itself, flames beside and behind took the
+  places and the next statue stayed dark; 10 or 12 lights then looked the same as 8.
   Not done: lights for other courses (only MEDIUM has flames), the
   darkening by place rather than the camera's one probe (2b), smoke.
 

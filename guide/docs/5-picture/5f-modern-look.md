@@ -108,8 +108,8 @@ our board and against Supermodel's picture (read and run, never copied).
   pack: the hall darkens smoothly under its roof. Rays come in a fixed
   fan per face direction, so vertices shared by polygons of one plane
   agree and no seams show. About 6-10 s a course on our laptop.
-- **Flame light** (MEDIUM's 41 torches and braziers, the maintainer's
-  idea): the nearest 8 flames to the eye become point lights, warm and
+- **Flame light** (MEDIUM's 38 torches and braziers, the maintainer's
+  idea): the 8 flames nearest to a point a little ahead of the eye become point lights, warm and
   each flickering on its own; a car lights up as it passes a torch. Each
   polygon carries a mask of the lights that can reach it, so the shader
   walks only those.

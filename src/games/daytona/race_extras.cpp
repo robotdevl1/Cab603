@@ -207,22 +207,24 @@ void RaceExtras::add_lamps(const float wv[4][4], std::vector<float>& out) const 
 }
 
 // flame light (proof of concept, TECHNICAL 5d "Flame light"): the pack's
-// flames as point lights, the nearest to the eye first, at most M3_FLAME_MAX
+// flames as point lights, the nearest to a point ahead of the eye first, at most M3_FLAME_MAX
 // (8) within 150, each flickering on the pictures' clock
 void RaceExtras::lights(const float wv[4][4], int pri, std::vector<float>& out) const {
     if (st->lamps) add_lamps(wv, out);
     if (!st->flames_on || pack->flames.empty()) return;
     static const float radius = getenv("M3_FLAME_R") ? float(atof(getenv("M3_FLAME_R"))) : 40.0f;
     static const float power = getenv("M3_FLAME_I") ? float(atof(getenv("M3_FLAME_I"))) : 2.5f;
+    static const float ahead = getenv("M3_FLAME_AHEAD") ? float(atof(getenv("M3_FLAME_AHEAD"))) : 30.0f;
     struct L { float d, p[3]; uint32_t i; };
     std::vector<L> near;
     for (size_t i = 0; i * 3 < pack->flames.size(); i++) {
         const float* f = &pack->flames[i * 3];
         L l{};
         for (int j = 0; j < 3; j++) l.p[j] = f[0] * wv[0][j] + f[1] * wv[1][j] + f[2] * wv[2][j] + wv[3][j];
-        l.d = l.p[0] * l.p[0] + l.p[1] * l.p[1] + l.p[2] * l.p[2];
+        const float z = l.p[2] + ahead;   // measured from a little ahead of the eye: a flame beside or behind it lights little of the picture
+        l.d = l.p[0] * l.p[0] + l.p[1] * l.p[1] + z * z;
         l.i = uint32_t(i);
-        if (l.d < 150.0f * 150.0f) near.push_back(l);
+        if (l.d < 150.0f * 150.0f && l.p[2] < radius) near.push_back(l);   // (one further behind the eye lights nothing in the picture)
     }
     std::sort(near.begin(), near.end(), [](const L& a, const L& b) { return a.d < b.d; });
     static const size_t most = getenv("M3_FLAME_MAX") ? size_t(atoi(getenv("M3_FLAME_MAX"))) : 8;   // cost: each pixel looks at every light (HD 620: ~1 ms a light at 1080p)
