@@ -394,6 +394,18 @@ void RaceExtras::built(Scene& s) const {
     RaceState& t = *st;
     s.shadow.level = t.live;
     s.reflections = t.reflect;
+    if (t.reflect && pack && !pack->own_light) s.reflect_sky = {{0.62f, 0.68f, 0.74f}, {0.4f, 0.47f, 0.56f}};   // the dome: its glass and white beams
+    else if (t.reflect && pack && player_car.size() >= 3) {   // a Scud course: under a roof the sky goes, by what the player's probes see of it
+        float sun, sky;
+        if (pack->probe_at(player_car.data(), sun, sky)) {
+            const float open = std::clamp((sky - 0.05f) / 0.35f, 0.0f, 1.0f);
+            static constexpr float roof[3] = {0.07f, 0.055f, 0.045f};
+            for (int j = 0; j < 3; j++) {
+                s.reflect_sky.level[j] = roof[j] + (s.reflect_sky.level[j] - roof[j]) * open;
+                s.reflect_sky.up[j] = roof[j] + (s.reflect_sky.up[j] - roof[j]) * open;
+            }
+        }
+    }
     if (!(t.live || t.reflect || t.wet) || !t.have_view || t.car_places.empty()) return;
     auto main_view = [&](const SceneViewport& v) { return v.priority == 0 && v.x <= 1.0f && v.x + v.w >= 495.0f; };
     std::vector<uint8_t> has_cars(s.viewports.size(), 0);

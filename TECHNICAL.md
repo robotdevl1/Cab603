@@ -8569,7 +8569,9 @@ now with either setting; without live shadows the game's flat shadow stays and n
 
 - **Where**: PE outdoor and the dome, BotE, Daytona's cars on Scud's courses. SUPER BEGINNER's toys and special cars are not
   marked (they are not Daytona's nodes). **Not `scudplus`** by itself: its cars are not known to the walk (nor to live shadows), so its Settings have no such row.
-- **Indoors** (SB's hall, the dome) the blue sky standing in over the picture's top edge makes the paint a little pale.
+- **Indoors** (2026-12-27; `Scene::reflect_sky`, set in `RaceExtras::built`): the sky standing in over the picture's top edge is a roof's on a Scud course where
+  the player's probes see little sky (`probe_at`: 0.05 nearly black and warm, 0.4 and over the clear day's), and the dome's glass and beams (a grey white) in the dome.
+  Before, MEDIUM's hall and tunnels put a blue haze in the windows. One sky a picture, the player's: a rival in the sun seen from a tunnel has the tunnel's.
 - **Checked** (HD 620, 1280 x 720, 4x MSAA): off, two saved frames byte-equal with the build before, with and without live shadows;
   on against off, seven races (PE, dome, SB, MEDIUM, BN, BotE, `scudplus`: no change there): the board's RAM the same, 0.02 to 2.8% of the picture different;
   the Vulkan 1.1 path the same picture, the validation layer clean but for the unused glow output known before; the row toggled in the
