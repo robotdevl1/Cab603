@@ -24,6 +24,48 @@
 // ---------------------------------------------------------------- settings
 
 // Cab603's own lines (games/cab_settings.h) through the core's file
+// the sound test: its lists, and the page's rows stepping and asking
+static void test_sound_test() {
+    int all[cab::SOUND_GAMES] = {};
+    for (int g = 0; g < cab::SOUND_GAMES; g++)
+        for (const auto& b : cab::sound_groups(g)) {
+            const int n = cab::sound_count(b);
+            CHECK(n > 0);
+            CHECK(cab::sound_number(b, 0) >= 0 && cab::sound_number(b, n - 1) < 128);
+            CHECK_EQ(cab::sound_number(b, n), -1);
+            all[g] += n;
+        }
+    CHECK_EQ(all[cab::SOUND_D2], 608);
+    CHECK_EQ(all[cab::SOUND_SCUD], 157);
+    cab::Options o;
+    cab::Asks a;
+    cab::Rows r(o, a);
+    r.sound.have[cab::SOUND_D2] = true;
+    ui::PageMove mv;
+    r.activate("dayto2pe", cab::Rows::SOUND_TEST, -1, 1, mv);
+    CHECK_EQ(mv.open, int(cab::Rows::PAGE_SOUND));
+    CHECK(!r.sound.open());
+    std::vector<ui::GameRow> rows;
+    r.page_rows(cab::Rows::PAGE_SOUND, rows);
+    CHECK(r.sound.open());   // drawn: open
+    for (const auto& row : rows) {
+        CHECK(row.label != "Game");   // one game only: no choice of it
+        if (row.label != "Music") continue;
+        CHECK(row.press);
+        r.activate("dayto2pe", row.id, -1, -1, mv);   // left from 1: the last
+        CHECK(r.value_text("dayto2pe", row.id, -1) == "18 / 18");
+        const uint64_t was = r.sound.tune;
+        r.activate("dayto2pe", row.id, -1, 0, mv);
+        CHECK(r.sound.tune != was && (r.sound.tune & 0xFFFF) == 18);
+        const uint64_t once = r.sound.tune;
+        r.activate("dayto2pe", row.id, -1, 0, mv);
+        CHECK(r.sound.tune != once);   // the same again: played again
+    }
+    r.sound.have[cab::SOUND_SCUD] = true;
+    r.page_rows(cab::Rows::PAGE_SOUND, rows);
+    CHECK(rows[0].label == "Game");
+}
+
 static void test_settings() {
     const std::string path = (temp_dir() / "settings.ini").string();
     ui::Settings a;
@@ -248,6 +290,7 @@ static void test_course_select() {
 
 int main(int argc, char** argv) {
     return run_tests(argc, argv, {
+        {"sound_test", test_sound_test},
         {"settings", test_settings},
         {"arcade_look", test_arcade_look},
         {"link", test_link},

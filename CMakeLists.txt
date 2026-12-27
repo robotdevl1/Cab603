@@ -64,6 +64,7 @@ add_library(cab603_game STATIC
   src/games/cab_prepare.cpp
   src/games/cab_rows.cpp
   src/games/cab_link_pages.cpp
+  src/games/cab_sound_test.cpp
   src/games/cab_module.cpp
   src/games/cab_race.cpp
   src/games/cab_link.cpp

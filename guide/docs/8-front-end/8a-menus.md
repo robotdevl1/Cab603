@@ -78,7 +78,7 @@ link play, the arcade's own settings) are `cab::Options` in
 game too: the core's lists hold places (`SLOT` rows) that a
 `ui::GameRows` fills, and the front end asks it for their values and what
 a press does. Cab603's is `cab::Rows` in `src/games/cab_rows.*`: Settings'
-Car shadow, Reflections, Wet road, Headlights, Baked light, Flame light and Menu music, both games' Game
+Car shadow, Reflections, Wet road, Headlights, Baked light, Flame light, Menu music and Sound test, both games' Game
 options pages, and the entries of the main menu's Game.
 
 - **Screens and rows.** `FrontEnd` has a screen (`TITLE`, `MAIN`,
@@ -141,6 +141,13 @@ options pages, and the entries of the main menu's Game.
   game's own. The first tune boots the DSB2's program, music a second
   later; a change goes to the running program in about 0.25 s; a tune that
   ends is asked for again. Silent in the pause menu.
+- **The sound test** (Settings > Sound test): a number for the music, a
+  number for the effects, a press to play, as the 16-bit games had. No list of
+  effects was needed from the program: a command is `A0`, a bank and a number,
+  so the headless tool played every one on a sound board alone and kept those
+  that made a sound (`M3_SOUND_SCAN`): 608 in Daytona 2, 157 in Scud Race
+  Plus. A race uses only some of the banks
+  (`src/games/cab_sound_test.cpp`).
 - **Rebinding** (Controls): a key by its SDL name; a pad's buttons,
   sticks and triggers pushed far; a wheel's axes and buttons by how far
   they moved from where they rested ([7a](../7-controls/7a-inputs.md)).

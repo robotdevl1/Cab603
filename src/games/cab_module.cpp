@@ -249,6 +249,8 @@ void Module::board_ready() {
     menu_tune = opts.menu_music;
     menu_tune_scud = opts.scud_menu_music;
     menu_volumes();
+    game_rows.sound.have[SOUND_D2] = have_menu_dsb;
+    game_rows.sound.have[SOUND_SCUD] = have_menu_dsbz;
     // the dome (TECHNICAL.md 12): Battle on the Edge's BEGINNER scenery, from a
     // pack made from the player's daytona2 ROMs once (the Preparer), loaded here
     if (m3::DomePack::current(m3::dome_pack_path())) {

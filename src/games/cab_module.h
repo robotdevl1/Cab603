@@ -168,6 +168,8 @@ private:
     std::vector<int16_t> tune_buf;
     bool carried = false;             // (game thread) the carried tune was on
     bool carrying(int m);
+    std::shared_ptr<struct SoundPlayer> player;   // (game thread) the sound test's
+    bool sound_test(bool may);        // its page is open: it plays (cab_sound_test.cpp)
     void menu_volumes();
 
     // ---- the dome (TECHNICAL.md 12) and Scud's courses in Daytona (stage 11 B)

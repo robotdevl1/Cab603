@@ -843,6 +843,22 @@ In `core/docs/TECHNICAL.md`, under the same headings.
 
 **Moved to core603** (`core/docs/TECHNICAL.md` 6, same number): "The sound board's glue"; "The sample ROM's upper half" (the player's engine, 2026-12-22); "The sound on its own thread".
 
+### The sound test (2026-12-27; Settings > Sound test; `src/games/cab_sound_test.*`)
+
+Every tune and effect in the player's ROMs, one by one, as the 16-bit games had (the maintainer's wish).
+- **The effects**: every command `A0 bank n` played on the board alone (core TECHNICAL 6 "The list of effects"), banks 1-23 for Daytona 2 and 1-1A for Scud;
+  only those that sound are listed (`sound_groups`: a bit each, by bank). **Daytona 2: 608**, banks 11-1B (88, 30, 49, 127, 34, 28, 78, 95, 18, 51, 10);
+  set-up `A0 00 03, A0 75 7F, A7 75 7F`. **Scud: 157**, banks 10-12 (2, 115, 40); set-up `A0 00 02`.
+  Known: 14 holds the announcer's calls. 16-1B were not sent in a 6000-frame BEGINNER race; what they say is not known (nobody has listened: perhaps the other announcer's). Silent in the scan
+  does not prove empty: a command that only changes a running sound (the engine's `A0 70 vv`) makes none.
+- **The music**: 1-18 on the DSB2, 1-9 on the DSBZ80, on the menus' own music boards; played once, not again at its end.
+- **The page** (`Rows::PAGE_SOUND`): Game (with both games' ROMs), Music, Effects (the group = the bank), Effect, Stop. Left / right the number, a press plays;
+  the hint names the command. The menus' own tune is silent while it is open and starts again after.
+- **The player** (`Module::sound_test`, the game thread): a `SoundBoard` of its own, made at the first effect and dropped when the page is left; its 1.3 s of set-up run at once.
+  An effect cuts the last one short by starting the board again (22 of bank 11's never end). Nothing is run while nothing sounds. The page says every frame that it is open
+  (`SoundTest::seen`), so any way out of it ends the sound within 0.4 s. From the pause menu too, but not in a linked race, which goes on under it.
+- **Checked** in the window (`M3_UI_SCRIPT`, `M3_AUDIO_WAV`): music, effects of both games, Stop (silence), the way back to the menu's tune, the pause menu and the race's own sound after it. Not by ear.
+
 ## 7. Speed: the poll-loop skip (`core/src/core/cpu/ppc.cpp`)
 
 **Moved to core603** (`core/docs/TECHNICAL.md` 7, same number).

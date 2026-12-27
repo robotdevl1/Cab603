@@ -10,6 +10,7 @@
 #include "core/ui/frontend.h"
 #include "cab_settings.h"
 #include "cab_asks.h"
+#include "cab_sound_test.h"
 
 namespace cab {
 
@@ -25,7 +26,8 @@ struct LinkView {
 class Rows : public ui::GameRows {
 public:
     Rows(Options& o, Asks& a) : opt(o), asks(a) {}
-    enum Page { PAGE_LINK, PAGE_LOBBY };
+    enum Page { PAGE_LINK, PAGE_LOBBY, PAGE_SOUND };
+    static constexpr int SOUND_TEST = 200;   // Settings' row that opens the sound test; its page's ids follow (cab_sound_test.cpp)
     void rows(Slot slot, const std::string& set, const ui::GameList& games, std::vector<ui::GameRow>& out) const override;
     int rows_key(const std::string& set, const ui::GameList& games) const override;
     std::string value_text(const std::string& set, int id, int action) const override;
@@ -42,7 +44,7 @@ public:
     ui::AskText ask_text(const ui::GameChoice& c) const override;
     ui::Request ask_accept(const ui::GameChoice& c) override;
     ui::GameNames names(const std::string& set) const override;
-    int page_count() const override { return 2; }
+    int page_count() const override { return 3; }
     ui::GamePage page(int p) const override;
     void page_rows(int p, std::vector<ui::GameRow>& out) override;
     ui::Request page_back(int p) override;
@@ -59,6 +61,7 @@ public:
     LinkView link;
     std::string notice;
     std::string join_address;
+    SoundTest sound;               // what the sound test's page asked, for the game thread
     int join_port = 0;
 
     // Settings' Quality: Cab603's rows at each level (ui::Settings::QUALITIES, Lowest .. Highest)
@@ -66,6 +69,11 @@ public:
 
 private:
     Quality kept{};                 // a player's Custom, to step back to
+    // the sound test's page (cab_sound_test.cpp): whose sounds, and each game's numbers
+    void sound_page(std::vector<ui::GameRow>& v);
+    std::string sound_value(int id) const;
+    ui::Request sound_activate(const std::string& set, int id, int dir, ui::PageMove& move);
+    int sound_game = SOUND_D2, sound_tune[SOUND_GAMES] = {}, sound_group[SOUND_GAMES] = {}, sound_effect[SOUND_GAMES] = {};
     ui::Request link_activate(int id, int action, ui::PageMove& move);
     Options& opt;
     Asks& asks;

@@ -31,6 +31,7 @@ bool Module::carrying(int m) {
 void Module::music(int m) {
     m3::Model3& board = sh->board;
     const bool scud = board.dsbz.present();
+    if (sound_test(m == app::MENU || (m == app::PAUSED && link_phase == 0))) { tune_playing = 0; return; }   // (a linked race goes on under the pause)
     if (m != app::SCREEN && carrying(m)) return;
     int want = 0;
     if (m == app::MENU && sh->has_audio) {

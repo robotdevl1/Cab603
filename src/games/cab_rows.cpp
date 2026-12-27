@@ -53,6 +53,7 @@ const std::vector<GameRow> main_rows = {
 };
 const std::vector<GameRow> sound_rows = {
     {"Menu music", "A tune from the game's own music board behind the menus (Daytona 2: the first ones are those it never plays).", GameRow::CHOICE, MENU_MUSIC},
+    {"Sound test", "Every tune, effect and voice in the game's ROMs, one by one.", GameRow::BUTTON, Rows::SOUND_TEST},
 };
 const std::vector<GameRow> arcade_rows = {
     {"Race", "", GameRow::SECTION, 0},
@@ -114,6 +115,7 @@ int Rows::rows_key(const std::string& set, const ui::GameList& games) const {
 }
 
 std::string Rows::value_text(const std::string& set, int id, int action) const {
+    if (id >= SOUND_TEST) return sound_value(id);
     const m3::D2Settings& g = opt.game;
     switch (id) {
     case BEGINNER: return opt.beginner ? "The dome" : "Outdoor";
@@ -188,6 +190,7 @@ bool Rows::toggle(const std::string& set, int id) const {
 }
 
 Request Rows::activate(const std::string& set, int id, int action, int dir, ui::PageMove& move) {
+    if (id >= SOUND_TEST) return sound_activate(set, id, dir, move);
     if (id >= LINK_IDS) return link_activate(id, action, move);
     auto step = [&](int& v, int lo, int hi) { v = v + dir > hi ? lo : v + dir < lo ? hi : v + dir; };
     m3::D2Settings& g = opt.game;

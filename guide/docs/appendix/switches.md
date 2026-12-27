@@ -131,6 +131,7 @@ Chapter [6a](../6-sound/6a-sound.md).
 | Switch | What it does |
 |---|---|
 | `M3_AUDIO_WAV=FILE` | (window) what reached the sound device, written as a WAV |
+| `M3_SOUND_SCAN="SETUP\|11-12"` | (headless) every command `A0 bank n` of those banks on the sound board alone, one after another: those that sound, their peak and length |
 | `M3_SOUND_ALONE="CMD\|CMD"` | (headless) the sound board alone: set up after its reset, then those commands; loudness printed |
 | `M3_SCSP_LOG` | each key-on of the sound chip |
 | `M3_VOICE_LOG=S` | each voice: where in the sample ROM it comes from, its pitch and loudness (a long one every S seconds, 5) |

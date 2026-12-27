@@ -16,6 +16,7 @@ const int BACK = -1, NOTE = 0;
 }
 
 ui::GamePage Rows::page(int p) const {
+    if (p == PAGE_SOUND) return {"Sound test", "SOUND TEST", -1, SOUND_TEST, false};
     if (p == PAGE_LOBBY) return {"Linked race", "LINKED RACE", PAGE_LINK, LINK_HOST, false};
     return {"Link play", "LINK PLAY", -1, LINK_PLAY, true};
 }
@@ -34,6 +35,7 @@ std::string* Rows::edit_text(int id) { return id == LINK_ADDRESS ? &opt.link_add
 
 void Rows::page_rows(int p, std::vector<GameRow>& v) {
     v.clear();
+    if (p == PAGE_SOUND) { sound_page(v); return; }
     if (p == PAGE_LINK) {
         if (!notice.empty()) v.push_back({notice, "", GameRow::NOTE, NOTE});
         v.push_back({"This PC: Cab603 " + std::string(cab603_version()), "Every PC in a race needs the same Cab603 version.", GameRow::NOTE, NOTE});
