@@ -168,6 +168,7 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
+  Since v0.4.0-beta.2 (2026-12-28): **a trial fix for motion blur on AMD's Windows driver** (issue #8: noise in the HUD's 3D; not reproduced here, waits for the reporter's test; core TECHNICAL 5i).
   Since v0.4.0-beta.1 (2026-12-28): **Daytona's roads as bright as the arcade's** (issue #7; Settings > Full sunlight, on by default; TECHNICAL "Daytona's light past white") and the road's fine grain (microtextures, core TECHNICAL 5x).
   Since v0.3.1 (2026-12-24): **a wet road** (Settings > Wet road, off by default; TECHNICAL "The wet road"; not yet seen on the 780M PC); **headlights** in the dark parts of Scud's courses (Settings > Headlights, off by default; TECHNICAL "Headlights"); a **sound test** (Settings > Sound test: every tune, 608 effects of Daytona 2 and 157 of Scud); **motion blur** (Settings > Motion blur: Off, Low, High; off by default; core TECHNICAL 5t; not yet timed on the 780M PC), smooth motion keeps a car's
   wheels on it as it sweeps past the camera, and the rivals no longer stand still for a frame (core TECHNICAL 5b);
