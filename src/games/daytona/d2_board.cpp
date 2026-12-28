@@ -55,6 +55,17 @@ std::vector<std::pair<uint32_t, uint32_t>> D2Board::engine_samples(const Config&
     return {};
 }
 
+// the pit crew's voices, quiet in the game's own mix: banks 14 (02-0B, 0D-0F,
+// 11-1B; between them the announcer's) and 15 of the sound commands, whole
+// samples of the sound program's table (TECHNICAL 14 "The pit crew's voices")
+std::vector<std::pair<uint32_t, uint32_t>> D2Board::voice_samples(const Config& cfg, float& gain) {
+    gain = 2.0f;
+    if (cfg.set == "dayto2pe") return {{0x064726, 0x096fce}, {0x0a59e2, 0x0b3a44}, {0x0ba8f4, 0x0e98ca}, {0x36c2e0, 0x3f2db4}};
+    if (cfg.set == "daytona2") return {{0x06472a, 0x0a5a90}, {0x0b44a4, 0x0c8a72}, {0x0cf922, 0x112e0e}, {0x396e68, 0x41d93c}};
+    gain = 1.0f;
+    return {};
+}
+
 void D2Board::make_single(Eeprom93C46& e) { d2ee::set_link_id(e, 0); }
 
 uint8_t D2Board::sound_byte(Model3&, uint8_t v, const uint8_t last[2]) {

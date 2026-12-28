@@ -53,7 +53,8 @@ ui::ProgramText Module::program_text() const {
     p.program = "cab603";
     p.headless = "cab603_headless";
     p.roms_help = "Add games from your zips: Battle on the Edge (its dome for the beginner course), Scud Race Plus.";
-    p.effects_help = "The sound board: the announcer, the team's radio, tyres, crashes, the other cars.";
+    p.effects_help = "The sound board: the announcer, tyres, crashes, the other cars.";
+    p.voice_help = "Daytona 2's pit crew: the countdown, the calls in the race. The middle is twice the arcade's level, a quarter is the arcade's own.";
     p.engine_help = "Your own car's engine, against the other effects.";
     p.zips = "dayto2pe.zip; daytona2.zip; scudplus.zip with scud.zip";
     p.zip_names = "dayto2pe, daytona2, scudplus, scud";

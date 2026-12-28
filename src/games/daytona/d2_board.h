@@ -39,6 +39,7 @@ struct D2Board : BoardHooks {
 
     void patch_program(const Config& cfg, std::vector<uint8_t>& crom) override;
     std::vector<std::pair<uint32_t, uint32_t>> engine_samples(const Config& cfg) override;
+    std::vector<std::pair<uint32_t, uint32_t>> voice_samples(const Config& cfg, float& gain) override;
     bool settings_written(const Eeprom93C46& e) override;
     void make_single(Eeprom93C46& e) override;
     uint8_t sound_byte(Model3& b, uint8_t v, const uint8_t last[2]) override;

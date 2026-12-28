@@ -57,6 +57,7 @@ the way a PC game is drawn:
 - 🌧️ **Wet road**: the track after the rain mirrors the cars, the walls and the sky (off by default).
 - 🔦 **Headlights**: on Scud Race's courses the cars light their way through tunnels and the temple (off by default).
 - 🎵 **Sound test**: every tune, effect and voice in your ROMs, one by one, as the 16-bit games had it (Settings > Sound test).
+- 📣 **Voices**: the pit crew's countdown and calls, quiet in the arcade's mix, are twice as loud; a slider of their own turns them down or further up.
 - 💨 **Motion blur**: the road and the scenery streak past; your car and the dials stay sharp (off by default).
 - 📺 **A CRT look**: scanlines, Trinitron or JVC style, a curved screen, down to the arcade's 384 lines.
 - 🔊 **The real sound hardware.** The sound board and the music board run as they do in the arcade.

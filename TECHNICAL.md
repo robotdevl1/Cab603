@@ -3149,10 +3149,15 @@ course, and what differs.
   sample ROM already (peak 1.1-1.3 times the rms: a radio's sound, we think), and the program plays them low. The cabinet may have
   had the second chip on speakers with a level of their own: a guess.
 - **BotE** has bank 14 on the first chip, bank 15 on the second at 380-810 rms / 900-1990: quieter still.
-- **The second chip cannot simply be turned up**: it plays part of the engine and other effects too. The way is `BoardHooks::voice_samples`
-  (core TECHNICAL 6), not used by Cab603 yet: places in the ROM and a gain. PE's: 0x064940-0x08E562 and on to 0x0E98C6 but for the announcer's 0x0971E8-0x09BBCC
-  and 0x0B3C5E-0x0B8642 (each from its start; the ends seen are 3 s of play at most), and 0x36C4FA-0x3F0FA8; BotE's 0x397082-0x41BB30.
-  Not built or tried.
+- **The second chip cannot simply be turned up**: it plays part of the engine and other effects too. So the voices are marked by their place in
+  the sample ROM (`D2Board::voice_samples`, core TECHNICAL 6), whole samples of the sound program's table. **PE**: 0x064726-0x096FCE,
+  0x0A59E2-0x0B3A44, 0x0BA8F4-0x0E98CA (between them the announcer's), 0x36C2E0-0x3F2DB4. **BotE**: 0x06472A-0x0A5A90, 0x0B44A4-0x0C8A72,
+  0x0CF922-0x112E0E (the same calls, there on the first chip), 0x396E68-0x41D93C. Scud's are not marked: the slider does nothing there.
+- **Settings > Voices** (the maintainer: a slider, boosted by default, the boost in its middle): 50 = twice the game's level, 25 the game's own, 100 four times.
+  A settings.ini without the line: half the effects (50 at 100). Headless without `--voice-volume N`: twice, as at 50.
+- **Checked** (`--voice-volume 25 / 50 / 100`, engine 50, BEGINNER to frame 5450): only the half seconds with a crew's line differ, the rest of the sound is
+  the same bit for bit (PE 143 of 189, BotE 158). Peaks PE 17986 / 17986 / 22803, BotE 15118 / 20481 / 32767 (one sample at the limit, at 100).
+  The slider moved and saved in the window. By ear: not yet. The sound test plays the voices at the game's own level.
 
 ### The tile chip's slow writes: tried, left off (2026-12-23)
 

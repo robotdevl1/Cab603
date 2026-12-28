@@ -55,6 +55,7 @@ is used), plus our own:
   START, a long press the pause menu); force feedback from the drive
   board's own program (a wheel's force, a pad's rumble; TECHNICAL 9c),
   tested with a virtual wheel only.
+- **Voices** (issue #6): Daytona 2's pit crew twice as loud as in the game's mix, with a slider (2026-12-28).
 - **Sound**: the two SCSP chips (68000) and the DSB2 MPEG music and voice
   board, on a thread of their own one frame behind the main CPU (2026-12-11:
   ~15% faster, the game's RAM unchanged; `M3_SOUND_INLINE=1` the old way).
