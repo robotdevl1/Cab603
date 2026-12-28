@@ -3136,6 +3136,24 @@ course, and what differs.
   (PE 0x001206, 0x01D7DC; BotE 0x039BB8 up, 0x7D7CF2-0x7EB858), the tyres.
   Scud's F40 and Viper were not tried.
 
+### The pit crew's voices are quiet in the game's own mix (2026-12-28; GitHub issue #6)
+
+- **Report**: the countdown, the time extensions and the crew's other lines too quiet; the reporter cured it in Supermodel with its volume
+  balance (which setting is not said; its `Balance` trades one SCSP against the other).
+- **PE plays the crew on the second SCSP, the announcer on the first.** Found by sending each `A0 14 n` / `A0 15 n` to the board alone
+  (`M3_SOUND_ALONE`, `M3_VOICE_LOG=0.1`; n 01-3C and 00-28). Second chip: bank 14's 02-09, 0A, 0B, 0D-0F, 11-1B and all 34 of bank 15 that sound.
+  07-0A are the start's countdown (a second apart in the race's log). Which are the time extensions: not known (nobody has listened).
+- **Levels** (rms / peak, effects at 100): countdown 540-730 / 3750-4380; bank 14's other crew lines 920-1120 / 1180-1450; bank 15 830-1760 / 1870-4300;
+  the announcer's calls (14 36-3C) 1050-1690 / 7450-10180. In a BEGINNER race the music is ~1350-1800 rms, all effects with the engine at 100 ~2150-2850.
+- **Not a fault of ours**: both chips are in the same DAC mode (register 0 = `030F`), so they get the same scale. Bank 14's crew lines are flat-topped in the
+  sample ROM already (peak 1.1-1.3 times the rms: a radio's sound, we think), and the program plays them low. The cabinet may have
+  had the second chip on speakers with a level of their own: a guess.
+- **BotE** has bank 14 on the first chip, bank 15 on the second at 380-810 rms / 900-1990: quieter still.
+- **The second chip cannot simply be turned up**: it plays part of the engine and other effects too. The way is `BoardHooks::voice_samples`
+  (core TECHNICAL 6), not used by Cab603 yet: places in the ROM and a gain. PE's: 0x064940-0x08E562 and on to 0x0E98C6 but for the announcer's 0x0971E8-0x09BBCC
+  and 0x0B3C5E-0x0B8642 (each from its start; the ends seen are 3 s of play at most), and 0x36C4FA-0x3F0FA8; BotE's 0x397082-0x41BB30.
+  Not built or tried.
+
 ### The tile chip's slow writes: tried, left off (2026-12-23)
 
 The core can make writes to the tile chip take time as on the board (core
