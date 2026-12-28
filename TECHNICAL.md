@@ -6916,6 +6916,10 @@ MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 
   tag; never `--all`, never `private/*`). Follow it with
   `gh run list --workflow release.yml -L 1` / `gh run watch <id>`; the
   release: `gh release view vX.Y.Z`.
+- **A pre-release** (the maintainer, 2026-12-28): a tag with a suffix, `vX.Y.Z-beta.N`, with its own
+  `release-notes/vX.Y.Z-beta.N.md` (say that it is one, what to test and how to tell us). CI publishes it marked
+  as a pre-release and "Latest" stays the last full release. Its version is the whole text (32 characters at most), so
+  it links only with itself. The full release's notes start from the beta's.
 - Actions > Release > Run workflow (no tag) builds only: the packages stay
   as the run's artifacts, version 0.1 / from `git describe`.
 

@@ -161,6 +161,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/Cab603-linux-x64.tar.gz dist/Cab603-windows-x64.zip dist/Cab603-android-arm64.apk \
+          # a tag with a suffix (v0.4.0-beta.1) is a pre-release: "Latest" stays the last full one
+          pre=(); case "$GITHUB_REF_NAME" in *-*) pre=(--prerelease --latest=false) ;; esac
+          gh release create "$GITHUB_REF_NAME" "${pre[@]}" dist/Cab603-linux-x64.tar.gz dist/Cab603-windows-x64.zip dist/Cab603-android-arm64.apk \
             --repo "$GITHUB_REPOSITORY" --title "Cab603 $GITHUB_REF_NAME" \
             --notes-file "release-notes/$GITHUB_REF_NAME.md" --generate-notes   # ours first, GitHub's list of changes after

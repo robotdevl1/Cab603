@@ -123,7 +123,7 @@ tools/dev/regress.sh [NAME...] [--accept]    # game-level runs against ref/regre
 tools/build_ubuntu24.sh [--with-data]        # the package: shareable (no game data); --with-data: the maintainer's own
 core/tools/build_windows.sh [--package]           # Windows, cross-compiled (MinGW-w64) -> build-win/, dist/Cab603-win64.zip
 core/tools/dev/win_check.sh [import|race|jit|kept|window]   # the Windows build under Wine against Linux's
-git tag -a vX.Y.Z -m "vX.Y.Z: ..." && git push origin main vX.Y.Z   # a release: needs release-notes/vX.Y.Z.md first (summary + New / Fixed / Changed; CI refuses without); CI builds and publishes (TECHNICAL 16 "Making a release")
+git tag -a vX.Y.Z -m "vX.Y.Z: ..." && git push origin main vX.Y.Z   # a release: needs release-notes/vX.Y.Z.md first (summary + New / Fixed / Changed; CI refuses without); CI builds and publishes; `vX.Y.Z-beta.N`: a pre-release (TECHNICAL 16 "Making a release")
 python3 -m venv build/guide-venv && build/guide-venv/bin/pip install -r guide/requirements.txt   # once
 build/guide-venv/bin/mkdocs build --strict -f guide/mkdocs.yml && core/tools/dev/check_sharing.py build/guide-site   # the guide -> build/guide-site
 core/tools/build_android.sh [--app [--release]]   # cab603_headless for ARM64 -> build-android/, run over adb; --app: the APK -> build-android-app/cab603.apk (TECHNICAL 17)
