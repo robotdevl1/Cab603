@@ -52,6 +52,7 @@ the way a PC game is drawn:
 - 🖥️ **Any resolution, any shape.** From 4:3 up to 32:9, with the race HUD moved out to the edges.
 - ✨ **Smooth motion** at your monitor's refresh rate, up to 8x MSAA, per-pixel lighting, and textures that no longer shimmer.
 - 🌤️ **Live car shadows, ambient occlusion, bloom and HDR.** All optional; one **Quality** setting, Lowest to Highest, picks the picture for your machine.
+- ☀️ **The arcade's sunlight**: roads, lines and walls as bright as on the cabinet, or held back for darker asphalt (Settings > Full sunlight).
 - 🔍 **3D resolution** from 50% to 200%, its own setting: the HUD and menus stay sharp.
 - 🪞 **Reflections**: the sky, the road and the walls in the cars' paint and windows (off by default).
 - 🌧️ **Wet road**: the track after the rain mirrors the cars, the walls and the sky (off by default).

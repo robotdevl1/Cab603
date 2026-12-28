@@ -8633,3 +8633,18 @@ where the car is: by the sky its probes see (`probe_at`), so they come on by the
 - **From the board's RAM, not from what is drawn**, so the bumper view, which draws no car of one's own, has them too.
 - **Needs Baked light** (`viewport_light` lights only such a viewport). Daytona's own courses are in daylight and have no probes; SUPER BEGINNER has none either.
   EXPERT's night road is self-lit and takes no light: no lamps there but in its dark places.
+
+### Daytona's light past white (2026-12-28; issue #7; Settings > Full sunlight)
+
+- **The report**: the asphalt darker than Supermodel's and other ports'. True, and no enhancement's doing: arcade or enhanced lighting, any
+  texture filter or MSAA, the road measures the same.
+- **The cause**: we held a polygon's light (sun x N.L + ambient) at 1 on Daytona's Step 2.1 board, where the board lets it pass
+  (core TECHNICAL 5 "A Step 2.x game's light past white"). The cap was kept on 2026-12-07 before any comparison with Supermodel's Daytona.
+  A second, smaller cause: the road's microtexture was not drawn (core TECHNICAL 5x).
+- **Measured**, BEGINNER, the countdown's "2", the road left of the car (red, 0-255): before 77 with the microtexture alone, now 140, our own Supermodel run 136. The reporter's
+  picture 134, ours at the same place 137 (75 capped, 63 before both). The yellow glow behind the countdown's numbers came back too: the cap hid it.
+- **The setting**: on by default (the maintainer, 2026-12-28); off is the look up to v0.4.0-beta.1, but for the microtexture. `full_sun` in the settings file,
+  `--no-full-sun` headless; in no Quality level; no row for Scud Race Plus (Step 1.5: always past white). It goes for the whole
+  walk (`RaceExtras::light_past_white`), so for the dome and for Daytona's cars on Scud's courses. Both off, three pictures are byte-equal to the old build's.
+- **Driving Supermodel in Daytona 2**: `vpad.py`'s gas did not confirm its selects (not looked into); left to time out, the race's rolling
+  start comes about frame 5700 and the "2" at 6600 (`--fps 57.524`, coin 1300, start 1400-2260).

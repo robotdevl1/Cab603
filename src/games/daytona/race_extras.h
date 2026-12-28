@@ -26,6 +26,9 @@ struct RaceState {
     std::atomic<bool> reflections{false};
     // the setting "Wet road" (the same way): the ground mirrors what stands over it (core TECHNICAL 5u)
     std::atomic<bool> wet_road{false};
+    // the setting "Full sunlight" (the same way): sun and ambient light together past 1, as on the
+    // board (TECHNICAL "Daytona's light past white"); off: held at 1, darker roads
+    std::atomic<bool> full_sun{true};
     // the setting "Headlights" (the same way): the cars' lamps light their way where a Scud course is dark (core TECHNICAL 5v)
     std::atomic<bool> headlights{false};
     // a Scud pack's light (TECHNICAL 5d): the settings "Baked light" (cars
@@ -57,6 +60,7 @@ struct RaceState {
     int live = 0;                     // car_shadow, this walk
     bool reflect = false;             // reflections, this walk
     bool wet = false;                 // wet_road, this walk
+    bool full = true;                 // full_sun, this walk
     bool lamps = false;               // headlights, this walk
     // live shadows and reflections, this walk: the places (world) of the cars, and the nodes that
     // may be theirs: what each made (Scene's instances), its place in the world and in view space
@@ -123,6 +127,7 @@ struct RaceExtras final : SceneExtras {
     Car at_car_node(const CarNode&, SceneDraw&) const override;
     void after_car_node(const CarNode&, uint32_t vertices, SceneDraw&) const override;
     void built(Scene&) const override;
+    bool light_past_white() const override { return !st || st->full; }
     bool keep_hidden() const override { return st && st->live > 0; }   // whole cars cast, not only the sides the eye sees
 
 private:

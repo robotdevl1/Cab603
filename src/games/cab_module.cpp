@@ -101,6 +101,7 @@ void Module::render_flags() {
     race_state.car_shadow = opts.car_shadow;   // read by the scene thread's next walk
     race_state.reflections = opts.reflections;   // (as car_shadow)
     race_state.wet_road = opts.wet_road;
+    race_state.full_sun = opts.full_sun;
     race_state.headlights = opts.headlights;
     race_state.baked_light = opts.baked_light;   // (as car_shadow)
     race_state.flame_light = opts.flame_light;

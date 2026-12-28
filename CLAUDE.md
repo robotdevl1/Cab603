@@ -145,6 +145,10 @@ More: the rules for the area being edited; the skills.
    do its Next task without asking again, unless it waits on the maintainer.
 2. **Find out, don't guess**: MAME has the hardware (skill `mame-reference`);
    Supermodel second. Guesses are written as guesses.
+   **Issues** (maintainer, 2026-12-28): at the start of every session, and again before the
+   last reply, `gh issue list -R robotdevl1/Cab603 --json number,title,updatedAt,comments --jq '.[]|"#\(.number) \(.title) | \(.updatedAt) | \(.comments|length) comments"'`;
+   compare with the **Issues seen** line in `local/HANDOVER.md`'s Current stage, tell the maintainer of
+   any new issue or comment (one line each), then update that line. Tell only: no fix or answer unless asked.
 3. **Keep the context small**: get facts from tools that print a few lines
    (counts, `head`, `tail`, `grep`), never raw dumps, long logs or listings;
    one contact sheet instead of many pictures; long searches and trace diffs

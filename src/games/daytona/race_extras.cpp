@@ -109,6 +109,7 @@ void RaceExtras::begin(uint32_t picture) const {
     t.live = t.car_shadow;
     t.reflect = t.reflections;
     t.wet = t.wet_road;
+    t.full = t.full_sun;
     t.lamps = t.headlights;
     t.car_places.clear();
     t.player_placed = false;

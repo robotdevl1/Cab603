@@ -149,6 +149,14 @@ our board and against Supermodel's picture (read and run, never copied).
   blue sky stands in, which is wrong under a roof
   (`core/src/core/video/reflect.cpp`).
 
+- **Full sunlight** (Settings; on by default): not an effect but a correction.
+  On the later boards sun and ambient light together may pass 100%, and
+  Daytona 2's road is lit that way. We held it at 100% at first, and a
+  player noticed: the asphalt was half as bright as Supermodel's. Off brings the
+  darker look back, for those who had come to like it. The same report
+  turned up the microtexture, a fine grain the board mixes into a near road,
+  which we had never drawn (`core/src/core/video/scene.cpp`, `texel.glsl`).
+
 - **Wet road** (Settings; off by default): the track mirrors what stands over
   it. The game never says which polygons are road, so they are found: nearly
   level, seen from above, not part of a car, and grey or blue rather than green

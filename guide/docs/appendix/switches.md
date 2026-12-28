@@ -170,7 +170,8 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_NO_SPOT` | the Real3D spotlight not drawn |
 | `M3_FULL_LIGHT` | every polygon at full light |
 | `M3_SUN_MAME` | the sun's direction with MAME's sign |
-| `M3_SM_LIGHT=0\|2` | the newer boards' lighting: off / also for Daytona 2 (default on for Scud) |
+| `M3_SM_LIGHT=0\|2` | the newer boards' lighting, brighter than white: off / always (default on for Scud, and for Daytona 2 with Full sunlight; headless: `--no-full-sun`) |
+| `M3_MICROTEXTURE=0` | the fine grain on near roads and grass not drawn |
 | `M3_VP_LIGHT_FROM=NODE` | every viewport lit as that one |
 | `M3_TRANS_LAYERS=0` | the second translucency layer blended whole, as the first |
 | `M3_LAYER0_ALL`, `M3_LAYER0_ALPHA=A` | the first translucency layer blended whole / its least alpha kept as nearest |
