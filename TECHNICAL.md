@@ -4449,6 +4449,18 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     lane. SUPER BEGINNER has only kinds 1 / 5 / 8. Not yet tied to Scud's
     pit behaviour (the pit plan, PROGRESS).
 
+### Run-off does not slow the car (issue #9, 2026-12-29; open)
+
+  - **0x8A does not slow the car** (corrects "slows the car as Scud does" in
+    "Off the road" above). Measured with `M3_DRIVE_STATE=1 M3_DRIVE_EVERY=25
+    M3_DRIVE_OFFSET=U --drive 3000`, gas held: on Daytona's own BEGINNER
+    (offset -14) the grass gives wheel bits 0x8004, so by "Surface kind bits"
+    attribute 0x92: 320 -> 124 km/h in about 225 frames; on its 0x0400 (0x8A) strips
+    the car speeds up again, 123 -> 191. On the graft's BEGINNER DAY (offset
+    -12), all four wheels on 0x0400: 342 km/h held. So Scud's kinds 2 / 10
+    want 0x92, which hung MEDIUM at ~5440 (stray read of 0x00800000 at pc
+    0x47270, "Off the road"): that has to be understood first. Not fixed.
+
 ### Kind 6 is a wall (2026-12-16)
 
   - **Kind 6 is a wall** (the maintainer's SER8 report: on BEGINNER NIGHT
