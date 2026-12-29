@@ -204,7 +204,7 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_LOG_GPU_TIME` | the GPU's own time by timestamps, whole and by pass (the window: three lines every 5 s, with how long a picture took from begun to done) |
 | `M3_FRAMES_IN_WORK=1` | each picture waits for the one before, as before two were in work |
 | `M3_SCALE_3D=P` | the 3D drawn at P percent of the picture's size (25-200), over the setting |
-| `M3_HUD_WHOLE` | `1`: the HUD's 3D, when the 3D is scaled or blurred, in one pass over the whole picture; `0`: in boxes. Unset: whole on AMD's own driver only |
+| `M3_HUD_OVER` | `1`: the HUD's 3D, when the 3D is scaled or blurred and anti-aliased, drawn apart and laid on the picture; `0`: over a copy of the picture. Unset: apart on AMD's own driver only |
 | `M3_PRINT_HUD_LOTS` | the boxes the HUD's 3D is drawn in at full size, when the 3D is scaled |
 | `M3_AO=N` | ambient occlusion's level (0 off, 1 low, 2 medium, 3 high), over the setting |
 | `M3_AO_SHOW=1` | the occlusion alone instead of the opaque polygons, white where open (with a level) |
