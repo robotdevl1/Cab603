@@ -484,5 +484,7 @@ Optional, for later (not planned):
 
 ## Open problems
 
+- **To consider later: Android 10** (asked on YouTube, 2026-12-30). Older than what we support: Android 12 (API 31) is the least, Android 10 is API 29.
+  Not looked into yet: what in the app needs 31, and whether phones that old have a good enough Vulkan 1.1 driver and the speed.
 - (Fixed in Reel603, 2026-12-15: its tile stencil's bit
   order and `shots.lua`'s presses, as found here; TECHNICAL.md 3, 5.)
