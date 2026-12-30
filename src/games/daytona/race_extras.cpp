@@ -285,7 +285,8 @@ SceneExtras::Car RaceExtras::at_car_node(const CarNode& cn, SceneDraw& d) const 
             if (top == cn.top) break;
             if (!top) { top = cn.top; break; }
         }
-    if ((t.live || t.reflect || t.wet) && cn.placed && !cn.moved_only && live_shadow_node(cn, d) && t.live) return Car::Hide;
+    t.follow = d.scene().blurred;
+    if ((t.live || t.reflect || t.wet || t.follow) && cn.placed && !cn.moved_only && live_shadow_node(cn, d) && t.live) return Car::Hide;
     if (toy_cars.empty() || !pack || pack->toy_first.empty()) return Car::Walk;
     // SUPER BEGINNER's toys (TECHNICAL 15): a node of one of Daytona's AI
     // cars (its own matrix puts it at the car's place: body, shadow,
@@ -409,7 +410,7 @@ void RaceExtras::built(Scene& s) const {
             }
         }
     }
-    if (!(t.live || t.reflect || t.wet) || !t.have_view || t.car_places.empty()) return;
+    if (!(t.live || t.reflect || t.wet || t.follow) || !t.have_view || t.car_places.empty()) return;
     auto main_view = [&](const SceneViewport& v) { return v.priority == 0 && v.x <= 1.0f && v.x + v.w >= 495.0f; };
     std::vector<uint8_t> has_cars(s.viewports.size(), 0);
     // a car set down on the road (LIVE_DROP): not one the eye is in, and less and
@@ -472,6 +473,7 @@ void RaceExtras::built(Scene& s) const {
             reach(s.alpha, in.first_alpha, in.alpha_count);
             if (!small) continue;
             in.dry = true;
+            in.followed = t.follow && t.player_placed && car == &t.car_places[t.player_at];
             if (t.reflect) s.mark_reflects(in);
             if (!t.live) continue;
             s.mark_caster(in);
@@ -549,6 +551,7 @@ void RaceExtras::after_car_node(const CarNode&, uint32_t vertices, SceneDraw& d)
         // (the first only: in the attract's garage each of the crew is a node at the car's
         // place too, 600-2900 vertices, listed after the body; each laid a car's dark patch)
         if (t.part_player && vertices >= 600 && !t.player_placed) {
+            t.player_at = t.car_places.size();
             t.player_placed = true;   // (a body, ~2000 in the chase view; a puff of tyre smoke, rigid and at the car's place too, has 6: bug 13)
             t.car_places.push_back({{p.at[0], p.at[1], p.at[2]}, {p.up[0], p.up[1], p.up[2]}, {p.along[0], p.along[1], p.along[2]}});
             t.have_view = true;
@@ -638,7 +641,7 @@ void RaceExtras::draw_toy(int car, SceneDraw& dr) const {
         t.player_toy_build = t.picture;
     }
     Scene& s = dr.scene();
-    const size_t o0 = s.opaque.size();
+    const size_t o0 = s.opaque.size(), i0 = s.instances.size();
     uint32_t from = first[c], to = first[c + 1];
     if (c < d.toy_cycle.size() && d.toy_cycle[c] && to > from) {
         // poses in turn (SB's cat special): by the player's distance travelled,
@@ -676,6 +679,7 @@ void RaceExtras::draw_toy(int car, SceneDraw& dr) const {
         }
         dr.draw(&d.mem, d.toy_nodes[k], &d.toy_mats[size_t(k) * 12], salt, true);
     }
+    if (car == 0) for (size_t i = i0; i < s.instances.size(); i++) s.instances[i].followed = true;
     static const bool print_size = getenv("M3_PRINT_TOY_SIZE") != nullptr;   // debug: each kind's extents in the car's axes (once)
     static uint32_t sized[8];
     if (print_size && c < 256 && !(sized[c / 32] >> (c % 32) & 1) && s.opaque.size() > o0) {

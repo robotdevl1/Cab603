@@ -4428,7 +4428,7 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     byte-equal on all five courses): 2, 6, 10 -> 0x8A (**6 corrected
     2026-12-16**: a wall, 0x95; "Kind 6 is a wall") (Daytona's own, ~2-4
     wide strips; slows the car as Scud does). (**Corrected 2026-12-30**: it does not
-    slow a car; now 0x92, "Run-off slows the car".) Not 0x92: with it MEDIUM
+    slow a car; kind 2 is now 0x92, "Run-off slows the car".) Not 0x92: with it MEDIUM
     hangs at ~5440 after a stray read of 0x00800000 at pc 0x47270 (likely
     an effect reading one of BEGINNER's replaced tables; not followed).
     Kind 9 (1-2 quads a course) stayed 0x95 (**corrected 2026-12-05**: it is
@@ -4474,11 +4474,16 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
   - **Fix** (`scud_graft.cpp`): `rules` takes out that routine's "course 1?"
     branch (0x47124) while a Scud course is in the slot, so it returns as on
     Daytona's other courses (the recompiler told through `code_written`; put
-    back by `undo`); `kind_attr` gives kinds 2 and 10 0x92. **The pit lane's
-    floor stays 0x8A**: kind 10 lies all round a course, so its quads whose
-    middle is within 10 units of the line from the pit-in bar along the lane
-    to the join (`Pit::floor`; 88 / 95 / 116 / 58 quads on BD / MEDIUM / BN /
-    EXPERT). Program and tool byte-equal on all five courses.
+    back by `undo`); `kind_attr` gives kind 2 0x92.
+  - **Kind 10 is paved, not grass** (corrected 2026-12-30, the maintainer on the SER8:
+    BEGINNER NIGHT's strip between the pit lane and the line slowed the car and the
+    crew called it off the road; Scud treats it as road). It had been made grass with kind 2,
+    but for the pit lanes' floor. Scud's own program, its pack runs steered off the line
+    (`M3_DRIVE_OFFSET`, `M3_STEER_EVERY`): on kind 2 (BN's median, x -92) 320 -> 87 km/h;
+    with the whole car on kind 10 it gains about 5 km/h in 10 frames, as on the road (BD, BN,
+    EXPERT; MEDIUM gave no sample). So 10 -> 0x8A everywhere, and the pit lane needs no
+    rule of its own. The signs at BN z 350-500 stand on kind 10, the others on grass.
+    Program and tool byte-equal on all five courses.
   - **Checked** (headless, 9000 frames, released against fixed): all four
     wheels off at offset -12, mean speed BD 206 -> 137 km/h, MEDIUM 211 -> 143,
     BN 248 -> 149, EXPERT 198 -> 142; SUPER BEGINNER (no kind 2 / 10) differs

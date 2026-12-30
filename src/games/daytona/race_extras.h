@@ -62,12 +62,14 @@ struct RaceState {
     bool wet = false;                 // wet_road, this walk
     bool full = true;                 // full_sun, this walk
     bool lamps = false;               // headlights, this walk
+    bool follow = false;              // motion blur (Scene::blurred), this walk: the player's car marked
     // live shadows and reflections, this walk: the places (world) of the cars, and the nodes that
     // may be theirs: what each made (Scene's instances), its place in the world and in view space
     struct CarPlace { float at[3], up[3], along[3]; };   // up, along: the car's own, unit
     struct CarPart { float at[3], view[3], up[3], along[3]; uint32_t first, count; };
     std::vector<CarPlace> car_places;
-    bool player_placed = false;   // the player's car is among them
+    bool player_placed = false;   // the player's car is among them,
+    size_t player_at = 0;         // here
     std::vector<CarPart> car_parts;
     bool part_open = false;           // the node being walked is one (its count at after_car_node)
     bool part_player = false;         // rigid, at the player's place: its car if it is a whole body
