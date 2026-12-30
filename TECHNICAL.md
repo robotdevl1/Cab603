@@ -1430,7 +1430,8 @@ logo, the modes in `main.cpp`.
   again. Silent in the pause menu. `M3_AUDIO_WAV=FILE` (debug) writes all
   that went to the sound device: checked, music from 1 s on, unbroken,
   tunes switching.
-- **Volumes**: Volume (all: the SDL stream's gain), Music (`Dsb2::volume`
+- **Volumes**: Volume (all: the SDL stream's gain; since 2026-12-30 up to 200,
+  above 100 through a limiter: core TECHNICAL 6 "Volume above 100"), Music (`Dsb2::volume`
   of the board's DSB2 and the menu's), Effects (`Model3::sfx_volume`,
   the sound board's samples scaled before the DSB2 adds its music).
   Defaults (the maintainer, 2026-12-16): Music 100, Effects 80 (`Settings`;

@@ -129,7 +129,9 @@ options pages, and the entries of the main menu's Game.
   voices, engine,
   menu music), menu colour, the controls, and the Game options of each
   game.
-- **Volumes**: Volume is the SDL stream's gain; Music scales the DSB2's
+- **Volumes**: Volume is the SDL stream's gain up to 100; from there to
+  200 our own limiter makes the sound louder and eases loud peaks down, 2 ms
+  ahead of them, instead of clipping them. Music scales the DSB2's
   output ([6a](../6-sound/6a-sound.md)); Effects scales the sound board's
   samples before the DSB2 adds its music; Engine is the player's own
   engine's share of those ([6a](../6-sound/6a-sound.md)). Voices is Daytona 2's

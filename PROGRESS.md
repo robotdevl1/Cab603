@@ -168,6 +168,7 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
+  Since v0.4.0-beta.4 (2026-12-30): **Volume up to 200**, peaks held instead of clipped (issue #6; core TECHNICAL 6 "Volume above 100").
   Since v0.4.0-beta.4 (2026-12-30): **the grass slows the car on Scud's courses** (issue #9; TECHNICAL "Run-off slows the car"); open there: the roadside signs the car goes through, or that fly off without a sound.
   Since v0.4.0-beta.2 (2026-12-28): **motion blur on AMD's Windows driver** (issue #8: noise; beta 3's trial fix failed; since v0.4.0-beta.4 the HUD's 3D is drawn apart there; not reproduced here, confirmed fixed by the reporter 2026-12-30, 3D at 100% and 67%; core TECHNICAL 5i).
   Since v0.4.0-beta.1 (2026-12-28): **Daytona's roads as bright as the arcade's** (issue #7; Settings > Full sunlight, on by default; TECHNICAL "Daytona's light past white") and the road's fine grain (microtextures, core TECHNICAL 5x).
