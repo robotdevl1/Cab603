@@ -317,6 +317,7 @@ Chapters [12b](../12-scud/12b-graft.md), [12e](../12-scud/12e-race.md),
 | `M3_PRINT_SHELL`, `M3_HIT_FLAT` | the specials' boosts, shells and hits / one reach for every car |
 | `M3_PRINT_LANE` | a Scud course's pit lane (its middle, ground quads, walls) when grafted; after GOAL!, when the car is taken into the lane or held off a wall |
 | `M3_PRINT_BOWLING=1\|N`, `M3_NO_BOWLING`, `M3_BOWLING_KNOCK` | the bowling pins: each ball / off / every pin knocked over |
+| `M3_PRINT_SIGNS=1\|N`, `M3_NO_SIGNS` | Scud's roadside signs: each one hit and come to rest / the loose ones every N frames; (headless) the pack's recorded signs, as before |
 | `M3_NO_TOYS` | (headless) Daytona's own AI cars, no special-car looks |
 | `M3_PRINT_PLAYER_TOY`, `M3_PRINT_TOY_NEAR`, `M3_PRINT_TOY_WORDS` | the player's special car in view / nodes near it / its parts' words |
 | `M3_PRINT_TOY_SIZE`, `M3_PRINT_TOY_YAW`, `M3_PRINT_TOY_BODY` | each special's size / its turn and place / which node is its body |

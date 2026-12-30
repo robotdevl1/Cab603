@@ -58,7 +58,8 @@ void draw_hud(const Hud& h, uint32_t* rgba, int width);
 int score_of(const std::vector<int>& balls, int* frame_now = nullptr, bool* next_full = nullptr);   // next_full: the next ball meets all ten
 
 // one object for the scene: a node of the pack's memories and its world matrix (rows x, y, z, translation)
-struct Object { uint32_t node; float m[12]; };
+// (home: where the pack recorded it standing, whose baked light it keeps)
+struct Object { uint32_t node; float m[12]; float home[3] = {}; bool has_home = false; };
 
 // Daytona's cars' places for the toys drawn in their place (Scene::toy_cars;
 // TECHNICAL 15): by car number (0 the player's) x, y, z now and x, y, z at the

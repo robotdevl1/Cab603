@@ -169,7 +169,8 @@ Open:
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
   Since v0.4.0-beta.4 (2026-12-30): **Volume up to 200**, peaks held instead of clipped (issue #6; core TECHNICAL 6 "Volume above 100").
-  Since v0.4.0-beta.4 (2026-12-30): **the grass slows the car on Scud's courses** (issue #9; TECHNICAL "Run-off slows the car"); open there: the roadside signs the car goes through, or that fly off without a sound.
+  Since v0.4.0-beta.4 (2026-12-30): **the grass slows the car on Scud's courses** (issue #9; TECHNICAL "Run-off slows the car").
+  Since v0.4.0-beta.4 (2026-12-30): **the roadside signs on Scud's courses are knocked over** by every car, with Scud's own sounds (issue #9; TECHNICAL "The roadside signs").
   Since v0.4.0-beta.2 (2026-12-28): **motion blur on AMD's Windows driver** (issue #8: noise; beta 3's trial fix failed; since v0.4.0-beta.4 the HUD's 3D is drawn apart there; not reproduced here, confirmed fixed by the reporter 2026-12-30, 3D at 100% and 67%; core TECHNICAL 5i).
   Since v0.4.0-beta.1 (2026-12-28): **Daytona's roads as bright as the arcade's** (issue #7; Settings > Full sunlight, on by default; TECHNICAL "Daytona's light past white") and the road's fine grain (microtextures, core TECHNICAL 5x).
   Since v0.3.1 (2026-12-24): **a wet road** (Settings > Wet road, off by default; TECHNICAL "The wet road"; not yet seen on the 780M PC); **headlights** in the dark parts of Scud's courses (Settings > Headlights, off by default; TECHNICAL "Headlights"); a **sound test** (Settings > Sound test: every tune, 608 effects of Daytona 2 and 157 of Scud); **motion blur** (Settings > Motion blur: Off, Low, High; off by default; core TECHNICAL 5t; not yet timed on the 780M PC), smooth motion keeps a car's

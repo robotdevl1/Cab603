@@ -10,6 +10,7 @@
 #include "daytona/dome.h"
 #include "daytona/race_extras.h"
 #include "scud/scud_bowling.h"
+#include "scud/scud_signs.h"
 #include "scud/scud_graft.h"
 #include <memory>
 #include <string>
@@ -51,6 +52,7 @@ private:
 
     m3::DomeChoice dome_choice;            // VIEW held on the course select: the other scenery for that game
     m3::scud_graft::Hook scud_hook;        // --scud-course
+    m3::signs::Game signs;                 // Scud's roadside signs (scud_signs.h)
     m3::bowling::Game bowling;             // SUPER BEGINNER's pins (with --scud-course 4)
     std::shared_ptr<const std::vector<uint32_t>> hit_art;   // the tank's hit counters' row (SB's pack)
     bool bowling_on = false;

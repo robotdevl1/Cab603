@@ -167,7 +167,7 @@ void Module::after_frame(m3::Model3& board) {
         });
         if (scud_hook.asking && scud_course_dev >= 0) scud_hook.choose(scud_course_dev, mirror_dev);   // else our select (hold, the board stopped)
         if (scud_ask == 0) scud_passing = scud_hook.unseen();
-        m3::d2_board(board).special_sounds(board, sh->data_root + "/scudplus", scud_hook.special_now(board) >= 0, scud_hook.sounds);   // SB's special: Scud's sound board
+        m3::d2_board(board).special_sounds(board, sh->data_root + "/scudplus", scud_hook.special_now(board) >= 0 || scud_hook.signs(), scud_hook.sounds);   // the signs hit, SB's special: Scud's sound board
         if (scud_hook.racing() >= 0 && scud_hook.racing() != was) scud_packs->want(scud_hook.racing());
         // SUPER BEGINNER's bowling pins (scud_bowling.h): a new game each time it is raced
         if (scud_hook.racing() == m3::bowling::COURSE) {
@@ -182,6 +182,7 @@ void Module::after_frame(m3::Model3& board) {
                 }
             bowling.frame(board);
         }
+        if (scud_hook.signs()) signs.frame(board, scud_hook.graft.signs, scud_hook.sounds);
         if (scud_hook.racing() != was)
             printf("course: %s\n", scud_hook.racing() >= 0 ? ("Scud Race's " + std::to_string(scud_hook.racing())).c_str() : "Daytona's BEGINNER");
     }
@@ -201,8 +202,9 @@ void Module::scene(m3::Model3& board, m3::Scene& sc) {
     if (our_select())   // our select over Daytona's (and its "course decided" after the pick): its checker and turning car (0x30200-0x30310), its red bracket
         sc.hide = {{0x30200, 0x30310}, {0x7A200, 0x7A210}};
     rx.objects.clear();
-    rx.objects_hide = 0;
-    if (rx.pack_hold && scud_hook.racing() == m3::bowling::COURSE) { bowling.objects(rx.objects); rx.objects_hide = m3::bowling::PIN_NODE; }
+    rx.objects_hide.clear();
+    if (rx.pack_hold && scud_hook.racing() == m3::bowling::COURSE) { bowling.objects(rx.objects); rx.objects_hide = {m3::bowling::PIN_NODE}; }
+    if (rx.pack_hold && scud_hook.signs()) { signs.objects(scud_hook.graft.signs, rx.objects); rx.objects_hide = scud_hook.graft.signs.nodes; }
     if (rx.pack) rx.pack->track_at(board.frame, rx.objects);   // SB's cat and rat, on their own clock
     rx.toy_cars.clear();
     rx.toy_lifts.clear();

@@ -53,6 +53,7 @@ add_custom_target(version_cpp
 add_library(cab603_game STATIC
   src/games/scud/scud_graft.cpp
   src/games/scud/scud_bowling.cpp
+  src/games/scud/scud_signs.cpp
   src/games/scud/scenery_packs.cpp
   src/games/scud/course_pictures.cpp
   src/games/daytona/d2_board.cpp

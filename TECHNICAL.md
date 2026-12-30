@@ -4487,8 +4487,52 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     now `M3_DRIVE_VIA='-88,340;-112,290;-136,265;-136,250'
     M3_DRIVE_VIA_FROM=5350` with the gas let go at 5300-5420 (the old one, over
     the grass at speed, misses). Not checked: the window, linked, by hand.
-  - **The signs** (issue #9's other half: the car goes through most roadside
-    signs, some fly off without a sound): not looked into.
+  - The other half of issue #9: "The roadside signs", below.
+
+### The roadside signs (issue #9, 2026-12-30)
+
+  - **The report**: on Scud's courses the car goes through the signs by the
+    road; some fly off, oddly and without a sound. **The cause**: they were
+    only pictures. The pack's recorder kept Scud's signs as objects, in the
+    poses its own cars left them in (BN's barrier: 1012 poses of 15 signs), so
+    they stood, were missing or flew as the recording went, whatever
+    Daytona's car did.
+  - **In Scud's program** (`fn.py --set scudplus`; the places found by looking
+    for the pack's origins in the ROM): a course's record (0xFFF50D0C + 0x80 a
+    course, +0x10) points to its list of things by the road, 0x20 bytes each,
+    ending with -1: a number and the yaw (halfwords), the pitch (halfword +4),
+    x, y, z (+8), the routine that runs it (+0x14), that routine's word
+    (+0x18). Routine **0x39488 is a loose sign**, 53 in all: BEGINNER DAY 5,
+    MEDIUM 14, BEGINNER NIGHT 15, EXPERT 19, SUPER BEGINNER none. Its word
+    points to its kind: the object number, three sound commands (the third is
+    played), mass, moments per mass, bounce, friction, the centre of mass, and
+    6-10 corners from it. Each frame (0x39614) all the cars are tried against
+    each as a box; a hit pushes the sign (the car is **not** slowed), and the
+    player's car sounds 0xA01124-0xA01126 (from mode 0x12 on, 0x104004: not in
+    the attract). A
+    fallen sign stays where it lies; one off the course's ground is dropped.
+  - **How Scud's fly** (the poses followed through the packs): 25-90 units a
+    second, 10-55 radians a second, up to 58 units high, at rest 8-320 on.
+  - **Ours** (`src/games/scud/scud_signs.*`; our own bodies, after the pins'):
+    `read` takes places, kinds and the road's polygons from the player's Scud
+    ROM as the graft is made (nothing of it in the program: only the seven
+    object numbers and their model nodes). `Game::frame` pushes them with
+    Daytona's 40 cars (a box 2 x 1.6 x 4.6, its speed from its last place),
+    4 steps a frame, gravity 9.8; the spin held to 20, the friction on the
+    road at least 0.8 (with Scud's 0.4 one slid 250 units). A car's nose
+    lifts them a little. All stand again before each race. The pack's own are left out
+    (`RaceExtras::objects_hide`, now a list); ours keep the light baked for
+    the recorded one at that place (`DomePack::recorded_at`): no new packs.
+    The sound: Scud's own, by its sound board as for SB's specials
+    (`special_sounds`), which rests 4 s after the last; not in the staff roll.
+  - **Checked** (headless, `M3_PRINT_SIGNS=1`, `--drive 3000`,
+    `M3_DRIVE_OFFSET` 15 / 9 / -7 / -7 on courses 0-3): hit by the player on
+    BD, MEDIUM and BN, by AI cars on EXPERT and MEDIUM; pictures of all
+    four (EXPERT's standing); BN in the window too; the sound begins with the hit (1350-1800 RMS over the game's
+    3000-4000) and is silent before it. A test without a game (`signs`).
+    regress, exactness, ctest and the Windows build pass.
+    Not checked: by ear, by hand, EXPERT's hit by the player, on the phone;
+    linked play, where each machine moves its own signs.
 
 ### Kind 6 is a wall (2026-12-16)
 

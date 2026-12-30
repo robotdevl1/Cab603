@@ -102,7 +102,7 @@ void DomePack::substitute(const RaceExtras& x, const float cam[3], const float v
     out.mem = &mem;
     const bool vl = baked_light && vlight_first.size() == sections.size() + 1;
     for (uint32_t i : list) {
-        if (x.objects_hide && i >= course_sections && sections[i] == x.objects_hide) continue;   // ours instead (x.objects)
+        if (i >= course_sections && std::find(x.objects_hide.begin(), x.objects_hide.end(), sections[i]) != x.objects_hide.end()) continue;   // ours instead (x.objects)
         Item it{sections[i], &mats[size_t(i) * 12], nullptr, 0};
         if (vl) {
             it.light_polys = vlight_first[i + 1] - vlight_first[i];
@@ -113,7 +113,29 @@ void DomePack::substitute(const RaceExtras& x, const float cam[3], const float v
         if (sections[i] == SCUD_MEDIUM_HEAD) it.light = nullptr;
         out.items.push_back(it);
     }
-    for (const auto& o : x.objects) out.items.push_back({o.node, o.m, nullptr, 0});
+    for (const auto& o : x.objects) {
+        Item it{o.node, o.m, nullptr, 0};
+        if (const int64_t i = vl && o.has_home ? recorded_at(o.node, o.home) : -1; i >= 0) {   // the light baked for it where it stood
+            it.light_polys = vlight_first[size_t(i) + 1] - vlight_first[size_t(i)];
+            if (it.light_polys) it.light = &vlight[size_t(vlight_first[size_t(i)]) * 8];
+        }
+        out.items.push_back(it);
+    }
+}
+
+int64_t DomePack::recorded_at(uint32_t node, const float at[3]) const {
+    struct Known { const DomePack* pack; size_t n; uint32_t node; float at[3]; int64_t i; };
+    static thread_local std::vector<Known> known;   // (a few dozen places; the pack's list is long)
+    for (const Known& k : known)
+        if (k.pack == this && k.n == sections.size() && k.node == node && !std::memcmp(k.at, at, sizeof k.at)) return k.i;
+    int64_t found = -1;
+    for (size_t i = course_sections; i < sections.size() && found < 0; i++) {
+        const float* m = &mats[i * 12];
+        if (sections[i] == node && std::fabs(m[9] - at[0]) < 0.1f && std::fabs(m[10] - at[1]) < 0.1f && std::fabs(m[11] - at[2]) < 0.1f) found = int64_t(i);
+    }
+    if (known.size() > 256) known.clear();
+    known.push_back({this, sections.size(), node, {at[0], at[1], at[2]}, found});
+    return found;
 }
 
 void DomePack::choose(const float cam[3], std::vector<uint32_t>& out) const {

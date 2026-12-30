@@ -86,10 +86,10 @@ struct RaceExtras final : SceneExtras {
     mutable int sky_x = -1;
     RaceState* st = nullptr;
     // objects of our own drawn with the pack's memories at world matrices (the
-    // bowling pins, scud_bowling.h; SB's cat and rat; the tank's shell); the
-    // pack's recorded objects of node `objects_hide` are then left out
+    // bowling pins, scud_bowling.h; the roadside signs, scud_signs.h; SB's cat and rat; the tank's shell); the
+    // pack's recorded objects of the nodes `objects_hide` are then left out
     std::vector<bowling::Object> objects;
-    uint32_t objects_hide = 0;
+    std::vector<uint32_t> objects_hide;
     // SUPER BEGINNER's toys (TECHNICAL 15): Daytona's cars' places (by car
     // number, 0 the player's); with a pack holding toys, the AI cars found at
     // these places are drawn as its recorded cars

@@ -396,6 +396,14 @@ picture of each pair: Scud's blink, naming the lap about to begin.
     line. Each wall polygon now gets the face bits Daytona's own walls
     follow (checked on all of PE's).
 
+!!! example "Signs the car drove through"
+    Scud's roadside signs are loose bodies that every car knocks about. The
+    scenery pack had only recorded them, as Scud's own cars left them: the
+    player's car went through, and some flew off by themselves, in silence.
+    `src/games/scud/scud_signs.*` now reads their places and shapes from the
+    player's Scud ROM when the course is grafted, moves them as rigid bodies
+    against Daytona's cars, and plays Scud's own three hit sounds.
+
 !!! example "The Hornet"
     PE's special car showed only wheels and driver on Scud's courses: its
     body hangs in PE's fence range, which a pack drops; viewports holding

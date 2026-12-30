@@ -19,6 +19,7 @@
 #include "scud/course_select.h"
 #include "scud/scenery_packs.h"
 #include "scud/scud_bowling.h"
+#include "scud/scud_signs.h"
 #include "scud/scud_graft.h"
 #include "../net/lobby.h"
 #include <atomic>
@@ -176,6 +177,7 @@ private:
     std::thread dome_thread;
     m3::DomeChoice dome_choice;     // VIEW held on the course select: the other scenery for that game
     m3::scud_graft::Hook scud_hook;
+    m3::signs::Game signs;          // Scud's roadside signs (scud_signs.h), on the game thread
     m3::bowling::Game bowling;      // SUPER BEGINNER's pins (scud_bowling.h), on the game thread
     std::shared_ptr<const std::vector<uint32_t>> hit_art;   // the tank's hit counters' row (SB's pack)
     std::atomic<bool> scud_courses{false};   // the Courses option (read by the game thread at Daytona's select)

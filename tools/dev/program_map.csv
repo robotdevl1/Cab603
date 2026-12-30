@@ -245,3 +245,7 @@ dayto2pe,ram,0x5013b2,player_wall_rub,checked,"player car +0x332 (halfword): not
 dayto2pe,ram,0x5011ec,player_wall_drag,checked,"player car +0x16c (float): the drag while rubbing a wall (0 when clear)"
 dayto2pe,ram,car+0x28,car_pitch_yaw,checked,"the car block's pitch (+0x28) and yaw (+0x2a), halfwords, 65536 a turn; ahead = (-sin yaw cos pitch, sin pitch, -cos yaw cos pitch); against the slope and the movement on Scud's MEDIUM (headless, 2026-12-26)"
 dayto2pe,sound,0xa0110000,effect_banks,checked,"effects are A0 bank n: banks 0x11-0x1b sound (608 commands), set-up A0 00 03 A0 75 7F A7 75 7F; scudplus banks 0x10-0x12 (157), set-up A0 00 02 (M3_SOUND_SCAN, 2026-12-27; TECHNICAL 6 'The sound test')"
+scudplus,rom,0xfff50d1c,roadside_lists,checked,"per course (0x80 apart: the course record's +0x10) a pointer to its things by the road, 0x20 bytes each, ending with -1: number and yaw, pitch (+4), x y z (+8), routine (+0x14), its word (+0x18)"
+scudplus,code,0x39488,sign_start,checked,"a loose roadside sign made ready (53 in four courses; its word: the kind, 0xfffc03c8 on: object, 3 sounds, mass, moments, bounce, friction, centre, corners)"
+scudplus,code,0x39614,sign_frame,checked,"each frame: every car as a box against the sign, a hit pushes it (the car is not slowed), the player's sounds the kind's third command from mode 0x12 (0x104004) on; no ground under it: dropped"
+scudplus,ram,0x142000,sign_bodies,checked,"count, then the signs' bodies from +4, 0x1e8 each, at most 39"

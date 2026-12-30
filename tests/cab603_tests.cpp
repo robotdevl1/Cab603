@@ -2,7 +2,7 @@
 // core, checked with no ROM so CI can run them on every push (TECHNICAL 18
 // "The tests"); the core's are core603_tests.cpp.
 //   cab603_tests          every test (CTest runs this)
-//   cab603_tests NAME     one test: settings, arcade_look, link, course_select, select_clock, far_cars, clock_rings
+//   cab603_tests NAME     one test: settings, arcade_look, link, course_select, select_clock, far_cars, clock_rings, signs
 #include "test_main.h"
 #include "net/link.h"
 #include "core/ui/settings.h"
@@ -13,6 +13,7 @@
 #include "core/ui/title_picture.h"
 #include "games/cab_prepare.h"
 #include "games/scud/course_select.h"
+#include "games/scud/scud_signs.h"
 #include "games/daytona/d2_patches.h"
 #include "games/daytona/dome.h"
 #include <array>
@@ -222,6 +223,47 @@ static void test_far_cars() {   // the far cars (d2_patches.h): only the words e
     CHECK(m3::d2_patch_far_cars("scudplus", scud) == 0);
 }
 
+// Scud's roadside signs (games/scud/scud_signs.h): one on a flat road, a car
+// through it, a car beside it
+static void test_signs() {
+    namespace sg = m3::signs;
+    CHECK(sg::read({}, 0, 0, 0).places.empty());   // no ROM: none
+    sg::Layout l;
+    sg::Kind k;
+    k.node = 1; k.sound = 0xa01124;
+    k.inertia[0] = 0.5f; k.inertia[1] = 1.2f; k.inertia[2] = 1.7f;
+    k.bounce = 0.2f; k.friction = 0.4f; k.middle[1] = 1;
+    for (float x : {-1.9f, 1.9f}) for (float y : {-1.0f, 1.0f}) for (float z : {-0.5f, 0.5f}) k.points.push_back({x, y, z});
+    k.touch = k.points;
+    for (float x : {-1.0f, 0.0f, 1.0f}) for (float y : {-0.5f, 0.0f}) k.touch.push_back({x, y, 0});
+    l.kinds = {k};
+    l.places = {{0, {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}}};
+    l.ground = {{{-900, 900, 900, -900}, {-900, -900, 900, 900}, {0, 0, 0, 0}}};
+    auto drive = [&](float x, sg::Game& g) {   // 40 units a second along -z, 15 s; the sounds
+        std::vector<uint32_t> sounds;
+        for (int f = 0; f < 860; f++) {
+            sg::Car c{{x, 0, 20 - 40 * f / 57.5f}, {0, 0, -1}, {0, 1, 0}, {1, 0, 0}, {0, 0, -40}};
+            g.step(l, {c}, sounds);
+        }
+        return sounds;
+    };
+    sg::Game g;
+    g.reset(l);
+    CHECK(drive(6, g).empty());        // past it: still standing
+    CHECK(g.bodies[0].asleep && g.bodies[0].rot[4] == 1);
+    const auto heard = drive(0, g);    // through it
+    CHECK(!heard.empty() && heard[0] == 0xa01124);
+    const sg::Body& s = g.bodies[0];
+    CHECK(s.asleep && !s.gone);        // it has come to rest,
+    CHECK(s.at[2] < -5 && s.at[2] > -300);   // thrown ahead
+    CHECK(s.at[1] > 0 && s.at[1] < 2.3f);    // on the road
+    std::vector<m3::bowling::Object> o;
+    g.objects(l, o);
+    CHECK(o.size() == 1 && o[0].node == 1 && o[0].has_home && o[0].home[2] == 0);
+    g.reset(l);
+    CHECK(g.bodies[0].at[1] == 1 && g.bodies[0].at[2] == 0);
+}
+
 static void test_clock_rings() {   // a Scud pack's rings of poses (dome.h): by phase and place, whole ones only
     std::vector<std::vector<uint32_t>> at;
     std::vector<std::array<float, 3>> places;
@@ -298,5 +340,6 @@ int main(int argc, char** argv) {
         {"select_clock", test_select_clock},
         {"far_cars", test_far_cars},
         {"clock_rings", test_clock_rings},
+        {"signs", test_signs},
     });
 }

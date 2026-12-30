@@ -5,6 +5,7 @@
 // developer's --scud-graft. The same work as tools/dev/scud_course.py graft
 // (byte for byte: the tool is the reference).
 #pragma once
+#include "scud_signs.h"
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -56,6 +57,7 @@ struct Graft {
     // and what a checkpoint adds in Scud by difficulty (frames)
     uint8_t rec[8] = {};
     uint32_t ext[4] = {};
+    signs::Layout signs;   // Scud's loose signs by the road (nothing of the program's: scud_signs.h moves them)
 };
 struct Options {
     bool pit = false;        // test: keep BEGINNER's pit (no Scud pit, the zone not made a dummy)
@@ -204,6 +206,7 @@ struct Hook {
     bool wall_hold = false;     // after the finish, the player's car held off a wall by the lane (finish_in_lane)
     bool unseen() const { return hiding; }
     int racing() const { return applied.on ? graft.course : -1; }   // the Scud course in BEGINNER's slot now
+    bool signs() const { return applied.on && !graft.signs.places.empty(); }   // with loose signs by its road (scud_signs.h)
 };
 
 }  // namespace scud_graft

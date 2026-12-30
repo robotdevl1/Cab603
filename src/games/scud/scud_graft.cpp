@@ -793,6 +793,7 @@ bool make(const std::vector<uint8_t>& pe, const std::vector<uint8_t>& scud, int 
     out.levels = std::move(levels);
     out.course = course;
     memcpy(out.map, out_map, 16);
+    out.signs = signs::read(s, course, se[8], nq);
     for (auto& [a, n] : used) out.rom.push_back({a - BASE, std::vector<uint8_t>(d.begin() + (a - BASE), d.begin() + (a - BASE) + n)});
     std::vector<uint8_t> dir;
     for (int i = 0; i < 14; i++) put32(dir, now[i]);

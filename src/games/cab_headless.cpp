@@ -32,6 +32,7 @@ std::vector<uint8_t> read_file(const std::string& p) {
     std::ifstream f(p, std::ios::binary);
     return std::vector<uint8_t>(std::istreambuf_iterator<char>(f), {});
 }
+const bool no_signs = getenv("M3_NO_SIGNS") != nullptr;   // debug: the pack's recorded signs, as before
 m3::DomePack dome;   // the dome or a Scud course's scenery (--dome, --scenery, --scud-course)
 } // namespace
 
@@ -335,7 +336,7 @@ void Headless::after_frame(m3::Model3& board) {
             fprintf(stderr, "%s\n", e.c_str());
             return false;
         });
-        m3::d2_board(board).special_sounds(board, "data/scudplus", scud_hook.special_now(board) >= 0, scud_hook.sounds);   // SB's special: Scud's sound board
+        m3::d2_board(board).special_sounds(board, "data/scudplus", scud_hook.special_now(board) >= 0 || (scud_hook.signs() && !no_signs), scud_hook.sounds);   // the signs hit, SB's special: Scud's sound board
         if (scud_hook.asking) {
             printf("frame %llu: Daytona's course select: Scud course %d chosen\n", (unsigned long long)board.frame, scud_course);
             scud_hook.choose(scud_course, scud_mirror);
@@ -360,6 +361,7 @@ void Headless::after_frame(m3::Model3& board) {
     if (bowling_on && !hit_art && !dome.hit_art.empty()) hit_art = std::make_shared<const std::vector<uint32_t>>(dome.hit_art);   // the tank's hit row (plan step 5g)
     if (bowling_on && scud_hook.toy_kinds.empty()) scud_hook.toy_kinds = dome.toy_kinds;
     if (bowling_on) bowling.frame(board);
+    if (scud_hook.signs() && !no_signs) signs.frame(board, scud_hook.graft.signs, scud_hook.sounds);   // Scud's roadside signs
 }
 
 void Headless::scene(m3::Model3& board, m3::Scene& scene) {
@@ -370,8 +372,9 @@ void Headless::scene(m3::Model3& board, m3::Scene& scene) {
     if (use_dome && dome_choice.blue) scene.recolour.push_back({m3::PE_SELECT_CORNERS, 0x0000ff});
     if (scud_hook.special_asked(board)) scene.recolour.push_back({m3::PE_CAR_CORNERS, 0x0000ff});
     rx.objects.clear();
-    rx.objects_hide = 0;
-    if (bowling_on) { bowling.objects(rx.objects); rx.objects_hide = m3::bowling::PIN_NODE; }
+    rx.objects_hide.clear();
+    if (bowling_on) { bowling.objects(rx.objects); rx.objects_hide = {m3::bowling::PIN_NODE}; }
+    if (rx.pack && scud_hook.signs() && !no_signs) { signs.objects(scud_hook.graft.signs, rx.objects); rx.objects_hide = scud_hook.graft.signs.nodes; }
     if (rx.pack) rx.pack->track_at(board.frame, rx.objects);   // SB's cat and rat, on their own clock
     rx.toy_cars.clear();
     rx.toy_lifts.clear();

@@ -64,6 +64,7 @@ struct DomePack {
     using Substitute = SceneExtras::Substitute;
     At at_node(NodeAsk&, bool cars_viewport) const;
     void substitute(const RaceExtras&, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const;
+    int64_t recorded_at(uint32_t node, const float at[3]) const;   // the recorded object of that node standing there (an index of `sections`), or -1
     Real3D mem;                        // BotE's culling RAM, polygon RAM, sheets; vrom points at `vrom`
     std::shared_ptr<plat::RomFile> vrom;   // the set's vrom.bin, mapped (read only; copies of the pack share it)
     std::vector<uint32_t> sections;    // section instances: the node (culling RAM word)
