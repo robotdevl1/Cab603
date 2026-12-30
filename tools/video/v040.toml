@@ -1,0 +1,503 @@
+# The video "what is new in v0.4.0": core/tools/video/make_video.py's list
+# (core/docs/TECHNICAL.md 5r). Text and frame numbers only. Bloom off throughout.
+[video]
+size = "3840x2160"
+crf = 12
+out = "out/video/v040"
+
+# --- the looks: Highest as it comes, then with one effect, then with all
+[look.best]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3 }
+args = "--wide --live-shadows 2 --music-volume 0"
+[look.wet]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3 }
+args = "--wide --live-shadows 2 --music-volume 0 --wet-road"
+[look.lamps]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3 }
+args = "--wide --live-shadows 2 --music-volume 0 --headlights"
+[look.blur]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3 }
+args = "--wide --live-shadows 2 --music-volume 0 --motion-blur 2"
+[look.paint]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3 }
+args = "--wide --live-shadows 2 --music-volume 0 --reflections"
+[look.dim]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3 }
+args = "--wide --live-shadows 2 --music-volume 0 --no-full-sun"
+[look.all]
+env = { M3_LIGHTING = 1, M3_TEX_FILTER = 2, M3_MSAA = 8, M3_AO = 3 }
+args = "--wide --live-shadows 2 --music-volume 0 --wet-road --headlights --motion-blur 1 --reflections"
+
+# --- the takes
+[take.beg]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--race 2900"
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
+[take.adv]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1900:a0=a0,1800-1810:gas,2200-2260:start,2900-12000:gas"
+args = "--race 2900"
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
+[take.exp]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1900:a0=f0,1800-1810:gas,2200-2260:start,2900-12000:gas"
+args = "--race 2900"
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0125", M3_RACE_BRAKE = "0.006", M3_RACE_MARGIN = "4.5" }
+[take.scud0]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--race 2900 --scud-course 0"
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
+[take.scud1]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--race 2900 --scud-course 1"
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
+[take.scud2]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--race 2900 --scud-course 2"
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.0165", M3_RACE_BRAKE = "0.01", M3_RACE_MARGIN = "4" }
+[take.scud3]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--race 2900 --scud-course 3"
+env = { M3_EEPROM_POKE = "12=3", M3_RACE_GRIP = "0.011", M3_RACE_BRAKE = "0.008", M3_RACE_MARGIN = "5" }
+[take.signs2]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--drive 3000 --scud-course 2"
+env = { M3_EEPROM_POKE = "12=3", M3_PRINT_SIGNS = 1, M3_DRIVE_OFFSET = -7 }
+[take.signs2b]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--drive 3000 --scud-course 2"
+env = { M3_EEPROM_POKE = "12=3", M3_PRINT_SIGNS = 1, M3_DRIVE_OFFSET = -8 }
+[take.signs0]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--drive 3000 --scud-course 0"
+env = { M3_EEPROM_POKE = "12=3", M3_PRINT_SIGNS = 1, M3_DRIVE_OFFSET = 15 }
+[take.signs1]
+look = "best"
+volume = 0.5
+press = "1300:coin,1400:start,1500-1560:start,2200-2260:start,2900-12000:gas"
+args = "--drive 3000 --scud-course 1"
+env = { M3_EEPROM_POKE = "12=3", M3_PRINT_SIGNS = 1, M3_DRIVE_OFFSET = 9 }
+[take.scud2_wet]
+like = "scud2"
+look = "wet"
+[take.scud2_all]
+like = "scud2"
+look = "all"
+[take.scud0_wet]
+like = "scud0"
+look = "wet"
+[take.scud0_all]
+like = "scud0"
+look = "all"
+[take.scud1_lamps]
+like = "scud1"
+look = "lamps"
+[take.scud1_all]
+like = "scud1"
+look = "all"
+[take.adv_wet]
+like = "adv"
+look = "wet"
+[take.adv_all]
+like = "adv"
+look = "all"
+[take.adv_dim]
+like = "adv"
+look = "dim"
+[take.exp_blur]
+like = "exp"
+look = "blur"
+[take.exp_paint]
+like = "exp"
+look = "paint"
+[take.exp_all]
+like = "exp"
+look = "all"
+[take.beg_blur]
+like = "beg"
+look = "blur"
+[take.beg_paint]
+like = "beg"
+look = "paint"
+[take.beg_dim]
+like = "beg"
+look = "dim"
+[take.scud3_lamps]
+like = "scud3"
+look = "lamps"
+[take.scud3_all]
+like = "scud3"
+look = "all"
+[music.attract]
+track = 5
+seconds = 110
+volume = 1.4
+[music.race1]
+track = 6
+seconds = 110
+volume = 1.5
+[music.race2]
+track = 7
+seconds = 110
+volume = 1.6
+[music.race3]
+track = 8
+seconds = 110
+volume = 1.6
+[music.select]
+track = 10
+seconds = 110
+volume = 1.4
+[music.menu]
+track = 18
+seconds = 110
+volume = 2.6
+[music.scud1]
+track = 1
+seconds = 110
+volume = 3.4
+set = "scudplus"
+[music.scud2]
+track = 2
+seconds = 110
+volume = 3.4
+set = "scudplus"
+[music.scud3]
+track = 3
+seconds = 110
+volume = 3.6
+set = "scudplus"
+[music.scud5]
+track = 5
+seconds = 110
+volume = 3.4
+set = "scudplus"
+
+# --- the clips, in order
+[[clip]]
+name = "title"
+file = "out/video/v040ui/4k/title.png"
+seconds = 3
+fade = [0.6, 0]
+music = "attract"
+
+[[clip]]
+name = "open0"
+take = "scud2_all"
+from = 4950
+until = 5090
+
+[[clip]]
+name = "open1"
+take = "adv_all"
+from = 4840
+until = 4980
+
+[[clip]]
+name = "open2"
+take = "scud1_all"
+from = 5580
+until = 5720
+
+[[clip]]
+name = "open3"
+take = "signs2"
+from = 3790
+until = 3890
+
+[[clip]]
+name = "open4"
+take = "scud0_all"
+from = 4880
+until = 5020
+
+[[clip]]
+name = "open5"
+take = "exp_all"
+from = 8200
+until = 8340
+
+[[clip]]
+name = "c_new"
+card = ["CAB603 V0.4.0", "WHAT IS NEW"]
+seconds = 3
+
+[[clip]]
+name = "c_wet"
+card = ["WET ROAD", "THE TRACK AFTER THE RAIN"]
+seconds = 2.5
+music = "scud2"
+
+[[clip]]
+name = "wet0"
+take = "scud2_wet"
+from = 3090
+until = 3440
+
+[[clip]]
+name = "wet1"
+take = "scud2_wet"
+from = 5180
+until = 5560
+against = "scud2"
+text = ["WET ROAD", "OFF, THEN ON"]
+
+[[clip]]
+name = "wet2"
+take = "scud2_wet"
+from = 4640
+until = 5160
+text = "SCUD RACE, BEGINNER NIGHT"
+
+[[clip]]
+name = "wet3"
+take = "adv_wet"
+from = 4700
+until = 5160
+text = "DAYTONA USA 2, ADVANCED"
+
+[[clip]]
+name = "wet4"
+take = "scud0_wet"
+from = 5640
+until = 6240
+text = "SCUD RACE, BEGINNER DAY"
+
+[[clip]]
+name = "c_lamps"
+card = ["HEADLIGHTS", "IN SCUD RACE'S TUNNELS AND TEMPLE"]
+seconds = 2.5
+music = "scud3"
+
+[[clip]]
+name = "lamps1"
+take = "scud1_lamps"
+from = 5540
+until = 5980
+against = "scud1"
+text = ["HEADLIGHTS", "OFF, THEN ON"]
+
+[[clip]]
+name = "lamps2"
+take = "scud1_lamps"
+from = 3290
+until = 3660
+
+[[clip]]
+name = "lamps3"
+take = "scud1_lamps"
+from = 6480
+until = 6800
+
+[[clip]]
+name = "lamps4"
+take = "scud3_lamps"
+from = 6240
+until = 6560
+text = "SCUD RACE, EXPERT"
+
+[[clip]]
+name = "c_blur"
+card = ["MOTION BLUR", "YOUR OWN CAR STAYS SHARP"]
+seconds = 2.5
+music = "race2"
+
+[[clip]]
+name = "blur1"
+take = "beg_blur"
+from = 4400
+until = 4730
+against = "beg"
+text = ["MOTION BLUR", "OFF, THEN HIGH"]
+
+[[clip]]
+name = "blur2"
+take = "exp_blur"
+from = 6600
+until = 7220
+text = "DAYTONA USA 2, EXPERT"
+
+[[clip]]
+name = "c_paint"
+card = ["REFLECTIONS", "THE COURSE IN THE PAINT AND THE GLASS"]
+seconds = 2.5
+
+[[clip]]
+name = "paint1"
+take = "beg_paint"
+from = 5140
+until = 5560
+against = "beg"
+text = ["REFLECTIONS", "OFF, THEN ON"]
+crop = [0.25, 0.44, 0.5]
+
+[[clip]]
+name = "paint3"
+take = "beg_paint"
+from = 3275
+until = 3640
+
+[[clip]]
+name = "paint2"
+take = "exp_paint"
+from = 7540
+until = 8040
+
+[[clip]]
+name = "c_signs"
+card = ["SIGNS YOU CAN KNOCK OVER", "ON SCUD RACE'S COURSES"]
+seconds = 2.5
+music = "scud1"
+
+[[clip]]
+name = "signs_a"
+take = "signs2"
+from = 3740
+until = 3930
+
+[[clip]]
+name = "signs_b"
+take = "signs0"
+from = 5930
+until = 6100
+
+[[clip]]
+name = "signs_c"
+take = "signs2b"
+from = 3740
+until = 3900
+
+[[clip]]
+name = "c_sun"
+card = ["FULL SUNLIGHT", "DAYTONA'S ROADS, AS BRIGHT AS THE ARCADE'S"]
+seconds = 2.5
+music = "race1"
+
+[[clip]]
+name = "sun1"
+take = "beg"
+from = 4860
+until = 5260
+against = "beg_dim"
+text = ["FULL SUNLIGHT", "BEFORE, THEN NOW"]
+
+[[clip]]
+name = "sun2"
+take = "adv"
+from = 6180
+until = 6560
+against = "adv_dim"
+
+[[clip]]
+name = "c_voice"
+card = ["LOUDER VOICES", "HEAR THE PIT CREW AT LAST"]
+seconds = 2.5
+music = "none"
+
+[[clip]]
+name = "voice1"
+take = "beg"
+from = 3740
+until = 4120
+volume = 1.0
+text = ["VOICES", "TWICE THE ARCADE LEVEL"]
+
+[[clip]]
+name = "ui1"
+file = "out/video/v040ui/4k/voices.png"
+seconds = 3.5
+music = "menu"
+text = ["VOICES HAVE A SLIDER", "AND VOLUME GOES UP TO 200"]
+text_at = "top"
+
+[[clip]]
+name = "ui2"
+file = "out/video/v040ui/4k/soundtest.png"
+seconds = 3.5
+text = ["SOUND TEST", "EVERY TUNE, EFFECT AND VOICE"]
+text_at = "top"
+
+[[clip]]
+name = "ui3"
+file = "out/video/v040ui/4k/effects.png"
+seconds = 3.5
+text = "THE NEW EFFECTS START OFF: TURN THEM ON IN SETTINGS"
+text_at = "top"
+
+[[clip]]
+name = "c_all"
+card = ["ALL OF IT, TURNED ON"]
+seconds = 2.5
+music = "race3"
+
+[[clip]]
+name = "all1"
+take = "adv_all"
+from = 5380
+until = 6040
+
+[[clip]]
+name = "all2"
+take = "scud1_all"
+from = 5500
+until = 6060
+
+[[clip]]
+name = "all3"
+take = "scud2_all"
+from = 5480
+until = 5850
+
+[[clip]]
+name = "all6"
+take = "scud0_all"
+from = 4680
+until = 5240
+
+[[clip]]
+name = "all4"
+take = "scud3_all"
+from = 4400
+until = 4800
+
+[[clip]]
+name = "all5"
+take = "exp_all"
+from = 8020
+until = 8640
+
+[[clip]]
+name = "c_thanks"
+card = ["THANK YOU", "TO EVERYONE WHO REPORTED A BUG", "OR TESTED A BETA"]
+seconds = 4
+music = "select"
+
+[[clip]]
+name = "c_end"
+card = ["CAB603", "FREE AND OPEN SOURCE. BRING YOUR OWN ROMS.", "GITHUB.COM/ROBOTDEVL1/CAB603"]
+seconds = 8
+
+[[clip]]
+name = "c_year"
+card = ["HAPPY NEW YEAR", "AND THANK YOU FOR WATCHING"]
+seconds = 6
+fade = [0.8, 3]
+
