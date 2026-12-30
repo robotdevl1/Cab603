@@ -14,6 +14,7 @@ in true widescreen, through a modern Vulkan renderer.
 
 ![Linux](https://img.shields.io/badge/Linux-x64-333?logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078d4?logo=windows&logoColor=white)
+![Android](https://img.shields.io/badge/Android-12%2B-3ddc84?logo=android&logoColor=white)
 ![Vulkan](https://img.shields.io/badge/Vulkan-1.3-a41e22?logo=vulkan&logoColor=white)
 ![SDL3](https://img.shields.io/badge/SDL-3-1d4f91)
 ![License](https://img.shields.io/badge/license-MIT-3da639)
@@ -59,6 +60,7 @@ the way a PC game is drawn:
 - 🔦 **Headlights**: on Scud Race's courses the cars light their way through tunnels and the temple (off by default).
 - 🎵 **Sound test**: every tune, effect and voice in your ROMs, one by one, as the 16-bit games had it (Settings > Sound test).
 - 📣 **Voices**: the pit crew's countdown and calls, quiet in the arcade's mix, are twice as loud; a slider of their own turns them down or further up.
+- 🔉 **Volume up to 200**, for quiet speakers: loud moments are held back, not distorted.
 - 💨 **Motion blur**: the road and the scenery streak past; your car and the dials stay sharp (off by default).
 - 📺 **A CRT look**: scanlines, Trinitron or JVC style, a curved screen, down to the arcade's 384 lines.
 - 🔊 **The real sound hardware.** The sound board and the music board run as they do in the arcade.
@@ -74,6 +76,14 @@ the way a PC game is drawn:
 ## New since the first release
 
 <table>
+<tr>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/v040-wet-road.gif" alt="A night race on a wet road, the lights and the cars mirrored in it"></td>
+<td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/v040-signs.gif" alt="A car knocks over four barriers in a row on the night course"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Wet road</b>: the track after the rain mirrors the lights and the cars</sub></td>
+<td align="center"><sub><b>Loose signs</b> on Scud Race's courses go flying when a car hits them</sub></td>
+</tr>
 <tr>
 <td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/v030-crt.gif" alt="A race with the Trinitron look"></td>
 <td width="50%"><img src="https://github.com/robotdevl1/Cab603/raw/media/v020-shadows.jpg" alt="The same moment before, and with live shadows"></td>

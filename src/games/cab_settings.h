@@ -34,6 +34,7 @@ struct Options : ui::GameLines {
     m3::ScudSettings scud;
     bool scud_known = false;
 
+    void reset_settings();   // its rows on the Settings page (Rows' display_rows and sound_rows) as a new player has them
     bool load_line(const char* key, const std::string& text, int v) override;
     void save_lines(FILE* f) const override;
 };

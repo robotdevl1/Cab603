@@ -95,6 +95,12 @@ static void test_settings() {
             for (const ui::GameRow& row : rows) n += row.label == std::string("Reflections") || row.label == std::string("Wet road") || row.label == std::string("Headlights") || row.label == std::string("Full sunlight");
             CHECK_EQ(n, strcmp(set, "scudplus") ? 4 : 0);
         }
+        {   // Reset to defaults: the Settings page's rows, not Game options or linked play
+            cab::Options o = bo; cab::Rows w(o, asks);
+            w.reset_settings();
+            CHECK_EQ(o.car_shadow, 0); CHECK(!o.reflections); CHECK(!o.wet_road); CHECK(!o.headlights); CHECK(o.full_sun); CHECK_EQ(o.menu_music, 18); CHECK(w.quality_is(2));
+            CHECK_EQ(o.beginner, 1); CHECK(o.scud_courses); CHECK(o.scud_rolling); CHECK_EQ(o.link_port, 9300); CHECK_EQ(o.game.difficulty, 3); CHECK_EQ(o.scud.country, 2);
+        }
         q.car_shadow = 1; q.flame_light = false;
         r.keep_quality();
         for (int l = 0; l < ui::Settings::QUALITY_COUNT; l++) { r.set_quality(l); CHECK(r.quality_is(l)); }

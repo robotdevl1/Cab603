@@ -35,6 +35,7 @@ public:
     ui::Request activate(const std::string& set, int id, int action, int dir, ui::PageMove& move) override;
     void set_quality(int level) override;
     bool quality_is(int level) const override;
+    void reset_settings() override { opt.reset_settings(); }
     void keep_quality() override { kept = {opt.car_shadow, opt.baked_light, opt.flame_light}; }
     void restore_quality() override { opt.car_shadow = kept.car_shadow; opt.baked_light = kept.baked_light; opt.flame_light = kept.flame_light; }
     bool free_play(const std::string& set) const override;

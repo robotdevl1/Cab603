@@ -114,6 +114,11 @@ options pages, and the entries of the main menu's Game.
   Highest (`Settings::QUALITIES`; the game's own rows by
   `GameRows::set_quality`). The level is not saved: it is read back from
   the rows, and reads Custom when they fit none.
+- **Reset to defaults**, the last row before Back, asks first (the
+  pop-up of the title's Quit?, starting on Cancel), then gives the page's
+  rows a new player's values: `Settings::reset`, and
+  `GameRows::reset_settings` for the game's own. What is not on the page
+  stays: the controls, the game options, linked play, the game played.
 - **The Play row.** With more than one game made, Play is one row whose
   value is the game: left and right pick Daytona USA 2, Scud Race Plus or
   Daytona USA 2 + Scud (Scud's courses in Daytona's engine, chapter

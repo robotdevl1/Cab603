@@ -24,6 +24,13 @@ static bool scud_key(const char* k, int v, m3::ScudSettings& s) {
     return true;
 }
 
+void Options::reset_settings() {
+    const Options d;
+    baked_light = d.baked_light; flame_light = d.flame_light; car_shadow = d.car_shadow;
+    reflections = d.reflections; headlights = d.headlights; full_sun = d.full_sun; wet_road = d.wet_road;
+    menu_music = d.menu_music; scud_menu_music = d.scud_menu_music;
+}
+
 bool Options::load_line(const char* key, const std::string& sv, int v) {
     if (!strcmp(key, "car_shadow")) car_shadow = std::clamp(v, 0, 2);   // (up to v0.1.19 1 was the arcade's patch under the player's car too: live now)
     else if (!strcmp(key, "reflections")) reflections = v != 0;
