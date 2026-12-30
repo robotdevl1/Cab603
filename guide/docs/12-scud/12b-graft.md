@@ -143,7 +143,8 @@ flowchart LR
 - Scud's **four AI lines used twice** for Daytona's eight.
 - The quads get Daytona's attribute: 0x80 | the kind, through a table of
   Scud kind to Daytona kind (road 1 -> 0x81, kerb 8 -> 0x88, the outer
-  band 5 -> 0x95, run-off 2 and 10 -> 0x8A, and so on).
+  band 5 -> 0x95, run-off 2 and 10 -> 0x92, Daytona's
+  grass, which slows a car, and so on).
 - e5 and e7 **rebuilt in Daytona's form** for a 128 x 128 grid: a header
   saying so, then per cell a count, the cell's number and 8-byte entries
   with each edge's neighbour.

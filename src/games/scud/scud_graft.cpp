@@ -23,6 +23,7 @@ constexpr uint32_t PIT_ZONES = 0xFFEC0638;   // per course a pointer to its pit-
 // dz, length to the next, 0xFFFF0000 on the last), the boxes (12 bytes: x, z, flags; 8) and their
 // linked variant, the exit paths, a halfword per course: the lane's direction along z (0x88E88 makes
 // it (0, +-30); Daytona's local paths into and out of a box (0xE18DC, 0xE18EC) turn with it)
+constexpr uint32_t NEAR_EFFECT_BRANCH = 0x47124;   // program RAM: `beq` past "course 1?" of the effect at 0x470D4
 constexpr uint32_t PIT_RAM = 0xC0638;
 constexpr uint32_t PIT_PATHS = 0xE1884, PIT_BOXES = 0xE18B4, PIT_BOXES_LINKED = 0xE18C8, PIT_SIDE = 0xE1910;
 constexpr uint32_t PIT_EXITS = 0xE1894, PIT_EXITS_B = 0xE18A4;   // the exit path from the boxes, by the box's flag half (+8)
@@ -85,10 +86,10 @@ static AiPace ai_pace(int course) {   // M3_AI_TOP / M3_AI_SCALE / M3_AI_GAIN: d
 constexpr uint32_t FREE[2][2] = {{0xFFDAAF30, 0x550D0}, {0xFFF3AF20, 0x650E0}};
 // Scud's quad kind (its e6) -> Daytona's attribute high byte (TECHNICAL 15): 1 road, 8 kerb,
 // 5 the outer band and 6 the pit wall (BD / BN; walls in Scud too: 0x95), 2 / 10 run-off Scud's
-// cars drive on (Daytona's 0x8A slows a car as Scud does; 0x95 had made them walls; 0x92 hangs
-// MEDIUM); 9 the pit-in bar across the pit lane's mouth (driven over: the lane's own 0x8A)
+// cars drive on (0x92, Daytona's grass, slows a car; 0x8A does not; 0x95 had made them walls);
+// 9 the pit-in bar across the pit lane's mouth (driven over: the lane's own 0x8A)
 uint8_t kind_attr(uint8_t k) {
-    switch (k) { case 1: return 0x81; case 8: return 0x88; case 2: case 9: case 10: return 0x8A; default: return 0x95; }
+    switch (k) { case 1: return 0x81; case 8: return 0x88; case 2: case 10: return 0x92; case 9: return 0x8A; default: return 0x95; }
 }
 
 uint32_t u32(const std::vector<uint8_t>& c, uint32_t a) {
@@ -250,10 +251,12 @@ bool build(const std::map<uint32_t, std::vector<uint16_t>>& cells, const std::ve
 
 // Daytona's pit for Scud's course (the same work as scud_course.py's pit_tables, byte-equal: doubles,
 // in its order): the entry zone, the path, the boxes as bytes and the side; false where Scud has none
+constexpr double LANE_HALF = 10;   // a pit lane's floor: quads this near its middle (scud_course.py's too)
 struct Pit {
     std::vector<uint8_t> zone, path, boxes, exit[8]; std::vector<uint8_t> local[2][3]; int16_t side = 1;
     std::vector<std::pair<float, float>> lane;   // the lane's middle, (x, z): Scud's box 7 path, the walk, the join
     std::vector<uint8_t> ground;                 // 1 per road quad that is the lane's own ground (kind 10)
+    std::vector<uint8_t> floor;                  // 1 per road quad on the lane itself: kind 10 within LANE_HALF of its middle
     std::vector<std::array<float, 9>> walls;     // the walls (kinds 5, 6) by the lane: four (x, z) corners, height
 };
 bool pit_tables(const std::vector<uint8_t>& pe, const std::vector<uint8_t>& s, const std::vector<uint32_t>& se, int course,
@@ -398,6 +401,23 @@ bool pit_tables(const std::vector<uint8_t>& pe, const std::vector<uint8_t>& s, c
     for (size_t i = 0; i + 2 < path.size(); i++) out.lane.push_back({float(path[i].first), float(path[i].second)});   // up to the join
     out.ground.assign(nq, 0);
     for (const uint32_t i : on_lane) out.ground[i] = 1;
+    {   // the lane itself: kind 10 lies all round the course, most of it run-off. Its quads whose middle is
+        // near the line from the bar along the lane to the join
+        std::vector<P> mid{{(((bar[0].first + bar[1].first) + bar[2].first) + bar[3].first) / 4,
+                            (((bar[0].second + bar[1].second) + bar[2].second) + bar[3].second) / 4}};
+        mid.insert(mid.end(), path.begin(), path.end() - 2);
+        out.floor.assign(nq, 0);
+        for (const uint32_t i : on_lane) {
+            const double x = (((quads[i][0].first + quads[i][1].first) + quads[i][2].first) + quads[i][3].first) / 4;
+            const double z = (((quads[i][0].second + quads[i][1].second) + quads[i][2].second) + quads[i][3].second) / 4;
+            for (size_t k = 0; k + 1 < mid.size() && !out.floor[i]; k++) {
+                const double ax = mid[k].first, az = mid[k].second, dx = mid[k + 1].first - ax, dz = mid[k + 1].second - az;
+                const double l2 = sq(dx) + sq(dz);
+                const double t = l2 > 0 ? std::clamp(((x - ax) * dx + (z - az) * dz) / l2, 0.0, 1.0) : 0.0;
+                if (sq(x - (ax + dx * t)) + sq(z - (az + dz * t)) <= LANE_HALF * LANE_HALF) out.floor[i] = 1;
+            }
+        }
+    }
     // the walls within 40 units of the lane's box (finish_in_lane: what lies between a finished car and its aim)
     {
         double x0 = 1e30, x1 = -1e30, z0 = 1e30, z1 = -1e30;
@@ -617,10 +637,13 @@ bool make(const std::vector<uint8_t>& pe, const std::vector<uint8_t>& scud, int 
     for (int i = 0; i < 8; i++) set32(e13, 4 * i, e13_at + u32(s, se[13] + 4 * i) - se[13]);
     if (e13_at) memcpy(d.data() + (e13_at - BASE), e13.data(), e13.size());
     now[13] = e13_at;
-    // e8: the quads, Daytona's attribute from Scud's kind
+    // the pit: Daytona's own on Scud's lane and boxes; none where Scud has none
+    Pit pit;
+    const bool has_pit = !opt.pit && pit_tables(pe, s, se, course, nq, pit);
+    // e8: the quads, Daytona's attribute from Scud's kind; the pit lane's floor does not slow a car
     auto q = blob(se[8], nq * 0x40);
     for (uint32_t i = 0; i < nq; i++) {
-        q[i * 0x40 + 0x3C] = kind_attr(s[se[6] - BASE + i]);
+        q[i * 0x40 + 0x3C] = has_pit && pit.floor[i] ? 0x8A : kind_attr(s[se[6] - BASE + i]);
         // low byte 0x04, | 1 on a triangle (corner 3 = corner 2): Daytona's walk 0x34FF4 skips the
         // third edge's test only then; without it the road lookup fails there (TECHNICAL 15)
         q[i * 0x40 + 0x3D] = memcmp(&q[i * 0x40 + 16], &q[i * 0x40 + 24], 8) == 0 ? 0x05 : 0x04;
@@ -693,9 +716,7 @@ bool make(const std::vector<uint8_t>& pe, const std::vector<uint8_t>& scud, int 
         rec_at[0] = place(pairs);
         rec_at[1] = place(checks);
     }
-    // the pit: Daytona's own on Scud's lane and boxes; none where Scud has none
-    Pit pit;
-    const bool has_pit = !opt.pit && pit_tables(pe, s, se, course, nq, pit);
+    // the pit's tables
     uint32_t pit_at[6] = {}, exits[8] = {};
     if (has_pit) {
         pit_at[0] = place(pit.zone); pit_at[1] = place(pit.path); pit_at[2] = place(pit.boxes);
@@ -764,7 +785,8 @@ bool make(const std::vector<uint8_t>& pe, const std::vector<uint8_t>& scud, int 
     if (has_pit) { out.lane = pit.lane; out.lane_ground = pit.ground; out.lane_walls = pit.walls; }
     if (has_pit && lane_print()) {
         size_t n = 0; for (uint8_t v : pit.ground) n += v;
-        printf("lane: %zu ground quads of %zu, %zu walls;", n, pit.ground.size(), pit.walls.size());
+        size_t fl = 0; for (uint8_t v : pit.floor) fl += v;
+        printf("lane: %zu quads its floor, %zu ground quads of %zu, %zu walls;", fl, n, pit.ground.size(), pit.walls.size());
         for (const auto& p : pit.lane) printf(" (%.1f, %.1f)", p.first, p.second);
         printf("\n");
     }
@@ -882,6 +904,7 @@ void undo(Model3& b, Applied& a) {
     memcpy(b.ram.data() + PE_REC_RAM + 8, a.rec, 8);
     a.rom.clear();
     for (auto it = a.rules.rbegin(); it != a.rules.rend(); ++it) memcpy(b.ram.data() + it->first, it->second.data(), it->second.size());
+    if (!a.rules.empty() && b.cpu.native) b.cpu.native->code_written(NEAR_EFFECT_BRANCH, 4);   // code, put back too
     a.rules.clear();
     a.on = false;
     b.dsb.swap_start = b.dsb.swap_select = 0;   // a stream already swapped plays on there until it stops
@@ -902,6 +925,15 @@ static void rules(Model3& b, const Hook& h, Applied& a) {
         if (!kept) a.rules.push_back({at, std::vector<uint8_t>(b.ram.begin() + at, b.ram.begin() + at + n)});
         memmove(b.ram.data() + at, v, n);
     };
+    // BEGINNER's own effect on the cars near the player (0x470D4, for course 1 only) looks the car's
+    // segment up in a table of one-byte limits that ends at 200: on a longer road (MEDIUM: 534) the
+    // walk runs off through memory and the game hangs (TECHNICAL 15 "Run-off slows the car"). Its
+    // "course 1?" branch taken out: it returns, as on Daytona's other courses
+    static const uint8_t NOP[4] = {0x60, 0, 0, 0};
+    if (memcmp(b.ram.data() + NEAR_EFFECT_BRANCH, NOP, 4) != 0) {
+        set(NEAR_EFFECT_BRANCH, NOP, 4);
+        if (b.cpu.native) b.cpu.native->code_written(NEAR_EFFECT_BRANCH, 4);
+    }
     const uint8_t laps = uint8_t(std::clamp(h.laps[c], 1, 99));
     set(RACE_LAPS + 1, &laps, 1);
     // a setting changed back to rolling: BEGINNER's own entry and grid again

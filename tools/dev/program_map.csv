@@ -240,6 +240,7 @@ dayto2pe,code,0xb6f40,staff_recorder,checked,"mode 0x11: the cars' places record
 dayto2pe,data,0xf165c,staff_shots,checked,"per course a pointer (0xf1670 in reverse): 4 bytes a shot: first segment, blocks, cuts; 0x270f ends"
 dayto2pe,data,0xf1798,staff_cuts,checked,"per course a pointer (0xf17ac in reverse) to the cuts' key lists, counts at 0xf1780; keys of 0x14 bytes: time, sample, angle, type, x, y, z; 0x160b ends"
 dayto2pe,code,0xb7a34,staff_key_place,checked,"a key's camera place by its type (TECHNICAL 15 The win animation on a Scud course)"
+dayto2pe,code,0x470d4,beginner_near_effect,checked,"called at 0x2d740 for a car; course 1 only: its segment looked up in one-byte limits (table pointers 0xc9b2c, BEGINNER's 0xc9b40, ends at 200); hangs on a longer road, so taken out (branch 0x47124) on Scud courses; which effect: not followed"
 dayto2pe,ram,0x5013b2,player_wall_rub,checked,"player car +0x332 (halfword): not 0 on each frame the car rubs a wall (its side then 0.9-1.3 units from the segment's edge); TECHNICAL 15 A racing driver"
 dayto2pe,ram,0x5011ec,player_wall_drag,checked,"player car +0x16c (float): the drag while rubbing a wall (0 when clear)"
 dayto2pe,ram,car+0x28,car_pitch_yaw,checked,"the car block's pitch (+0x28) and yaw (+0x2a), halfwords, 65536 a turn; ahead = (-sin yaw cos pitch, sin pitch, -cos yaw cos pitch); against the slope and the movement on Scud's MEDIUM (headless, 2026-12-26)"

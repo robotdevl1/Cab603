@@ -125,7 +125,8 @@ undone with the graft.
   paths; the local paths are BEGINNER's turned to the lane and narrowed
   to its room (BEGINNER NIGHT's lane is 8.5 units wide); **eight exit
   paths**, one per box, give ~3 s of AUTO DRIVE out of the box up to 156
-  km/h. Kinds: 9 (the bar) and 10 (the lane) Daytona's run-off `0x8A`, 6
+  km/h. Kinds: 9 (the bar) and 10 (the lane's own floor;
+  elsewhere kind 10 is run-off) `0x8A`, which does not slow a car, 6
   (the pit wall) a wall `0x95`. SUPER BEGINNER has no pit.
 - **The road lookup**: cell lists completed (every quad touching a cell
   added after Scud's own entries), triangles flagged as Daytona's, MEDIUM's
@@ -283,6 +284,15 @@ picture of each pair: Scud's blink, naming the lap about to begin.
     they became `0x8A` and `0x95`. Kind 6 went with the run-off too, until
     the maintainer drove through BEGINNER NIGHT's pit wall: Scud holds its
     car there, so 6 is a wall again.
+
+!!! example "The grass that did not slow, and a table too short"
+    A player found the run-off did nothing: 342 km/h held with four wheels
+    on it. `0x8A` was the wrong kind; Daytona's grass is `0x92`. That one
+    had hung MEDIUM when first tried, and was left. The hang was a
+    BEGINNER-only effect looking a car's segment up in a table of one-byte
+    limits that ends at 200: MEDIUM has 534 segments, so the walk never
+    ended (`core/tools/dev/fn.py 0x470d4`). The graft now takes the effect
+    out on Scud's courses, and the run-off is grass, but for the pit lanes.
 
 !!! example "The blue gaps"
     The first packs' runs held the gas without steering; Scud's car hit the

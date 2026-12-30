@@ -4426,7 +4426,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     km/h on kinds 2 / 10: run-off. **Fix** (graft, program and tool, still
     byte-equal on all five courses): 2, 6, 10 -> 0x8A (**6 corrected
     2026-12-16**: a wall, 0x95; "Kind 6 is a wall") (Daytona's own, ~2-4
-    wide strips; slows the car as Scud does). Not 0x92: with it MEDIUM
+    wide strips; slows the car as Scud does). (**Corrected 2026-12-30**: it does not
+    slow a car; now 0x92, "Run-off slows the car".) Not 0x92: with it MEDIUM
     hangs at ~5440 after a stray read of 0x00800000 at pc 0x47270 (likely
     an effect reading one of BEGINNER's replaced tables; not followed).
     Kind 9 (1-2 quads a course) stayed 0x95 (**corrected 2026-12-05**: it is
@@ -4449,17 +4450,44 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     lane. SUPER BEGINNER has only kinds 1 / 5 / 8. Not yet tied to Scud's
     pit behaviour (the pit plan, PROGRESS).
 
-### Run-off does not slow the car (issue #9, 2026-12-29; open)
+### Run-off slows the car (issue #9, found 2026-12-29, fixed 2026-12-30)
 
-  - **0x8A does not slow the car** (corrects "slows the car as Scud does" in
-    "Off the road" above). Measured with `M3_DRIVE_STATE=1 M3_DRIVE_EVERY=25
-    M3_DRIVE_OFFSET=U --drive 3000`, gas held: on Daytona's own BEGINNER
-    (offset -14) the grass gives wheel bits 0x8004, so by "Surface kind bits"
-    attribute 0x92: 320 -> 124 km/h in about 225 frames; on its 0x0400 (0x8A) strips
-    the car speeds up again, 123 -> 191. On the graft's BEGINNER DAY (offset
-    -12), all four wheels on 0x0400: 342 km/h held. So Scud's kinds 2 / 10
-    want 0x92, which hung MEDIUM at ~5440 (stray read of 0x00800000 at pc
-    0x47270, "Off the road"): that has to be understood first. Not fixed.
+  - **0x8A does not slow the car, 0x92 does** (corrects "slows the car as Scud
+    does" in "Off the road" above). Measured with `M3_DRIVE_STATE=1
+    M3_DRIVE_EVERY=25 M3_DRIVE_OFFSET=U --drive 3000`, gas held: on Daytona's
+    own BEGINNER (offset -14) the grass gives wheel bits 0x8004, so by "Surface
+    kind bits" attribute 0x92: 320 -> 124 km/h in about 225 frames; on its
+    0x0400 (0x8A) strips the car speeds up again, 123 -> 191.
+  - **Why 0x92 hung MEDIUM**: not the surface's own doing. 0x470D4 (called at
+    0x2D740 for a car; only when the course byte 0x105FC4 is 1, BEGINNER; not
+    for a car within 10 segments of the player; some effect at a car's place,
+    which one not followed) looks the car's segment up in a table of 4-byte
+    records (pointers per course at 0xC9B2C, only course 1's set: 0xC9B40; the
+    first byte is where a stretch ends, the last ones 191 and 200, BEGINNER's
+    road being 191). MEDIUM has 534 segments: the walk at 0x47268 goes past the
+    table's end through memory until a byte is greater than the segment, and
+    past 255 none can be: the game hangs. Seen twice in three MEDIUM races with
+    0x92 (stopped near frame 5900, the player at segments 503 and 382). In
+    principle any Scud course over 200 segments could meet it with 0x8A too;
+    not seen in one race where the released program coasted.
+  - **Fix** (`scud_graft.cpp`): `rules` takes out that routine's "course 1?"
+    branch (0x47124) while a Scud course is in the slot, so it returns as on
+    Daytona's other courses (the recompiler told through `code_written`; put
+    back by `undo`); `kind_attr` gives kinds 2 and 10 0x92. **The pit lane's
+    floor stays 0x8A**: kind 10 lies all round a course, so its quads whose
+    middle is within 10 units of the line from the pit-in bar along the lane
+    to the join (`Pit::floor`; 88 / 95 / 116 / 58 quads on BD / MEDIUM / BN /
+    EXPERT). Program and tool byte-equal on all five courses.
+  - **Checked** (headless, 9000 frames, released against fixed): all four
+    wheels off at offset -12, mean speed BD 206 -> 137 km/h, MEDIUM 211 -> 143,
+    BN 248 -> 149, EXPERT 198 -> 142; SUPER BEGINNER (no kind 2 / 10) differs
+    only in the patched word, in all of RAM at 4200. No hang in 13 races. The pit
+    stops of the four courses work, wheels on 0x0400 in the lane; BN's route
+    now `M3_DRIVE_VIA='-88,340;-112,290;-136,265;-136,250'
+    M3_DRIVE_VIA_FROM=5350` with the gas let go at 5300-5420 (the old one, over
+    the grass at speed, misses). Not checked: the window, linked, by hand.
+  - **The signs** (issue #9's other half: the car goes through most roadside
+    signs, some fly off without a sound): not looked into.
 
 ### Kind 6 is a wall (2026-12-16)
 

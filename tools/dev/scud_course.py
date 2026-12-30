@@ -27,10 +27,10 @@ BASE = 0xFF800000
 # Scud's quad kind (e6) -> Daytona's attribute high byte, matched by where
 # the quads lie (TECHNICAL 15): 1 road (with a cell), 8 the 0.5-wide kerb
 # strips, 5 the outer 8-wide band and 6 the pit wall on BD / BN (Daytona's
-# 0x95: walls in both games); 2 / 10 run-off Scud's cars drive on (Daytona's 0x8A,
-# which slows a car as Scud does; 0x95 had made them walls; 0x92 hangs MEDIUM); 9 the pit-in bar across the pit
+# 0x95: walls in both games); 2 / 10 run-off Scud's cars drive on (0x92,
+# Daytona's grass, slows a car; 0x8A does not; 0x95 had made them walls); 9 the pit-in bar across the pit
 # lane's mouth (TECHNICAL 15 "Scud's pits"; driven over, the lane's own 0x8A)
-KINDS = {1: 0x81, 8: 0x88, 5: 0x95, 2: 0x8A, 6: 0x95, 9: 0x8A, 10: 0x8A}
+KINDS = {1: 0x81, 8: 0x88, 5: 0x95, 2: 0x92, 6: 0x95, 9: 0x8A, 10: 0x92}
 PIT_ZONES = 0xFFEC0638   # program RAM 0xC0638: per course (0x105FC4) a pointer to the pit-entry zone, four (x, z) corners; course 0's never reached
 FREE = [(0xFFDAAF30, 0x550D0), (0xFFF3AF20, 0x650E0)]   # runs of 0xFF in dayto2pe's program ROM
 # Daytona's pit (TECHNICAL 15 "Scud's pits"): program RAM tables, boot copies of ROM + 0xFFE00000, per
@@ -241,6 +241,7 @@ def hermite(pts):
     return path
 
 
+LANE_HALF = 10   # a pit lane's floor: quads this near its middle (scud_graft.cpp's too)
 def pit_tables(s, se, course, nq):
     """Daytona's pit for Scud's course: (zone, path, boxes, side) as bytes, or None (no pit in Scud).
     The same work as scud_graft.cpp's pit_tables (byte-equal)."""
@@ -350,6 +351,19 @@ def pit_tables(s, se, course, nq):
     k3 = on(k2, ai[k2][0], ai[k2][2], 40.0)
     pts = lane + walk + [(ai[k][0], ai[k][2]), (ai[k2][0], ai[k2][2]), (ai[k3][0], ai[k3][2])]
     pts = [(fbits(x), fbits(z)) for x, z in pts]
+    # the lane itself: kind 10 lies all round the course, most of it run-off. Its quads whose middle is
+    # near the line from the bar along the lane to the join
+    mid = [(mx, mz)] + pts[:-2]
+    floor = set()
+    for i in on_lane:
+        x, z = sum(p[0] for p in quads[i]) / 4, sum(p[1] for p in quads[i]) / 4
+        for (ax, az), (bx, bz) in zip(mid, mid[1:]):
+            dx, dz = bx - ax, bz - az
+            l2 = sq(dx) + sq(dz)
+            t = min(max(((x - ax) * dx + (z - az) * dz) / l2, 0.0), 1.0) if l2 > 0 else 0.0
+            if sq(x - (ax + dx * t)) + sq(z - (az + dz * t)) <= LANE_HALF * LANE_HALF:
+                floor.add(i)
+                break
     path = hermite(pts)
     # the boxes, with BEGINNER's own boxes' flag words; the lane's direction along z (0x88E88 makes it
     # (0, +-30); Daytona's local paths into and out of a box turn with it): BEGINNER's +1 runs +z
@@ -425,7 +439,7 @@ def pit_tables(s, se, course, nq):
                     break
             paths.append(pts)
         local.append(paths)
-    return zone, path, bx_, struct.pack(">h", side), exits, local
+    return zone, path, bx_, struct.pack(">h", side), exits, local, floor
 
 
 s_pe = [None]   # PE's ROM, for BEGINNER's box flags
@@ -523,14 +537,18 @@ def graft(course, out, flat=False, keep=(), pit=False, keep_sections=False, keep
         e13[4 * i:4 * i + 4] = struct.pack(">I", e13_at + p - se[13])
     d[e13_at - BASE:e13_at - BASE + len(e13)] = e13
     new[13] = e13_at
-    # e8: the quads, Daytona's attribute from Scud's kind
+    # the pit (TECHNICAL 15 "Scud's pits"): Daytona's own, on Scud's lane and boxes; none where Scud has none
+    s_pe[0] = d
+    pit_t = None if pit else pit_tables(s, se, course, nq)
+    lane_floor = pit_t[6] if pit_t else ()
+    # e8: the quads, Daytona's attribute from Scud's kind; the pit lane's floor does not slow a car
     kinds = s[se[6] - BASE:se[6] - BASE + nq]
     q = bytearray(blob(se[8], nq * 0x40))
     for i in range(nq):
         # low byte 0x04, | 1 on a triangle (corner 3 = corner 2): Daytona's walk 0x34FF4 skips
         # the third edge's test only then; without it the lookup fails there (TECHNICAL 15)
         tri = q[i * 0x40 + 16:i * 0x40 + 24] == q[i * 0x40 + 24:i * 0x40 + 32]
-        q[i * 0x40 + 0x3C:i * 0x40 + 0x3E] = struct.pack(">BB", KINDS.get(kinds[i], 0x95), 0x05 if tri else 0x04)
+        q[i * 0x40 + 0x3C:i * 0x40 + 0x3E] = struct.pack(">BB", 0x8A if i in lane_floor else KINDS.get(kinds[i], 0x95), 0x05 if tri else 0x04)
     # a wall's faces, as Daytona marks them: bit 0x10 << k of the low byte set when edge k (corner k to
     # k + 1) borders no polygon that is not a wall; the body's wall test (0x33504) takes a wall
     # triangle's face from them (TECHNICAL 15, bug 11)
@@ -570,9 +588,7 @@ def graft(course, out, flat=False, keep=(), pit=False, keep_sections=False, keep
         start, ext = sram(lst), sram(lst + 4)
         pairs += struct.pack(">II", start, ext * count + (start - ext + 7) // 8)
     rec = struct.pack(">II", place(pairs), place(b"".join(struct.pack(">I", sram(cp + 4 * k)) for k in range(count))))
-    # the pit (TECHNICAL 15 "Scud's pits"): Daytona's own, on Scud's lane and boxes; none where Scud has none
-    s_pe[0] = d
-    pit_t = None if pit else pit_tables(s, se, course, nq)
+    # the pit's tables
     pit_at = [place(b) for b in pit_t[:3]] if pit_t else None
     if pit_t:                  # the eight exit paths; box 0's in the tables
         pit_at.append([place(b) for b in pit_t[4]][0])
