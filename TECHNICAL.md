@@ -7029,6 +7029,12 @@ MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 
 - Actions > Release > Run workflow (no tag) builds only: the packages stay
   as the run's artifacts, version 0.1 / from `git describe`.
 
+### v0.4.1-beta.1 (2026-12-31)
+
+A pre-release for issues #10 to #13. Before the tag: `ctest`, `tools/dev/regress.sh` (seven races), `jit_exact.sh`
+and `check_sharing.py` clean, the Windows build made but not run under Wine, Scud Race Plus started again and
+again in the Android app (core TECHNICAL 17 "The process ends with the app").
+
 ### v0.3.1 (2026-12-24)
 
 Whole live shadows and the win replay's cameras; `--race` and the video tools.
