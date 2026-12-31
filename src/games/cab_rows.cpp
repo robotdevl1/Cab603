@@ -10,7 +10,7 @@ using ui::GameRow;
 using ui::Request;
 
 // (the link pages' ids: cab_link_pages.cpp, from LINK_IDS on)
-enum Id { FULL_SUN, CAR_SHADOW, REFLECTIONS, WET_ROAD, HEADLIGHTS, BAKED_LIGHT, FLAME_LIGHT, MENU_MUSIC, BEGINNER, SCUD_START,
+enum Id { FULL_SUN, WINDOW_GLARE, CAR_SHADOW, REFLECTIONS, WET_ROAD, HEADLIGHTS, BAKED_LIGHT, FLAME_LIGHT, MENU_MUSIC, BEGINNER, SCUD_START,
           GAME_MODE, LAPS, DIFFICULTY, FREE_PLAY, VOCAL, COUNTRY, ATTRACT_SOUND, SCUD_COUNTRY, SCUD_LAPS };
 const int BACK = -1;   // the page's Back (ui::GameRow)
 const int LINK_IDS = 100, LINK_PLAY = LINK_IDS;   // the main menu's Link play (cab_link_pages.cpp)
@@ -42,6 +42,7 @@ const char* const GAME_HELP_BOTH = "Scud Race's courses in Daytona USA 2's arcad
 
 const std::vector<GameRow> display_rows = {
     {"Full sunlight", "Daytona USA 2: roads, lines and walls in the sun as bright as the arcade's. Off: the sun held back, with darker asphalt and richer colours.", GameRow::TOGGLE, FULL_SUN},
+    {"Window glare", "Daytona USA 2: the sky shines on the cars' windows. Off: rivals' windows plain, as in the arcade, and a clearer windscreen from the driver's seat.", GameRow::TOGGLE, WINDOW_GLARE},
     {"Car shadow", "Arcade: a flat patch under the other cars, none under yours. Live: every car casts its own shape on the road, from the sun. Live, high: finer edges, more work for the GPU.", GameRow::CHOICE, CAR_SHADOW},
     {"Reflections", "The sky, the road and the walls mirrored in the cars' paint and windows. A little more work for the GPU. Off: the arcade's picture.", GameRow::TOGGLE, REFLECTIONS},
     {"Wet road", "After the rain: the cars, the walls and the sky mirrored in the track. The driving is the same. More work for the GPU. Off: the arcade's dry road.", GameRow::TOGGLE, WET_ROAD},
@@ -95,7 +96,7 @@ void Rows::rows(Slot slot, const std::string& set, const ui::GameList& games, st
     case Slot::Display:
         out.clear();
         for (const GameRow& r : display_rows)
-            if ((r.id != REFLECTIONS && r.id != WET_ROAD && r.id != HEADLIGHTS && r.id != FULL_SUN) || !scud(set)) out.push_back(r);   // (Scud Race Plus's own cars are not known to the walk; its sun is always full)
+            if ((r.id != REFLECTIONS && r.id != WET_ROAD && r.id != HEADLIGHTS && r.id != FULL_SUN && r.id != WINDOW_GLARE) || !scud(set)) out.push_back(r);   // (Scud Race Plus's own cars are not known to the walk; its sun is always full)
         return;
     case Slot::Sound: out = sound_rows; return;
     case Slot::Main: out = main_rows; return;
@@ -182,6 +183,7 @@ bool Rows::toggle(const std::string& set, int id) const {
     case REFLECTIONS: return opt.reflections;
     case WET_ROAD: return opt.wet_road;
     case FULL_SUN: return opt.full_sun;
+    case WINDOW_GLARE: return opt.window_glare;
     case HEADLIGHTS: return opt.headlights;
     case BAKED_LIGHT: return opt.baked_light;
     case FLAME_LIGHT: return opt.flame_light;
@@ -201,6 +203,7 @@ Request Rows::activate(const std::string& set, int id, int action, int dir, ui::
     case CAR_SHADOW: step(opt.car_shadow, 0, 2); return Request::SettingsChanged;
     case REFLECTIONS: opt.reflections = !opt.reflections; return Request::SettingsChanged;
     case FULL_SUN: opt.full_sun = !opt.full_sun; return Request::SettingsChanged;
+    case WINDOW_GLARE: opt.window_glare = !opt.window_glare; return Request::SettingsChanged;
     case WET_ROAD: opt.wet_road = !opt.wet_road; return Request::SettingsChanged;
     case HEADLIGHTS: opt.headlights = !opt.headlights; return Request::SettingsChanged;
     case BAKED_LIGHT: opt.baked_light = !opt.baked_light; return Request::SettingsChanged;

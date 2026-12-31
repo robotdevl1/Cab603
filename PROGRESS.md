@@ -168,6 +168,8 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
+  Since v0.4.0 (2026-12-31): Scud's own race tunes with the announcer Dennis too (issue #11); the Hornet keeps its body in a crash in the dome
+  and on Scud's courses (issue #13); **Settings > Window glare** (issue #10); on Android the process ends with the app (issue #12: waits for the reporter).
   Since v0.4.0-beta.4 (2026-12-30): **Settings > Reset to defaults** (asks first; the page's rows only; core TECHNICAL 5a).
   Since v0.4.0-beta.4 (2026-12-30): **Volume up to 200**, peaks held instead of clipped (issue #6; core TECHNICAL 6 "Volume above 100").
   Since v0.4.0-beta.4 (2026-12-30): **the grass slows the car on Scud's courses** (issue #9; the paved strips beside the road do not; TECHNICAL "Run-off slows the car").

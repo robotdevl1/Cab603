@@ -67,7 +67,7 @@ bool Module::before_restart(m3::Model3& board) {
     scud_hook = m3::scud_graft::Hook{};
     // our select's sound swap (set while it asks, with no graft in for undo to clear):
     // left on, a linked session's selects played Scud's tune over a silenced stream
-    board.dsb.swap_start = board.dsb.swap_select = 0;
+    board.dsb.swap_start = board.dsb.swap_other = board.dsb.swap_select = 0;
     board.dsb.swap_recheck();
     m3::d2_board(board).course_call = 0;
     scud_ask = 0;

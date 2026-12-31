@@ -29,6 +29,7 @@ struct RaceState {
     // the setting "Full sunlight" (the same way): sun and ambient light together past 1, as on the
     // board (TECHNICAL "Daytona's light past white"); off: held at 1, darker roads
     std::atomic<bool> full_sun{true};
+    std::atomic<bool> window_glare{true};   // the sky's shine on the cars' windows (SceneExtras::plain_glass when off)
     // the setting "Headlights" (the same way): the cars' lamps light their way where a Scud course is dark (core TECHNICAL 5v)
     std::atomic<bool> headlights{false};
     // a Scud pack's light (TECHNICAL 5d): the settings "Baked light" (cars
@@ -50,7 +51,7 @@ struct RaceState {
     // viewports (their first nodes) found holding the player's car, this picture
     // and the last: PE's fence range is not given to a pack there (the Hornet's
     // parts are loaded into it: bug 23, TECHNICAL 15 "The Hornet's body on Scud's courses")
-    uint32_t car_tops[2][4] = {};
+    uint32_t car_tops[2][16] = {};   // (up to 11 seen)
     uint64_t toys_drawn = 0;          // this viewport's toys (by Daytona's car number)
     bool toy_parent_ok = false;       // toy_parent: this viewport's world -> view (where its AI cars were)
     float toy_parent[4][4] = {};
@@ -130,6 +131,7 @@ struct RaceExtras final : SceneExtras {
     void after_car_node(const CarNode&, uint32_t vertices, SceneDraw&) const override;
     void built(Scene&) const override;
     bool light_past_white() const override { return !st || st->full; }
+    bool plain_glass() const override { return st && !st->window_glare; }
     bool keep_hidden() const override { return st && st->live > 0; }   // whole cars cast, not only the sides the eye sees
 
 private:

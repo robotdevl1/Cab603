@@ -46,7 +46,7 @@ std::string Headless::usage() const {
            "            [--no-baked-light] [--no-flame-light]  (Scud packs' light along the track, torches)\n"
            "            [--live-shadows 1|2]  (every car casts its own shadow; 2: high)\n"
            "            [--reflections]  (the course mirrored in the cars' paint and glass)\n"
-           "            [--wet-road]  (the ground wet: it mirrors what stands over it)  [--headlights]  (the cars' lamps, where a Scud course is dark)  [--no-full-sun]  (Daytona's sun held back)\n";
+           "            [--wet-road]  (the ground wet: it mirrors what stands over it)  [--headlights]  (the cars' lamps, where a Scud course is dark)  [--no-full-sun]  (Daytona's sun held back)  [--no-window-glare]  (the cars' windows plain)\n";
 }
 
 bool Headless::arg(const std::string& a, const std::function<std::string()>& next) {
@@ -56,6 +56,7 @@ bool Headless::arg(const std::string& a, const std::function<std::string()>& nex
     else if (a == "--no-flame-light") race_state.flame_light = false;   // Scud's torches not lighting what is near (TECHNICAL 5d "Flame light")
     else if (a == "--live-shadows") race_state.car_shadow = std::clamp(atoi(next().c_str()), 1, 2);   // every car casts its own (1 on, 2 high; TECHNICAL 5d)
     else if (a == "--reflections") race_state.reflections = true;   // (core TECHNICAL 5s)
+    else if (a == "--no-window-glare") race_state.window_glare = false;   // the cars' windows plain (TECHNICAL "The AI cars' windows")
     else if (a == "--no-full-sun") race_state.full_sun = false;   // Daytona's light held at 1 (TECHNICAL "Daytona's light past white")
     else if (a == "--headlights") race_state.headlights = true;   // (core TECHNICAL 5v)
     else if (a == "--wet-road") race_state.wet_road = true;   // (core TECHNICAL 5u)

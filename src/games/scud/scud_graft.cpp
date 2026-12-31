@@ -835,7 +835,8 @@ void apply(Model3& b, const Graft& g, Applied& a) {
     static const int tune[5] = {3, 1, 2, 5, 4};   // BD, MEDIUM, BN, EXPERT, SB
     D2Board& d2 = d2_board(b);
     if (d2.race_music.present() && g.course >= 0 && g.course < 5) {
-        b.dsb.swap_start = 0x5177B0;
+        b.dsb.swap_start = 0x5177B0;   // Mitsuyoshi's
+        b.dsb.swap_other = 0x1214AA;   // Dennis's (Settings > Announcer; issue #11)
         b.dsb.swap_select = SELECT_STREAM;   // the selects' stream (0A), already playing: the front end's Scud tune carries on over it
         b.dsb.swap_recheck();
         d2.race_tune = tune[g.course];
@@ -888,7 +889,7 @@ void undo(Model3& b, Applied& a) {
     if (!a.rules.empty() && b.cpu.native) b.cpu.native->code_written(NEAR_EFFECT_BRANCH, 4);   // code, put back too
     a.rules.clear();
     a.on = false;
-    b.dsb.swap_start = b.dsb.swap_select = 0;   // a stream already swapped plays on there until it stops
+    b.dsb.swap_start = b.dsb.swap_other = b.dsb.swap_select = 0;   // a stream already swapped plays on there until it stops
     d2_board(b).race_tune = 0;
 }
 

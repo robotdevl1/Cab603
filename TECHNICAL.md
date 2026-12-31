@@ -338,6 +338,15 @@ procedures are skills in `.claude/skills/` (`study-routine`,
   Seen at 4x (attract frame 6750's white car side on, the race start's
   blue car from behind): the sky reflection on the rear and side glass,
   the cabin faintly behind. Not compared with an arcade.
+- **Settings > Window glare** (2026-12-31; issue #10; `window_glare`, on by default, in no
+  Quality level; headless `--no-window-glare`; no row for Scud Race Plus). Off: the AI cars' own plain
+  glass, which matches the reporter's Supermodel picture, and a weaker shine on the windscreen from the
+  driver's seat (core TECHNICAL 5 "Plain car windows"). That shine is the game's own, not Settings >
+  Reflections: the attract's cockpit is the same with those on or off. On: byte-equal with the build before.
+- **The driver's seat in a race**: START and VIEW1-4 held together, or VIEW2 pressed three times
+  (`4000-4005:view2,4020-4025:view2,4040-4045:view2`). VIEW1+2 and VIEW2+3 look along a front wheel.
+- **EASY's windscreen** sits inside a gap: the band that would fill it faces outwards and is culled
+  (core TECHNICAL 5 "Back faces ..."). Taken as the game's own; not run in Supermodel.
 
 ### Moved to core603: "5a. The window's threads"; "5b. Motion smoothing"; "5c. A modern look, kept close to the arcade"
 
@@ -4827,7 +4836,8 @@ on our board (PE, BEGINNER race from the usual scripted inputs; RAM dumps at
     `5177B0-6B2500`). Now `D2Board::race_music`, a DSBZ80 of its own loaded
     from Scud's `dsb_prog.bin` / `dsb_mpeg.bin` when the graft is first
     made (window and headless), plays the course's tune in its place:
-    `apply` sets `Dsb2::swap_start = 0x5177B0` and the tune (BD 3, MEDIUM 1,
+    `apply` sets `Dsb2::swap_start = 0x5177B0` (Mitsuyoshi's; `swap_other = 0x1214AA`,
+    Dennis's, since 2026-12-31: with him every course kept his own BEGINNER song, issue #11) and the tune (BD 3, MEDIUM 1,
     BN 2, EXPERT 5, SB 4: Scud's own race list, 14) and starts the Z80
     board silent (its program needs 1.5 s); a DSB2 play from that start
     address is muted there and the Z80 board gets `AF 6F n`, its volume
@@ -6926,9 +6936,15 @@ MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 
   a `.pic` needs `M3_PLAYER_CAR`).
 - **Checked**: SB and Scud course 2 with the Hornet (`--gpu`, frames
   3000-3600): body drawn, no PE fence back; the dome's BEGINNER pictures
-  the same as before (a non-Hornet car). Not checked: the Hornet in the
-  dome (same rule, so it was likely missing there too and now drawn); a
+  the same as before (a non-Hornet car). Not checked: a
   linked opponent's Hornet when the player's car is another.
+- **Lost again in a crash** (issue #13, 2026-12-31): in a flip the body swings aside of the
+  car's place (up to 2.35 units measured; the rule allowed 0.5), so for some frames
+  no node marked its viewport and the body went. The rule now allows 3 (never a node at
+  the world's origin), and `car_tops` holds 16 viewports, not 4 (up to 11 qualified). The
+  fences' own viewports had no node within 3 in the run. Made at will:
+  `M3_RAM_POKE="4000,501080,0800"` over 150 km/h (car +0 bit 0x08000000) with the Hornet
+  (`2060-2700:a0=ff`). Checked: the dome (gone at 4120 before, whole now) and Scud's BEGINNER DAY.
 
 ### The Hornet's handling is the game's own (bug 22, 2026-12-10)
 - **Report**: PE's Hornet (the SPECIAL car, wheel 0xFF at the car select)

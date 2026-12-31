@@ -175,7 +175,7 @@ Chapters [5b](../5-picture/5b-scene-walk.md), [5c](../5-picture/5c-vulkan.md),
 | `M3_VP_LIGHT_FROM=NODE` | every viewport lit as that one |
 | `M3_TRANS_LAYERS=0` | the second translucency layer blended whole, as the first |
 | `M3_LAYER0_ALL`, `M3_LAYER0_ALPHA=A` | the first translucency layer blended whole / its least alpha kept as nearest |
-| `M3_AI_GLASS=0` | the AI cars' original plain glass |
+| `M3_AI_GLASS=0` | the AI cars' original plain glass (Settings > Window glare off does this and weakens the windscreen's shine from inside; headless: `--no-window-glare`) |
 | `M3_NO_CULL` | back faces drawn too |
 | `M3_DEPTH_STRICT` | the depth test strict (equal depths fail) |
 | `M3_NEAR=Z` | the near plane |

@@ -25,7 +25,7 @@ constexpr float TOY_BODY_NEAR = 0.1f;     // ... and in height
 // within 0.5 (x, z) of the stretch a car went along since the last picture
 // (c: x, y, z now, then a picture ago; the display list may place it at
 // either end), from 2 below to 8 above
-bool near_stretch(const float* c, const float* t) {
+bool near_stretch(const float* c, const float* t, float aside = 0.5f) {
     const float* l = c + 3;
     const float dx = c[0] - l[0], dz = c[2] - l[2], len2 = dx * dx + dz * dz;
     float u = len2 > 1e-6f ? ((t[0] - l[0]) * dx + (t[2] - l[2]) * dz) / len2 : 1.0f;
@@ -34,7 +34,7 @@ bool near_stretch(const float* c, const float* t) {
     // up to 8 above: a flipped car's body rises ~3.6 over its place at
     // 310 km/h (bug 15: the tank's hit lost the toy in the air)
     const float dy = t[1] - c[1];
-    return px * px + pz * pz < 0.25f && dy > -2.0f && dy < 8.0f;
+    return px * px + pz * pz < aside * aside && dy > -2.0f && dy < 8.0f;
 }
 
 // the world position of the eye of a world -> view matrix (row vectors:
@@ -280,7 +280,9 @@ SceneExtras::Car RaceExtras::at_car_node(const CarNode& cn, SceneDraw& d) const 
     RaceState& t = *st;
     const auto& own = cn.own;
     // a display-list node at the player's car: its viewport is the cars'
-    if (pack && player_car.size() == 6 && cn.placed && !cn.moved_only && near_stretch(player_car.data(), own[3]))
+    // (in a crash's flip the body swings up to 2.35 aside of the car's place: issue #13;
+    // not what lies at the world's origin, as scenery does)
+    if (pack && player_car.size() == 6 && cn.placed && !cn.moved_only && (own[3][0] != 0 || own[3][2] != 0) && near_stretch(player_car.data(), own[3], 3.0f))
         for (uint32_t& top : t.car_tops[0]) {
             if (top == cn.top) break;
             if (!top) { top = cn.top; break; }

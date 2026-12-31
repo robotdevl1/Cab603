@@ -27,7 +27,7 @@ static bool scud_key(const char* k, int v, m3::ScudSettings& s) {
 void Options::reset_settings() {
     const Options d;
     baked_light = d.baked_light; flame_light = d.flame_light; car_shadow = d.car_shadow;
-    reflections = d.reflections; headlights = d.headlights; full_sun = d.full_sun; wet_road = d.wet_road;
+    reflections = d.reflections; headlights = d.headlights; full_sun = d.full_sun; window_glare = d.window_glare; wet_road = d.wet_road;
     menu_music = d.menu_music; scud_menu_music = d.scud_menu_music;
 }
 
@@ -36,6 +36,7 @@ bool Options::load_line(const char* key, const std::string& sv, int v) {
     else if (!strcmp(key, "reflections")) reflections = v != 0;
     else if (!strcmp(key, "wet_road")) wet_road = v != 0;
     else if (!strcmp(key, "full_sun")) full_sun = v != 0;
+    else if (!strcmp(key, "window_glare")) window_glare = v != 0;
     else if (!strcmp(key, "headlights")) headlights = v != 0;
     else if (!strcmp(key, "baked_light")) baked_light = v != 0;
     else if (!strcmp(key, "flame_light")) flame_light = v != 0;
@@ -67,6 +68,7 @@ void Options::save_lines(FILE* f) const {
     fprintf(f, "# the cars' shadows: 0 the arcade's (none under yours), 1 live, 2 live, high\ncar_shadow = %d\n", car_shadow);
     fprintf(f, "# 1 the course mirrored in the cars' paint and glass, 0 the arcade's\nreflections = %d\n", reflections);
     fprintf(f, "# Daytona USA 2: 1 the sun as bright as the arcade's, 0 held back (darker roads, as up to v0.4.0-beta.1)\nfull_sun = %d\n", full_sun);
+    fprintf(f, "# Daytona USA 2: 1 the sky shines on the cars' windows, 0 rivals' windows plain and a clearer windscreen from inside\nwindow_glare = %d\n", window_glare);
     fprintf(f, "# 1 the road wet: it mirrors the cars, the walls and the sky, 0 the arcade's\nwet_road = %d\n", wet_road);
     fprintf(f, "# 1 the cars' headlights light the dark parts of Scud Race's courses (with baked_light), 0 the arcade's\nheadlights = %d\n", headlights);
     fprintf(f, "# Scud Race's courses: 1 the cars darken in tunnels and under bridges (light baked with the course), 0 the arcade's light everywhere\nbaked_light = %d\n", baked_light);
