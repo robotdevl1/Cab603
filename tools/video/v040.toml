@@ -266,6 +266,7 @@ take = "scud2_wet"
 from = 4640
 until = 5160
 text = "SCUD RACE, BEGINNER NIGHT"
+text_at = "above"
 
 [[clip]]
 name = "wet3"
@@ -273,6 +274,7 @@ take = "adv_wet"
 from = 4700
 until = 5160
 text = "DAYTONA USA 2, ADVANCED"
+text_at = "above"
 
 [[clip]]
 name = "wet4"
@@ -327,6 +329,7 @@ from = 4400
 until = 4730
 against = "beg"
 text = ["MOTION BLUR", "OFF, THEN HIGH"]
+text_at = "above"
 
 [[clip]]
 name = "blur2"
@@ -334,6 +337,7 @@ take = "exp_blur"
 from = 6600
 until = 7220
 text = "DAYTONA USA 2, EXPERT"
+text_at = "above"
 
 [[clip]]
 name = "c_paint"
@@ -398,6 +402,7 @@ from = 4860
 until = 5260
 against = "beg_dim"
 text = ["FULL SUNLIGHT", "BEFORE, THEN NOW"]
+text_at = "above"
 
 [[clip]]
 name = "sun2"
