@@ -2741,6 +2741,11 @@ course, and what differs.
 Among a scrape's textured streaks PE draws small plain triangles: an untextured, opaque yellow model of four faces
 (`M3_PICK` on attract frame 2600). MAME draws them too, in the same places (`ref/mame-snap/iss14/`, `SHOT_FROM=2560 SHOT_EVERY=10`).
 
+**With Motion blur on the long streaks go missing (open)**: attract frame 2075 with `--motion-blur 0`, `1`, `2`: clear, mostly smeared away, more so.
+The streaks are see-through only, and `scene_between`'s `note_mover` passes over a model without opaque polygons, so they take the motion of the wall behind
+them (core TECHNICAL 5t "Known"); the plain triangles are opaque and have their own, so they alone stay sharp. Ideas, not tried: draw the streaks after the
+blur, as the HUD's 3D; or a motion of their own by their texture's alpha (not the whole quad, or the wall stays sharp in patches). Smoke must keep smearing.
+
 ### The waterfalls by their own clock (2026-12-22; `DomePack::rings`)
 
 - **Seen** (the maintainer): on the inside line the waterfall did not move properly.
