@@ -341,10 +341,10 @@ procedures are skills in `.claude/skills/` (`study-routine`,
 - **Settings > Window glare** (2026-12-31; issue #10; `window_glare`, on by default, in no
   Quality level; headless `--no-window-glare`; no row for Scud Race Plus). Off: the AI cars' own plain
   glass, which matches the reporter's Supermodel picture, and a weaker shine on the windscreen from the
-  driver's seat (core TECHNICAL 5 "Plain car windows"). That shine is the game's own, not Settings >
+  driver's seat, without the sun's highlight since 2027-01-01 (core TECHNICAL 5 "Plain car windows"). That shine is the game's own, not Settings >
   Reflections: the attract's cockpit is the same with those on or off. On: byte-equal with the build before.
-- **The driver's seat in a race**: START and VIEW1-4 held together, or VIEW2 pressed three times
-  (`4000-4005:view2,4020-4025:view2,4040-4045:view2`). VIEW1+2 and VIEW2+3 look along a front wheel.
+- **The driver's seat in a race**: START and VIEW1-4 held together, or VIEW2 pressed until it comes
+  (four times from the near chase view: `3920-3925:view2,3940-3945:view2,3960-3965:view2,3980-3985:view2`; three stop at the bonnet). VIEW1+2 and VIEW2+3 look along a front wheel.
 - **EASY's windscreen** sits inside a gap: the band that would fill it faces outwards and is culled
   (core TECHNICAL 5 "Back faces ..."). Taken as the game's own; not run in Supermodel.
 
@@ -2706,6 +2706,23 @@ course, and what differs.
 - **Cost**: 866 still sections a picture against 669 (mean); the GPU 0.1-0.35 ms more of 12-14 ms (HD 620, two frames, 960x540).
 - Checked: before the fix 620-1478 pixels of roof differed in frames 4408-4460 from a run with those nodes hidden (`M3_SEC_HIDE`), after it none.
   Not checked: the SER8. Scud's packs: 15 "Holes and skipping water off the line".
+
+### The attract in the dome (2027-01-01; `DomePack::at_node`, issue #15)
+
+- **Seen** (a player, with the dome as BEGINNER's scenery): in PE's attract the starter's green flag (frame 1550), the white car in
+  the pit lane (1575-1675), the burning car (2475-2900) and AM2's turning logo (all through) were missing.
+- **Why**: the pack drops culling words 0x60000-0x80000 as PE's fences. The fences seen are 0x66000-0x69FFF only (`M3_HIDE`,
+  range by range); the rest holds other models: the flag near 0x63000, the white car from 0x79F64, the burning car and the logo from 0x7A000.
+- **Fix**: in the attract (`RaceExtras::attract`, PE's mode under 0x0C) only the fences, the aircraft over the course (0x799CA-0x79B5A)
+  and the pit's barriers (0x79F3C) go. Races keep the whole range: with the fences alone dropped there, the helicopter, the plane and a barrier came into the dome.
+- **Checked**: the attract to frame 2900 every 25, headless; a dome race to 4300, every 50th picture the same as before but the attract's own.
+- **Open**: the ceiling is black in places at 1350-1450. Nothing solid is drawn behind the roof's panels there (`M3_PICK`): the
+  pack's sky (tex0 0x209900) ends lower than this low camera looks. Not compared with BotE at that angle.
+
+### The sparks' yellow triangles are the game's own (2027-01-01; issue #14)
+
+Among a scrape's textured streaks PE draws small plain triangles: an untextured, opaque yellow model of four faces
+(`M3_PICK` on attract frame 2600). MAME draws them too, in the same places (`ref/mame-snap/iss14/`, `SHOT_FROM=2560 SHOT_EVERY=10`).
 
 ### The waterfalls by their own clock (2026-12-22; `DomePack::rings`)
 

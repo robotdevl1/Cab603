@@ -128,7 +128,7 @@ SceneExtras::At RaceExtras::at_node(NodeAsk& a) const {
     for (int f = 0; f < 2 && !cars_viewport; f++)
         for (uint32_t t : st->car_tops[f])
             if (t && t == a.top) cars_viewport = true;
-    return pack->at_node(a, cars_viewport);
+    return pack->at_node(a, cars_viewport, attract);
 }
 
 void RaceExtras::substitute(Scene&, const float cam[3], const float view[4][4], Substitute& out) const {

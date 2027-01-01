@@ -64,7 +64,7 @@ template <class T> bool get(FILE* f, std::vector<T>& v, uint64_t max) {
 // step 3a"): PE's BEGINNER course sections (and then its fences) give way to
 // the pack's; not in the cars' viewports, where the Hornet's parts lie in the
 // fence range. state bit 0: the course was met this walk
-SceneExtras::At DomePack::at_node(NodeAsk& a, bool cars_viewport) const {
+SceneExtras::At DomePack::at_node(NodeAsk& a, bool cars_viewport, bool attract) const {
     if (a.addr == PE_MAP_NODE && map_node) {
         // a Scud course's HUD map in place of PE's BEGINNER map: Scud's node
         // walked in its memories under PE's map matrix (both in world
@@ -74,7 +74,9 @@ SceneExtras::At DomePack::at_node(NodeAsk& a, bool cars_viewport) const {
         return At::Swap;
     }
     const bool course = a.addr >= PE_COURSE_LO && a.addr < PE_COURSE_HI;
-    const bool fences = a.addr >= PE_FENCES_LO && a.addr < PE_FENCES_HI && !cars_viewport;
+    bool fences = a.addr >= PE_FENCES_LO && a.addr < PE_FENCES_HI && !cars_viewport;
+    if (fences && attract)   // its own models lie among them (issue #15)
+        fences = (a.addr >= PE_FENCES_ONLY_LO && a.addr < PE_FENCES_ONLY_HI) || (a.addr >= PE_AIRCRAFT_LO && a.addr < PE_AIRCRAFT_HI) || a.addr == PE_BARRIER;
     if (course) *a.state |= 1;
     return course || (fences && (*a.state & 1)) ? At::Replace : At::Walk;
 }

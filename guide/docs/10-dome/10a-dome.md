@@ -115,7 +115,8 @@ flowchart LR
 
 **The swap** (`Scene::extras`: the pack's `at_node` and `substitute`, walked by the core's `draw_substitute`): in PE's race, the
 first section of PE's BEGINNER course range and every later one, and its
-fences once the course was seen in the frame, are not drawn. At the first,
+fences once the course was seen in the frame, are not drawn (in the attract a narrower range:
+its flag, its burning car and the turning logo lie among the fences). At the first,
 the pack's chosen instances are walked in BotE's memories, under PE's
 camera times their matrices. Their textures are on **sheet layers 2-3**
 (the game's are 0-1), and their smoothing keys are kept apart from PE's

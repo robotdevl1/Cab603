@@ -210,6 +210,7 @@ void Module::scene(m3::Model3& board, m3::Scene& sc) {
     rx.toy_lifts.clear();
     if (rx.pack_hold && scud_hook.racing() == m3::bowling::COURSE) { m3::bowling::car_places(board, rx.toy_cars, toy_last); m3::bowling::car_lifts(board, rx.toy_lifts, lift_last); }
     else { toy_last.clear(); lift_last.clear(); }   // SB's toys in place of the AI cars
+    rx.attract = is_daytona(board.cfg.set) && board.ram[m3::PE_MODE] < 0x0c;
     if (board.cfg.step >= 0x20) m3::bowling::car_places(board, rx.player_car, player_last, 1);   // the player's car's place (its shadow)
     else { rx.player_car.clear(); player_last.clear(); }
     if (race_state.headlights && board.cfg.step >= 0x20 && rx.pack) m3::bowling::car_ways(board, rx.lamp_cars);   // (its headlights)

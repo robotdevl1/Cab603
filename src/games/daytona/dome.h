@@ -28,6 +28,11 @@ namespace m3 {
 enum : uint32_t {
     PE_COURSE_LO = 0x90000, PE_COURSE_HI = 0x96000,    // PE: road, sky, stands
     PE_FENCES_LO = 0x60000, PE_FENCES_HI = 0x80000,    // PE: fences (under its own viewport)
+    // in that range, what the attract leaves to a pack (issue #15): the fences themselves, the
+    // aircraft over the course and the pit's barriers. The rest is the attract's own: the starter's flag,
+    // the car in the pit lane, the burning car, AM2's logo (TECHNICAL 12 "The attract in the dome")
+    PE_FENCES_ONLY_LO = 0x66000, PE_FENCES_ONLY_HI = 0x6a000,
+    PE_AIRCRAFT_LO = 0x799ca, PE_AIRCRAFT_HI = 0x79b64, PE_BARRIER = 0x79f3c,
     BOTE_COURSE_LO = 0xb7d5e, BOTE_COURSE_HI = 0xd09a8, // BotE: the two blocks loaded with the course
     // Scud Race Plus: the course's block (loaded with the course at 0x8C140000)
     // and, loaded at boot, its far backdrop and its sea (TECHNICAL 15)
@@ -62,7 +67,7 @@ struct DomePack {
     using NodeAsk = SceneExtras::NodeAsk;
     using Item = SceneExtras::Item;
     using Substitute = SceneExtras::Substitute;
-    At at_node(NodeAsk&, bool cars_viewport) const;
+    At at_node(NodeAsk&, bool cars_viewport, bool attract = false) const;
     void substitute(const RaceExtras&, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const;
     int64_t recorded_at(uint32_t node, const float at[3]) const;   // the recorded object of that node standing there (an index of `sections`), or -1
     Real3D mem;                        // BotE's culling RAM, polygon RAM, sheets; vrom points at `vrom`
