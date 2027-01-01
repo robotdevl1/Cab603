@@ -977,7 +977,9 @@ resting at the top, as most wheels' pedals: 255 at rest, 0 pressed),
 - **Seen** (the maintainer): the pad's Y never came to Daytona's driver's seat.
 - **Both games have two cameras on VIEW2**, the second by pressing VIEW2 again while in it, back at the next press; coming from another view it is always the
   first. Daytona: bonnet, then the driver's seat. Scud: behind the wheel, then mid-cabin with the driver beside. VIEW1, 3 and 4 have one each.
-  In Scud START held with VIEW3 or VIEW4 gives one more, low behind the car (not in the cycle; START with VIEW1 or VIEW2, and pairs of VIEWs: nothing new).
+  In Scud START held with VIEW3 gives one more, level with the car's tail and close to the road (camera 14, the button byte 0xFF; not in the cycle).
+  START with VIEW1, 2 or 4, and pairs of VIEWs: nothing new. On a pad: X (START in a race; the pad's own Start pauses) held,
+  and Y from the cabin view, where Y's next is VIEW3 (tried in the window by the keys 1 and V; the next Y goes on to VIEW4).
 - **Where** (RAM dumps in each view compared): the button last pressed 0x1052C3 / Scud 0x1042C3 (0-3); the camera 0x1052E5 (0 bumper, 1 bonnet, 2 seat, 3 near,
   4 far) / Scud 0x1042C0 (0 bumper, 4 wheel, 8 cabin, 2 near, 3 far). Daytona's follows within two frames of a press.
 - **Change view** (V, the pad's Y) in a race now goes through all five (core TECHNICAL 2s2). Not with a special car (no cabin: the cat's second is one more view near

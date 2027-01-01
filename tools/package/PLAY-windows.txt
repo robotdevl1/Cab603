@@ -42,6 +42,12 @@ save/settings.ini, which lists every one)
   Test / service      F2 / F3
   Widescreen on/off: F9      Fullscreen: F11       Picture: F12
 
+In a race, Change view goes through five views: bumper, two from the car (in
+Daytona USA 2 the bonnet and the driver's seat, in Scud Race Plus behind the
+wheel and the middle of the cabin), behind, far behind.
+Scud Race Plus has one more, low behind the car: hold 1 (Start) and press F7.
+On a pad: go to the middle of the cabin with Y, then hold X and press Y.
+
 Wheels: the Controls screen takes a wheel's axes, pedals and buttons as
 you move them; ./cab603 --controllers lists what is connected.
 
