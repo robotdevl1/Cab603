@@ -345,6 +345,7 @@ procedures are skills in `.claude/skills/` (`study-routine`,
   Reflections: the attract's cockpit is the same with those on or off. On: byte-equal with the build before.
 - **The driver's seat in a race**: START and VIEW1-4 held together, or VIEW2 pressed until it comes
   (four times from the near chase view: `3920-3925:view2,3940-3945:view2,3960-3965:view2,3980-3985:view2`; three stop at the bonnet). VIEW1+2 and VIEW2+3 look along a front wheel.
+  It is VIEW2 pressed while already in VIEW2; the pad's Y comes to it since 2027-01-01 (9b5).
 - **EASY's windscreen** sits inside a gap: the band that would fill it faces outwards and is culled
   (core TECHNICAL 5 "Back faces ..."). Taken as the game's own; not run in Supermodel.
 
@@ -925,7 +926,7 @@ joystick (hot plug), reads keys from `SDL_GetKeyboardState`, and keeps:
   move it on a press, gear N puts it straight there; IN2 holds that
   gear's bits all the time (the game ignores them in AUTOMATIC);
 - **the view**: change view steps VIEW1..4 (from VIEW3, the game's
-  default) and holds that button while the key is held (so "hold VIEW"
+  default; in a race the game's second camera too, 9b5) and holds that button while the key is held (so "hold VIEW"
   works); view N presses that one;
 - **steering**: keys eased (full lock in 1/`steer_speed` s, back twice as
   fast), plus the sticks / wheel axes outside the dead zone.
@@ -970,6 +971,18 @@ resting at the top, as most wheels' pedals: 255 at rest, 0 pressed),
   the two settings stepped and saved. Not checked: a real wheel's feel, a
   wheel SDL maps as a gamepad (it would use the stick dead zone); force
   feedback: 9c4.
+
+### 9b5. The second camera on VIEW2 (2027-01-01; `Module::after_frame`, `board_next_view`)
+
+- **Seen** (the maintainer): the pad's Y never came to Daytona's driver's seat.
+- **Both games have two cameras on VIEW2**, the second by pressing VIEW2 again while in it, back at the next press; coming from another view it is always the
+  first. Daytona: bonnet, then the driver's seat. Scud: behind the wheel, then mid-cabin with the driver beside. VIEW1, 3 and 4 have one each.
+  In Scud START held with VIEW3 or VIEW4 gives one more, low behind the car (not in the cycle; START with VIEW1 or VIEW2, and pairs of VIEWs: nothing new).
+- **Where** (RAM dumps in each view compared): the button last pressed 0x1052C3 / Scud 0x1042C3 (0-3); the camera 0x1052E5 (0 bumper, 1 bonnet, 2 seat, 3 near,
+  4 far) / Scud 0x1042C0 (0 bumper, 4 wheel, 8 cabin, 2 near, 3 far). Daytona's follows within two frames of a press.
+- **Change view** (V, the pad's Y) in a race now goes through all five (core TECHNICAL 2s2). Not with a special car (no cabin: the cat's second is one more view near
+  the ground). Not in Battle on the Edge (not studied). Out of a race: as before.
+- **Checked** in the window by the V key, six presses: Daytona and Scud each all five and round again.
 
 ### 9b2. The pad's Start held on the selects
 
@@ -2735,6 +2748,19 @@ course, and what differs.
 - **How found**: a CHALLENGE lap by the autopilot with the time raised (`M3_RAM_POKE="3300,105010,1"`, wheel `1500-2100:a0=ff` at the select; the junction at frames
   15250-15600), `.pic` files of it drawn with and without the dome, `M3_PICK` on the road, the picked instance's node from `M3_PRINT_MODELS`.
   `M3_DOME_KEEP` / `M3_DOME_DROP` try more of either; `M3_CHALLENGE=1` tells a `--from-3d` picture that it is a CHALLENGE race.
+
+#### The junction again: a hole, fences and lorries (2027-01-01)
+
+- **Seen** (the maintainer, on the SER8; dump `20270101-102901`): a strip of blue void just outside the tunnel, then fences driven through.
+- **Missed before** because the check looked at every 50th frame: the hole shows for about 25 (15470-15495), the fence for 15 (15560-15575).
+- **Kept too** (PE's whole sections): 0x90DC0 (the road outside the tunnel, its node 0x90E06), 0x909EC, 0x90E7E and 0x91982 (the right wall),
+  0x91B08, 0x919C8, 0x918A6, 0x9187E (the ground behind the left barrier, bare once the lorries went).
+- **Left out too** (the dome's nodes): fences 0xB83EE, 0xB8416, 0xB842A, 0xB847A, two lorries whose noses stood through the left barrier (0xC236E, 0xC23BE),
+  three cones (0xB81C8, 0xB81DC, 0xB8240).
+- **How found**: `.pic` files every 10 frames, each drawn outdoors and with the dome, the nearest triangle taken on a grid of points (the sum `M3_PICK` does for one):
+  where PE has road or a near wall, the dome must have something as near (else a hole) and nothing nearer (else it is in the way). Small things (the cones) were found by eye,
+  the ground at a wide screen's left edge by counting the backdrop's blue in every second picture of a live run, near, far and bumper views
+  (left: a sliver a pixel or two high at that edge in the far view, for a few pictures).
 
 ### The sparks' yellow triangles are the game's own (2027-01-01; issue #14)
 

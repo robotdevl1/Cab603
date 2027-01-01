@@ -82,8 +82,10 @@ SceneExtras::At DomePack::at_node(NodeAsk& a, bool cars_viewport, bool attract, 
     if (challenge) {
         if ((a.addr >= PE_TUNNEL_LO && a.addr < PE_TUNNEL_HI) || (a.addr >= PE_CHALLENGE_MAP_LO && a.addr < PE_CHALLENGE_MAP_HI)) return At::Walk;
         // the open ramp from the tunnel up to the oval, in BEGINNER's range: its road, its two walls,
-        // then the ground where it joins the oval before the pit (whole sections)
-        for (uint32_t n : {0x90a8cu, 0x90b54u, 0x90d34u, 0x91144u, 0x9085cu, 0x916eeu, 0x915b8u, 0x91694u}) if (a.addr == n) return At::Walk;
+        // then the ground where it joins the oval before the pit (whole sections); 0x90dc0 the road just
+        // outside the tunnel, 0x909ec, 0x90e7e and 0x91982 the right wall, the last four the ground behind the left barrier
+        for (uint32_t n : {0x90a8cu, 0x90b54u, 0x90d34u, 0x91144u, 0x9085cu, 0x916eeu, 0x915b8u, 0x91694u, 0x90dc0u, 0x909ecu, 0x90e7eu, 0x91982u,
+                           0x91b08u, 0x919c8u, 0x918a6u, 0x9187eu}) if (a.addr == n) return At::Walk;
         static const NodeRanges keep = node_ranges("M3_DOME_KEEP");   // debug: LO-HI,..: PE's sections of those ranges kept in CHALLENGE too
         if (within(keep, a.addr)) return At::Walk;
     }
@@ -131,9 +133,11 @@ void DomePack::substitute(const RaceExtras& x, const float cam[3], const float v
     const bool vl = baked_light && vlight_first.size() == sections.size() + 1;
     static const std::vector<uint32_t> drop = [] {   // the pack's nodes left out in CHALLENGE (debug: M3_DOME_DROP=LO-HI,..: those ranges' too)
         // what stands across the ramp's end (BotE has no CHALLENGE, so no junction there): four
-        // cones, two fences, a red lorry, three parked cars, grass, a kerb, the car park's ground, a wall, its apron
+        // cones, two fences, a red lorry, three parked cars, grass, a kerb, the car park's ground, a wall, its apron;
+        // then four more fences across the road, two lorries through its left barrier, three cones
         std::vector<uint32_t> v = {0xb81f0, 0xb8204, 0xb8218, 0xb822c, 0xb8402, 0xb8466, 0xc2396, 0xc1414, 0xc143c, 0xc1450,
-                                   0xc86d6, 0xc97b6, 0xc97c0, 0xc9856, 0xc9b1c};
+                                   0xc86d6, 0xc97b6, 0xc97c0, 0xc9856, 0xc9b1c,
+                                   0xb83ee, 0xb8416, 0xb842a, 0xb847a, 0xc236e, 0xc23be, 0xb81c8, 0xb81dc, 0xb8240};
         for (const auto& [lo, hi] : node_ranges("M3_DOME_DROP")) for (uint32_t n = lo; n < hi && v.size() < 0x10000; n++) v.push_back(n);
         std::sort(v.begin(), v.end());
         return v;

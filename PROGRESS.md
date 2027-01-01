@@ -169,9 +169,10 @@ Open:
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
   Since v0.4.1-beta.1 (2027-01-01; notes ready for **v0.4.1**, `release-notes/v0.4.1.md`): the attract whole in the dome: flag, white car, burning car, logo, no black in its ceiling (issue #15);
-  CHALLENGE with the dome: its tunnel, the ramp into the oval and its course map are there (issue #16);
+  CHALLENGE with the dome: its tunnel, the ramp into the oval and its course map are there, nothing missing or in the way where they join (issue #16);
   Motion blur keeps the long sparks of a scrape, they were smeared away (issue #14);
   Window glare off: no sun highlight on the windscreen from the driver's seat (issue #10).
+  Change view (the pad's Y) also stops at the second in-car camera, in both games (Daytona's driver's seat).
   Since v0.4.0 (2026-12-31): Scud's own race tunes with the announcer Dennis too (issue #11); the Hornet keeps its body in a crash in the dome
   and on Scud's courses (issue #13); **Settings > Window glare** (issue #10); on Android the process ends with the app (issue #12: waits for the reporter).
   Since v0.4.0-beta.4 (2026-12-30): **Settings > Reset to defaults** (asks first; the page's rows only; core TECHNICAL 5a).
