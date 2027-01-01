@@ -170,7 +170,7 @@ Open:
   the core: phase 3 (the fishing game on it) in Reel603.
   Since v0.4.1-beta.1 (2027-01-01): the attract whole in the dome: flag, white car, burning car, logo, no black in its ceiling (issue #15);
   CHALLENGE with the dome: its tunnel, the ramp into the oval and its course map are there (issue #16);
-  open: with Motion blur on, the long sparks of a scrape are smeared away (issue #14);
+  Motion blur keeps the long sparks of a scrape, they were smeared away (issue #14);
   Window glare off: no sun highlight on the windscreen from the driver's seat (issue #10).
   Since v0.4.0 (2026-12-31): Scud's own race tunes with the announcer Dennis too (issue #11); the Hornet keeps its body in a crash in the dome
   and on Scud's courses (issue #13); **Settings > Window glare** (issue #10); on Android the process ends with the app (issue #12: waits for the reporter).

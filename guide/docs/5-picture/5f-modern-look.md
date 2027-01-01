@@ -183,7 +183,8 @@ our board and against Supermodel's picture (read and run, never copied).
   polygons are drawn over that with their own motion; then the picture is
   averaged along each pixel's way. What is in front may smear over what is
   behind, never the other way about, so your car keeps a clean edge against a
-  streaking road. The HUD is drawn afterwards, and stays sharp
+  streaking road. Sparks are left still: each picture's are new, so they have
+  no known motion, and they are drawn as streaks already. The HUD is drawn afterwards, and stays sharp
   (`core/src/core/video/mblur.cpp`, `mblur.frag`).
 
 - **Live car shadows** (Settings, Car shadow: Live, or Live, high; off by
