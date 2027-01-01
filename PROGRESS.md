@@ -168,7 +168,7 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
-  Since v0.4.1-beta.1 (2027-01-01): the attract whole in the dome: flag, white car, burning car, logo, no black in its ceiling (issue #15);
+  Since v0.4.1-beta.1 (2027-01-01; notes ready for **v0.4.1**, `release-notes/v0.4.1.md`): the attract whole in the dome: flag, white car, burning car, logo, no black in its ceiling (issue #15);
   CHALLENGE with the dome: its tunnel, the ramp into the oval and its course map are there (issue #16);
   Motion blur keeps the long sparks of a scrape, they were smeared away (issue #14);
   Window glare off: no sun highlight on the windscreen from the driver's seat (issue #10).
