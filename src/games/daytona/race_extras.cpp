@@ -131,9 +131,12 @@ SceneExtras::At RaceExtras::at_node(NodeAsk& a) const {
     return pack->at_node(a, cars_viewport, attract, challenge);
 }
 
-void RaceExtras::substitute(Scene&, const float cam[3], const float view[4][4], Substitute& out) const {
+void RaceExtras::substitute(Scene& s, const float cam[3], const float view[4][4], Substitute& out) const {
     if (!pack) return;
     pack->substitute(*this, cam, view, st->baked_on, out);
+    // the attract's layer behind the 3D is black (a race's is blue), and PE's sky, kept there, ends at
+    // the top of its low cameras' picture: the colour of that sky's top behind it all (issue #15)
+    if (attract) s.backdrop = 0x152fe9;
     out.scales = baked_scales();
 }
 

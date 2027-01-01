@@ -2735,6 +2735,9 @@ course, and what differs.
   pack's sky (tex0 0x209900) ends lower than this low camera looks, and the attract's backdrop is black (a race's is blue, so the same gap does not
   show there). In the attract PE's own sky is now kept behind the dome: sections 0x9567C-0x957A7, 0x951B8, 0x951CC, 0x91464, 0x92BDE, 0x93B4C, 0x946DC
   (found as the models over 1000 units away, and by `M3_PICK`). Looked at: every 15th frame 1350-1470, every 75th to 2900. Not compared with BotE at that angle.
+- **Black left at the top of a wide picture** (the same player; fixed 2027-01-01): PE's sky ends too, just over the 4:3 picture's top
+  (frames 1410-1430, worst at 1430, and the PALM ROCK VALLEY sign's shot, 3284-3314), and the attract's tile layer behind the 3D is solid black (`M3_CLEAR_MAGENTA=1` shows nothing live, as that layer covers it; a `.pic` has no
+  layers, so there the gap is magenta). `RaceExtras::substitute` now sets `Scene::backdrop` (core TECHNICAL 2n) to that sky's own top colour, 0x152FE9, in the attract only.
 
 ### CHALLENGE in the dome (2027-01-01; `RaceExtras::challenge`, `DomePack::at_node`, issue #16)
 
