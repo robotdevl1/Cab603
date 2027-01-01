@@ -7096,6 +7096,11 @@ MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 
 - Actions > Release > Run workflow (no tag) builds only: the packages stay
   as the run's artifacts, version 0.1 / from `git describe`.
 
+### v0.4.1 (2027-01-01)
+
+The fixes for issues #10 to #16, and Change view's second in-car camera. Before the tag: `ctest`, `tools/dev/regress.sh` (seven races and exactness, 322 s)
+and `check_sharing.py` clean; the maintainer played it on the SER8 (sparks, the attract and CHALLENGE in the dome, the views). Not run by hand: Windows, Android.
+
 ### v0.4.1-beta.1 (2026-12-31)
 
 A pre-release for issues #10 to #13. Before the tag: `ctest`, `tools/dev/regress.sh` (seven races), `jit_exact.sh`
