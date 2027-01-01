@@ -137,6 +137,15 @@ void Module::after_frame(m3::Model3& board) {
         board_selecting = board.cfg.set == "dayto2pe" && board.ram[0x105005] == 0x0d;
         board_racing = is_daytona(board.cfg.set) && board.ram[0x105005] >= 0x0e && board.ram[0x105005] <= 0x11;
     }
+    // Change view in a race: VIEW1 to VIEW4 in turn, but VIEW2 has two cameras in both games, the second by pressing
+    // it again (TECHNICAL 9 "The second camera on VIEW2"): Daytona's bonnet then driver's seat, Scud's wheel then cabin
+    {
+        const bool scud = board.cfg.set == "scudplus";
+        const uint8_t button = board.ram[scud ? 0x1042c3 : 0x1052c3], camera = board.ram[scud ? 0x1042c0 : 0x1052e5];
+        const bool toy = !scud && scud_hook.special_drawn(board) >= 0;   // a special car has no cabin: the second shows nothing more
+        board_next_view = !board_racing || !(scud || board.cfg.set == "dayto2pe") || button > 3 ? -1
+                        : button == 1 && !toy && camera == (scud ? 4 : 1) ? 1 : (button + 1) & 3;
+    }
     if (is_daytona(board.cfg.set)) dome_choice.frame(board.ram.data(), board.inputs.in2);
     if (board.cfg.set == "dayto2pe") {
         const int was = scud_hook.racing();

@@ -96,6 +96,7 @@ public:
     void quit_to_menu() override;
     bool pad_racing() override { return board_racing; }
     bool pad_selecting() override { return board_selecting; }
+    int next_view() override { return board_next_view; }
 
 private:
     // what a frame carries to the picture besides the scene and tiles
@@ -201,6 +202,7 @@ private:
     // the pause menu (Scud's reverse and special cars; the Scud extras plan)
     std::atomic<bool> board_selecting{false};
     std::atomic<bool> board_racing{false};   // a race (PE, BotE: game mode 0x105005 0x0e-0x11; Scud: 0x104005 0x13-0x15): the pad's Start pauses at once
+    std::atomic<int> board_next_view{-1};    // the VIEW button Change view presses next in a race (after_frame); -1: the core's own count
     std::atomic<int> scud_chosen{0};
     std::atomic<bool> scud_mirror{false};   // ... picked with START held: that race mirrored (Scud's "reverse")
     bool mirror_dev = false;        // tests: M3_SCUD_COURSE's race mirrored (M3_MIRROR)
