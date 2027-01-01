@@ -60,11 +60,33 @@ template <class T> bool get(FILE* f, std::vector<T>& v, uint64_t max) {
 }
 } // namespace
 
+// ranges of nodes from a debug switch (LO-HI,.. in hex; read once by the callers)
+using NodeRanges = std::vector<std::pair<uint32_t, uint32_t>>;
+static NodeRanges node_ranges(const char* name) {
+    NodeRanges v;
+    const char* q = getenv(name);
+    unsigned lo = 0, hi = 0;
+    for (int n = 0; q && sscanf(q, "%x-%x%n", &lo, &hi, &n) == 2;) { v.push_back({lo, hi}); q += n; if (*q == ',') q++; }
+    return v;
+}
+static bool within(const NodeRanges& v, uint32_t node) {
+    for (const auto& [lo, hi] : v) if (node >= lo && node < hi) return true;
+    return false;
+}
+
 // the scene walk's extras (scene_extras.h; TECHNICAL 18 "The core split,
 // step 3a"): PE's BEGINNER course sections (and then its fences) give way to
 // the pack's; not in the cars' viewports, where the Hornet's parts lie in the
 // fence range. state bit 0: the course was met this walk
-SceneExtras::At DomePack::at_node(NodeAsk& a, bool cars_viewport, bool attract) const {
+SceneExtras::At DomePack::at_node(NodeAsk& a, bool cars_viewport, bool attract, bool challenge) const {
+    if (challenge) {
+        if ((a.addr >= PE_TUNNEL_LO && a.addr < PE_TUNNEL_HI) || (a.addr >= PE_CHALLENGE_MAP_LO && a.addr < PE_CHALLENGE_MAP_HI)) return At::Walk;
+        // the open ramp from the tunnel up to the oval, in BEGINNER's range: its road, its two walls,
+        // then the ground where it joins the oval before the pit (whole sections)
+        for (uint32_t n : {0x90a8cu, 0x90b54u, 0x90d34u, 0x91144u, 0x9085cu, 0x916eeu, 0x915b8u, 0x91694u}) if (a.addr == n) return At::Walk;
+        static const NodeRanges keep = node_ranges("M3_DOME_KEEP");   // debug: LO-HI,..: PE's sections of those ranges kept in CHALLENGE too
+        if (within(keep, a.addr)) return At::Walk;
+    }
     if (a.addr == PE_MAP_NODE && map_node) {
         // a Scud course's HUD map in place of PE's BEGINNER map: Scud's node
         // walked in its memories under PE's map matrix (both in world
@@ -74,6 +96,10 @@ SceneExtras::At DomePack::at_node(NodeAsk& a, bool cars_viewport, bool attract) 
         return At::Swap;
     }
     const bool course = a.addr >= PE_COURSE_LO && a.addr < PE_COURSE_HI;
+    // the attract's low camera looks up past the top of the dome's sky, onto a black backdrop (a race's is
+    // blue): PE's own sky stays behind it (issue #15). Its sections: one sky tile or a few each
+    static constexpr uint32_t sky[] = {0x91464, 0x92bde, 0x93b4c, 0x946dc, 0x951b8, 0x951cc};
+    if (attract && ((a.addr >= PE_SKY_LO && a.addr < PE_SKY_HI) || std::find(std::begin(sky), std::end(sky), a.addr) != std::end(sky))) return At::Walk;
     bool fences = a.addr >= PE_FENCES_LO && a.addr < PE_FENCES_HI && !cars_viewport;
     if (fences && attract)   // its own models lie among them (issue #15)
         fences = (a.addr >= PE_FENCES_ONLY_LO && a.addr < PE_FENCES_ONLY_HI) || (a.addr >= PE_AIRCRAFT_LO && a.addr < PE_AIRCRAFT_HI) || a.addr == PE_BARRIER;
@@ -103,6 +129,16 @@ void DomePack::substitute(const RaceExtras& x, const float cam[3], const float v
     }
     out.mem = &mem;
     const bool vl = baked_light && vlight_first.size() == sections.size() + 1;
+    static const std::vector<uint32_t> drop = [] {   // the pack's nodes left out in CHALLENGE (debug: M3_DOME_DROP=LO-HI,..: those ranges' too)
+        // what stands across the ramp's end (BotE has no CHALLENGE, so no junction there): four
+        // cones, two fences, a red lorry, three parked cars, grass, a kerb, the car park's ground, a wall, its apron
+        std::vector<uint32_t> v = {0xb81f0, 0xb8204, 0xb8218, 0xb822c, 0xb8402, 0xb8466, 0xc2396, 0xc1414, 0xc143c, 0xc1450,
+                                   0xc86d6, 0xc97b6, 0xc97c0, 0xc9856, 0xc9b1c};
+        for (const auto& [lo, hi] : node_ranges("M3_DOME_DROP")) for (uint32_t n = lo; n < hi && v.size() < 0x10000; n++) v.push_back(n);
+        std::sort(v.begin(), v.end());
+        return v;
+    }();
+    if (x.challenge) out.hide = drop;
     for (uint32_t i : list) {
         if (i >= course_sections && std::find(x.objects_hide.begin(), x.objects_hide.end(), sections[i]) != x.objects_hide.end()) continue;   // ours instead (x.objects)
         Item it{sections[i], &mats[size_t(i) * 12], nullptr, 0};

@@ -117,6 +117,7 @@ struct RaceExtras final : SceneExtras {
     // empty: not known (Scud Race itself, .pic snapshots)
     std::vector<float> player_car;
     bool attract = false;   // PE's attract is on (its own models kept in the dome: DomePack::at_node)
+    bool challenge = false; // PE's CHALLENGE (course 0) is raced: its tunnel and its map kept in the dome
     // with the setting "Headlights": 6 floats a car, by car number (0 the player's): its place, its way ahead (bowling::car_ways)
     std::vector<float> lamp_cars;
 

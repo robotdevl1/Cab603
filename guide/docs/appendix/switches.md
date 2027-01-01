@@ -266,6 +266,8 @@ Chapters [10a](../10-dome/10a-dome.md),
 |---|---|
 | `M3_PRINT_DOME` | the dome's playhead and samples as drawn |
 | `M3_DOME_ALL` | every recorded section drawn, none chosen |
+| `M3_DOME_KEEP=A-B,..`, `M3_DOME_DROP=A-B,..` | in CHALLENGE in the dome: more of Power Edition's sections kept / of the dome's nodes left out |
+| `M3_CHALLENGE=1` | (headless, `--from-3d`) the picture is of a CHALLENGE race |
 | `M3_RECORD_TEST[=pe\|scud]` | (headless) a recording tried and printed, with its lighting |
 | `M3_PACK_MAKERS=N` | (window) how many Scud packs are made at once |
 | `M3_PACK_IN=FILE`, `M3_PACK_OUT=FILE` | (headless) read / write another pack file (the cache untouched) |

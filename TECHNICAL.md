@@ -2716,8 +2716,25 @@ course, and what differs.
 - **Fix**: in the attract (`RaceExtras::attract`, PE's mode under 0x0C) only the fences, the aircraft over the course (0x799CA-0x79B5A)
   and the pit's barriers (0x79F3C) go. Races keep the whole range: with the fences alone dropped there, the helicopter, the plane and a barrier came into the dome.
 - **Checked**: the attract to frame 2900 every 25, headless; a dome race to 4300, every 50th picture the same as before but the attract's own.
-- **Open**: the ceiling is black in places at 1350-1450. Nothing solid is drawn behind the roof's panels there (`M3_PICK`): the
-  pack's sky (tex0 0x209900) ends lower than this low camera looks. Not compared with BotE at that angle.
+- **The black ceiling** (frames 1395-1425; fixed the same day): nothing solid is drawn behind the roof's panels there (`M3_PICK`): the
+  pack's sky (tex0 0x209900) ends lower than this low camera looks, and the attract's backdrop is black (a race's is blue, so the same gap does not
+  show there). In the attract PE's own sky is now kept behind the dome: sections 0x9567C-0x957A7, 0x951B8, 0x951CC, 0x91464, 0x92BDE, 0x93B4C, 0x946DC
+  (found as the models over 1000 units away, and by `M3_PICK`). Looked at: every 15th frame 1350-1470, every 75th to 2900. Not compared with BotE at that angle.
+
+### CHALLENGE in the dome (2027-01-01; `RaceExtras::challenge`, `DomePack::at_node`, issue #16)
+
+- **Seen** (a player, the dome as BEGINNER's scenery): CHALLENGE's last part is BEGINNER's oval, reached from EXPERT's part through a
+  tunnel. From the middle of the tunnel on: no tunnel, no road, a blue void with the dome far off; then a car park to drive through; the HUD's map gone.
+- **Why**: from there PE draws BEGINNER's sections (0x90000-0x96000), which the pack replaces, and with them everything in the fences'
+  range (0x60000-0x80000). That range also holds CHALLENGE's tunnel (section 0x7A324, models to 0x7A374) and its HUD map (0x7A9C8 on, the HUD's viewport);
+  the open ramp after the tunnel is in BEGINNER's own range. The pack was recorded on BotE's oval, and **BotE has no CHALLENGE**
+  (three courses on its select), so there is no arcade picture of this junction, and the dome has things standing on it.
+- **Fix**, in CHALLENGE only (course byte **0x105FC4** = 0; not 0x105FC5, which is 2 in its first part): PE's tunnel, map, the ramp's sections (0x90A8C, 0x90B54, 0x90D34,
+  0x91144) and the ground where it joins the oval (0x9085C, 0x916EE, 0x915B8, 0x91694) are kept; 15 nodes of the dome there are left out
+  (`Substitute::hide`, core TECHNICAL 2n: cones, fences, a lorry, parked cars, grass, a kerb, the car park's ground, a wall; the list in `DomePack::substitute`).
+- **How found**: a CHALLENGE lap by the autopilot with the time raised (`M3_RAM_POKE="3300,105010,1"`, wheel `1500-2100:a0=ff` at the select; the junction at frames
+  15250-15600), `.pic` files of it drawn with and without the dome, `M3_PICK` on the road, the picked instance's node from `M3_PRINT_MODELS`.
+  `M3_DOME_KEEP` / `M3_DOME_DROP` try more of either; `M3_CHALLENGE=1` tells a `--from-3d` picture that it is a CHALLENGE race.
 
 ### The sparks' yellow triangles are the game's own (2027-01-01; issue #14)
 

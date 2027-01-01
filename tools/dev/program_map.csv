@@ -252,3 +252,6 @@ scudplus,rom,0xfff50d1c,roadside_lists,checked,"per course (0x80 apart: the cour
 scudplus,code,0x39488,sign_start,checked,"a loose roadside sign made ready (53 in four courses; its word: the kind, 0xfffc03c8 on: object, 3 sounds, mass, moments, bounce, friction, centre, corners)"
 scudplus,code,0x39614,sign_frame,checked,"each frame: every car as a box against the sign, a hit pushes it (the car is not slowed), the player's sounds the kind's third command from mode 0x12 (0x104004) on; no ground under it: dropped"
 scudplus,ram,0x142000,sign_bodies,checked,"count, then the signs' bodies from +4, 0x1e8 each, at most 39"
+dayto2pe,ram,0x105fc4,race_course,checked,"the course raced: 1 BEGINNER 2 MEDIUM 3 EXPERT 0 CHALLENGE (MIX); 0x105fc5 is 2 in CHALLENGE's first part (issue #16; TECHNICAL 12)"
+dayto2pe,culling,0x7a324-0x7a37e,challenge_tunnel,checked,"CHALLENGE's tunnel from EXPERT's part to the oval (section 0x7a324); inside the range of BEGINNER's fences"
+dayto2pe,culling,0x7a9c8,challenge_hud_map,checked,"CHALLENGE's HUD map (the HUD's viewport, first node 0x800030)"

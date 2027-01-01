@@ -263,6 +263,7 @@ bool Headless::start(m3::Model3&, m3::VkRenderer& gpu, m3::Scene& scene, m3::Sce
     if (scud) { dome.map_node = m3::scud_map_node(scenery); dome.own_light = !getenv("M3_PE_LIGHT"); }   // Scud's HUD map and lighting in place of PE's (M3_PE_LIGHT debug: PE's)
     printf("dome: %zu sections, %zu camera positions\n", dome.sections.size(), dome.samples());
     m3::race_extras(scene).pack = m3::race_extras(prev).pack = dome_outdoor ? nullptr : &dome;
+    if (getenv("M3_CHALLENGE")) m3::race_extras(scene).challenge = true;   // debug: a --from-3d picture of a CHALLENGE race (it has no RAM to tell)
     gpu.graft_sheet[0] = dome.mem.texture_ram[0].data();
     gpu.graft_sheet[1] = dome.mem.texture_ram[1].data();
     gpu.graft_dirty = true;
@@ -385,6 +386,7 @@ void Headless::scene(m3::Model3& board, m3::Scene& scene) {
     else { toy_last.clear(); lift_last.clear(); }   // SB's toys in place of the AI cars
     static std::vector<float> player_last;   // the player's car's place at the last picture (its shadow)
     rx.attract = board.cfg.step >= 0x20 && board.ram[m3::PE_MODE] < 0x0c;
+    rx.challenge = !rx.attract && board.cfg.step >= 0x20 && board.ram[m3::PE_RACE_COURSE] == 0;
     if (board.cfg.step >= 0x20) m3::bowling::car_places(board, rx.player_car, player_last, 1);
     else { rx.player_car.clear(); player_last.clear(); }
     if (race_state.headlights && board.cfg.step >= 0x20 && rx.pack) m3::bowling::car_ways(board, rx.lamp_cars);

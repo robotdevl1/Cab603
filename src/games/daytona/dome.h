@@ -33,6 +33,10 @@ enum : uint32_t {
     // the car in the pit lane, the burning car, AM2's logo (TECHNICAL 12 "The attract in the dome")
     PE_FENCES_ONLY_LO = 0x66000, PE_FENCES_ONLY_HI = 0x6a000,
     PE_AIRCRAFT_LO = 0x799ca, PE_AIRCRAFT_HI = 0x79b64, PE_BARRIER = 0x79f3c,
+    PE_SKY_LO = 0x9567c, PE_SKY_HI = 0x957a8,          // most of PE's sky (the attract keeps it behind the dome's)
+    // and what CHALLENGE (course 0) has there of its own (issue #16): the tunnel from EXPERT's
+    // part into the oval and its HUD map (TECHNICAL 12 "CHALLENGE in the dome")
+    PE_TUNNEL_LO = 0x7a324, PE_TUNNEL_HI = 0x7a37e, PE_CHALLENGE_MAP_LO = 0x7a9c8, PE_CHALLENGE_MAP_HI = 0x7ab00,
     BOTE_COURSE_LO = 0xb7d5e, BOTE_COURSE_HI = 0xd09a8, // BotE: the two blocks loaded with the course
     // Scud Race Plus: the course's block (loaded with the course at 0x8C140000)
     // and, loaded at boot, its far backdrop and its sea (TECHNICAL 15)
@@ -67,7 +71,7 @@ struct DomePack {
     using NodeAsk = SceneExtras::NodeAsk;
     using Item = SceneExtras::Item;
     using Substitute = SceneExtras::Substitute;
-    At at_node(NodeAsk&, bool cars_viewport, bool attract = false) const;
+    At at_node(NodeAsk&, bool cars_viewport, bool attract = false, bool challenge = false) const;
     void substitute(const RaceExtras&, const float cam[3], const float view[4][4], bool baked_light, Substitute& out) const;
     int64_t recorded_at(uint32_t node, const float at[3]) const;   // the recorded object of that node standing there (an index of `sections`), or -1
     Real3D mem;                        // BotE's culling RAM, polygon RAM, sheets; vrom points at `vrom`
@@ -304,6 +308,7 @@ inline bool make_dome_pack(const std::string& bote, const std::string& out, std:
 enum : uint32_t {
     PE_MODE = 0x105005,       // game mode: < 0x0c attract, 0x0d the selects, 0x0e-0x11 race, 0x16-0x19 after it
     PE_SUBMODE = 0x105006,    // in mode 0x0d: 0x0a course select, 0x0b chosen, 0x0c car select
+    PE_RACE_COURSE = 0x105fc4, // the course raced, the same numbers (0x105fc5 changes along CHALLENGE: 2 in its first part)
     PE_COURSE = 0x105fc5,     // the course under the cursor: 1 BEGINNER, 2 MEDIUM, 3 EXPERT, 0 MIX
     PE_SELECT_CORNERS = 0x72e40b,  // VROM model: the red corners around the chosen course (untextured)
     PE_CAR_CORNERS = 0x72e359      // VROM model: the car select's red frame round the chosen card (AT/MT's is 0x72e2a7)
