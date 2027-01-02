@@ -43,6 +43,8 @@ save/settings.ini, which lists every one)
 In a race, Change view goes through five views: bumper, two from the car (in
 Daytona USA 2 the bonnet and the driver's seat, in Scud Race Plus behind the
 wheel and the middle of the cabin), behind, far behind.
+Daytona USA 2 has more on two view buttons pressed together: try F6 and F7,
+and the same with F8 held.
 Scud Race Plus has one more, low behind the car: hold 1 (Start) and press F7.
 On a pad: go to the middle of the cabin with Y, then hold X and press Y.
 

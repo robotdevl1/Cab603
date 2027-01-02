@@ -978,13 +978,23 @@ resting at the top, as most wheels' pedals: 255 at rest, 0 pressed),
 - **Both games have two cameras on VIEW2**, the second by pressing VIEW2 again while in it, back at the next press; coming from another view it is always the
   first. Daytona: bonnet, then the driver's seat. Scud: behind the wheel, then mid-cabin with the driver beside. VIEW1, 3 and 4 have one each.
   In Scud START held with VIEW3 gives one more, level with the car's tail and close to the road (camera 14, the button byte 0xFF; not in the cycle).
-  START with VIEW1, 2 or 4, and pairs of VIEWs: nothing new. On a pad: X (START in a race; the pad's own Start pauses) held,
+  START with VIEW1, 2 or 4: nothing new, nor pairs or threes of VIEWs in Scud. On a pad: X (START in a race; the pad's own Start pauses) held,
   and Y from the cabin view, where Y's next is VIEW3 (tried in the window by the keys 1 and V; the next Y goes on to VIEW4).
 - **Where** (RAM dumps in each view compared): the button last pressed 0x1052C3 / Scud 0x1042C3 (0-3); the camera 0x1052E5 (0 bumper, 1 bonnet, 2 seat, 3 near,
   4 far) / Scud 0x1042C0 (0 bumper, 4 wheel, 8 cabin, 2 near, 3 far). Daytona's follows within two frames of a press.
 - **Change view** (V, the pad's Y) in a race now goes through all five (core TECHNICAL 2s2). Not with a special car (no cabin: the cat's second is one more view near
   the ground). Not in Battle on the Edge (not studied). Out of a race: as before.
 - **Checked** in the window by the V key, six presses: Daytona and Scud each all five and round again.
+
+### 9b6. Daytona's views on several VIEW buttons (2027-01-02; issue #18, `Controls`, core TECHNICAL 2s2)
+
+- **Reported** (elecommouse): the secret views can't be had. 9b5 had said pairs of VIEWs give nothing new: wrong for Daytona.
+- **In PE**, once the views are open (not in the rolling start), the button byte 0x1052C3 becomes 0xFF, which no single button gives, for VIEW2+3, 1+2, 1+2+3, 2+3+4 and
+  all four; 1+3, 1+4, 2+4 and 3+4 act as the lower button (all pressed in the same frame). From VIEW3, 2+3 shows the car's side by a front tyre; with VIEW4 held,
+  2+3 looks down from high above; a far, high view behind was seen once, by VIEW3 joining a held VIEW2 after that one. What chooses among them was not studied.
+- **Cause, ours**: the controls passed on only the last VIEW key pressed. Now each holds its own bit.
+- **Checked** in the window with keys held by `M3_UI_SCRIPT` (F6+F7; F8 held, then F6+F7; F6+F7+F8; then F7, F5 and V alone, as before); headless `--press` for the map above.
+  Not checked: Battle on the Edge, a real pad or wheel.
 
 ### 9b2. The pad's Start held on the selects
 

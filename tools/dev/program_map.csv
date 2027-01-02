@@ -255,7 +255,7 @@ scudplus,ram,0x142000,sign_bodies,checked,"count, then the signs' bodies from +4
 dayto2pe,ram,0x105fc4,race_course,checked,"the course raced: 1 BEGINNER 2 MEDIUM 3 EXPERT 0 CHALLENGE (MIX); 0x105fc5 is 2 in CHALLENGE's first part (issue #16; TECHNICAL 12)"
 dayto2pe,culling,0x7a324-0x7a37e,challenge_tunnel,checked,"CHALLENGE's tunnel from EXPERT's part to the oval (section 0x7a324); inside the range of BEGINNER's fences"
 dayto2pe,culling,0x7a9c8,challenge_hud_map,checked,"CHALLENGE's HUD map (the HUD's viewport, first node 0x800030)"
-dayto2pe,ram,0x1052c3,view_button,checked,"the VIEW button last pressed, 0-3 (TECHNICAL 9b5)"
+dayto2pe,ram,0x1052c3,view_button,checked,"the VIEW button last pressed, 0-3; 0xFF a chord's secret view (TECHNICAL 9b5, 9b6)"
 dayto2pe,ram,0x1052e5,camera,checked,"the race's camera: 0 bumper 1 bonnet 2 driver's seat 3 near chase 4 far chase (TECHNICAL 9b5)"
 scudplus,ram,0x1042c3,view_button,checked,"the VIEW button last pressed, 0-3 (TECHNICAL 9b5)"
 scudplus,ram,0x1042c0,camera,checked,"the race's camera: 0 bumper 4 behind the wheel 8 mid-cabin 2 near chase 3 far chase (TECHNICAL 9b5)"
