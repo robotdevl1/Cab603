@@ -344,6 +344,8 @@ Open:
 - At some widths the picture's outermost column of pixels at each side is a darker
   one on the 2D screens (seen headless at 1008x384 and 1536x432;
   not at 768x432 or 1008x432): not looked into (2027-01-02).
+- Optional: a setting to hide the small plain yellow triangles among a scrape's
+  sparks (issue #14). They are the game's own, so shown by default (2027-01-02).
 - Reflections (Settings > Reflections): the pale haze over the paint is gone
   (2027-01-02, core TECHNICAL 5s), fainter from behind: to be looked at on the
   780M PC. Ray traced reflections are too slow there (at least 4.8-13.6 ms more a
