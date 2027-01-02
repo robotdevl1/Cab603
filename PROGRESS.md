@@ -338,9 +338,9 @@ Open:
   780M PC; not seen headless (the pit checked), place not known: set
   aside (the maintainer, 2026-12-15) until it is seen again (an F10 dump
   there).
-- "Gentlemen, start your engines" screen: thin white lines in the checkerboard
-  where it is extended for a wide screen (the maintainer, 2027-01-02): for later,
-  not looked into.
+- At some widths the picture's outermost column of pixels at each side is a darker
+  one on the 2D screens (seen headless at 1008x384 and 1536x432;
+  not at 768x432 or 1008x432): not looked into (2027-01-02).
 - Reflections (Settings > Reflections): the pale haze over the paint is gone
   (2027-01-02, core TECHNICAL 5s), fainter from behind: to be looked at on the
   780M PC. Ray traced reflections are too slow there (at least 4.8-13.6 ms more a

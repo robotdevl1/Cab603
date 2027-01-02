@@ -103,6 +103,16 @@ EOF
 It prints `stray light lines: 0` (the build before the fix: 18, in 9 of
 the 42 frames).
 
+**A third time** (found by playing): two thin white lines straight across
+the side chequer, on lines 215 and 220, in every frame this time. The
+chequer is trusted line by line, by how much of it shows at the picture's
+edges. Line 220 is the white outline along the top of ENGINES, and its
+white outweighs the chequer there; line 215 is a soft line of the art
+between two rows of squares. Both were put outside the band and filled
+white. Now up to 8 such lines with chequer above and below them take the
+nearest chequer line's colours. The count above had looked only at the
+flames' edge, never inside the band.
+
 ## Only marquees are drawn whole: BACK and car select's plates
 
 **Seen**: (1) in the attract, BACK of THE HEAT IS BACK did not land

@@ -2391,6 +2391,13 @@ Not checked: a whole lap of every course, nor the window. Again
   title screen at 4300, whose right side lost the same kind of stray
   line).
 
+- **Two white lines across the chequer (2027-01-02**, the maintainer): lines 215 and 220, plain white over both sides, in every frame of the screen once it has settled.
+  220 is the white outline along the top of ENGINES: it outweighs the chequer in the 48 pixels at each edge, so the line was judged out of the band
+  and filled white; 215 is a soft line of the art between two rows of squares. **Fix** (`picture_sides`): up to 8 lines left out with band lines both
+  above and below take the nearest one's two colours. Checked at 1008x384 wide against the build before: a run to the rolling start (270 pictures)
+  differs in those two lines of this screen alone, 4:3 part untouched; a 7200-frame PE attract (144) and a 5000-frame Scud attract (100) are equal;
+  21:9 and 32:9 looked at.
+
 ### Only marquees are drawn whole: BACK and car select's plates (2026-12-14)
 
 - **Seen** (the maintainer, on the 780M PC): (1) in the attract, BACK of
