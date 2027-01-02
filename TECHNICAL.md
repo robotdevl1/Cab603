@@ -7116,6 +7116,11 @@ MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 
 - Actions > Release > Run workflow (no tag) builds only: the packages stay
   as the run's artifacts, version 0.1 / from `git describe`.
 
+### v0.4.2 (2027-01-02)
+
+The fixes for issues #15 (the rest), #17, #18 and #19, the reflections' haze and GENTLEMEN's lines. Before the tag: `ctest`, `tools/dev/regress.sh` (RAM the same,
+the pictures of #19 looked at and accepted, exactness) and `check_sharing.py` clean, core603 pushed first. The window run to the ADVANCED sign on the laptop. Not run by hand: the SER8, Windows, Android.
+
 ### v0.4.1 (2027-01-01)
 
 The fixes for issues #10 to #16, and Change view's second in-car camera. Before the tag: `ctest`, `tools/dev/regress.sh` (seven races and exactness, 322 s)

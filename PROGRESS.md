@@ -168,7 +168,8 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
-  Since v0.4.1 (2027-01-01): Window glare off keeps the whole rear window's shine in the near view (issue #17); no black left at the top
+  Since v0.4.1 (2027-01-02; released as **v0.4.2**, `release-notes/v0.4.2.md`): VIEW buttons held together all reach the game, Daytona's secret views are back (issue #18);
+  Window glare off keeps the whole rear window's shine in the near view (issue #17); no black left at the top
   of the dome's ceiling in the attract on a wide screen (issue #15).
   Far signs, trees and windows are drawn from the game's own smaller textures (Textures: Smooth and Sharp): the ADVANCED checkpoint sign reads whole (issue #19).
   Since v0.4.1-beta.1 (2027-01-01; released as **v0.4.1**, `release-notes/v0.4.1.md`): the attract whole in the dome: flag, white car, burning car, logo, no black in its ceiling (issue #15);
@@ -236,7 +237,8 @@ Open:
   lettering "glitched out" by the pirate ship. Not reproduced (the laptop's
   Intel GPU): 4:3 and wide, Smooth motion half way, the three texture
   filters and the window all draw it right. Asked the player for a picture,
-  version, GPU and settings.
+  version, GPU and settings; no answer, closed 2027-01-02. Probably issue #19's
+  broken letters (the same course's signs), fixed in v0.4.2.
 - **Each game started by a front end** (issue #4, 2026-12-22): `--game SET
   --no-menu` (README "Get playing"), in v0.1.18.
 - **Custom GPU drivers on Android** (issue #3, 2026-12-20): on Snapdragon
