@@ -168,6 +168,7 @@ Open:
   Android. Phase 2 ended with v0.1.17 (2026-12-21, nothing a player
   sees; regress and the tests the same, the release's CI green). Next for
   the core: phase 3 (the fishing game on it) in Reel603.
+  Since v0.4.2 (2027-01-02; released as **v0.4.3**, `release-notes/v0.4.3.md`): Textures: Arcade, the phone's default, as fast again as before v0.4.2 (core TECHNICAL 5y).
   Since v0.4.1 (2027-01-02; released as **v0.4.2**, `release-notes/v0.4.2.md`): VIEW buttons held together all reach the game, Daytona's secret views are back (issue #18);
   Window glare off keeps the whole rear window's shine in the near view (issue #17); no black left at the top
   of the dome's ceiling in the attract on a wide screen (issue #15).

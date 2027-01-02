@@ -7116,6 +7116,11 @@ MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 
 - Actions > Release > Run workflow (no tag) builds only: the packages stay
   as the run's artifacts, version 0.1 / from `git describe`.
 
+### v0.4.3 (2027-01-02)
+
+core603 9133c0a: Textures: Arcade (the phone's default, Quality Low) no longer pays for #19's smaller copies (core TECHNICAL 5y). Before the tag: `ctest` and
+`check_sharing.py` clean; `tools/dev/regress.sh` and exactness passed with the bump (8ef288e). The speed was measured in Siren603 on a Pixel 3, not in this game's app before the tag.
+
 ### v0.4.2 (2027-01-02)
 
 The fixes for issues #15 (the rest), #17, #18 and #19, the reflections' haze and GENTLEMEN's lines. Before the tag: `ctest`, `tools/dev/regress.sh` (RAM the same,
