@@ -338,6 +338,11 @@ Open:
   780M PC; not seen headless (the pit checked), place not known: set
   aside (the maintainer, 2026-12-15) until it is seen again (an F10 dump
   there).
+- Reflections (Settings > Reflections): a pale haze over the paint, seen in stills
+  from the side and the front (red goes pinkish, lettering fades; 2027-01-02): to be
+  looked into after issues #18 and #19. Ray traced reflections keep the colour but
+  are too slow on the 780M PC (at least 4.8-13.6 ms more a picture at 1080p):
+  shelved, on core603's branch `ray-reflections`.
 - To be looked at on the 780M PC: the specials' tuning (boost cap 350 km/h,
   the hit's slowing x0.5, the sounds' level, the shell's reach); bugs 13 and
   14's lit board (blink, or solid); the attract's fence (fixed again
