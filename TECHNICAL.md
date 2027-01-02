@@ -7119,7 +7119,16 @@ MEDIUM wide record all six and are not touched. `M3_PRINT_STAFF=1` prints "shot 
 ### v0.4.3 (2027-01-02)
 
 core603 9133c0a: Textures: Arcade (the phone's default, Quality Low) no longer pays for #19's smaller copies (core TECHNICAL 5y). Before the tag: `ctest` and
-`check_sharing.py` clean; `tools/dev/regress.sh` and exactness passed with the bump (8ef288e). The speed was measured in Siren603 on a Pixel 3, not in this game's app before the tag.
+`check_sharing.py` clean; `tools/dev/regress.sh` and exactness passed with the bump (8ef288e). The speed was measured in Siren603 on a Pixel 3 before the tag.
+
+Just after it, this game's app on the Pixel 3 (the published APKs; 4200 frames, a race from 2900, `--drive 2900`; two runs each):
+
+| Settings, driver | v0.4.2: pictures | with the fix: pictures |
+|---|---|---|
+| defaults (Low: 720 lines, no MSAA, Arcade), Qualcomm's Adreno 630 | 1898, 1837 (2.4-2.6 s dropped, ~1,080 frames late) | 3819, 3823 (none dropped, none late) |
+| 720 lines, MSAA 4, Arcade, Turnip v26.0.0 | 3600, 3622 | 3615, 3550 (a local build of the same code) |
+
+So the cost was with Qualcomm's own driver only; Mesa's Turnip did not show it. A speed check on a phone must use the phone's own driver. The phone was warm (37 C) for the first row, both versions alike.
 
 ### v0.4.2 (2027-01-02)
 
