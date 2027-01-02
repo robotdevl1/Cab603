@@ -5,7 +5,7 @@
 - What "kept close to the arcade" means: each improvement is a setting
   beside the arcade's own look, and the arcade's look stays exact.
 - Per-pixel light and the Real3D's own specular highlight; texture
-  filtering without mipmaps; anti-aliasing with alpha to coverage.
+  filtering with the game's own mipmaps; anti-aliasing with alpha to coverage.
 - The light study: what the games themselves do with light, found on our
   board against Supermodel, and the rules we took from it.
 - Light we add: the player car's shadow, light baked along Scud's
@@ -16,7 +16,7 @@ courses, where most of the added light lives, are part 12.
 
 ## The problem
 
-The arcade's picture is 496x384, filtered bilinear with no mipmaps, lit
+The arcade's picture is 496x384, its textures filtered bilinear, lit
 at the vertices. Drawn at 1080p or 4K it is sharp at the edges and noisy
 in the distance: crowds and fences shimmer, far road stripes break into
 dots. The maintainer asked, after a look on the 780M PC, for better
@@ -41,13 +41,19 @@ settings in Settings, Display (kept in `save/settings.ini`).
   shininess (the fields as Supermodel's renderer reads them; our own
   code). The cars' roofs, sides, headlights and windscreens catch the sun;
   the track and scenery ask for none and are unchanged.
-- **Textures: Smooth** (`texture_filter = 1`, the default). Mipmaps do
-  not fit: the sheets hold raw 16-bit texels whose format only the
-  polygon knows (5c). So the shader measures the pixel's footprint in
-  texels (`dFdx` / `dFdy` of the texel coordinates) and, past 1.25
+- **Textures: Smooth** (`texture_filter = 1`, the default). The
+  graphics card cannot make mipmaps here: the sheets hold raw 16-bit
+  texels whose format only the polygon knows (5c). So the shader measures the pixel's footprint in
+  texels (`dFdx` / `dFdy` of the texel coordinates) and, past 2
   texels, averages up to 16 point samples spread over it, weighted by
   alpha. The crowd is less noisy, the fence wires join, the grass is
   smooth; near textures are unchanged.
+  At first that was all, until a player reported a sign
+  of lamps whose far letters fell apart. The **game brings its own
+  mipmaps**: each texture is uploaded with halved copies beside it on the
+  sheet, and the sign's are drawn without the lamps' grid. The shader now
+  reads the copy that fits the pixel's short side, and averages along the
+  long one. To see both: `M3_MIPS=0` is the full size only.
 - **Textures: Sharp** (`texture_filter = 2`): Smooth, and where a texel
   covers 2 pixels or more, a Catmull-Rom bicubic over the 4x4 texels
   round the point, held within the nearest 2x2's range (no rings). Decals

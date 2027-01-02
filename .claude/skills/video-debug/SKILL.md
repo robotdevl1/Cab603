@@ -131,6 +131,7 @@ M3_VP_LIGHT_FROM=80032c ... --from-3d F.pic                        # every viewp
 M3_SM_LIGHT=0|2 --data data/scudplus ... --from-3d F.pic           # light past white: 0 off everywhere, 2 every Step 1.5+ memory (default: Scud, packs, and Daytona with Full sunlight)
 --no-window-glare ...                                              # rivals' windows plain, a clearer windscreen from inside
 --no-full-sun ... / M3_MICROTEXTURE=0 ...                          # Daytona's light held at 1 / no grain on near roads (core TECHNICAL 5x); both: the pictures before 2026-12-28
+M3_MIPS=0 ... --from-3d F.pic                                      # textures' full size only, not the game's smaller copies (core TECHNICAL 5y): the pictures before 2027-01-02
 M3_PACK_DUMP=1 M3_PACK_DUMP_AT=5484,5780 ... --make-scenery N --out D   # pack run: a list of frames (never an empty list: it dumps every frame)
 M3_PACK_LAST=13000 M3_STEER_EVERY=125 M3_PACK_OUT=out/x.bin build/cab603_headless --make-scenery N --out D   # pack run to frame N (gas held on; cache untouched with PACK_OUT)
 Supermodel pictures: Xwayland :7 + DISPLAY=:7 ref/supermodel/supermodel ...; magick import -display :7 -window root x.png (TECHNICAL 5d)
