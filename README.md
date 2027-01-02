@@ -15,7 +15,7 @@ in true widescreen, through a modern Vulkan renderer.
 ![Linux](https://img.shields.io/badge/Linux-x64-333?logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078d4?logo=windows&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-12%2B-3ddc84?logo=android&logoColor=white)
-![Vulkan](https://img.shields.io/badge/Vulkan-1.3-a41e22?logo=vulkan&logoColor=white)
+![Vulkan](https://img.shields.io/badge/Vulkan-1.1%2B-a41e22?logo=vulkan&logoColor=white)
 ![SDL3](https://img.shields.io/badge/SDL-3-1d4f91)
 ![License](https://img.shields.io/badge/license-MIT-3da639)
 
@@ -160,7 +160,7 @@ the menus. Nothing here tells you what you'll find.
 
 | | Package | Needs |
 |---|---|---|
-| 🐧 **Linux** | `Cab603-linux-x64.tar.gz` | glibc 2.39+ (Ubuntu 24.04, Fedora, Bazzite, SteamOS…), a Vulkan driver |
+| 🐧 **Linux** | `Cab603-linux-x64.tar.gz` | glibc 2.39+ (Ubuntu 24.04, Fedora, Bazzite, SteamOS…), a Vulkan 1.1 driver |
 | 🪟 **Windows** | `Cab603-windows-x64.zip` | Windows 10/11 64-bit, a Vulkan 1.1 driver |
 | 🤖 **Android** (early) | `Cab603-android-arm64.apk` | Android 12+ on ARM64 with Vulkan 1.1, a game pad; a recent phone for full speed |
 
